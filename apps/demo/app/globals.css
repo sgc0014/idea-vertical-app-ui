@@ -1,0 +1,38 @@
+/* Import the shared theme from the UI package */
+@import "@workspace/ui/globals.css";
+
+/* App-specific theme overrides for green theme */
+:root {
+  /* Override primary colors for this app */
+  --primary: oklch(0.55 0.15 120); /* Green primary */
+  --primary-foreground: oklch(0.98 0.01 120);
+  
+  /* Override accent colors */
+  --accent: oklch(0.95 0.02 120);
+  --accent-foreground: oklch(0.25 0.02 120);
+  
+  /* Override ring color to match primary */
+  --ring: oklch(0.55 0.15 120);
+  
+  /* Override sidebar colors */
+  --sidebar-primary: oklch(0.55 0.15 120);
+  --sidebar-primary-foreground: oklch(0.98 0.01 120);
+  --sidebar-accent: oklch(0.95 0.02 120);
+  --sidebar-accent-foreground: oklch(0.25 0.02 120);
+}
+
+/* Dark mode overrides for this app */
+.dark {
+  --primary: oklch(0.65 0.15 120); /* Brighter green in dark mode */
+  --primary-foreground: oklch(0.1 0.01 120);
+  
+  --accent: oklch(0.25 0.02 120);
+  --accent-foreground: oklch(0.95 0.01 120);
+  
+  --ring: oklch(0.65 0.15 120);
+  
+  --sidebar-primary: oklch(0.65 0.15 120);
+  --sidebar-primary-foreground: oklch(0.1 0.01 120);
+  --sidebar-accent: oklch(0.25 0.02 120);
+  --sidebar-accent-foreground: oklch(0.95 0.01 120);
+} 

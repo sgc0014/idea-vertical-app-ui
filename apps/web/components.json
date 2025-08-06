@@ -5,8 +5,8 @@
   "tsx": true,
   "tailwind": {
     "config": "",
-    "css": "../../packages/ui/src/styles/globals.css",
-    "baseColor": "neutral",
+    "css": "./app/globals.css",
+    "baseColor": "blue",
     "cssVariables": true
   },
   "iconLibrary": "lucide",
