@@ -1,0 +1,415 @@
+{
+  "tools": [
+    {
+      "id": "kb-search",
+      "name": "Knowledge Base Search",
+      "type": "Knowledge Base",
+      "icon": "Database",
+      "description": "Search through your knowledge base for relevant information",
+      "configs": [
+        {
+          "id": "serp_api_key",
+          "label": "SERP API Key",
+          "type": "password",
+          "regex_validation": "^[a-zA-Z0-9]{32}$",
+          "is_required": "true",
+          "tooltip": "Enter your SERP API key"
+        },
+        {
+          "id": "parameters",
+          "label": "Parameters",
+          "type": "user_config_properties",
+          "regex_validation": "",
+          "is_required": "false",
+          "tooltip": "Enter your SERP API key"
+        },
+        {
+          "id": "location",
+          "label": "Location",
+          "type": "multi_select",
+          "regex_validation": "",
+          "options": [
+            {
+              "label": "United States",
+              "value": "us"
+            },
+            {
+              "label": "United Kingdom",
+              "value": "uk"
+            },
+            {
+              "label": "Australia",
+              "value": "au"
+            }
+          ],
+          "is_required": "false",
+          "tooltip": "Enter your SERP API key"
+        },
+        {
+          "id": "search_engine",
+          "label": "Search Engine",
+          "type": "dropdown",
+          "regex_validation": "",
+          "options": [
+            {
+              "label": "Google",
+              "value": "google"
+            },
+            {
+              "label": "Bing",
+              "value": "bing"
+            },
+            {
+              "label": "Yahoo",
+              "value": "yahoo"
+            }
+          ],
+          "is_required": "true",
+          "tooltip": "Enter your SERP API key"
+        },
+        {
+          "id": "max_length",
+          "label": "Max Length",
+          "type": "number",
+          "regex_validation": "",
+          "is_required": "false",
+          "tooltip": "Enter your SERP API key"
+        }
+      ]
+    },
+    {
+      "id": "web-search",
+      "name": "Web Search",
+      "type": "Search Engine",
+      "icon": "Globe",
+      "description": "Search the web for real-time information and data",
+      "configs": [
+        {
+          "id": "web_key",
+          "label": "Web API Key",
+          "type": "password",
+          "regex_validation": "^[a-zA-Z0-9]{32}$",
+          "is_required": "true",
+          "tooltip": "Enter your Web API key"
+        },
+        {
+          "id": "search_engine",
+          "label": "Search Engine",
+          "type": "dropdown",
+          "regex_validation": "",
+          "options": [
+            {
+              "label": "Google",
+              "value": "google"
+            },
+            {
+              "label": "Bing",
+              "value": "bing"
+            },
+            {
+              "label": "Yahoo",
+              "value": "yahoo"
+            }
+          ],
+          "is_required": "true",
+          "tooltip": "Enter your SERP API key"
+        },
+        {
+          "id": "max_length",
+          "label": "Max Length",
+          "type": "number",
+          "regex_validation": "",
+          "is_required": "false",
+          "tooltip": "Enter your SERP API key"
+        }
+      ]
+    },
+    {
+      "id": "get-markdown",
+      "name": "Get Markdown",
+      "type": "Search Engine",
+      "icon": "Globe",
+      "description": "Extract and process markdown content from web pages",
+      "configs": [
+        {
+          "id": "location",
+          "label": "Location",
+          "type": "multi_select",
+          "regex_validation": "",
+          "options": [
+            {
+              "label": "United States",
+              "value": "us"
+            },
+            {
+              "label": "United Kingdom",
+              "value": "uk"
+            },
+            {
+              "label": "Australia",
+              "value": "au"
+            }
+          ],
+          "is_required": "false",
+          "tooltip": "Enter your SERP API key"
+        },
+        {
+          "id": "max_length",
+          "label": "Max Length",
+          "type": "number",
+          "regex_validation": "",
+          "is_required": "false",
+          "tooltip": "Enter your SERP API key"
+        }
+      ]
+    },
+    {
+      "id": "news-search",
+      "name": "News Search",
+      "type": "Search Engine",
+      "icon": "Globe",
+      "description": "Search for latest news articles and updates",
+      "configs": [
+        {
+          "id": "parameters",
+          "label": "Parameters",
+          "type": "user_config_properties",
+          "regex_validation": "",
+          "is_required": "false",
+          "tooltip": "Enter your SERP API key"
+        },
+        {
+          "id": "search_engine",
+          "label": "Search Engine",
+          "type": "dropdown",
+          "regex_validation": "",
+          "options": [
+            {
+              "label": "Google",
+              "value": "google"
+            },
+            {
+              "label": "Bing",
+              "value": "bing"
+            },
+            {
+              "label": "Yahoo",
+              "value": "yahoo"
+            }
+          ],
+          "is_required": "true",
+          "tooltip": "Enter your SERP API key"
+        },
+        {
+          "id": "location",
+          "label": "Location",
+          "type": "multi_select",
+          "regex_validation": "",
+          "options": [
+            {
+              "label": "United States",
+              "value": "us"
+            },
+            {
+              "label": "United Kingdom",
+              "value": "uk"
+            },
+            {
+              "label": "Australia",
+              "value": "au"
+            }
+          ],
+          "is_required": "false",
+          "tooltip": "Enter your SERP API key"
+        },
+        {
+          "id": "max_length",
+          "label": "Max Length",
+          "type": "number",
+          "regex_validation": "",
+          "is_required": "false",
+          "tooltip": "Enter your SERP API key"
+        }
+      ]
+    },
+    {
+      "id": "job-search",
+      "name": "Job Search",
+      "type": "Search Engine",
+      "icon": "Globe",
+      "description": "Search for job listings and career opportunities",
+      "configs": [
+        {
+          "id": "search_engine",
+          "label": "Search Engine",
+          "type": "dropdown",
+          "regex_validation": "",
+          "options": [
+            {
+              "label": "Google",
+              "value": "google"
+            },
+            {
+              "label": "Bing",
+              "value": "bing"
+            },
+            {
+              "label": "Yahoo",
+              "value": "yahoo"
+            }
+          ],
+          "is_required": "true",
+          "tooltip": "Enter your SERP API key"
+        },
+        {
+          "id": "location",
+          "label": "Location",
+          "type": "multi_select",
+          "regex_validation": "",
+          "options": [
+            {
+              "label": "United States",
+              "value": "us"
+            },
+            {
+              "label": "United Kingdom",
+              "value": "uk"
+            },
+            {
+              "label": "Australia",
+              "value": "au"
+            }
+          ],
+          "is_required": "false",
+          "tooltip": "Enter your SERP API key"
+        },
+        {
+          "id": "max_length",
+          "label": "Max Length",
+          "type": "number",
+          "regex_validation": "",
+          "is_required": "false",
+          "tooltip": "Enter your SERP API key"
+        }
+      ]
+    },
+    {
+      "id": "google-drive",
+      "name": "Google Drive",
+      "type": "Drive",
+      "icon": "HardDrive",
+      "description": "Access and manage files in your Google Drive",
+      "configs": [
+        {
+          "id": "serp_api_key",
+          "label": "SERP API Key",
+          "type": "password",
+          "regex_validation": "^[a-zA-Z0-9]{32}$",
+          "is_required": "true",
+          "tooltip": "Enter your SERP API key"
+        },
+        {
+          "id": "parameters",
+          "label": "Parameters",
+          "type": "user_config_properties",
+          "regex_validation": "",
+          "is_required": "false",
+          "tooltip": "Enter your SERP API key"
+        },
+        {
+          "id": "search_engine",
+          "label": "Search Engine",
+          "type": "dropdown",
+          "regex_validation": "",
+          "options": [
+            {
+              "label": "Google",
+              "value": "google"
+            },
+            {
+              "label": "Bing",
+              "value": "bing"
+            },
+            {
+              "label": "Yahoo",
+              "value": "yahoo"
+            }
+          ],
+          "is_required": "true",
+          "tooltip": "Enter your SERP API key"
+        },
+        {
+          "id": "location",
+          "label": "Location",
+          "type": "multi_select",
+          "regex_validation": "",
+          "options": [
+            {
+              "label": "United States",
+              "value": "us"
+            },
+            {
+              "label": "United Kingdom",
+              "value": "uk"
+            },
+            {
+              "label": "Australia",
+              "value": "au"
+            }
+          ],
+          "is_required": "false",
+          "tooltip": "Enter your SERP API key"
+        },
+        {
+          "id": "max_length",
+          "label": "Max Length",
+          "type": "number",
+          "regex_validation": "",
+          "is_required": "false",
+          "tooltip": "Enter your SERP API key"
+        }
+      ]
+    },
+    {
+      "id": "send-gmail",
+      "name": "Send Gmail",
+      "type": "Gmail",
+      "icon": "Mail",
+      "description": "Send emails through your Gmail account",
+      "configs": [
+        {
+          "id": "gmail_api_key",
+          "label": "Gmail API Key",
+          "type": "password",
+          "regex_validation": "^[a-zA-Z0-9]{32}$",
+          "is_required": "true",
+          "tooltip": "Enter your Gmail API key"
+        },
+        {
+          "id": "sender_email",
+          "label": "Sender Email",
+          "type": "text",
+          "regex_validation": "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+.[a-zA-Z]{2,}$",
+          "is_required": "true",
+          "tooltip": "Enter the sender's email address"
+        },
+        {
+          "id": "max_attachments",
+          "label": "Max Attachments",
+          "type": "number",
+          "regex_validation": "",
+          "is_required": "false",
+          "tooltip": "Maximum number of attachments allowed"
+        },
+        {
+          "id": "max_size",
+          "label": "Max Size (MB)",
+          "type": "number",
+          "regex_validation": "",
+          "is_required": "false",
+          "tooltip": "Maximum size of email in megabytes"
+        }
+      ]
+    }
+  ]
+}
