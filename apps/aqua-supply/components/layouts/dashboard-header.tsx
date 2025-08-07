@@ -1,32 +1,29 @@
-import React from 'react';
+import { useAccountDetails } from '@/hooks/data-fetching/useAccount';
+import { getInitials } from '@/lib/utils';
+import { decode_auth_token } from '@/utilities/decode_auth_token';
 import {
-  BarChart3,
   AlertTriangle,
+  BarChart3,
   Brain,
-  Settings,
-  Monitor,
-  ChevronRight,
   LogOut,
+  Monitor,
   Moon,
-  Sun,
+  Sun
 } from 'lucide-react';
-import LogoSvg from '../../public/images/logoSvg';
+import { useTheme } from 'next-themes';
 import Link from 'next/link';
-import { Button } from '../ui/button';
 import { useRouter } from 'next/router';
+import React from 'react';
+import LogoSvg from '../../public/images/logoSvg';
+import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
+import { Button } from '../ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '../ui/dropdown-menu';
-import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
-import { Small, ExtraSmall } from '../ui/typography';
 import { Tooltip } from '../ui/tooltip';
-import { useTheme } from 'next-themes';
-import { useAccountDetails } from '@/hooks/data-fetching/useAccount';
-import { decode_auth_token } from '@/utilities/decode_auth_token';
-import { getInitials } from '@/lib/utils';
 
 // Types
 interface NavigationItem {

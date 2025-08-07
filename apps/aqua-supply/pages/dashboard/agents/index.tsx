@@ -1,15 +1,14 @@
 import { AgentsTable } from '@/components/agents-table/agents-table';
-import AgentsLayout from '@/components/layouts/agents-layout';
+import DashboardLayout from '@/components/layouts/dashboard-layout';
 import { Button } from '@/components/ui/button';
 import { H3 } from '@/components/ui/typography';
-import { useGetAgents } from '@/hooks/data-fetching/useAgent';
 import { useProjectContext } from '@/contexts/project-context';
+import { useGetAgents } from '@/hooks/data-fetching/useAgent';
 import { useTableFilter } from '@/hooks/use-table-filter';
 import { Plus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { ReactElement } from 'react';
 import SmallAgentSvg from '../../../public/images/smallAgentSvg';
-import DashboardLayout from '@/components/layouts/dashboard-layout';
 
 export default function AgentsPage() {
   const {
