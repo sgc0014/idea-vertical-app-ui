@@ -1,16 +1,16 @@
-import { Button } from '@/components/ui/button';
-import { SidePanel } from '@/components/ui/side-panel';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useAgent } from '@/contexts/agent-context';
-import { useReactFlow, Node, Edge } from '@xyflow/react';
-import { Check } from 'lucide-react';
-import { useTheme } from 'next-themes';
-import Image from 'next/image';
-import { useRef, useState } from 'react';
-import PencilSvg from '../../../../../public/images/pencilSvg';
-import ConfigurationForm from '../configuration';
-import GeneralAgentForm from '../general';
-import ToolsForm from '../tools';
+import { Button } from "@/components/ui/button";
+import { SidePanel } from "@/components/ui/side-panel";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useAgent } from "@/contexts/agent-context";
+import { useReactFlow, Node, Edge } from "@xyflow/react";
+import { Check } from "lucide-react";
+import { useTheme } from "next-themes";
+import Image from "next/image";
+import { useRef, useState } from "react";
+import PencilSvg from "../../../../public/images/pencilSvg";
+import ConfigurationForm from "../configuration";
+import GeneralAgentForm from "../general";
+import ToolsForm from "../tools";
 
 export function AgentConfigurationPanel() {
   const {
@@ -45,19 +45,31 @@ export function AgentConfigurationPanel() {
     if (!currentNode) return;
 
     const edges = getEdges();
-    const parentEdges = edges.filter(edge => edge.target === currentNode.id);
+    const parentEdges = edges.filter((edge) => edge.target === currentNode.id);
     const parentNodeId = parentEdges[0]?.source;
     const parentNode = parentNodeId ? getNode(parentNodeId) : null;
 
-    if (currentNode.type === 'agentPlaceholder' && currentNode.data?.isLeafNode) {
+    if (
+      currentNode.type === "agentPlaceholder" &&
+      currentNode.data?.isLeafNode
+    ) {
       handleLeafNode(currentNode, parentNode ?? null);
-    } else if (currentNode.type === 'agentPlaceholder' && currentNode.data?.insertedAboveChild) {
+    } else if (
+      currentNode.type === "agentPlaceholder" &&
+      currentNode.data?.insertedAboveChild
+    ) {
       handleIntermediateInsertion(currentNode);
-    } else if (currentNode.type === 'agentPlaceholder' && currentNode.data?.hasChild) {
+    } else if (
+      currentNode.type === "agentPlaceholder" &&
+      currentNode.data?.hasChild
+    ) {
       handlePlaceholderWithChild(currentNode);
-    } else if (currentNode.type === 'agent') {
+    } else if (currentNode.type === "agent") {
       handleExistingAgent(currentNode);
-    } else if (currentNode.type === 'agentPlaceholder' && currentNode.data?.isRootLevel) {
+    } else if (
+      currentNode.type === "agentPlaceholder" &&
+      currentNode.data?.isRootLevel
+    ) {
       handleRootPlaceholder(currentNode);
     }
 
@@ -84,16 +96,16 @@ export function AgentConfigurationPanel() {
       true
     );
 
-    setNodes(nodes => [
+    setNodes((nodes) => [
       ...updateNodesForLeaf(nodes, currentNode, parentNode),
       newLeafNode1,
       newLeafNode2,
     ]);
 
-    setEdges(edges => [
+    setEdges((edges) => [
       ...updateEdgesForLeaf(edges, currentNode, parentNode),
       createEdge(currentNode.id, newLeftNodeId1),
-      createEdge(parentNode?.id || '', newLeftNodeId2),
+      createEdge(parentNode?.id || "", newLeftNodeId2),
     ]);
   };
 
@@ -110,8 +122,8 @@ export function AgentConfigurationPanel() {
   const handleIntermediateInsertion = (currentNode: Node) => {
     // Get all edges and find the specific incoming/outgoing edges for current node
     const edges = getEdges(); // Note: Typo in getEdges()? Should it be getEdges()?
-    const incomingEdge = edges.find(e => e.target === currentNode.id);
-    const outgoingEdge = edges.find(e => e.source === currentNode.id);
+    const incomingEdge = edges.find((e) => e.target === currentNode.id);
+    const outgoingEdge = edges.find((e) => e.source === currentNode.id);
 
     // Exit if we don't have proper connections (both incoming and outgoing required)
     if (!incomingEdge || !outgoingEdge) return;
@@ -125,7 +137,7 @@ export function AgentConfigurationPanel() {
     const newNodeId = uuid();
     const newNode = {
       id: newNodeId,
-      type: 'agent',
+      type: "agent",
       data: { agentName: agentNameDisplay }, // Uses some external agentNameDisplay variable
       position: {
         x: currentNode.position.x,
@@ -136,40 +148,49 @@ export function AgentConfigurationPanel() {
     // Update edges:
     // 1. Remove old edges connected to current node
     // 2. Create new edges connecting parent -> newNode -> child
-    setEdges(edges => [
-      ...edges.filter(e => e.id !== incomingEdge.id && e.id !== outgoingEdge.id),
+    setEdges((edges) => [
+      ...edges.filter(
+        (e) => e.id !== incomingEdge.id && e.id !== outgoingEdge.id
+      ),
       createEdge(parentNode.id, newNodeId),
       createEdge(newNodeId, childNode.id),
     ]);
 
     // Update nodes with the new insertion
-    setNodes(nodes => {
+    setNodes((nodes) => {
       // Calculate where to insert the new node (after the child node position)
-      const oldIndex = nodes.findIndex(n => n.id === childNode.id);
-      const nodesWithoutCurrent = nodes.filter(n => n.id !== currentNode.id);
-      const insertIndex = oldIndex !== -1 ? oldIndex + 1 : nodesWithoutCurrent.length;
+      const oldIndex = nodes.findIndex((n) => n.id === childNode.id);
+      const nodesWithoutCurrent = nodes.filter((n) => n.id !== currentNode.id);
+      const insertIndex =
+        oldIndex !== -1 ? oldIndex + 1 : nodesWithoutCurrent.length;
       const updatedNodes = [...nodesWithoutCurrent];
       // Insert the new node at calculated position
       updatedNodes.splice(insertIndex, 0, newNode);
       return updatedNodes;
     });
-    setTriggerLayout(prev => !prev);
+    setTriggerLayout((prev) => !prev);
   };
 
   const handlePlaceholderWithChild = (currentNode: Node) => {
-    setNodes(nodes =>
-      nodes.map(n =>
+    setNodes((nodes) =>
+      nodes.map((n) =>
         n.id === currentNode.id
-          ? { ...n, data: { ...n.data, agentName: agentNameDisplay }, type: 'agent' }
+          ? {
+              ...n,
+              data: { ...n.data, agentName: agentNameDisplay },
+              type: "agent",
+            }
           : n
       )
     );
   };
 
   const handleExistingAgent = (currentNode: Node) => {
-    setNodes(nodes =>
-      nodes.map(n =>
-        n.id === currentNode.id ? { ...n, data: { ...n.data, agentName: agentNameDisplay } } : n
+    setNodes((nodes) =>
+      nodes.map((n) =>
+        n.id === currentNode.id
+          ? { ...n, data: { ...n.data, agentName: agentNameDisplay } }
+          : n
       )
     );
   };
@@ -184,16 +205,20 @@ export function AgentConfigurationPanel() {
       true
     );
 
-    setNodes(nodes => [
-      ...nodes.map(n =>
+    setNodes((nodes) => [
+      ...nodes.map((n) =>
         n.id === currentNode.id
-          ? { ...n, data: { ...n.data, agentName: agentNameDisplay }, type: 'agent' }
+          ? {
+              ...n,
+              data: { ...n.data, agentName: agentNameDisplay },
+              type: "agent",
+            }
           : n
       ),
       newLeafNode,
     ]);
 
-    setEdges(edges => [...edges, createEdge(currentNode.id, newLeftNodeId)]);
+    setEdges((edges) => [...edges, createEdge(currentNode.id, newLeftNodeId)]);
   };
 
   // Helper functions
@@ -205,10 +230,10 @@ export function AgentConfigurationPanel() {
     isParentRootLevel: boolean
   ) => ({
     id,
-    type: 'agentPlaceholder',
+    type: "agentPlaceholder",
     data: {
       id,
-      type: 'agentPlaceholder',
+      type: "agentPlaceholder",
       isLeafNode: true,
       isOnlyChild,
       isParentRootLevel,
@@ -216,8 +241,12 @@ export function AgentConfigurationPanel() {
     position: { x, y },
   });
 
-  const updateNodesForLeaf = (nodes: Node[], currentNode: Node, parentNode: Node | null) =>
-    nodes.map(n => {
+  const updateNodesForLeaf = (
+    nodes: Node[],
+    currentNode: Node,
+    parentNode: Node | null
+  ) =>
+    nodes.map((n) => {
       if (n.id === parentNode?.id) {
         return { ...n, data: { ...n.data, hasChildren: true } };
       }
@@ -227,36 +256,40 @@ export function AgentConfigurationPanel() {
           data: {
             ...n.data,
             agentName: agentNameDisplay,
-            type: 'agent',
+            type: "agent",
             isLeafNode: false,
             isOnlyChild: false,
             isParentRootLevel: true,
           },
-          type: 'agent',
+          type: "agent",
         };
       }
       return n;
     });
 
-  const updateEdgesForLeaf = (edges: Edge[], currentNode: Node, parentNode: Node | null) =>
-    edges.map(e =>
+  const updateEdgesForLeaf = (
+    edges: Edge[],
+    currentNode: Node,
+    parentNode: Node | null
+  ) =>
+    edges.map((e) =>
       parentNode && e.source === parentNode.id && e.target === currentNode.id
         ? {
             ...e,
             target: currentNode.id,
-            sourceHandle: parentNode.id + '-bottom',
-            targetHandle: currentNode.id + '-top',
+            sourceHandle: parentNode.id + "-bottom",
+            targetHandle: currentNode.id + "-top",
           }
         : e
     );
 
   const createEdge = (source: string, target: string) => ({
     id: uuid(),
-    type: 'plus',
+    type: "plus",
     source,
     target,
-    sourceHandle: source + '-bottom',
-    targetHandle: target + '-top',
+    sourceHandle: source + "-bottom",
+    targetHandle: target + "-top",
   });
 
   const resetUIState = () => {
@@ -267,10 +300,10 @@ export function AgentConfigurationPanel() {
   };
 
   const agentName = canvasAgentsPreview?.find(
-    agent => agent.agent_id === selectedNode?.id
+    (agent) => agent.agent_id === selectedNode?.id
   )?.agent_name;
 
-  const agentNameDisplay = agentName === undefined ? 'New Agent' : agentName;
+  const agentNameDisplay = agentName === undefined ? "New Agent" : agentName;
 
   return (
     <SidePanel
@@ -289,9 +322,9 @@ export function AgentConfigurationPanel() {
               {selectedNode?.icon && (
                 <Image
                   src={
-                    theme === 'dark'
-                      ? selectedNode.icon.dark || '/placeholder.svg'
-                      : selectedNode.icon.light || '/placeholder.svg'
+                    theme === "dark"
+                      ? selectedNode.icon.dark || "/placeholder.svg"
+                      : selectedNode.icon.light || "/placeholder.svg"
                   }
                   alt="Node icon"
                   width={20}
@@ -305,9 +338,9 @@ export function AgentConfigurationPanel() {
                     ref={nameInputRef}
                     type="text"
                     value={agentNameDisplay}
-                    onChange={e => {
-                      setCanvasAgentsPreview(agents => {
-                        return agents.map(agent => {
+                    onChange={(e) => {
+                      setCanvasAgentsPreview((agents) => {
+                        return agents.map((agent) => {
                           if (agent.agent_id === selectedNode?.id) {
                             return {
                               ...agent,
@@ -319,8 +352,8 @@ export function AgentConfigurationPanel() {
                       });
                     }}
                     className="text-sm text-text font-semibold px-2 py-1 bg-transparent rounded-md border border-border focus:outline-none focus:ring-1 focus:ring-primary"
-                    onKeyDown={e => {
-                      if (e.key === 'Enter') {
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
                         setIsEditing(false);
                       }
                     }}
@@ -340,7 +373,9 @@ export function AgentConfigurationPanel() {
                 </div>
               ) : (
                 <div className="flex items-center gap-2">
-                  <h2 className="text-md text-text font-semibold">{agentNameDisplay}</h2>
+                  <h2 className="text-md text-text font-semibold">
+                    {agentNameDisplay}
+                  </h2>
                   <button
                     className="hover:bg-background-hover p-2 rounded-md"
                     onClick={() => setIsEditing(true)}
@@ -352,7 +387,9 @@ export function AgentConfigurationPanel() {
             </div>
           </div>
           {selectedNode?.component_description && (
-            <p className="text-sm text-gray-500">{selectedNode?.component_description}</p>
+            <p className="text-sm text-gray-500">
+              {selectedNode?.component_description}
+            </p>
           )}
         </div>
       }
@@ -397,5 +434,7 @@ export function AgentConfigurationPanel() {
 }
 
 export function uuid() {
-  return new Date().getTime().toString(36) + Math.random().toString(36).slice(2);
+  return (
+    new Date().getTime().toString(36) + Math.random().toString(36).slice(2)
+  );
 }

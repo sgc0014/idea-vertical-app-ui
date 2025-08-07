@@ -4,8 +4,8 @@ import { Search, WrenchIcon, X } from 'lucide-react';
 import styles from '../../styles/components/chat-content.module.css';
 import Image from 'next/image';
 import { AgentStep } from '@/hooks/data-fetching/useConversation';
-import QuestionIconSvg from '../../../public/images/questionSvg';
-import FileCheckIconSvg from '../../../public/images/fileCheckSvg';
+import QuestionIconSvg from '../../public/images/questionSvg';
+import FileCheckIconSvg from '../../public/images/fileCheckSvg';
 
 interface ChatStepsSidebarProps {
   agentStepData: {

@@ -2,7 +2,7 @@ import AgentsLayout from '@/components/layouts/agents-layout';
 import { H3 } from '@/components/ui/typography';
 import { ReactElement } from 'react';
 import AccountContainer from '@/components/settings/account/account-container';
-import AccountSvg from '../../../../public/images/accountSvg';
+import AccountSvg from '../../../public/images/accountSvg';
 import { AccountProvider } from '@/contexts/account-context';
 import { Button } from '@/components/ui/button';
 import { Plus } from 'lucide-react';

@@ -41,7 +41,7 @@ import { Inter } from 'next/font/google';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import * as React from 'react';
-import ChatSvg from '../../public/images/chatSvg';
+import ChatSvg from '../public/images/chatSvg';
 import scrollStyles from '../styles/components/ui/scrollbar.module.css';
 import { Skeleton } from './ui/skeleton';
 import { Tooltip } from './ui/tooltip';

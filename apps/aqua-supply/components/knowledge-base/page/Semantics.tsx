@@ -23,9 +23,9 @@ import EditCategory from '../edit-column';
 import SemanticInput from '../inputs/semantic-input';
 import CloseButton from './CloseButton';
 import TablesSelector from './TableSelector';
-import StringSvg from '../../../../public/images/knowledgebase/stringSvg';
-import IntSvg from '../../../../public/images/knowledgebase/intSvg';
-import CalendarSvg from '../../../../public/images/knowledgebase/calendarSvg';
+import StringSvg from '../../../public/images/knowledgebase/stringSvg';
+import IntSvg from '../../../public/images/knowledgebase/intSvg';
+import CalendarSvg from '../../../public/images/knowledgebase/calendarSvg';
 
 const typeImages: Record<string, React.FC<any>> = {
   UUID: StringSvg,

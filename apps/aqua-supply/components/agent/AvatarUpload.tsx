@@ -1,9 +1,9 @@
-import { useAgent } from '@/contexts/agent-context';
-import { useRef, useState } from 'react';
-import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
-import AgentSvg from '../../../public/images/agentSvg';
-import { Pencil, Upload } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { useAgent } from "@/contexts/agent-context";
+import { useRef, useState } from "react";
+import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
+import AgentSvg from "../../public/images/agentSvg";
+import { Pencil, Upload } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 export function AvatarUpload({ className }: { className?: string }) {
   const [isDragging, setIsDragging] = useState(false);
@@ -12,24 +12,24 @@ export function AvatarUpload({ className }: { className?: string }) {
   const { agentState, setAgentState } = useAgent();
 
   const handleFileSelect = (file: File) => {
-    if (!file.type.startsWith('image/')) {
-      alert('Please upload an image file');
+    if (!file.type.startsWith("image/")) {
+      alert("Please upload an image file");
       return;
     }
 
     if (file.size > 2 * 1024 * 1024) {
-      alert('File size must be less than 2MB');
+      alert("File size must be less than 2MB");
       return;
     }
 
     const reader = new FileReader();
-    reader.onload = e => {
-      const base64String = (e.target?.result as string) || '';
+    reader.onload = (e) => {
+      const base64String = (e.target?.result as string) || "";
 
       setAgentState({
         ...agentState,
         agent_profile_pic: base64String,
-        agent_profile_pic_extension: `.${file.type.split('/')[1].replace('+xml', '')}`,
+        agent_profile_pic_extension: `.${file.type.split("/")[1].replace("+xml", "")}`,
         agent_profile_pic_type: file.type,
       });
       setOpen(false); // Close popover after successful upload
@@ -60,10 +60,13 @@ export function AvatarUpload({ className }: { className?: string }) {
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild disabled={agentState?.is_ideaboxai_template_agent}>
+      <PopoverTrigger
+        asChild
+        disabled={agentState?.is_ideaboxai_template_agent}
+      >
         <div
           className={cn(
-            'group relative w-16 h-16 rounded-full border flex items-center justify-center bg-background-second cursor-pointer hover:bg-gray-300 transition-colors',
+            "group relative w-16 h-16 rounded-full border flex items-center justify-center bg-background-second cursor-pointer hover:bg-gray-300 transition-colors",
             className
           )}
         >
@@ -83,7 +86,12 @@ export function AvatarUpload({ className }: { className?: string }) {
           </div>
         </div>
       </PopoverTrigger>
-      <PopoverContent side="right" align="start" sideOffset={12} className="w-80">
+      <PopoverContent
+        side="right"
+        align="start"
+        sideOffset={12}
+        className="w-80"
+      >
         <div className="space-y-4">
           <div className="flex flex-col gap-2">
             <h4 className="font-medium">Upload</h4>
@@ -92,14 +100,14 @@ export function AvatarUpload({ className }: { className?: string }) {
               ref={fileInputRef}
               className="hidden"
               accept="image/*"
-              onChange={e => {
+              onChange={(e) => {
                 const file = e.target.files?.[0];
                 if (file) handleFileSelect(file);
               }}
             />
             <div
               className={`border-2 border-dashed rounded-lg p-4 transition-colors cursor-pointer ${
-                isDragging ? 'bg-gray-100 border-primary' : 'hover:bg-gray-50'
+                isDragging ? "bg-gray-100 border-primary" : "hover:bg-gray-50"
               }`}
               onDrop={handleDrop}
               onDragOver={handleDragOver}
@@ -110,9 +118,12 @@ export function AvatarUpload({ className }: { className?: string }) {
                 <Upload className="w-6 h-6" />
                 <div>
                   <p>
-                    Drop files here or <span className="text-primary">browse files</span>
+                    Drop files here or{" "}
+                    <span className="text-primary">browse files</span>
                   </p>
-                  <p className="text-sm text-gray-500">Image file only. Max 2 MB</p>
+                  <p className="text-sm text-gray-500">
+                    Image file only. Max 2 MB
+                  </p>
                 </div>
               </div>
             </div>

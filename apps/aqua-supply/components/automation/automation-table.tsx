@@ -27,8 +27,8 @@ import {
 } from '@/hooks/data-fetching/useAutomation';
 import { capitalizeFirstOnly } from '@/utilities/string';
 import { Loader2 } from 'lucide-react';
-import NotStartedSvg from '../../../public/images/notStartedSvg';
-import WorkflowAutomationSvg from '../../../public/images/workflowAutomationSvg';
+import NotStartedSvg from '../../public/images/notStartedSvg';
+import WorkflowAutomationSvg from '../../public/images/workflowAutomationSvg';
 import PausedScheduleSvg from '@/components/icons/paused-schedule-svg';
 import { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';

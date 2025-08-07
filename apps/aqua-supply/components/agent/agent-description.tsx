@@ -1,13 +1,13 @@
-import { Skeleton } from '@/components/ui/skeleton';
-import { AgentContextState } from '@/contexts/agent-context';
-import { Agent } from '@/hooks/data-fetching/useAgent';
-import { Avatar } from '@radix-ui/react-avatar';
-import AgentSvg from '../../../public/images/agentSvg';
-import { Button } from '../ui/button';
-import { Large, Small } from '../ui/typography';
-import { AvatarFallback, AvatarImage } from '../ui/avatar';
-import { cn } from '@/lib/utils';
-import { Dispatch, SetStateAction } from 'react';
+import { Skeleton } from "@/components/ui/skeleton";
+import { AgentContextState } from "@/contexts/agent-context";
+import { Agent } from "@/hooks/data-fetching/useAgent";
+import { Avatar } from "@radix-ui/react-avatar";
+import AgentSvg from "../../public/images/agentSvg";
+import { Button } from "../ui/button";
+import { Large, Small } from "../ui/typography";
+import { AvatarFallback, AvatarImage } from "../ui/avatar";
+import { cn } from "@/lib/utils";
+import { Dispatch, SetStateAction } from "react";
 
 interface AgentDescriptionProps {
   agent?: Partial<Agent & AgentContextState>;
@@ -25,14 +25,20 @@ export function AgentAvatar({
   className?: string;
 }) {
   const src = agent?.agent_profile_pic
-    ? `data:${agent.agent_profile_pic_type || 'image/png'};base64,${agent.agent_profile_pic}`
-    : agent?.agent_icon_uri ?? undefined;
+    ? `data:${agent.agent_profile_pic_type || "image/png"};base64,${agent.agent_profile_pic}`
+    : (agent?.agent_icon_uri ?? undefined);
 
   return (
-    <Avatar className={cn('h-12 w-12 border overflow-hidden rounded-full', className)}>
+    <Avatar
+      className={cn("h-12 w-12 border overflow-hidden rounded-full", className)}
+    >
       {src ? (
         <>
-          <AvatarImage src={src} alt="Agent avatar" className="object-cover h-full w-full" />
+          <AvatarImage
+            src={src}
+            alt="Agent avatar"
+            className="object-cover h-full w-full"
+          />
           {/* Fallback will show only if image fails to load */}
           <AvatarFallback className="flex justify-center items-center bg-white dark:bg-background">
             <AgentSvg className="h-10 w-10" />
@@ -68,7 +74,7 @@ const AgentDescription: React.FC<AgentDescriptionProps> = ({
         <div className="space-y-3">
           <Skeleton className="h-6 w-32" />
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 w-full">
-            {[1, 2, 3, 4].map(index => (
+            {[1, 2, 3, 4].map((index) => (
               <Skeleton key={index} className="h-20 w-full rounded-lg" />
             ))}
           </div>
@@ -104,10 +110,12 @@ const AgentDescription: React.FC<AgentDescriptionProps> = ({
                  rounded-lg border border-gray-300 text-left items-start flex-grow"
                 onClick={() => {
                   setDefaultMessage(promptObj.prompt);
-                  setTick(t => t + 1);
+                  setTick((t) => t + 1);
                 }}
               >
-                <Small className="leading-6 line-clamp-4">{promptObj.prompt}</Small>
+                <Small className="leading-6 line-clamp-4">
+                  {promptObj.prompt}
+                </Small>
               </Button>
             ))}
             {agent?.sample_prompts?.length >= 8 && (
@@ -118,8 +126,9 @@ const AgentDescription: React.FC<AgentDescriptionProps> = ({
                 onClick={() => setQuestionOpen(true)}
               >
                 <Small className="leading-6">
-                  Show All{' '}
-                  {agent?.sample_prompts?.length && `+${agent?.sample_prompts?.length - 7}`}
+                  Show All{" "}
+                  {agent?.sample_prompts?.length &&
+                    `+${agent?.sample_prompts?.length - 7}`}
                 </Small>
               </Button>
             )}

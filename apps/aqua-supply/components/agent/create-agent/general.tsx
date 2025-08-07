@@ -13,8 +13,8 @@ import {
   SelectValue,
 } from '@/components/ui/select/select';
 import { Tooltip } from '@/components/ui/tooltip';
-import LockIconSvg from '../../../../public/images/lockOnSvg';
-import TeamIconSvg from '../../../../public/images/teamSvg';
+import LockIconSvg from '../../../public/images/lockOnSvg';
+import TeamIconSvg from '../../../public/images/teamSvg';
 import { AvatarUpload } from '../AvatarUpload';
 import { MultiTextInput } from '@/components/ui/multi-text-input';
 

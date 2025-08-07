@@ -8,7 +8,7 @@ import { Header } from '../ui/header';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAutomation } from '@/contexts/automation-context';
 import { SidebarProvider } from '../ui/sidebar';
-import PencilSvg from '../../../public/images/pencilSvg';
+import PencilSvg from '../../public/images/pencilSvg';
 import React, { useState, useEffect, useMemo } from 'react';
 import { MultiTextInput } from '@/components/ui/multi-text-input';
 import {

@@ -3,7 +3,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { AgentConfig, useGetAgent } from "@/hooks/data-fetching/useAgent";
 import Image from "next/image";
 import { useRouter } from "next/router";
-import LogoSvg from "../../../public/images/logoSvg";
+import LogoSvg from "../../public/images/logoSvg";
 import { Skeleton } from "../ui/skeleton";
 import { Large, Small } from "../ui/typography";
 

@@ -1,13 +1,16 @@
-import { NODE_FAMILIES } from '@/utilities/constants';
-import { ComponentType } from 'react';
-import { useQuery, UseQueryResult } from '@tanstack/react-query';
-import { get, post, put, del, postForm } from '@/lib/http-client';
-import { useMutation } from '@tanstack/react-query';
-import { Edge, Node } from '@xyflow/react';
-import queryClient from '@/lib/query-client';
-import { WorkflowCompiledConfig, CompiledNodeConfig } from '@/contexts/automation-context';
-import { useQueryClient } from '@tanstack/react-query';
-import { MainResponse as Main } from './types';
+import { NODE_FAMILIES } from "@/utilities/constants";
+import { ComponentType } from "react";
+import { useQuery, UseQueryResult } from "@tanstack/react-query";
+import { get, post, put, del, postForm } from "@/lib/http-client";
+import { useMutation } from "@tanstack/react-query";
+import { Edge, Node } from "@xyflow/react";
+import queryClient from "@/lib/query-client";
+import {
+  WorkflowCompiledConfig,
+  CompiledNodeConfig,
+} from "@/contexts/automation-context";
+import { useQueryClient } from "@tanstack/react-query";
+import { MainResponse as Main } from "./types";
 
 export interface Automation {
   id: string;
@@ -16,17 +19,17 @@ export interface Automation {
   last_executed: string | null;
   last_modified: string;
   last_execution_status:
-    | 'running'
-    | 'not_started'
-    | 'paused'
-    | 'errored'
-    | 'completed'
-    | 'cancelled';
+    | "running"
+    | "not_started"
+    | "paused"
+    | "errored"
+    | "completed"
+    | "cancelled";
   created_by: {
     name: string;
     avatar?: string;
   };
-  status: 'active' | 'inactive';
+  status: "active" | "inactive";
   next_execution: string | null;
   workflow_execution_id?: string;
 }
@@ -104,28 +107,28 @@ interface NodeOption {
 
 export const INITIAL_TRIGGER_NODE_DATA = {
   component_id: {
-    id: 'trigger-handler-node-1',
-    label: '',
-    type: 'uuid',
-    regex_validation: '.*',
+    id: "trigger-handler-node-1",
+    label: "",
+    type: "uuid",
+    regex_validation: ".*",
     is_required: true,
-    tooltip: '',
-    default_value: '',
-    value: 'trigger-handler-node-1',
+    tooltip: "",
+    default_value: "",
+    value: "trigger-handler-node-1",
   },
-  component_type: 'Trigger',
+  component_type: "Trigger",
   component_family: NODE_FAMILIES.TRIGGER,
   component_name: {
-    default_value: 'Add Trigger',
+    default_value: "Add Trigger",
   },
   isHandler: true,
   inputs: [],
   outputs: [
     {
-      id: 'trigger',
-      label: 'Trigger',
-      data_type: 'Trigger',
-      tooltip: 'Trigger output',
+      id: "trigger",
+      label: "Trigger",
+      data_type: "Trigger",
+      tooltip: "Trigger output",
       is_required: true,
     },
   ],
@@ -133,26 +136,26 @@ export const INITIAL_TRIGGER_NODE_DATA = {
 
 export const INITIAL_ACTION_NODE_DATA = {
   component_id: {
-    id: 'action-handler-node-1',
-    label: '',
-    type: 'uuid',
-    regex_validation: '.*',
+    id: "action-handler-node-1",
+    label: "",
+    type: "uuid",
+    regex_validation: ".*",
     is_required: true,
-    tooltip: '',
-    default_value: '',
-    value: 'action-handler-node-1',
+    tooltip: "",
+    default_value: "",
+    value: "action-handler-node-1",
   },
-  component_type: 'Action',
+  component_type: "Action",
   component_family: NODE_FAMILIES.ACTION,
   component_name: {
-    default_value: 'Add Action',
+    default_value: "Add Action",
   },
   isHandler: true,
   inputs: [],
   outputs: [],
 };
 
-const EDGE_COLOR = 'hsl(var(--gray-400))';
+const EDGE_COLOR = "hsl(var(--gray-400))";
 
 export interface CustomEdge extends Edge {
   isIterateOutput?: boolean;
@@ -166,7 +169,7 @@ export const createEdgeData = (
   id: `e-${Math.random()}`,
   source: sourceId,
   target: targetId,
-  type: 'plus',
+  type: "plus",
   animated: false,
   style: {
     strokeWidth: 6,
@@ -190,8 +193,8 @@ interface MainResponse<T> {
 
 export const useWorkflowManifest = () => {
   return useQuery<MainResponse<WorkflowManifest>, Error>({
-    queryKey: ['workflow', 'manifests'],
-    queryFn: () => get('/workflow/manifests'),
+    queryKey: ["workflow", "manifests"],
+    queryFn: () => get("/workflow/manifests"),
     refetchOnWindowFocus: false,
   });
 };
@@ -214,12 +217,12 @@ interface WorkflowListResponse {
       next_execution: string | null;
       workflow_execution_id: string;
       last_execution_status:
-        | 'running'
-        | 'not_started'
-        | 'paused'
-        | 'errored'
-        | 'completed'
-        | 'cancelled';
+        | "running"
+        | "not_started"
+        | "paused"
+        | "errored"
+        | "completed"
+        | "cancelled";
     }>;
     total_count: number;
     page: number;
@@ -232,31 +235,34 @@ interface WorkflowListParams {
   pageSize?: number;
   search?: string;
   sort_by?: string;
-  sort_order?: 'asc' | 'desc';
+  sort_order?: "asc" | "desc";
   project_id?: string;
 }
 
 export const useWorkflowList = ({
   page,
   pageSize,
-  search = '',
-  sort_by = '',
-  sort_order = 'asc',
+  search = "",
+  sort_by = "",
+  sort_order = "asc",
   project_id,
-}: WorkflowListParams = {}): UseQueryResult<{
-  data: Automation[];
-  pagination: {
-    totalCount: number;
-    currentPage: number;
-    pageSize: number;
-  };
-}> => {
+}: WorkflowListParams = {}): UseQueryResult<
+  | {
+      data: Automation[];
+      pagination: {
+        totalCount: number;
+        currentPage: number;
+        pageSize: number;
+      };
+    }
+  | undefined
+> => {
   // If page and pageSize are not provided, fetch all workflows without pagination
   const shouldFetchAll = page === undefined && pageSize === undefined;
 
   return useQuery({
     queryKey: [
-      'workflows',
+      "workflows",
       page,
       pageSize,
       search,
@@ -268,11 +274,11 @@ export const useWorkflowList = ({
     queryFn: async () => {
       if (shouldFetchAll) {
         // Fetch all workflows without pagination params
-        const response = await get<WorkflowListResponse>('/workflow/fetch', {
+        const response = await get<WorkflowListResponse>("/workflow/fetch", {
           params: { ...(project_id ? { project_id } : {}) },
         });
 
-        const workflows = response.data.results.map(workflow => ({
+        const workflows = response.data.results.map((workflow) => ({
           id: workflow.id,
           name: workflow.title,
           description: workflow.description,
@@ -283,7 +289,9 @@ export const useWorkflowList = ({
             name: workflow.created_by,
             avatar: undefined,
           },
-          status: workflow.is_active ? 'active' : 'inactive',
+          status: (workflow.is_active ? "active" : "inactive") as
+            | "active"
+            | "inactive",
           next_execution: workflow.next_execution,
           workflow_execution_id: workflow.workflow_execution_id,
         }));
@@ -303,12 +311,18 @@ export const useWorkflowList = ({
           `page_size=${pageSize || 10}`,
           ...(search ? [`search=${encodeURIComponent(search)}`] : []),
           ...(sort_by ? [`sort_by=${encodeURIComponent(sort_by)}`] : []),
-          ...(sort_order ? [`sort_order=${encodeURIComponent(sort_order)}`] : []),
-          ...(project_id ? [`project_id=${encodeURIComponent(project_id)}`] : []),
-        ].join('&');
-        const response = await get<WorkflowListResponse>(`/workflow/fetch?${params}`);
+          ...(sort_order
+            ? [`sort_order=${encodeURIComponent(sort_order)}`]
+            : []),
+          ...(project_id
+            ? [`project_id=${encodeURIComponent(project_id)}`]
+            : []),
+        ].join("&");
+        const response = await get<WorkflowListResponse>(
+          `/workflow/fetch?${params}`
+        );
 
-        const workflows = response.data.results.map(workflow => ({
+        const workflows = response.data.results.map((workflow) => ({
           id: workflow.id,
           name: workflow.title,
           description: workflow.description,
@@ -319,7 +333,9 @@ export const useWorkflowList = ({
             name: workflow.created_by,
             avatar: undefined,
           },
-          status: workflow.is_active ? 'active' : 'inactive',
+          status: (workflow.is_active ? "active" : "inactive") as
+            | "active"
+            | "inactive",
           next_execution: workflow.next_execution,
           workflow_execution_id: workflow.workflow_execution_id,
         }));
@@ -350,21 +366,28 @@ interface triggerWorkflowPayloadType {
 }
 
 export const useTriggerWorkflow = () => {
-  return useMutation<{ data: TriggerResponse }, Error, triggerWorkflowPayloadType>({
+  return useMutation<
+    { data: TriggerResponse },
+    Error,
+    triggerWorkflowPayloadType
+  >({
     mutationFn: (triggerWorkflowPayload: triggerWorkflowPayloadType) =>
-      post<{ data: TriggerResponse }>(`/workflow/invoke/${triggerWorkflowPayload?.workflowId}`, {
-        workflow_id: triggerWorkflowPayload?.workflowId,
-        canvas_config:
-          triggerWorkflowPayload?.nodes && triggerWorkflowPayload?.edges
-            ? {
-                nodes: triggerWorkflowPayload?.nodes,
-                edges: triggerWorkflowPayload?.edges,
-              }
-            : undefined,
-        config: triggerWorkflowPayload?.config,
-        triggers: triggerWorkflowPayload?.triggers,
-      }),
-    onSuccess: response => {
+      post<{ data: TriggerResponse }>(
+        `/workflow/invoke/${triggerWorkflowPayload?.workflowId}`,
+        {
+          workflow_id: triggerWorkflowPayload?.workflowId,
+          canvas_config:
+            triggerWorkflowPayload?.nodes && triggerWorkflowPayload?.edges
+              ? {
+                  nodes: triggerWorkflowPayload?.nodes,
+                  edges: triggerWorkflowPayload?.edges,
+                }
+              : undefined,
+          config: triggerWorkflowPayload?.config,
+          triggers: triggerWorkflowPayload?.triggers,
+        }
+      ),
+    onSuccess: (response) => {
       // queryClient.invalidateQueries({ queryKey: ['workflows'] });
       // queryClient.invalidateQueries({ queryKey: ['execution-logs'] });
       return response;
@@ -393,16 +416,17 @@ export const useCreateWorkflow = () => {
     Error,
     WorkflowCompiledConfig & { canvas_config: CanvasConfig; ui_config?: any }
   >({
-    mutationFn: data => {
+    mutationFn: (data) => {
       // Extract canvas_config and ui_config from data, ensure proper typing
-      const { canvas_config, ui_config, project_id, ...workflowData } = data as any;
+      const { canvas_config, ui_config, project_id, ...workflowData } =
+        data as any;
 
       // Prepare the data with additional properties
       const apiData = {
         ...workflowData,
         canvas_config,
         ui_config,
-        status: 'active',
+        status: "active",
       };
 
       // Always include project_id if present
@@ -410,11 +434,11 @@ export const useCreateWorkflow = () => {
         apiData.project_id = project_id;
       }
 
-      return post('/workflow/create', apiData);
+      return post("/workflow/create", apiData);
     },
-    onSuccess: response => {
+    onSuccess: (response) => {
       if (response?.status_code === 200) {
-        queryClient.invalidateQueries({ queryKey: ['workflows'] });
+        queryClient.invalidateQueries({ queryKey: ["workflows"] });
       }
     },
   });
@@ -426,9 +450,10 @@ export const useUpdateWorkflow = (workflowId: string) => {
     Error,
     WorkflowCompiledConfig & { canvas_config?: CanvasConfig; ui_config?: any }
   >({
-    mutationFn: data => {
+    mutationFn: (data) => {
       // Extract canvas_config and ui_config from data, ensure proper typing
-      const { canvas_config, ui_config, project_id, ...workflowData } = data as any;
+      const { canvas_config, ui_config, project_id, ...workflowData } =
+        data as any;
 
       // Prepare the data with additional properties
       const apiData: any = {
@@ -452,11 +477,13 @@ export const useUpdateWorkflow = (workflowId: string) => {
 
       return put(`/workflow/update/${workflowId}`, apiData);
     },
-    onSuccess: response => {
+    onSuccess: (response) => {
       if (response?.status_code === 200) {
-        queryClient.invalidateQueries({ queryKey: ['workflows'] });
-        queryClient.invalidateQueries({ queryKey: ['workflow', workflowId] });
-        queryClient.invalidateQueries({ queryKey: ['workflow-versions', workflowId] });
+        queryClient.invalidateQueries({ queryKey: ["workflows"] });
+        queryClient.invalidateQueries({ queryKey: ["workflow", workflowId] });
+        queryClient.invalidateQueries({
+          queryKey: ["workflow-versions", workflowId],
+        });
       }
       return response;
     },
@@ -464,8 +491,12 @@ export const useUpdateWorkflow = (workflowId: string) => {
 };
 
 export const useUpdateWorkflowStatus = (workflowId: string) => {
-  return useMutation<WorkflowCreateResponse, Error, { status: 'active' | 'inactive' }>({
-    mutationFn: data => {
+  return useMutation<
+    WorkflowCreateResponse,
+    Error,
+    { status: "active" | "inactive" }
+  >({
+    mutationFn: (data) => {
       // Prepare the data with additional properties
       const apiData = {
         status: data.status,
@@ -473,10 +504,10 @@ export const useUpdateWorkflowStatus = (workflowId: string) => {
 
       return put(`/workflow/update/${workflowId}`, apiData);
     },
-    onSuccess: response => {
+    onSuccess: (response) => {
       if (response?.status_code === 200) {
-        queryClient.invalidateQueries({ queryKey: ['workflows'] });
-        queryClient.invalidateQueries({ queryKey: ['workflow', workflowId] });
+        queryClient.invalidateQueries({ queryKey: ["workflows"] });
+        queryClient.invalidateQueries({ queryKey: ["workflow", workflowId] });
       }
     },
   });
@@ -501,9 +532,9 @@ interface BulkDeleteWorkflowApiResponse {
 export const useDeleteWorkflowById = () => {
   return useMutation<{ status_code: number; message: string }, Error, string>({
     mutationFn: (workflowId: string) => del(`/workflow/delete/${workflowId}`),
-    onSuccess: response => {
+    onSuccess: (response) => {
       if (response?.status_code === 200) {
-        queryClient.invalidateQueries({ queryKey: ['workflows'] });
+        queryClient.invalidateQueries({ queryKey: ["workflows"] });
       }
     },
   });
@@ -511,11 +542,15 @@ export const useDeleteWorkflowById = () => {
 
 // Mutation for bulk deleting multiple workflows
 export const useDeleteWorkflows = () => {
-  return useMutation<BulkDeleteWorkflowApiResponse, Error, { workflow_ids: string[] }>({
-    mutationFn: data => del('/workflow/bulk_delete', data),
-    onSuccess: response => {
+  return useMutation<
+    BulkDeleteWorkflowApiResponse,
+    Error,
+    { workflow_ids: string[] }
+  >({
+    mutationFn: (data) => del("/workflow/bulk_delete", data),
+    onSuccess: (response) => {
       if (response?.status_code === 200) {
-        queryClient.invalidateQueries({ queryKey: ['workflows'] });
+        queryClient.invalidateQueries({ queryKey: ["workflows"] });
       }
     },
   });
@@ -527,8 +562,8 @@ export const useCancelWorkflowExecution = () => {
     mutationFn: (executionId: string) => get(`/workflow/cancel/${executionId}`),
     onSuccess: () => {
       // Invalidate both workflow list and execution logs to reflect the cancelled status
-      queryClient.invalidateQueries({ queryKey: ['workflows'] });
-      queryClient.invalidateQueries({ queryKey: ['execution-logs'] });
+      queryClient.invalidateQueries({ queryKey: ["workflows"] });
+      queryClient.invalidateQueries({ queryKey: ["execution-logs"] });
     },
   });
 };
@@ -571,13 +606,15 @@ export const useWorkflowById = (workflowId: string | null, options?: any) => {
       is_active: boolean;
     };
   }>({
-    queryKey: ['workflow', workflowId],
+    queryKey: ["workflow", workflowId],
     queryFn: async () => {
       if (!workflowId) {
-        throw new Error('Automation ID is required');
+        throw new Error("Automation ID is required");
       }
 
-      const response = await get<WorkflowDetailResponse>(`/workflow/fetch/${workflowId}`);
+      const response = await get<WorkflowDetailResponse>(
+        `/workflow/fetch/${workflowId}`
+      );
       return {
         workflow: {
           id: response.data.result.id,
@@ -619,10 +656,10 @@ export interface WorkflowVersion {
 
 export const useGetWorkflowVersions = (workflowId: string, options?: any) => {
   return useQuery<WorkflowVersion[], Error>({
-    queryKey: ['workflow-versions', workflowId],
+    queryKey: ["workflow-versions", workflowId],
     queryFn: async () => {
       if (!workflowId) {
-        throw new Error('Automation ID is required');
+        throw new Error("Automation ID is required");
       }
 
       const response = await get<MainResponse<WorkflowVersion>>(
@@ -644,10 +681,17 @@ interface WorkflowVersionRename {
 export const useRenameWorkflowVersion = () => {
   const queryClient = useQueryClient();
   return useMutation<unknown, Error, WorkflowVersionRename>({
-    mutationFn: ({ workflowId, version_name, workflow_version_id }: WorkflowVersionRename) =>
-      put(`/workflow/update/${workflowId}`, { version_name, workflow_version_id }),
+    mutationFn: ({
+      workflowId,
+      version_name,
+      workflow_version_id,
+    }: WorkflowVersionRename) =>
+      put(`/workflow/update/${workflowId}`, {
+        version_name,
+        workflow_version_id,
+      }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['workflow-versions'] });
+      queryClient.invalidateQueries({ queryKey: ["workflow-versions"] });
     },
   });
 };
@@ -661,10 +705,13 @@ export const useRestoreAutomationVersion = () => {
   const queryClient = useQueryClient();
   return useMutation<unknown, Error, AutomationVersionRestore>({
     mutationFn: ({ update_version_status, workflow_version_id, workflowId }) =>
-      put(`/workflow/update/${workflowId}`, { update_version_status, workflow_version_id }),
+      put(`/workflow/update/${workflowId}`, {
+        update_version_status,
+        workflow_version_id,
+      }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['agent-versions'] });
-      queryClient.invalidateQueries({ queryKey: ['agent'] });
+      queryClient.invalidateQueries({ queryKey: ["agent-versions"] });
+      queryClient.invalidateQueries({ queryKey: ["agent"] });
     },
   });
 };
@@ -686,11 +733,13 @@ export const useImportWorkFlowCanvas = () => {
     mutationFn: ({ file, name, description }) => {
       const formData = new FormData();
       // Here the BE accepts multiple file, for each file loop over and add files
-      formData.append('files', file);
+      formData.append("files", file);
       // Won't be requiring name and description for import later
-      formData.append('name', name);
-      formData.append('description', description ?? '');
-      return postForm('/workflow/import_workflow_canvas', formData, { isMultiPartForm: true });
+      formData.append("name", name);
+      formData.append("description", description ?? "");
+      return postForm("/workflow/import_workflow_canvas", formData, {
+        isMultiPartForm: true,
+      });
     },
   });
 };
@@ -704,6 +753,6 @@ export interface ExportWorkflowCanvasPayload {
 
 export const useExportWorkFlowCanvas = () => {
   return useMutation<Blob, Error, ExportWorkflowCanvasPayload>({
-    mutationFn: data => post('/workflow/export_canvas', data),
+    mutationFn: (data) => post("/workflow/export_canvas", data),
   });
 };

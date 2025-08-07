@@ -8,7 +8,7 @@ import {
   useExecutionLogs,
 } from '@/hooks/data-fetching/useAutomationLogs';
 import { Button } from '@/components/ui/button';
-import LogsSvg from '../../../../public/images/logsSvg';
+import LogsSvg from '../../../public/images/logsSvg';
 import { useState } from 'react';
 import { LogViewerDialog } from './log-viewer-dialog';
 

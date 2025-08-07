@@ -1,7 +1,7 @@
 import { Textarea } from "@/components/ui/textarea";
 import * as React from "react";
-import GenerateStarsSvg from "../../../public/images/generateStarsSvg";
-import UndoSvg from "../../../public/images/undoSvg";
+import GenerateStarsSvg from "../../public/images/generateStarsSvg";
+import UndoSvg from "../../public/images/undoSvg";
 import Loader from "./loader";
 import { Button } from "./button";
 import { Tooltip } from "./tooltip";

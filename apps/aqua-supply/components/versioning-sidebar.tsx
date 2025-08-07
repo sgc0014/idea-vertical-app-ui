@@ -11,7 +11,7 @@ import { X, History, Check } from 'lucide-react';
 import { Separator } from './ui/separator';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
-import PencilSvg from '../../public/images/pencilSvg';
+import PencilSvg from '../public/images/pencilSvg';
 import { cn } from '@/lib/utils';
 import Loader from './ui/loader';
 import { WorkflowVersion } from '@/hooks/data-fetching/useAutomation';

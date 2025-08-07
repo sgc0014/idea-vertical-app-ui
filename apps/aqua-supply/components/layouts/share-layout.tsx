@@ -1,5 +1,5 @@
 import { ArrowRight } from 'lucide-react';
-import LogoSvg from '../../../public/images/logoSvg';
+import LogoSvg from '../../public/images/logoSvg';
 import { Button } from '../ui/button';
 import { Header } from '../ui/header';
 import { useRouter } from 'next/router';

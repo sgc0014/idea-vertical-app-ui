@@ -1,8 +1,8 @@
-import { useQuery, UseQueryResult } from '@tanstack/react-query';
-import { get } from '@/lib/http-client';
-import { formatLogs, FormattedLog } from '@/utilities/formatLogs';
-import { NodeExecutionType } from '@/contexts/automation-context';
-import { MainResponse } from './types';
+import { useQuery, UseQueryResult } from "@tanstack/react-query";
+import { get } from "@/lib/http-client";
+import { formatLogs, FormattedLog } from "@/utilities/formatLogs";
+import { NodeExecutionType } from "@/contexts/automation-context";
+import { MainResponse } from "./types";
 
 interface ExecutionResponse {
   message: string;
@@ -13,12 +13,12 @@ interface ExecutionResponse {
       id: string;
       mage_trigger_id: string;
       last_execution_status:
-        | 'running'
-        | 'not_started'
-        | 'paused'
-        | 'errored'
-        | 'completed'
-        | 'cancelled';
+        | "running"
+        | "not_started"
+        | "paused"
+        | "errored"
+        | "completed"
+        | "cancelled";
       next_execution: string | null;
       created_at: string;
       updated_at: string;
@@ -32,7 +32,7 @@ interface ExecutionResponse {
   };
 }
 
-export type AutomationLog = ExecutionResponse['data']['results'][0];
+export type AutomationLog = ExecutionResponse["data"]["results"][0];
 
 interface PaginationParams {
   page: number;
@@ -51,7 +51,7 @@ export const useAutomationLogs = (
   };
 }> => {
   return useQuery({
-    queryKey: ['workflow', workflowId, 'executions', page, pageSize],
+    queryKey: ["workflow", workflowId, "executions", page, pageSize],
     queryFn: async () => {
       const response = await get<ExecutionResponse>(
         `/workflow/fetch/${workflowId}/executions?page=${page}&page_size=${pageSize}`
@@ -94,18 +94,28 @@ export const useExecutionLogs = (
   nodeId: string | null = null,
   enabled: boolean = false,
   pollingInterval: number | false = 2000
-): UseQueryResult<{ logs: FormattedLog[]; executionStatus: string; component_id?: string }> => {
+): UseQueryResult<
+  | {
+      logs: FormattedLog[];
+      executionStatus: string;
+      component_id?: string;
+    }
+  | undefined
+> => {
   return useQuery({
-    queryKey: ['workflow', 'execution', executionId, 'logs'],
+    queryKey: ["workflow", "execution", executionId, "logs"],
     queryFn: async () => {
       const queryParams = nodeId ? { component_id: nodeId } : undefined;
-      const response = await get<LogsResponse>(`/workflow/logs/fetch/${executionId}`, {
-        params: queryParams,
-      });
+      const response = await get<LogsResponse>(
+        `/workflow/logs/fetch/${executionId}`,
+        {
+          params: queryParams,
+        }
+      );
       return {
         logs: formatLogs(response.data.result.logs),
         executionStatus: response.data.result.execution_status,
-        component_id: nodeId,
+        component_id: nodeId ?? undefined,
       };
     },
     enabled: enabled && !!executionId,
@@ -117,15 +127,24 @@ export const useGetWorkflowComponentStatus = (
   executionId: string | null,
   enabled: boolean = false,
   pollingInterval: number = 2000
-): UseQueryResult<{ result: NodeExecutionType[]; workflow_execution_status: string }> => {
+): UseQueryResult<
+  | {
+      result: NodeExecutionType[];
+      workflow_execution_status: string;
+    }
+  | undefined
+> => {
   return useQuery({
-    queryKey: ['workflow', 'component_status', executionId],
+    queryKey: ["workflow", "component_status", executionId],
     queryFn: async () => {
       if (!executionId) {
         return;
       }
       const response = await get<
-        MainResponse<{ result: NodeExecutionType[]; workflow_execution_status: string }>
+        MainResponse<{
+          result: NodeExecutionType[];
+          workflow_execution_status: string;
+        }>
       >(`/workflow/polling/get_workflow_component_status`, {
         params: {
           workflow_execution_id: executionId,
@@ -156,22 +175,27 @@ export const useComponentActivityDetails = (
   executionId: string,
   componentId: string,
   enabled: boolean = false
-): UseQueryResult<{ result: ComponentActivityType }> => {
+): UseQueryResult<{ result: ComponentActivityType } | undefined> => {
   return useQuery({
-    queryKey: ['workflow', 'component', executionId, componentId, 'activity_details'],
+    queryKey: [
+      "workflow",
+      "component",
+      executionId,
+      componentId,
+      "activity_details",
+    ],
     queryFn: async () => {
       if (!executionId || !componentId) {
-        return;
+        return undefined;
       }
-      const response = await get<MainResponse<{ result: ComponentActivityType }>>(
-        `/workflow/get_workflow_component_activity_details`,
-        {
-          params: {
-            workflow_execution_id: executionId,
-            component_id: componentId,
-          },
-        }
-      );
+      const response = await get<
+        MainResponse<{ result: ComponentActivityType }>
+      >(`/workflow/get_workflow_component_activity_details`, {
+        params: {
+          workflow_execution_id: executionId,
+          component_id: componentId,
+        },
+      });
       return response.data;
     },
     enabled: !!enabled && !!executionId && !!componentId,

@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import Image from 'next/image';
 import { useEffect, useState, useRef } from 'react';
-import AgentSvg from '../../public/images/agentSvg';
+import AgentSvg from '../public/images/agentSvg';
 import Loader from './ui/loader';
 import styles from '../styles/components/chat-content.module.css';
 import scrollStyles from '../styles/components/ui/scrollbar.module.css';

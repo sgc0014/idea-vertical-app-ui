@@ -5,7 +5,7 @@ import { ChevronRight, Settings2 } from "lucide-react";
 import { Inter } from "next/font/google";
 import { useRouter } from "next/router";
 import { useEffect, useState } from "react";
-import AgentSvg from "../../../public/images/agentSvg";
+import AgentSvg from "../../public/images/agentSvg";
 import { Small } from "../ui/typography";
 import AgentProfile from "./agent-profile";
 import KnowledgeBase from "./knowledge-base";

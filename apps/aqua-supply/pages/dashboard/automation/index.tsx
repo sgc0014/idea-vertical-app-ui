@@ -12,7 +12,7 @@ import {
   useDeleteWorkflows,
 } from '@/hooks/data-fetching/useAutomation';
 import { useToast } from '@/hooks/use-toast';
-import WorkflowAutomationSvg from '../../../../public/images/workflowAutomationSvg';
+import WorkflowAutomationSvg from '../../../public/images/workflowAutomationSvg';
 import { useProjectContext } from '@/contexts/project-context';
 import { AutomationProvider } from '@/contexts/automation-context';
 

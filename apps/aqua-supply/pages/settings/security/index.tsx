@@ -5,7 +5,7 @@ import SecurityContainer from '@/components/settings/security/security-container
 import { SecurityProvider, useSecurity } from '@/contexts/security-context';
 import { Button } from '@/components/ui/button';
 import { Plus } from 'lucide-react';
-import SecuritySvg from '../../../../public/images/securitySvg';
+import SecuritySvg from '../../../public/images/securitySvg';
 
 function SecurityPageContent() {
   const { currentTab, setIsAddPanelOpen } = useSecurity();

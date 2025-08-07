@@ -1,5 +1,5 @@
 import { Database } from 'lucide-react';
-import UnstructuredSVG from '../../../../public/images/knowledgebase/unstructured';
+import UnstructuredSVG from '../../../public/images/knowledgebase/unstructured';
 
 // interface Props {
 //   types: string[];

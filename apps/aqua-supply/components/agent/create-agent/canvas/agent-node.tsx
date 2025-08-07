@@ -3,7 +3,7 @@ import { memo, useMemo } from 'react';
 
 import { useAgent } from '@/contexts/agent-context';
 import { cn } from '@/lib/utils';
-import SmallAgentSvg from '../../../../../public/images/smallAgentSvg';
+import SmallAgentSvg from '../../../../public/images/smallAgentSvg';
 import { AgentNodeToolbar } from './node-toolbar/node-toolbar';
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 import { TriangleAlert } from 'lucide-react';

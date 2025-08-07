@@ -3,7 +3,7 @@ import { H3 } from '@/components/ui/typography';
 import { ReactElement } from 'react';
 import ObservabilityContainer from '@/components/settings/observability/observability-container';
 import { ObservabilityProvider } from '@/contexts/observability-context';
-import ObservabilitySvg from '../../../../public/images/observabilitySvg';
+import ObservabilitySvg from '../../../public/images/observabilitySvg';
 import { Button } from '@/components/ui/button';
 import { useObservability } from '@/contexts/observability-context';
 

@@ -5,8 +5,8 @@ import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { Avatar } from '@/components/ui/avatar';
 import { Small } from '@/components/ui/typography';
-import MultiAgentSvg from '../../../../../public/images/multiAgentSvg';
-import SmallAgentSvg from '../../../../../public/images/smallAgentSvg';
+import MultiAgentSvg from '../../../../public/images/multiAgentSvg';
+import SmallAgentSvg from '../../../../public/images/smallAgentSvg';
 import { AgentObservability } from '@/hooks/data-fetching/useAgentsObservability';
 
 const AgentNameCell = ({ row }: { row: any }) => {
