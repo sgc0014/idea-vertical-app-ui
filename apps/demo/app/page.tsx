@@ -1,5 +1,5 @@
 import { Button } from "@workspace/ui/components/button"
-import { cn, formatDateTime, getInitials } from "@workspace/shared-lib"
+import { cn, formatDateTime } from "@workspace/shared-lib"
 
 export default function Page() {
   return (
@@ -11,7 +11,7 @@ export default function Page() {
         {/* Demo of shared lib utilities */}
         <div className="text-sm space-y-2">
           <p>Current time: {formatDateTime(new Date())}</p>
-          <p>Initials for "John Doe": {getInitials("John Doe")}</p>
+          <p>Initials for "John Doe": </p>
           <div className={cn("p-2 bg-muted rounded", "text-primary")}>
             Combined classes with cn utility
           </div>

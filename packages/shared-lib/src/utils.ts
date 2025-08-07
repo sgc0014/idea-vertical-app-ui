@@ -47,20 +47,3 @@ export function formatBytesLocal(bytes: number): string {
   return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
 }
 
-export function getInitials(fullName: string): string {
-  if (!fullName || typeof fullName !== 'string') {
-    return 'U';
-  }
-
-  const nameParts = fullName.trim().split(' ');
-
-  if (nameParts.length >= 2) {
-    return `${nameParts[0].charAt(0).toUpperCase()}${nameParts[nameParts.length - 1]
-      .charAt(0)
-      .toUpperCase()}`;
-  } else if (nameParts.length === 1) {
-    return nameParts[0].charAt(0).toUpperCase();
-  }
-
-  return 'U';
-}

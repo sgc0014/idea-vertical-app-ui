@@ -1,25 +1,25 @@
-import React, { Dispatch, SetStateAction, useState } from 'react';
-import CustomDrawer from './ui/custom-drawer';
+import React, { Dispatch, SetStateAction, useState } from "react";
+import CustomDrawer from "./ui/custom-drawer";
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
-} from '@/components/ui/accordion';
-import { Button } from './ui/button';
-import { X, History, Check } from 'lucide-react';
-import { Separator } from './ui/separator';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
-import PencilSvg from '../../public/images/pencilSvg';
+} from "@/components/ui/accordion";
+import { Button } from "./ui/button";
+import { X, History, Check } from "lucide-react";
+import { Separator } from "./ui/separator";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
+import PencilSvg from "../public/images/pencilSvg";
 import {
   AgentVersion,
   useGetAgentVersion,
   useRenameAgentVersion,
-} from '@/hooks/data-fetching/useAgent';
-import { useRouter } from 'next/router';
-import { cn } from '@/lib/utils';
-import Loader from './ui/loader';
+} from "@/hooks/data-fetching/useAgent";
+import { useRouter } from "next/router";
+import { cn } from "@/lib/utils";
+import Loader from "./ui/loader";
 
 const LATEST_ITEM_COUNT = 5;
 
@@ -45,12 +45,12 @@ const AgentVersionUser = ({
   date: string;
   user: { name: string; profile: string };
 }) => {
-  const dateString = new Date(date).toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
+  const dateString = new Date(date).toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
     hour12: true,
   });
   return (
@@ -58,7 +58,11 @@ const AgentVersionUser = ({
       <span>{dateString}</span>
       <div className="flex items-center gap-2 dark:text-white">
         <Avatar className="w-5 h-5">
-          <AvatarImage src={user.profile} alt={user.name} className="object-cover" />
+          <AvatarImage
+            src={user.profile}
+            alt={user.name}
+            className="object-cover"
+          />
           <AvatarFallback>{user.name}</AvatarFallback>
         </Avatar>
         <span>{user.name}</span>
@@ -77,7 +81,7 @@ const AgentVersionList = ({
   const router = useRouter();
   const { mutate, isPending } = useRenameAgentVersion();
 
-  const [editState, setEditState] = useState('');
+  const [editState, setEditState] = useState("");
 
   const handleChangeVersionNumber = () => {
     mutate(
@@ -88,7 +92,7 @@ const AgentVersionList = ({
       },
       {
         onSuccess: () => {
-          setEditId('');
+          setEditId("");
         },
       }
     );
@@ -96,7 +100,11 @@ const AgentVersionList = ({
 
   return (
     <div className="flex items-start" key={item?.id}>
-      <RadioGroupItem value={item?.id} id="r2" className="mt-2 mr-2 bg-white dark:bg-gray-800" />
+      <RadioGroupItem
+        value={item?.id}
+        id="r2"
+        className="mt-2 mr-2 bg-white dark:bg-gray-800"
+      />
       <AccordionItem
         value={item?.id}
         className="border-none bg-[#F9FAFB] dark:bg-gray-800 rounded-md w-full"
@@ -108,7 +116,7 @@ const AgentVersionList = ({
                 <input
                   type="text"
                   className="text-sm text-text font-semibold px-2 py-1 bg-transparent rounded-md border border-border focus:outline-none focus:ring-1 focus:ring-primary"
-                  onChange={e => setEditState(e.target.value)}
+                  onChange={(e) => setEditState(e.target.value)}
                   value={editState}
                 />
                 {isPending ? (
@@ -126,7 +134,7 @@ const AgentVersionList = ({
 
                     <button
                       className="hover:bg-background-hover p-1.5 rounded-md"
-                      onClick={() => setEditId('')}
+                      onClick={() => setEditId("")}
                     >
                       <X className="w-4 h-4 text-primary" />
                     </button>
@@ -156,37 +164,43 @@ const AgentVersionList = ({
         <div
           className={cn(
             `px-4 pb-2 text-sm space-y-1 text-muted-foreground ${
-              openItems.includes(item.id) && 'hidden'
+              openItems.includes(item.id) && "hidden"
             }`
           )}
         >
           <ul className="list-disc pl-5 space-y-1">
-            {item.changes.fields_changed.slice(0, 2).map((field, index, arr) => {
-              const isLast = index === arr.length - 1;
+            {item.changes.fields_changed
+              .slice(0, 2)
+              .map((field, index, arr) => {
+                const isLast = index === arr.length - 1;
 
-              return (
-                <li key={field} className="">
-                  <span className={`block ${isLast ? 'truncate max-w-96' : ''}`}>{field}</span>
-                </li>
-              );
-            })}
+                return (
+                  <li key={field} className="">
+                    <span
+                      className={`block ${isLast ? "truncate max-w-96" : ""}`}
+                    >
+                      {field}
+                    </span>
+                  </li>
+                );
+              })}
           </ul>
           <AgentVersionUser
             date={item.updated_on}
             user={{
               name: item.user_display_name,
-              profile: 'https://github.com/shadcn.png',
+              profile: "https://github.com/shadcn.png",
             }}
           />
         </div>
 
         <AccordionContent
           className={cn(
-            `px-4 pb-4 pt-2 text-sm space-y-2 ${!openItems.includes(item.id) && 'hidden'}`
+            `px-4 pb-4 pt-2 text-sm space-y-2 ${!openItems.includes(item.id) && "hidden"}`
           )}
         >
           <ul className="list-disc pl-5 space-y-1 ">
-            {item.changes.fields_changed.map(field => (
+            {item.changes.fields_changed.map((field) => (
               <li key={field}>{field}</li>
             ))}
           </ul>
@@ -194,7 +208,7 @@ const AgentVersionList = ({
             date={item.updated_on}
             user={{
               name: item.user_display_name,
-              profile: 'https://github.com/shadcn.png',
+              profile: "https://github.com/shadcn.png",
             }}
           />
         </AccordionContent>
@@ -211,12 +225,20 @@ export const AgentVersioningSidebar = ({
 AgentVersionInterface) => {
   const router = useRouter();
   const [openItems, setOpenItems] = useState<string[]>([]);
-  const [editId, setEditId] = useState('');
+  const [editId, setEditId] = useState("");
 
-  const { data: agentVersion } = useGetAgentVersion(router.query.agent as string);
-  const latest = agentVersion ? agentVersion?.data?.versions?.slice(0, LATEST_ITEM_COUNT) : [];
-  const older = agentVersion ? agentVersion?.data?.versions?.slice(LATEST_ITEM_COUNT - 1) : [];
-  const currentVersion = agentVersion?.data.versions?.find(item => item?.is_active);
+  const { data: agentVersion } = useGetAgentVersion(
+    router.query.agent as string
+  );
+  const latest = agentVersion
+    ? agentVersion?.data?.versions?.slice(0, LATEST_ITEM_COUNT)
+    : [];
+  const older = agentVersion
+    ? agentVersion?.data?.versions?.slice(LATEST_ITEM_COUNT - 1)
+    : [];
+  const currentVersion = agentVersion?.data.versions?.find(
+    (item) => item?.is_active
+  );
 
   return (
     <CustomDrawer
@@ -229,7 +251,9 @@ AgentVersionInterface) => {
         <div className="flex justify-between">
           <div className="flex gap-3">
             <History />
-            <strong className="break-words overflow-hidden">Version History</strong>
+            <strong className="break-words overflow-hidden">
+              Version History
+            </strong>
           </div>
           <Button
             size="icon"
@@ -248,9 +272,12 @@ AgentVersionInterface) => {
               aria-hidden="true"
             />
 
-            <RadioGroup defaultValue={currentVersion?.id} onValueChange={setVersionId}>
+            <RadioGroup
+              defaultValue={currentVersion?.id}
+              onValueChange={setVersionId}
+            >
               <Accordion type="single" collapsible={true} defaultValue="Latest">
-                <AccordionItem value={'Latest'} className="border-b-0 mb-4">
+                <AccordionItem value={"Latest"} className="border-b-0 mb-4">
                   <div className="flex gap-3 items-center">
                     <AccordionTrigger className="border p-0 rounded-full mr-1" />
                     Latest versions
@@ -261,7 +288,7 @@ AgentVersionInterface) => {
                       className="w-full flex flex-col gap-4"
                       onValueChange={setOpenItems}
                     >
-                      {latest?.map(item => (
+                      {latest?.map((item) => (
                         <AgentVersionList
                           key={item?.id}
                           editId={editId}
@@ -274,31 +301,32 @@ AgentVersionInterface) => {
                   </AccordionContent>
                 </AccordionItem>
 
-                {agentVersion && agentVersion?.data?.versions?.length > LATEST_ITEM_COUNT && (
-                  <AccordionItem value={'Older'} className="border-b-0">
-                    <div className="flex gap-3 items-center">
-                      <AccordionTrigger className="border p-0 rounded-full bg-white dark:bg-background-first mr-1" />
-                      Show older versions
-                    </div>
-                    <AccordionContent className="mt-3">
-                      <Accordion
-                        type="multiple"
-                        className="w-full flex flex-col gap-4"
-                        onValueChange={setOpenItems}
-                      >
-                        {older?.map(item => (
-                          <AgentVersionList
-                            key={item?.id}
-                            editId={editId}
-                            item={item}
-                            openItems={openItems}
-                            setEditId={setEditId}
-                          />
-                        ))}
-                      </Accordion>
-                    </AccordionContent>
-                  </AccordionItem>
-                )}
+                {agentVersion &&
+                  agentVersion?.data?.versions?.length > LATEST_ITEM_COUNT && (
+                    <AccordionItem value={"Older"} className="border-b-0">
+                      <div className="flex gap-3 items-center">
+                        <AccordionTrigger className="border p-0 rounded-full bg-white dark:bg-background-first mr-1" />
+                        Show older versions
+                      </div>
+                      <AccordionContent className="mt-3">
+                        <Accordion
+                          type="multiple"
+                          className="w-full flex flex-col gap-4"
+                          onValueChange={setOpenItems}
+                        >
+                          {older?.map((item) => (
+                            <AgentVersionList
+                              key={item?.id}
+                              editId={editId}
+                              item={item}
+                              openItems={openItems}
+                              setEditId={setEditId}
+                            />
+                          ))}
+                        </Accordion>
+                      </AccordionContent>
+                    </AccordionItem>
+                  )}
               </Accordion>
             </RadioGroup>
           </div>
