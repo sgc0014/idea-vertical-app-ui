@@ -1,0 +1,24 @@
+version: 1
+applications:
+  # ------ apps/aqua-supply ------
+  - appRoot: apps/aqua-supply                 # MUST match AMPLIFY_MONOREPO_APP_ROOT
+    frontend:
+      buildPath: '/'                  # run everything from monorepo root
+      phases:
+        preBuild:
+          commands:
+            - corepack enable         # optional – enables pnpm ≥8
+            - npm i -g pnpm           # Amplify image lacks pnpm
+            - pnpm i --frozen-lockfile
+        build:
+          commands:
+            # Turbo will only build what changed thanks to dependency graph
+            - npx turbo run build --filter=aqua-supply...
+      artifacts:
+        baseDirectory: apps/aqua-supply/.next
+        files: 
+          -'**/*'
+      cache:
+        paths:
+          - node_modules/**/*
+          - .next/cache/**/*
