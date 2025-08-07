@@ -68,6 +68,10 @@ body {
     --minimap-node-color: 236 77% 57%;
     --minimap-mask-color: 236 92% 90%;
 
+      /* Gradient Color */
+    --gradient-ocean: linear-gradient(135deg, hsl(200 95% 35%), hsl(180 85% 45%));
+
+
     --sidebar-background: 210 20% 98%;
     --sidebar-foreground: 240 5.3% 26.1%;
     --sidebar-primary: 240 5.9% 10%;

@@ -9,6 +9,7 @@ import { Plus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { ReactElement } from 'react';
 import SmallAgentSvg from '../../../public/images/smallAgentSvg';
+import DashboardLayout from '@/components/layouts/dashboard-layout';
 
 export default function AgentsPage() {
   const {
@@ -90,5 +91,5 @@ export default function AgentsPage() {
 }
 
 AgentsPage.getLayout = function getLayout(page: ReactElement) {
-  return <AgentsLayout>{page}</AgentsLayout>;
+  return <DashboardLayout>{page}</DashboardLayout>;
 };

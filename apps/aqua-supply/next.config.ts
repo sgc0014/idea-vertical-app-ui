@@ -10,7 +10,8 @@ const nextConfig: NextConfig = {
         hostname: "**"
       }
     ]
-  }
+  },
+  transpilePackages: ["@workspace/ui"],
 };
 
 export default nextConfig;

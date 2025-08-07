@@ -38,7 +38,8 @@ export default {
   			}
   		},
   		backgroundImage: {
-  			gradient: 'linear-gradient(90deg, hsl(236 84% 57%), hsl(195 99% 55%))'
+  			gradient: 'linear-gradient(90deg, hsl(236 84% 57%), hsl(195 99% 55%))',
+			'gradient-ocean': 'var(--gradient-ocean)',
   		},
   		colors: {
   			border: 'hsl(var(--border))',
