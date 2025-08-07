@@ -7,12 +7,11 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       {
         protocol: "https",
-        hostname: "**",
-      },
-    ],
+        hostname: "**"
+      }
+    ]
   },
   transpilePackages: ["@workspace/ui"],
-  output: "standalone",
 };
 
 export default nextConfig;
