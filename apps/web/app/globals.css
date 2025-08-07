@@ -1,12 +1,7 @@
-/* Import the shared theme from the UI package */
 @import "@workspace/ui/globals.css";
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
 
 body {
-  font-family: 'Inter', Arial, Helvetica, sans-serif;
+  font-family: "Inter", Arial, Helvetica, sans-serif;
 }
 ::-ms-reveal {
   display: none;
@@ -17,7 +12,7 @@ body {
     --popover: 0 0% 100%;
     --popover-foreground: 240 10% 3.9%;
     --muted: 240 4.8% 95.9%;
-    --muted-foreground: 240 3.8% 46.1%;
+    --muted-foreground: red;
     --accent: 240 4.8% 95.9%;
     --accent-foreground: 240 5.9% 10%;
     --destructive: 0 84.2% 60.2%;
@@ -70,9 +65,12 @@ body {
     --minimap-node-color: 236 77% 57%;
     --minimap-mask-color: 236 92% 90%;
 
-      /* Gradient Color */
-    --gradient-ocean: linear-gradient(135deg, hsl(200 95% 35%), hsl(180 85% 45%));
-
+    /* Gradient Color */
+    --gradient-ocean: linear-gradient(
+      135deg,
+      hsl(200 95% 35%),
+      hsl(180 85% 45%)
+    );
 
     --sidebar-background: 210 20% 98%;
     --sidebar-foreground: 240 5.3% 26.1%;
@@ -98,7 +96,7 @@ body {
     --popover: 240 10% 3.9%;
     --popover-foreground: 0 0% 98%;
     --muted: 240 3.7% 15.9%;
-    --muted-foreground: 240 5% 64.9%;
+    --muted-foreground: red;
     --accent: 240 3.7% 15.9%;
     --accent-foreground: 0 0% 98%;
     --destructive: 0 62.8% 30.6%;
@@ -226,12 +224,6 @@ body {
 }
 
 @layer base {
-  * {
-    @apply border-border outline-ring/50;
-  }
-  body {
-    @apply bg-background-second text-foreground;
-  }
 }
 
 /* Custom MiniMap Styling */
@@ -247,7 +239,7 @@ body {
 /*Custom resize handle styling */
 .Resizer.horizontal {
   height: 3px;
-  background: 'rgba(229, 231, 235, 1)';
+  background: "rgba(229, 231, 235, 1)";
 }
 
 .Resizer.horizontal:hover {
@@ -256,28 +248,28 @@ body {
 }
 
 .Resizer.horizontal:hover::after {
-  content: '';
+  content: "";
   position: absolute;
   right: 50%;
   top: -9px;
   transform: translateY(-45%, -45%);
   width: 20px;
   height: 20px;
-  background-image: url('/images/draggableIcon.svg');
+  background-image: url("/images/draggableIcon.svg");
   background-size: contain;
   background-repeat: no-repeat;
   pointer-events: none; /* So the icon doesn't block the hover */
 }
 
 .Resizer.horizontal.darkMode:hover::after {
-  content: '';
+  content: "";
   position: absolute;
   right: 50%;
   top: -9px;
   transform: translateY(-45%, -45%);
   width: 20px;
   height: 20px;
-  background-image: url('/images/draggableIconWhite.svg');
+  background-image: url("/images/draggableIconWhite.svg");
   background-size: contain;
   background-repeat: no-repeat;
   pointer-events: none; /* So the icon doesn't block the hover */
