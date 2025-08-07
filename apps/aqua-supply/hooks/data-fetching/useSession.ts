@@ -1,12 +1,12 @@
-import { del, get, post, put } from '@/lib/http-client';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRouter } from 'next/router';
-import { MainResponse } from './types';
+import { del, get, post, put } from "@/lib/http-client";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "next/router";
+import { MainResponse } from "./types";
 import {
   useInfiniteSelect,
   InfiniteSelectConfig,
   InfiniteSelectOption,
-} from '@/hooks/use-infinite-select';
+} from "@/hooks/use-infinite-select";
 
 export interface Session {
   id: string;
@@ -20,6 +20,7 @@ export interface Session {
 }
 
 interface CreateSessionData {
+  agentID?: string;
   session_name: string;
 }
 
@@ -35,16 +36,16 @@ export const useGetSessions = (
     pageSize?: number;
     search?: string;
     sort_by?: string;
-    sort_order?: 'asc' | 'desc';
+    sort_order?: "asc" | "desc";
     disabled?: boolean;
   }
 ) => {
   const {
     page,
     pageSize,
-    search = '',
-    sort_by = '',
-    sort_order = 'asc',
+    search = "",
+    sort_by = "",
+    sort_order = "asc",
     disabled = false,
   } = options || {};
 
@@ -52,10 +53,22 @@ export const useGetSessions = (
   const shouldFetchAll = page === undefined && pageSize === undefined;
 
   return useQuery<
-    MainResponse<{ agent_sessions: Session[]; pagination?: { totalCount: number } }>,
+    MainResponse<{
+      agent_sessions: Session[];
+      pagination?: { totalCount: number };
+    }>,
     Error
   >({
-    queryKey: ['sessions', agentId, page, pageSize, search, sort_by, sort_order, shouldFetchAll],
+    queryKey: [
+      "sessions",
+      agentId,
+      page,
+      pageSize,
+      search,
+      sort_by,
+      sort_order,
+      shouldFetchAll,
+    ],
     queryFn: () => {
       if (shouldFetchAll) {
         // Fetch all sessions without pagination params
@@ -77,29 +90,31 @@ export const useGetSessions = (
   });
 };
 
-export const useCreateSession = (agentId: string) => {
+export const useCreateSession = (agentId?: string) => {
   let controller: AbortController | null = null;
   const queryClient = useQueryClient();
 
-  const mutation = useMutation<MainResponse<Session>, Error, CreateSessionData>({
-    mutationFn: async data => {
-      controller = new AbortController();
-      return await post(`/agent/${agentId}/session`, data, {
-        signal: controller.signal,
-      });
-    },
-    onSettled: () => {
-      controller = null;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['sessions', agentId] });
-    },
-  });
+  const mutation = useMutation<MainResponse<Session>, Error, CreateSessionData>(
+    {
+      mutationFn: async (data) => {
+        controller = new AbortController();
+        return await post(`/agent/${agentId ?? data.agentID}/session`, data, {
+          signal: controller.signal,
+        });
+      },
+      onSettled: () => {
+        controller = null;
+      },
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ["sessions", agentId] });
+      },
+    }
+  );
 
   const cancelRequest = () => {
     if (controller) {
       controller.abort();
-      console.log('The session creation has been cancelled by user!');
+      console.log("The session creation has been cancelled by user!");
     }
   };
 
@@ -111,7 +126,7 @@ export const useUpdateSession = (agentId: string) => {
   return useMutation<MainResponse<Session>, Error, UpdateSessionData>({
     mutationFn: ({ id, data }) => put(`/agent/${agentId}/session/${id}`, data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['sessions', agentId] });
+      queryClient.invalidateQueries({ queryKey: ["sessions", agentId] });
     },
   });
 };
@@ -120,10 +135,10 @@ export const useDeleteSession = (agentId: string) => {
   const queryClient = useQueryClient();
   const router = useRouter();
   return useMutation<void, Error, string>({
-    mutationFn: sessionId => del(`/agent/${agentId}/session/${sessionId}`),
+    mutationFn: (sessionId) => del(`/agent/${agentId}/session/${sessionId}`),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['sessions', agentId] });
-      router.push(`/dashboard/agents/${agentId}/chat`);
+      queryClient.invalidateQueries({ queryKey: ["sessions", agentId] });
+      router.push(`/agents/${agentId}/chat`);
     },
   });
 };
@@ -175,7 +190,7 @@ export const useInfiniteSessions = (agentId: string) => {
       const hasMore = response.data.agent_sessions.length === page_size;
 
       return {
-        data: response.data.agent_sessions.map(session => ({
+        data: response.data.agent_sessions.map((session) => ({
           label: session.session_name,
           value: session.id,
           updated_on: session.updated_on,
@@ -189,7 +204,7 @@ export const useInfiniteSessions = (agentId: string) => {
     searchDebounceMs: 300,
     enableSearch: true,
     loadOnInit: !!agentId,
-    queryKey: ['sessions', agentId],
+    queryKey: ["sessions", agentId],
   };
 
   return useInfiniteSelect(infiniteConfig);
