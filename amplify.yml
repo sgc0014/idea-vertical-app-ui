@@ -16,7 +16,8 @@ applications:
             - npx turbo run build --filter=aqua-supply...
       artifacts:
         baseDirectory: apps/aqua-supply/.next
-        files: '**/*'
+        files: 
+          -'**/*'
       cache:
         paths:
           - node_modules/**/*
