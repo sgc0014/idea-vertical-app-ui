@@ -1,7 +1,7 @@
-import { forwardRef } from 'react';
-import { Handle, HandleProps } from '@xyflow/react';
+import { forwardRef } from "react";
+import { Handle, HandleProps } from "@xyflow/react";
 
-import { cn } from '@/lib/utils';
+import { cn } from "@/lib/utils";
 
 export type BaseHandleProps = HandleProps;
 
@@ -11,13 +11,18 @@ export const BaseHandle = forwardRef<HTMLDivElement, BaseHandleProps>(
       <Handle
         ref={ref}
         {...props}
-        className={cn('h-[11px] w-[11px] opacity-0 rounded-ful transition ', className)}
+        className={cn(
+          "h-[11px] w-[11px] opacity-0 rounded-ful transition ",
+          className
+        )}
         {...props}
       >
         {children}
       </Handle>
     );
   }
-);
+) as React.ForwardRefExoticComponent<
+  BaseHandleProps & React.RefAttributes<HTMLDivElement>
+>;
 
-BaseHandle.displayName = 'BaseHandle';
+BaseHandle.displayName = "BaseHandle";
