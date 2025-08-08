@@ -1,14 +1,14 @@
-import React, { useState, useMemo } from 'react';
-import { cn } from '@/lib/utils';
+import React, { useState, useMemo } from "react";
+import { cn } from "@/lib/utils";
 
 // Types for data table
 export interface DataTableColumn {
   key: string;
   title: string;
-  type?: 'text' | 'number' | 'percentage' | 'status' | 'badge' | 'date';
+  type?: "text" | "number" | "percentage" | "status" | "badge" | "date";
   sortable?: boolean;
   width?: string;
-  align?: 'left' | 'center' | 'right';
+  align?: "left" | "center" | "right";
   render?: (value: any, row: any, index: number) => React.ReactNode;
   colorMapping?: {
     [key: string]: string;
@@ -19,7 +19,7 @@ export interface DataTableColumn {
     neutralColor?: string;
     threshold?: number;
     showPercentage?: boolean;
-    badgeStyle?: 'pill' | 'rounded' | 'square';
+    badgeStyle?: "pill" | "rounded" | "square";
     textColor?: string;
     backgroundColor?: string;
   };
@@ -27,7 +27,7 @@ export interface DataTableColumn {
   style?: {
     backgroundColor?: string;
     textColor?: string;
-    fontWeight?: 'normal' | 'medium' | 'semibold' | 'bold';
+    fontWeight?: "normal" | "medium" | "semibold" | "bold";
     fontSize?: string;
     padding?: string;
     borderRadius?: string;
@@ -38,18 +38,18 @@ export interface DataTableColumn {
   conditionalStyle?: {
     conditions: Array<{
       operator:
-        | 'equals'
-        | 'notEquals'
-        | 'greaterThan'
-        | 'lessThan'
-        | 'contains'
-        | 'startsWith'
-        | 'endsWith';
+        | "equals"
+        | "notEquals"
+        | "greaterThan"
+        | "lessThan"
+        | "contains"
+        | "startsWith"
+        | "endsWith";
       value: any;
       style: {
         backgroundColor?: string;
         textColor?: string;
-        fontWeight?: 'normal' | 'medium' | 'semibold' | 'bold';
+        fontWeight?: "normal" | "medium" | "semibold" | "bold";
         fontSize?: string;
       };
     }>;
@@ -74,14 +74,14 @@ export interface DataTableConfig {
   className?: string;
   style?: React.CSSProperties;
   onRowClick?: (row: any, index: number) => void;
-  onSort?: (column: string, direction: 'asc' | 'desc') => void;
+  onSort?: (column: string, direction: "asc" | "desc") => void;
   onFilter?: (filters: any) => void;
   // Table-level styling
   tableStyle?: {
     headerStyle?: {
       backgroundColor?: string;
       textColor?: string;
-      fontWeight?: 'normal' | 'medium' | 'semibold' | 'bold';
+      fontWeight?: "normal" | "medium" | "semibold" | "bold";
       fontSize?: string;
     };
     rowStyle?: {
@@ -101,20 +101,20 @@ export interface DataTableProps {
 // Status badge component
 const StatusBadge: React.FC<{
   value: string | number;
-  config?: DataTableColumn['badgeConfig'];
-  colorMapping?: DataTableColumn['colorMapping'];
+  config?: DataTableColumn["badgeConfig"];
+  colorMapping?: DataTableColumn["colorMapping"];
   showPercentage?: boolean;
 }> = ({ value, config, colorMapping, showPercentage = true }) => {
   const getBadgeColor = () => {
-    if (colorMapping && typeof value === 'string') {
-      return colorMapping[value] || 'bg-gray-100 text-gray-800';
+    if (colorMapping && typeof value === "string") {
+      return colorMapping[value] || "bg-gray-100 text-gray-800";
     }
 
-    if (config && typeof value === 'number') {
+    if (config && typeof value === "number") {
       const {
-        positiveColor = 'bg-red-500 text-white',
-        negativeColor = 'bg-orange-500 text-white',
-        neutralColor = 'bg-gray-100 text-gray-800',
+        positiveColor = "bg-red-500 text-white",
+        negativeColor = "bg-orange-500 text-white",
+        neutralColor = "bg-gray-100 text-gray-800",
         threshold = 15,
       } = config;
 
@@ -124,29 +124,31 @@ const StatusBadge: React.FC<{
       return neutralColor;
     }
 
-    return 'bg-gray-100 text-gray-800';
+    return "bg-gray-100 text-gray-800";
   };
 
   const getBadgeStyle = () => {
-    const style = config?.badgeStyle || 'pill';
+    const style = config?.badgeStyle || "pill";
     switch (style) {
-      case 'pill':
-        return 'rounded-full';
-      case 'rounded':
-        return 'rounded-md';
-      case 'square':
-        return 'rounded-none';
+      case "pill":
+        return "rounded-full";
+      case "rounded":
+        return "rounded-md";
+      case "square":
+        return "rounded-none";
       default:
-        return 'rounded-full';
+        return "rounded-full";
     }
   };
 
   const formatValue = () => {
-    if (typeof value === 'number') {
-      const prefix = value > 0 ? '+' : '';
+    if (typeof value === "number") {
+      const prefix = value > 0 ? "+" : "";
       const shouldShowPercentage =
-        config?.showPercentage !== undefined ? config.showPercentage : showPercentage;
-      const suffix = shouldShowPercentage ? '%' : '';
+        config?.showPercentage !== undefined
+          ? config.showPercentage
+          : showPercentage;
+      const suffix = shouldShowPercentage ? "%" : "";
       return `${prefix}${value}${suffix}`;
     }
     return value;
@@ -154,7 +156,7 @@ const StatusBadge: React.FC<{
 
   // Always use Tailwind classes for consistent styling
   const badgeClassName = cn(
-    'inline-flex items-center px-2 py-1 text-xs font-medium',
+    "inline-flex items-center px-2 py-1 text-xs font-medium",
     getBadgeStyle(),
     getBadgeColor()
   );
@@ -165,8 +167,8 @@ const StatusBadge: React.FC<{
 // Sortable header component
 const SortableHeader: React.FC<{
   column: DataTableColumn;
-  currentSort?: { column: string; direction: 'asc' | 'desc' };
-  onSort?: (column: string, direction: 'asc' | 'desc') => void;
+  currentSort?: { column: string; direction: "asc" | "desc" };
+  onSort?: (column: string, direction: "asc" | "desc") => void;
 }> = ({ column, currentSort, onSort }) => {
   const isSorted = currentSort?.column === column.key;
   const sortDirection = isSorted ? currentSort.direction : null;
@@ -174,7 +176,7 @@ const SortableHeader: React.FC<{
   const handleSort = () => {
     if (!column.sortable || !onSort) return;
 
-    const newDirection = isSorted && sortDirection === 'asc' ? 'desc' : 'asc';
+    const newDirection = isSorted && sortDirection === "asc" ? "desc" : "asc";
     onSort(column.key, newDirection);
   };
 
@@ -183,16 +185,21 @@ const SortableHeader: React.FC<{
       onClick={handleSort}
       disabled={!column.sortable}
       className={cn(
-        'flex items-center gap-1 text-xs font-medium text-gray-500 uppercase tracking-wider',
-        column.sortable && 'hover:text-gray-700 cursor-pointer',
-        !column.sortable && 'cursor-default'
+        "flex items-center gap-1 text-xs font-medium text-muted-foreground uppercase tracking-wider",
+        column.sortable && "hover:text-text cursor-pointer",
+        !column.sortable && "cursor-default"
       )}
     >
       {column.title}
       {column.sortable && (
         <div className="flex flex-col">
           <svg
-            className={cn('w-3 h-3', sortDirection === 'asc' ? 'text-blue-600' : 'text-gray-400')}
+            className={cn(
+              "w-3 h-3",
+              sortDirection === "asc"
+                ? "text-blue-600"
+                : "text-muted-foreground"
+            )}
             fill="currentColor"
             viewBox="0 0 20 20"
           >
@@ -204,8 +211,10 @@ const SortableHeader: React.FC<{
           </svg>
           <svg
             className={cn(
-              'w-3 h-3 -mt-1',
-              sortDirection === 'desc' ? 'text-blue-600' : 'text-gray-400'
+              "w-3 h-3 -mt-1",
+              sortDirection === "desc"
+                ? "text-blue-600"
+                : "text-muted-foreground"
             )}
             fill="currentColor"
             viewBox="0 0 20 20"
@@ -237,26 +246,29 @@ const TableCell: React.FC<{
       let matches = false;
 
       switch (condition.operator) {
-        case 'equals':
+        case "equals":
           matches = value === condition.value;
           break;
-        case 'notEquals':
+        case "notEquals":
           matches = value !== condition.value;
           break;
-        case 'greaterThan':
-          matches = typeof value === 'number' && value > condition.value;
+        case "greaterThan":
+          matches = typeof value === "number" && value > condition.value;
           break;
-        case 'lessThan':
-          matches = typeof value === 'number' && value < condition.value;
+        case "lessThan":
+          matches = typeof value === "number" && value < condition.value;
           break;
-        case 'contains':
-          matches = typeof value === 'string' && value.includes(condition.value);
+        case "contains":
+          matches =
+            typeof value === "string" && value.includes(condition.value);
           break;
-        case 'startsWith':
-          matches = typeof value === 'string' && value.startsWith(condition.value);
+        case "startsWith":
+          matches =
+            typeof value === "string" && value.startsWith(condition.value);
           break;
-        case 'endsWith':
-          matches = typeof value === 'string' && value.endsWith(condition.value);
+        case "endsWith":
+          matches =
+            typeof value === "string" && value.endsWith(condition.value);
           break;
       }
 
@@ -276,23 +288,25 @@ const TableCell: React.FC<{
 
     // Type-based rendering
     switch (column.type) {
-      case 'percentage':
+      case "percentage":
         return (
           <span
             className={cn(
-              'font-medium',
-              typeof value === 'number' && value < 0
-                ? 'text-red-600'
-                : typeof value === 'number' && value > 0
-                ? 'text-green-600'
-                : 'text-gray-900'
+              "font-medium",
+              typeof value === "number" && value < 0
+                ? "text-red-600"
+                : typeof value === "number" && value > 0
+                  ? "text-green-600"
+                  : "text-text"
             )}
           >
-            {typeof value === 'number' ? `${value > 0 ? '+' : ''}${value}%` : value}
+            {typeof value === "number"
+              ? `${value > 0 ? "+" : ""}${value}%`
+              : value}
           </span>
         );
 
-      case 'badge':
+      case "badge":
         return (
           <StatusBadge
             value={value}
@@ -302,34 +316,34 @@ const TableCell: React.FC<{
           />
         );
 
-      case 'status':
+      case "status":
         return (
           <span
             className={cn(
-              'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium',
-              column.colorMapping?.[value] || 'bg-gray-100 text-gray-800'
+              "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium",
+              column.colorMapping?.[value] || "bg-gray-100 text-gray-800"
             )}
           >
             {value}
           </span>
         );
 
-      case 'number':
+      case "number":
         return (
-          <span className="font-mono text-sm">
-            {typeof value === 'number' ? value.toLocaleString() : value}
+          <span className="font-mono text-sm text-text">
+            {typeof value === "number" ? value.toLocaleString() : value}
           </span>
         );
 
-      case 'date':
+      case "date":
         return (
-          <span className="text-sm text-gray-600">
-            {value ? new Date(value).toLocaleDateString() : '-'}
+          <span className="text-sm text-muted-foreground">
+            {value ? new Date(value).toLocaleDateString() : "-"}
           </span>
         );
 
       default:
-        return <span className="text-sm">{value || '-'}</span>;
+        return <span className="text-sm text-text">{value || "-"}</span>;
     }
   };
 
@@ -352,20 +366,23 @@ const TableCell: React.FC<{
   };
 
   // Get font weight class
-  const fontWeightClass = dynamicStyle.fontWeight ? `font-${dynamicStyle.fontWeight}` : '';
+  const fontWeightClass = dynamicStyle.fontWeight
+    ? `font-${dynamicStyle.fontWeight}`
+    : "";
 
   return (
     <td
       className={cn(
-        'px-3 py-2 whitespace-nowrap text-sm',
-        column.align === 'center' && 'text-center',
-        column.align === 'right' && 'text-right',
-        column.align === 'left' && 'text-left',
+        "p-4 align-middle bg-background [&:has([role=checkbox])]:pr-0",
+        column.align === "center" && "text-center",
+        column.align === "right" && "text-right",
+        column.align === "left" && "text-left",
         fontWeightClass
       )}
       style={{
         ...cellStyle,
-        textAlign: column.align || 'left',
+        backgroundColor: cellStyle.backgroundColor || "hsl(var(--background))",
+        textAlign: column.align || "left",
       }}
     >
       {cellContent()}
@@ -373,10 +390,14 @@ const TableCell: React.FC<{
   );
 };
 
-export const DataTable: React.FC<DataTableProps> = ({ config, className, style }) => {
+export const DataTable: React.FC<DataTableProps> = ({
+  config,
+  className,
+  style,
+}) => {
   const [sortConfig, setSortConfig] = useState<{
     column: string;
-    direction: 'asc' | 'desc';
+    direction: "asc" | "desc";
   } | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(config.pagination?.pageSize || 10);
@@ -392,7 +413,7 @@ export const DataTable: React.FC<DataTableProps> = ({ config, className, style }
       if (aValue === bValue) return 0;
 
       const comparison = aValue < bValue ? -1 : 1;
-      return sortConfig.direction === 'asc' ? comparison : -comparison;
+      return sortConfig.direction === "asc" ? comparison : -comparison;
     });
   }, [config.data, sortConfig]);
 
@@ -407,7 +428,7 @@ export const DataTable: React.FC<DataTableProps> = ({ config, className, style }
 
   const totalPages = Math.ceil(sortedData.length / pageSize);
 
-  const handleSort = (column: string, direction: 'asc' | 'desc') => {
+  const handleSort = (column: string, direction: "asc" | "desc") => {
     setSortConfig({ column, direction });
     config.onSort?.(column, direction);
   };
@@ -419,20 +440,23 @@ export const DataTable: React.FC<DataTableProps> = ({ config, className, style }
   if (config.loading) {
     return (
       <div
-        className={cn('rounded-lg overflow-hidden border border-gray-200', className)}
+        className={cn(
+          "rounded-lg overflow-hidden border border-border",
+          className
+        )}
         style={style}
       >
-        <div className="px-4 py-3 border-b border-gray-200">
+        <div className="px-4 py-3 border-b border-border">
           <div className="animate-pulse">
-            <div className="h-4 bg-gray-200 rounded w-1/4 mb-2"></div>
-            <div className="h-3 bg-gray-200 rounded w-1/2"></div>
+            <div className="h-4 bg-muted rounded w-1/4 mb-2"></div>
+            <div className="h-3 bg-muted rounded w-1/2"></div>
           </div>
         </div>
         <div className="p-4">
           <div className="space-y-3">
             {[...Array(5)].map((_, i) => (
               <div key={i} className="animate-pulse">
-                <div className="h-4 bg-gray-200 rounded"></div>
+                <div className="h-4 bg-muted rounded"></div>
               </div>
             ))}
           </div>
@@ -444,7 +468,10 @@ export const DataTable: React.FC<DataTableProps> = ({ config, className, style }
   if (config.error) {
     return (
       <div
-        className={cn('rounded-lg overflow-hidden border border-gray-200 p-4', className)}
+        className={cn(
+          "rounded-lg overflow-hidden border border-border p-4",
+          className
+        )}
         style={style}
       >
         <div className="text-center text-red-600">
@@ -469,15 +496,18 @@ export const DataTable: React.FC<DataTableProps> = ({ config, className, style }
 
   return (
     <div
-      className={cn('rounded-lg overflow-hidden border border-gray-200 shadow-sm', className)}
+      className={cn(
+        "rounded-lg overflow-hidden border border-border shadow-sm",
+        className
+      )}
       style={style}
     >
       {/* Header */}
       {(config.title || config.subtitle) && (
-        <div className="px-4 py-3 border-b border-gray-200 bg-white">
+        <div className="px-4 py-3 border-b border-border bg-background">
           <div className="flex items-center gap-2">
             <svg
-              className="w-5 h-5 text-gray-400"
+              className="w-5 h-5 text-muted-foreground"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -490,120 +520,131 @@ export const DataTable: React.FC<DataTableProps> = ({ config, className, style }
               />
             </svg>
             {config.title && (
-              <h3 className="text-lg font-semibold text-gray-900">{config.title}</h3>
+              <h3 className="text-lg font-semibold text-text">
+                {config.title}
+              </h3>
             )}
           </div>
-          {config.subtitle && <p className="text-sm text-gray-500 mt-1">{config.subtitle}</p>}
+          {config.subtitle && (
+            <p className="text-sm text-muted-foreground mt-1">
+              {config.subtitle}
+            </p>
+          )}
         </div>
       )}
 
       {/* Table */}
-      <div className="overflow-x-auto bg-white">
-        <table className="min-w-full divide-y divide-gray-200">
-          <thead
-            className="bg-gray-50"
-            style={{
-              backgroundColor: config.tableStyle?.headerStyle?.backgroundColor,
-            }}
-          >
-            <tr>
-              {config.columns.map(column => (
-                <th
-                  key={column.key}
-                  className="px-3 py-2"
-                  style={{
-                    color: config.tableStyle?.headerStyle?.textColor,
-                    fontSize: config.tableStyle?.headerStyle?.fontSize,
-                    fontWeight: config.tableStyle?.headerStyle?.fontWeight,
-                    textAlign: column.align || 'left',
-                  }}
-                >
-                  {column.sortable ? (
-                    <SortableHeader
-                      column={column}
-                      currentSort={sortConfig || undefined}
-                      onSort={handleSort}
-                    />
-                  ) : (
-                    <div className="text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      {column.title}
-                    </div>
-                  )}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody
-            className="bg-white divide-y divide-gray-200"
-            style={{
-              backgroundColor: config.tableStyle?.rowStyle?.backgroundColor,
-            }}
-          >
-            {paginatedData.length === 0 ? (
-              <tr>
-                <td colSpan={config.columns.length} className="px-4 py-8 text-center text-gray-500">
-                  {config.emptyMessage || 'No data available'}
-                </td>
+      <div className="mt-0">
+        <div className="rounded-md border border-border bg-background">
+          <table className="w-full bg-background">
+            <thead className="bg-muted/30">
+              <tr className="bg-muted/30">
+                {config.columns.map((column, index) => (
+                  <th
+                    key={column.key}
+                    className={cn(
+                      "h-12 px-4 text-left align-middle font-medium text-muted-foreground bg-muted/30 [&:has([role=checkbox])]:pr-0",
+                      index === 0 && "rounded-tl-md",
+                      index === config.columns.length - 1 && "rounded-tr-md"
+                    )}
+                    style={{
+                      color: config.tableStyle?.headerStyle?.textColor,
+                      fontSize: config.tableStyle?.headerStyle?.fontSize,
+                      fontWeight: config.tableStyle?.headerStyle?.fontWeight,
+                      textAlign: column.align || "left",
+                    }}
+                  >
+                    {column.sortable ? (
+                      <SortableHeader
+                        column={column}
+                        currentSort={sortConfig || undefined}
+                        onSort={handleSort}
+                      />
+                    ) : (
+                      <div className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                        {column.title}
+                      </div>
+                    )}
+                  </th>
+                ))}
               </tr>
-            ) : (
-              paginatedData.map((row, index) => (
-                <tr
-                  key={index}
-                  className={cn('transition-colors', config.onRowClick && 'cursor-pointer')}
-                  style={{
-                    backgroundColor: config.tableStyle?.rowStyle?.backgroundColor,
-                    borderColor: config.tableStyle?.rowStyle?.borderColor,
-                  }}
-                  onMouseEnter={e => {
-                    if (config.tableStyle?.rowStyle?.hoverBackgroundColor) {
-                      e.currentTarget.style.backgroundColor =
-                        config.tableStyle.rowStyle.hoverBackgroundColor;
-                    }
-                  }}
-                  onMouseLeave={e => {
-                    if (config.tableStyle?.rowStyle?.backgroundColor) {
-                      e.currentTarget.style.backgroundColor =
-                        config.tableStyle.rowStyle.backgroundColor;
-                    }
-                  }}
-                  onClick={() => handleRowClick(row, index)}
-                >
-                  {config.columns.map(column => (
-                    <TableCell
-                      key={column.key}
-                      column={column}
-                      value={row[column.key]}
-                      row={row}
-                      index={index}
-                    />
-                  ))}
+            </thead>
+            <tbody className="bg-background [&_tr:last-child]:border-0">
+              {paginatedData.length === 0 ? (
+                <tr className="bg-background border-t border-border transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted">
+                  <td
+                    colSpan={config.columns.length}
+                    className="h-24 px-4 text-center text-muted-foreground bg-background"
+                  >
+                    {config.emptyMessage || "No data available"}
+                  </td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+              ) : (
+                paginatedData.map((row, index) => (
+                  <tr
+                    key={index}
+                    className={cn(
+                      "bg-background border-t border-border transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted",
+                      config.onRowClick && "cursor-pointer"
+                    )}
+                    style={{
+                      backgroundColor:
+                        config.tableStyle?.rowStyle?.backgroundColor ||
+                        "hsl(var(--background))",
+                      borderColor: config.tableStyle?.rowStyle?.borderColor,
+                    }}
+                    onMouseEnter={(e) => {
+                      if (config.tableStyle?.rowStyle?.hoverBackgroundColor) {
+                        e.currentTarget.style.backgroundColor =
+                          config.tableStyle.rowStyle.hoverBackgroundColor;
+                      }
+                    }}
+                    onMouseLeave={(e) => {
+                      const bgColor =
+                        config.tableStyle?.rowStyle?.backgroundColor ||
+                        "hsl(var(--background))";
+                      e.currentTarget.style.backgroundColor = bgColor;
+                    }}
+                    onClick={() => handleRowClick(row, index)}
+                  >
+                    {config.columns.map((column) => (
+                      <TableCell
+                        key={column.key}
+                        column={column}
+                        value={row[column.key]}
+                        row={row}
+                        index={index}
+                      />
+                    ))}
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       {/* Pagination */}
       {config.pagination?.enabled && totalPages > 1 && (
-        <div className="px-4 py-3 border-t border-gray-200 flex items-center justify-between">
-          <div className="flex items-center space-x-2">
-            <span className="text-sm text-gray-700">
-              Showing {(currentPage - 1) * pageSize + 1} to{' '}
-              {Math.min(currentPage * pageSize, sortedData.length)} of {sortedData.length} results
+        <div className="flex items-center justify-end space-x-2 py-4">
+          <div className="flex items-center space-x-2 text-sm text-muted-foreground">
+            <span>
+              Showing {(currentPage - 1) * pageSize + 1} to{" "}
+              {Math.min(currentPage * pageSize, sortedData.length)} of{" "}
+              {sortedData.length} results
             </span>
             {config.pagination.pageSizeOptions && (
               <select
                 value={pageSize}
-                onChange={e => {
+                onChange={(e) => {
                   setPageSize(Number(e.target.value));
                   setCurrentPage(1);
                 }}
-                className="text-sm border border-gray-300 rounded px-2 py-1"
+                className="h-8 w-[70px] border border-border bg-background px-3 py-1 text-sm"
               >
-                {config.pagination.pageSizeOptions.map(size => (
+                {config.pagination.pageSizeOptions.map((size) => (
                   <option key={size} value={size}>
-                    {size} per page
+                    {size}
                   </option>
                 ))}
               </select>
@@ -614,51 +655,23 @@ export const DataTable: React.FC<DataTableProps> = ({ config, className, style }
             <button
               onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
               disabled={currentPage === 1}
-              className="px-3 py-1 text-sm border border-gray-300 rounded disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
+              className="flex h-8 w-8 items-center justify-center rounded-md border border-border bg-background text-sm font-medium text-text hover:bg-muted disabled:pointer-events-none disabled:opacity-50"
             >
-              Previous
+              ‹
             </button>
 
-            <div className="flex items-center space-x-1">
-              {[...Array(totalPages)].map((_, i) => {
-                const page = i + 1;
-                const isCurrent = page === currentPage;
-                const isNearCurrent = Math.abs(page - currentPage) <= 1;
-                const isFirst = page === 1;
-                const isLast = page === totalPages;
-
-                if (isCurrent || isNearCurrent || isFirst || isLast) {
-                  return (
-                    <button
-                      key={page}
-                      onClick={() => setCurrentPage(page)}
-                      className={cn(
-                        'px-3 py-1 text-sm border rounded',
-                        isCurrent
-                          ? 'bg-blue-600 text-white border-blue-600'
-                          : 'border-gray-300 hover:bg-gray-50'
-                      )}
-                    >
-                      {page}
-                    </button>
-                  );
-                } else if (page === currentPage - 2 || page === currentPage + 2) {
-                  return (
-                    <span key={page} className="px-2 text-gray-500">
-                      ...
-                    </span>
-                  );
-                }
-                return null;
-              })}
+            <div className="border border-border bg-background py-1 px-3 rounded text-sm text-text">
+              {currentPage}
             </div>
 
             <button
-              onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
+              onClick={() =>
+                setCurrentPage(Math.min(totalPages, currentPage + 1))
+              }
               disabled={currentPage === totalPages}
-              className="px-3 py-1 text-sm border border-gray-300 rounded disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
+              className="flex h-8 w-8 items-center justify-center rounded-md border border-border bg-background text-sm font-medium text-text hover:bg-muted disabled:pointer-events-none disabled:opacity-50"
             >
-              Next
+              ›
             </button>
           </div>
         </div>
