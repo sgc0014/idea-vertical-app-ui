@@ -1,4 +1,5 @@
 
+
 ## 📁 Project Structure
 
 ```
@@ -41,6 +42,9 @@ ideabox-ai-vertical-app-ui/
    git clone <repository-url>
    cd ideabox-ai-vertical-app-ui
    ```
+   1.1 ***Installing PNPM globally (Optional)***
+		   ``` npm install -g pnpm
+		   ```
 
 2. **Install dependencies**
 

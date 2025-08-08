@@ -1,6 +1,6 @@
-import { useAccountDetails } from '@/hooks/data-fetching/useAccount';
-import { getInitials } from '@/lib/utils';
-import { decode_auth_token } from '@/utilities/decode_auth_token';
+import { useAccountDetails } from "@/hooks/data-fetching/useAccount";
+import { getInitials } from "@/lib/utils";
+import { decode_auth_token } from "@/utilities/decode_auth_token";
 import {
   AlertTriangle,
   BarChart3,
@@ -8,22 +8,22 @@ import {
   LogOut,
   Monitor,
   Moon,
-  Sun
-} from 'lucide-react';
-import { useTheme } from 'next-themes';
-import Link from 'next/link';
-import { useRouter } from 'next/router';
-import React from 'react';
-import LogoSvg from '../../public/images/logoSvg';
-import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
-import { Button } from '../ui/button';
+  Sun,
+} from "lucide-react";
+import { useTheme } from "next-themes";
+import Link from "next/link";
+import { useRouter } from "next/router";
+import React from "react";
+import LogoSvg from "../../public/images/logoSvg";
+import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
+import { Button } from "../ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from '../ui/dropdown-menu';
-import { Tooltip } from '../ui/tooltip';
+} from "../ui/dropdown-menu";
+import { Tooltip } from "../ui/tooltip";
 
 // Types
 interface NavigationItem {
@@ -40,18 +40,18 @@ interface StatusBadgeProps {
 // Configuration
 const NAVIGATION_ITEMS: NavigationItem[] = [
   {
-    path: '/dashboard',
-    label: 'Dashboard',
+    path: "/dashboard",
+    label: "Dashboard",
     icon: BarChart3,
   },
   {
-    path: '/dashboard/alerts',
-    label: 'Alerts',
+    path: "/alerts",
+    label: "Alerts",
     icon: AlertTriangle,
   },
   {
-    path: '/dashboard/agents',
-    label: 'AI Hub',
+    path: "/agents",
+    label: "AI Hub",
     icon: Brain,
   },
 ];
@@ -73,7 +73,7 @@ const NavigationButton: React.FC<{
 }> = ({ item, isActive, onClick }) => {
   const Icon = item.icon;
   return (
-    <Button variant={isActive ? 'default' : 'ghost'} onClick={onClick}>
+    <Button variant={isActive ? "default" : "ghost"} onClick={onClick}>
       <Icon size={16} />
       <span>{item.label}</span>
     </Button>
@@ -101,11 +101,11 @@ const NavigationSection: React.FC<{
   onNavigate: (path: string) => void;
 }> = ({ activePath, onNavigate }) => (
   <div className="flex items-center space-x-6">
-    {NAVIGATION_ITEMS.map(item => (
+    {NAVIGATION_ITEMS.map((item) => (
       <NavigationButton
         key={item.path}
         item={item}
-        isActive={activePath === item.path}
+        isActive={activePath.includes(item.path)}
         onClick={() => onNavigate(item.path)}
       />
     ))}
@@ -135,35 +135,53 @@ const UserDropdown: React.FC = () => {
           className="relative flex items-center gap-2 px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-800"
         >
           <Avatar className="h-8 w-8 rounded-sm bg-primary">
-            <AvatarImage src={accountData?.data?.profile_image_url || undefined} />
+            <AvatarImage
+              src={accountData?.data?.profile_image_url || undefined}
+            />
             <AvatarFallback className="h-8 w-8 rounded-sm text-xs">
-              {getInitials(accountData?.data?.full_name || userDetails?.name || '')}
+              {getInitials(
+                accountData?.data?.full_name || userDetails?.name || ""
+              )}
             </AvatarFallback>
           </Avatar>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent side="bottom" align="end" className="mb-2">
-        {theme === 'light' ? (
-          <DropdownMenuItem className="flex justify-between w-56" onClick={() => setTheme('dark')}>
+        {theme === "light" ? (
+          <DropdownMenuItem
+            className="flex justify-between w-56"
+            onClick={() => setTheme("dark")}
+          >
             <div className="flex items-center gap-2">
               <Sun width={16} height={16} />
               Light Mode
             </div>
             <Tooltip message={<p>Enable dark mode</p>}>
-              <Button size="icon_small" variant="icon" className="bg-transparent">
+              <Button
+                size="icon_small"
+                variant="icon"
+                className="bg-transparent"
+              >
                 <span className="sr-only">Toggle theme</span>
                 <Moon />
               </Button>
             </Tooltip>
           </DropdownMenuItem>
         ) : (
-          <DropdownMenuItem className="flex justify-between w-56" onClick={() => setTheme('light')}>
+          <DropdownMenuItem
+            className="flex justify-between w-56"
+            onClick={() => setTheme("light")}
+          >
             <div className="flex items-center gap-2">
               <Moon width={16} height={16} />
               Dark Mode
             </div>
             <Tooltip message={<p>Enable light mode</p>}>
-              <Button size="icon_small" variant="icon" className="bg-transparent">
+              <Button
+                size="icon_small"
+                variant="icon"
+                className="bg-transparent"
+              >
                 <Sun />
                 <span className="sr-only">Toggle theme</span>
               </Button>
@@ -173,8 +191,9 @@ const UserDropdown: React.FC = () => {
 
         <DropdownMenuItem
           onClick={() => {
-            document.cookie = 'auth_token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
-            localStorage.removeItem('selected_project_id');
+            document.cookie =
+              "auth_token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+            localStorage.removeItem("selected_project_id");
             router.push(`/auth/login/?realm=${userDetails?.tenant}`);
           }}
         >
@@ -216,7 +235,10 @@ export default function DashboardHeader() {
     <header className="bg-background shadow-sm border-b border-gray-200 px-6 py-4">
       <div className="flex items-center justify-between max-w-7xl mx-auto">
         <BrandingSection />
-        <NavigationSection activePath={activePath} onNavigate={handleNavigation} />
+        <NavigationSection
+          activePath={activePath}
+          onNavigate={handleNavigation}
+        />
         <UtilitiesSection />
       </div>
     </header>
