@@ -117,7 +117,7 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
                 e.stopPropagation();
                 // Handle edit
               }}
-              className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 bg-white dark:bg-gray-800 rounded shadow-sm"
+              className="p-1 text-muted-foreground hover:text-text bg-background rounded shadow-sm"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
@@ -133,7 +133,7 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
                 e.stopPropagation();
                 handleWidgetDelete(id);
               }}
-              className="p-1 text-red-400 hover:text-red-600 bg-white dark:bg-gray-800 rounded shadow-sm"
+              className="p-1 text-red-400 hover:text-red-600 bg-background rounded shadow-sm"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
@@ -152,8 +152,8 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
 
         {/* Resize Handle */}
         {isEditable && widget.isResizable && (
-          <div className="absolute bottom-0 right-0 w-4 h-4 cursor-se-resize">
-            <svg className="w-4 h-4 text-gray-400" fill="currentColor" viewBox="0 0 24 24">
+                  <div className="absolute bottom-0 right-0 w-4 h-4 cursor-se-resize">
+          <svg className="w-4 h-4 text-muted-foreground" fill="currentColor" viewBox="0 0 24 24">
               <path d="M22 22H20V20H22V22ZM22 18H20V16H22V18ZM18 22H16V20H18V22ZM18 18H16V16H18V18ZM14 22H12V20H14V22ZM22 14H20V12H22V14Z" />
             </svg>
           </div>
@@ -168,8 +168,8 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
       {isEditable && (
         <div className="flex items-center justify-between mb-6">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Dashboard</h1>
-            <p className="text-sm text-gray-500 dark:text-gray-400">{widgets.length} widgets</p>
+            <h1 className="text-2xl font-bold text-text">Dashboard</h1>
+            <p className="text-sm text-muted-foreground">{widgets.length} widgets</p>
           </div>
 
           <button
@@ -196,9 +196,9 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
       {/* Empty State */}
       {widgets.length === 0 && (
         <div className="flex flex-col items-center justify-center py-12 text-center">
-          <div className="w-16 h-16 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center mb-4">
+          <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mb-4">
             <svg
-              className="w-8 h-8 text-gray-400"
+              className="w-8 h-8 text-muted-foreground"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -211,10 +211,10 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
               />
             </svg>
           </div>
-          <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">
+          <h3 className="text-lg font-medium text-text mb-2">
             No widgets yet
           </h3>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
+          <p className="text-sm text-muted-foreground mb-4">
             Add your first widget to start building your dashboard
           </p>
           {isEditable && (

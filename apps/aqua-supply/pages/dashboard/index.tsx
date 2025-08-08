@@ -33,7 +33,7 @@ export default function DashboardsPage() {
   return (
     <div className="w-full px-6 py-6">
       {/* Dashboard Grid */}
-      <div className="w-full bg-white dark:bg-gray-800 rounded-lg shadow-sm p-6">
+      <div className="w-full rounded-lg shadow-sm p-6">
         <DashboardGrid
           widgets={dashboard.items}
           gridCols={12}
