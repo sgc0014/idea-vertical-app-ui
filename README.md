@@ -1,31 +1,102 @@
-# shadcn/ui monorepo template
 
-This template is for creating a monorepo with shadcn/ui.
+## 📁 Project Structure
 
-## Usage
+```
+ideabox-ai-vertical-app-ui/
+├── apps/
+│   ├── aqua-supply/          # Main AI application platform
+│   ├── demo/                 # Demo application (port 3002)
+│   └── web/                  # Web application (port 3001)
+├── packages/
+│   ├── ui/                   # Shared UI components (shadcn/ui)
+│   ├── shared-lib/           # Shared utilities and types
+│   ├── eslint-config/        # Shared ESLint configuration
+│   └── typescript-config/    # Shared TypeScript configuration
+```
+
+## 🛠️ Technology Stack
+
+- **Framework**: Next.js 15 with React 19
+- **UI Components**: shadcn/ui with Radix UI primitives
+- **Styling**: Tailwind CSS with custom animations
+- **State Management**: Zustand
+- **Data Fetching**: TanStack Query
+- **Charts**: ECharts and D3.js
+- **Workflow Engine**: XYFlow (React Flow)
+- **Package Manager**: pnpm with workspaces
+- **Build Tool**: Turbo for monorepo optimization
+
+## 🚀 Getting Started
+
+### Prerequisites
+
+- Node.js >= 20
+- pnpm >= 10.4.1
+
+### Installation
+
+1. **Clone the repository**
+
+   ```bash
+   git clone <repository-url>
+   cd ideabox-ai-vertical-app-ui
+   ```
+
+2. **Install dependencies**
+
+   ```bash
+   pnpm install
+   ```
+
+3. **Start development servers**
+
+   ```bash
+   # Start all applications
+   pnpm dev
+
+   # Or start specific apps
+   pnpm --filter aqua-supply dev
+   pnpm --filter demo dev
+   pnpm --filter web dev
+   ```
+
+### Available Scripts
+
+- `pnpm dev` - Start all development servers
+- `pnpm build` - Build all applications
+- `pnpm lint` - Lint all packages and apps
+- `pnpm format` - Format code with Prettier
+
+
+## 🏗️ Architecture
+
+### Monorepo Structure
+
+- **Apps**: Individual Next.js applications
+- **Packages**: Shared libraries and configurations
+- **Workspace**: pnpm workspace for dependency management
+
+### Shared Dependencies
+
+- `@workspace/ui`: UI component library
+- `@workspace/shared-lib`: Utilities and types
+- `@workspace/eslint-config`: ESLint configuration
+- `@workspace/typescript-config`: TypeScript configuration
+
+## 📦 Deployment
+
+### Build for Production
 
 ```bash
-pnpm dlx shadcn@latest init
+# Build all applications
+pnpm build
+
+# Build specific app
+pnpm --filter aqua-supply build
 ```
 
-## Adding components
+### Environment Variables
 
-To add components to your app, run the following command at the root of your `web` app:
+Each app may require specific environment variables. Check individual app directories for `.env.example` files.
 
-```bash
-pnpm dlx shadcn@latest add button -c apps/web
-```
 
-This will place the ui components in the `packages/ui/src/components` directory.
-
-## Tailwind
-
-Your `tailwind.config.ts` and `globals.css` are already set up to use the components from the `ui` package.
-
-## Using components
-
-To use the components in your app, import them from the `ui` package.
-
-```tsx
-import { Button } from "@workspace/ui/components/button"
-```
