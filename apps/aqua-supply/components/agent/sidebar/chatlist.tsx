@@ -1,17 +1,15 @@
 import { Skeleton } from "@/components/ui/skeleton";
-import { useProjectContext } from "@/contexts/project-context";
 import { useGetAgents } from "@/hooks/data-fetching/useAgent";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { useRouter } from "next/router";
 
 export function ChatList() {
-  const { currentProjectId } = useProjectContext();
-
   const { data: agentResponse, isLoading } = useGetAgents({
     page: 1,
     pageSize: 20,
-    project_id: currentProjectId || undefined,
+    // Static ID for demo purpose
+    project_id: "586c18d2-9684-4c0c-9055-6fe3a93991c5",
   });
 
   const agents = agentResponse?.data?.agents;
