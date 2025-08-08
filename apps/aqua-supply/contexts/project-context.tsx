@@ -1,5 +1,12 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode, useMemo } from 'react';
-import { useProjects, Project } from '@/hooks/data-fetching/useProjects';
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  ReactNode,
+  useMemo,
+} from "react";
+import { useProjects, Project } from "@/hooks/data-fetching/useProjects";
 
 interface ProjectContextType {
   currentProjectId: string | null;
@@ -11,18 +18,25 @@ interface ProjectContextType {
 
 const ProjectContext = createContext<ProjectContextType | undefined>(undefined);
 
-const LOCAL_STORAGE_KEY = 'selected_project_id';
+const LOCAL_STORAGE_KEY = "selected_project_id";
 
 export const ProjectProvider = ({ children }: { children: ReactNode }) => {
-  const { data: projectsData, isLoading, refetch } = useProjects();
-  const projects = useMemo(() => projectsData?.data || [], [projectsData?.data]);
-  const [currentProjectId, setCurrentProjectIdState] = useState<string | null>(null);
+  const [currentProjectId, setCurrentProjectIdState] = useState<string | null>(
+    null
+  );
+  const { data: projectsData, isLoading } = useProjects({
+    currentId: currentProjectId ?? "",
+  });
+  const projects = useMemo(
+    () => projectsData?.data || [],
+    [projectsData?.data]
+  );
 
   // On mount and when projects are loaded, restore selected project from localStorage if valid
   useEffect(() => {
     if (!isLoading && projects.length > 0 && !currentProjectId) {
       const storedId = localStorage.getItem(LOCAL_STORAGE_KEY);
-      if (storedId && projects.some(p => p.id === storedId)) {
+      if (storedId && projects.some((p) => p.id === storedId)) {
         setCurrentProjectIdState(storedId);
       } else {
         setCurrentProjectIdState(projects[0].id);
@@ -37,20 +51,14 @@ export const ProjectProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [currentProjectId]);
 
-  // Refetch projects whenever currentProjectId changes
-  useEffect(() => {
-    if (currentProjectId) {
-      refetch();
-    }
-  }, [currentProjectId, refetch]);
-
   // Setter that always updates both state and localStorage
   const setCurrentProjectId = (id: string) => {
     setCurrentProjectIdState(id);
     localStorage.setItem(LOCAL_STORAGE_KEY, id);
   };
 
-  const currentProject = projects.find(p => p.id === currentProjectId) || null;
+  const currentProject =
+    projects.find((p) => p.id === currentProjectId) || null;
 
   return (
     <ProjectContext.Provider
@@ -69,6 +77,7 @@ export const ProjectProvider = ({ children }: { children: ReactNode }) => {
 
 export const useProjectContext = () => {
   const ctx = useContext(ProjectContext);
-  if (!ctx) throw new Error('useProjectContext must be used within a ProjectProvider');
+  if (!ctx)
+    throw new Error("useProjectContext must be used within a ProjectProvider");
   return ctx;
 };
