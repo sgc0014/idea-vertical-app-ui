@@ -10,6 +10,6 @@ export function getFileExtension(fileType: string): string {
     case "application/vnd.openxmlformats-officedocument.presentationml.presentation":
       return ".pptx";
     default:
-      return `.${fileType.split("/")[1].replace("+xml", "")}`;
+      return `.${fileType.split("/")[1]?.replace("+xml", "") || "unknown"}`;
   }
 }
