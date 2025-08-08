@@ -77,20 +77,20 @@ const LifecycleCard: React.FC<{
   };
 
   const getValueColor = (value: any, key: string) => {
-    if (typeof value !== "number") return "text-gray-900";
+    if (typeof value !== "number") return "text-black";
 
     const colors = displayConfig?.colors;
-    if (!colors) return "text-gray-900";
+    if (!colors) return "text-black";
 
     if (displayConfig.percentageValues?.includes(key)) {
       if (value > 0)
         return colors.positive ? `text-[${colors.positive}]` : "text-green-600";
       if (value < 0)
         return colors.negative ? `text-[${colors.negative}]` : "text-red-600";
-      return colors.neutral ? `text-[${colors.neutral}]` : "text-gray-600";
+      return colors.neutral ? `text-[${colors.neutral}]` : "text-black";
     }
 
-    return "text-gray-900";
+    return "text-black";
   };
 
   const getValuePrefix = (value: any, key: string) => {
@@ -115,12 +115,12 @@ const LifecycleCard: React.FC<{
 
   // Get card styling from metadata
   const cardStyle = card.metadata?.cardStyle || {};
-  const borderColor = cardStyle.borderColor || "#e5e7eb";
-  const backgroundColor = cardStyle.backgroundColor || "#ffffff";
+  const borderColor = cardStyle.borderColor || "hsl(var(--border))";
+  const backgroundColor = cardStyle.backgroundColor || "hsl(var(--background))";
 
   return (
     <div
-      className="rounded-lg border p-4 relative"
+      className="rounded-lg border p-4 relative bg-background border-border"
       style={{
         borderColor,
         backgroundColor,
@@ -131,9 +131,9 @@ const LifecycleCard: React.FC<{
 
       {/* Header */}
       <div className="mb-3 pr-8">
-        <h3 className="font-semibold text-gray-900 text-sm">{card.title}</h3>
+        <h3 className="font-semibold text-black text-sm">{card.title}</h3>
         {card.metadata?.lotId && (
-          <div className="inline-flex items-center px-2 py-1 rounded-full bg-gray-100 text-gray-600 text-xs mt-1">
+          <div className="inline-flex items-center px-2 py-1 rounded-full bg-muted text-black text-xs mt-1">
             {card.metadata.lotId}
           </div>
         )}
@@ -156,7 +156,7 @@ const LifecycleCard: React.FC<{
             return (
               <div
                 key={key}
-                className="flex justify-between text-xs text-gray-500"
+                className="flex justify-between text-xs text-black"
               >
                 <span>{label}:</span>
                 <span
@@ -182,7 +182,7 @@ const LifecycleCard: React.FC<{
 
         return (
           <div key={key} className="mb-3">
-            <div className="flex items-center gap-1 text-xs text-gray-500 mb-1">
+            <div className="flex items-center gap-1 text-xs text-black mb-1">
               <span>{label}:</span>
             </div>
             <div className={cn("font-bold text-lg", getValueColor(value, key))}>
@@ -211,7 +211,7 @@ const LifecycleCard: React.FC<{
 
       {/* Last Updated */}
       {card.metadata?.lastUpdated && (
-        <div className="text-xs text-gray-400">
+        <div className="text-xs text-black">
           Last updated: {card.metadata.lastUpdated}
         </div>
       )}
@@ -227,17 +227,17 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
   return (
     <div className={cn("w-full", className)} style={style}>
       {/* Container with background */}
-      <div className="bg-background-first rounded-lg p-4">
+      <div className="bg-background rounded-lg p-4">
         {/* Header */}
         {(config.title || config.subtitle) && (
           <div className="mb-4">
             {config.title && (
-              <h2 className="text-lg font-semibold text-gray-900">
+              <h2 className="text-lg font-semibold text-black">
                 {config.title}
               </h2>
             )}
             {config.subtitle && (
-              <p className="text-sm text-gray-500">{config.subtitle}</p>
+              <p className="text-sm text-black">{config.subtitle}</p>
             )}
           </div>
         )}
@@ -253,7 +253,7 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
                 />
               </div>
               {index < config.cards.length - 1 && (
-                <ChevronRight className="w-6 h-6 text-gray-400 flex-shrink-0" />
+                <ChevronRight className="w-6 h-6 text-muted-foreground flex-shrink-0" />
               )}
             </React.Fragment>
           ))}
