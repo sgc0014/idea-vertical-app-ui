@@ -528,6 +528,9 @@ importers:
       '@turbo/gen':
         specifier: ^2.5.5
         version: 2.5.5(@types/node@20.19.9)(typescript@5.9.2)
+      '@types/minimatch':
+        specifier: ^6.0.0
+        version: 6.0.0
       '@types/node':
         specifier: ^20
         version: 20.19.9

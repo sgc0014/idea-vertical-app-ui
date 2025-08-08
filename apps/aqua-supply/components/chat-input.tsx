@@ -1,19 +1,79 @@
-import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
-import { Tooltip } from '@/components/ui/tooltip';
-import { AttachmentIcon } from '@/components/ui/attachment-icon';
-import { useToast } from '@/hooks/use-toast';
-import { cn } from '@/lib/utils';
-import { useMutationState } from '@tanstack/react-query';
-import { ArrowUp, MessageCircleQuestionIcon, Mic, Paperclip, Square, X } from 'lucide-react';
-import Image from 'next/image';
-import { Dispatch, SetStateAction, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useGetPresignedUrl, useUploadToS3 } from '@/hooks/data-fetching/useS3Upload';
-import { useRouter } from 'next/router';
-import { useProcessSessionAttachment } from '@/hooks/data-fetching/useKnowledgebase';
-import { useAttachmentIds } from '@/contexts/attachment-context';
-import { useCreateSession } from '@/hooks/data-fetching/useSession';
-import { generateSessionNameFromMessage } from '@/lib/session-utils';
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { Tooltip } from "@/components/ui/tooltip";
+import { AttachmentIcon } from "@/components/ui/attachment-icon";
+import { useToast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
+import { useMutationState } from "@tanstack/react-query";
+import {
+  ArrowUp,
+  MessageCircleQuestionIcon,
+  Mic,
+  Paperclip,
+  Square,
+  X,
+} from "lucide-react";
+import Image from "next/image";
+import {
+  Dispatch,
+  SetStateAction,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import {
+  useGetPresignedUrl,
+  useUploadToS3,
+} from "@/hooks/data-fetching/useS3Upload";
+import { useRouter } from "next/router";
+import { useProcessSessionAttachment } from "@/hooks/data-fetching/useKnowledgebase";
+import { useAttachmentIds } from "@/contexts/attachment-context";
+import { useCreateSession } from "@/hooks/data-fetching/useSession";
+import { generateSessionNameFromMessage } from "@/lib/session-utils";
+
+// SpeechRecognition type declaration
+interface SpeechRecognition extends EventTarget {
+  continuous: boolean;
+  interimResults: boolean;
+  lang: string;
+  start(): void;
+  stop(): void;
+  onresult: (event: SpeechRecognitionEvent) => void;
+  onerror: (event: SpeechRecognitionErrorEvent) => void;
+  onend: () => void;
+}
+
+interface SpeechRecognitionEvent {
+  results: SpeechRecognitionResultList;
+}
+
+interface SpeechRecognitionResultList {
+  [index: number]: SpeechRecognitionResult;
+  length: number;
+}
+
+interface SpeechRecognitionResult {
+  [index: number]: SpeechRecognitionAlternative;
+  length: number;
+  isFinal: boolean;
+}
+
+interface SpeechRecognitionAlternative {
+  transcript: string;
+  confidence: number;
+}
+
+interface SpeechRecognitionErrorEvent {
+  error: string;
+}
+
+declare global {
+  interface Window {
+    SpeechRecognition?: new () => SpeechRecognition;
+    webkitSpeechRecognition?: new () => SpeechRecognition;
+  }
+}
 
 interface ChatInputProps {
   onSubmit: (message: string, attachments?: AttachmentMeta[]) => void;
@@ -56,14 +116,14 @@ export function ChatInput({
   setQuestionOpen,
 }: ChatInputProps) {
   const { toast } = useToast();
-  const [inputText, setInputText] = useState(defaultMessage || '');
+  const [inputText, setInputText] = useState(defaultMessage || "");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   useLayoutEffect(() => {
     const ta = textareaRef.current;
     if (!ta) return;
-    ta.style.height = 'auto';
-    ta.style.height = ta.scrollHeight + 'px';
+    ta.style.height = "auto";
+    ta.style.height = ta.scrollHeight + "px";
   }, [inputText]);
 
   useEffect(() => {
@@ -73,15 +133,21 @@ export function ChatInput({
   }, [defaultMessage]);
 
   const [attachments, setAttachments] = useState<AttachmentMeta[]>([]);
-  const [attachmentPreviews, setAttachmentPreviews] = useState<AttachmentPreview[]>([]);
+  const [attachmentPreviews, setAttachmentPreviews] = useState<
+    AttachmentPreview[]
+  >([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isListening, setIsListening] = useState(false);
   const [isSpeechSupported, setIsSpeechSupported] = useState(false);
   const [recognitionError, setRecognitionError] = useState<string | null>(null);
-  const recognitionRef = useRef<SpeechRecognition | null>(null);
-  const mutationState = useMutationState({ filters: { mutationKey: ['stop-chat'] } });
+  const recognitionRef = useRef<any | null>(null);
+  const mutationState = useMutationState({
+    filters: { mutationKey: ["stop-chat"] },
+  });
   const status =
-    mutationState && mutationState.length > 0 ? mutationState[mutationState.length - 1] : null;
+    mutationState && mutationState.length > 0
+      ? mutationState[mutationState.length - 1]
+      : null;
 
   const { mutateAsync: getPresignedUrl } = useGetPresignedUrl();
   const { mutateAsync: uploadToS3 } = useUploadToS3();
@@ -90,14 +156,20 @@ export function ChatInput({
   const agentId = router.query.agent as string;
   const sessionId = router.query.chat_id as string;
   const [currentSessionId, setCurrentSessionId] = useState(sessionId);
-  const { mutateAsync: processSessionAttachment } = useProcessSessionAttachment(currentSessionId);
-  const { attachmentIds, attachmentDetails, setAttachmentIds, setAttachmentDetails } =
-    useAttachmentIds();
+  const { mutateAsync: processSessionAttachment } =
+    useProcessSessionAttachment(currentSessionId);
+  const {
+    attachmentIds,
+    attachmentDetails,
+    setAttachmentIds,
+    setAttachmentDetails,
+  } = useAttachmentIds();
   const { mutateAsync: createSession } = useCreateSession(agentId);
 
   // Add refs to track latest state values
   const latestAttachmentIdsRef = useRef<string[]>(attachmentIds);
-  const latestAttachmentDetailsRef = useRef<AttachmentMeta[]>(attachmentDetails);
+  const latestAttachmentDetailsRef =
+    useRef<AttachmentMeta[]>(attachmentDetails);
 
   useEffect(() => {
     latestAttachmentIdsRef.current = attachmentIds;
@@ -106,9 +178,9 @@ export function ChatInput({
 
   // Add effect to reset attachments when there's no sessionId and no attachments query parameter
   useEffect(() => {
-    const hasAttachments = router.query.attachments === 'true';
+    const hasAttachments = router.query.attachments === "true";
     if (!sessionId && !hasAttachments) {
-      setCurrentSessionId('');
+      setCurrentSessionId("");
       setAttachments([]);
       setAttachmentPreviews([]);
       setAttachmentIds([]);
@@ -118,36 +190,39 @@ export function ChatInput({
   }, [sessionId, router.query.attachments]);
 
   // Add a derived state to check if any attachment is uploading or processing
-  const isAnyUploading = attachmentPreviews.some(p => p.isUploading);
+  const isAnyUploading = attachmentPreviews.some((p) => p.isUploading);
 
   // Add a derived state for valid attachments (excluding errored ones)
-  const validAttachments = attachments.filter(attachment => {
-    const preview = attachmentPreviews.find(p => p.file.name === attachment.name);
+  const validAttachments = attachments.filter((attachment) => {
+    const preview = attachmentPreviews.find(
+      (p) => p.file.name === attachment.name
+    );
     const isValid = preview && !preview.hasError;
     return isValid;
   });
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === "undefined") return;
 
-    const SpeechRecognition = window.SpeechRecognition || (window as any).webkitSpeechRecognition;
+    const SpeechRecognition =
+      window?.SpeechRecognition || window?.webkitSpeechRecognition;
     if (SpeechRecognition) {
       setIsSpeechSupported(true);
       recognitionRef.current = new SpeechRecognition();
       recognitionRef.current.continuous = true;
       recognitionRef.current.interimResults = true;
-      recognitionRef.current.lang = 'en-US'; // Set desired language
+      recognitionRef.current.lang = "en-US"; // Set desired language
 
-      recognitionRef.current.onresult = event => {
+      recognitionRef.current.onresult = (event: SpeechRecognitionEvent) => {
         const transcript = Array.from(event.results)
-          .map(result => result[0])
-          .map(result => result.transcript)
-          .join('');
+          .map((result: SpeechRecognitionResult) => result[0])
+          .map((result) => result.transcript)
+          .join("");
         setInputText(transcript);
       };
 
-      recognitionRef.current.onerror = (event: any) => {
-        console.error('Speech recognition error:', event.error);
+      recognitionRef.current.onerror = (event: SpeechRecognitionErrorEvent) => {
+        console.error("Speech recognition error:", event.error);
         setIsListening(false);
         setRecognitionError(event.error);
       };
@@ -184,12 +259,14 @@ export function ChatInput({
     // Create session once at the beginning if needed
     let sessionIdToUse = currentSessionId;
 
-    if (!sessionIdToUse && sessionIdToUse === '') {
+    if (!sessionIdToUse && sessionIdToUse === "") {
       const newSessionName = generateSessionNameFromMessage(
         inputText,
-        files.map(f => f.name)
+        files.map((f) => f.name)
       );
-      const sessionResponse = await createSession({ session_name: newSessionName });
+      const sessionResponse = await createSession({
+        session_name: newSessionName,
+      });
       sessionIdToUse = sessionResponse.data.id;
       setCurrentSessionId(sessionIdToUse);
 
@@ -200,7 +277,7 @@ export function ChatInput({
           query: {
             ...router.query,
             chat_id: sessionIdToUse,
-            attachments: 'true',
+            attachments: "true",
           },
         },
         undefined,
@@ -209,39 +286,43 @@ export function ChatInput({
     }
 
     // Upload all files in parallel using Promise.all
-    const uploadPromises = files.map(file => handleFileUpload(file, sessionIdToUse));
+    const uploadPromises = files.map((file) =>
+      handleFileUpload(file, sessionIdToUse)
+    );
 
     try {
       await Promise.all(uploadPromises);
     } catch (error) {
       // Individual file errors are handled within handleFileUpload
       // This catch block handles any unexpected errors during parallel execution
-      console.error('Error during parallel file upload:', error);
+      console.error("Error during parallel file upload:", error);
     }
   };
 
   const handleFileUpload = async (file: File, existingSessionId?: string) => {
     // Check if we've reached the attachment limit (excluding errored attachments)
-    const validAttachmentCount = attachments.filter(attachment => {
-      const preview = attachmentPreviews.find(p => p.file.name === attachment.name);
+    const validAttachmentCount = attachments.filter((attachment) => {
+      const preview = attachmentPreviews.find(
+        (p) => p.file.name === attachment.name
+      );
       return preview && !preview.hasError;
     }).length;
     if (validAttachmentCount >= 5) {
       toast({
-        title: 'Attachment limit reached',
-        description: 'You can only attach up to 5 files per message',
-        variant: 'destructive',
+        title: "Attachment limit reached",
+        description: "You can only attach up to 5 files per message",
+        variant: "destructive",
       });
       return;
     }
 
     try {
-      setAttachmentPreviews(prev => [
+      setAttachmentPreviews((prev) => [
         ...prev,
         {
           file,
           preview: null,
-          isImage: file.type.startsWith('image/'),
+          isImage: file.type.startsWith("image/"),
           isUploading: true,
           uploadProgress: 0,
         },
@@ -251,11 +332,11 @@ export function ChatInput({
 
       // Build custom file name: agent_id/session_id/uuid[:6]-file_name.ext
       const uuid = shortUUID();
-      const safeFileName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+      const safeFileName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
       const customFileName = `${agentId}/${sessionIdToUse}/${uuid}-${safeFileName}`;
 
       const presignedUrlResponse = await getPresignedUrl({
-        s3_folder_name: 'session-attachments',
+        s3_folder_name: "session-attachments",
         files: [
           {
             content_type: file.type,
@@ -265,10 +346,10 @@ export function ChatInput({
       });
 
       const presignedData = presignedUrlResponse.data?.[0];
-      if (!presignedData) throw new Error('Failed to get presigned URL');
+      if (!presignedData) throw new Error("Failed to get presigned URL");
 
-      setAttachmentPreviews(prev =>
-        prev.map(p => (p.file === file ? { ...p, uploadProgress: 50 } : p))
+      setAttachmentPreviews((prev) =>
+        prev.map((p) => (p.file === file ? { ...p, uploadProgress: 50 } : p))
       );
 
       await uploadToS3({
@@ -276,8 +357,8 @@ export function ChatInput({
         file,
       });
 
-      setAttachmentPreviews(prev =>
-        prev.map(p => (p.file === file ? { ...p, uploadProgress: 75 } : p))
+      setAttachmentPreviews((prev) =>
+        prev.map((p) => (p.file === file ? { ...p, uploadProgress: 75 } : p))
       );
 
       const key = presignedData.key;
@@ -289,7 +370,7 @@ export function ChatInput({
         url,
       };
 
-      setAttachments(prev => {
+      setAttachments((prev) => {
         const updatedAttachments = [...prev, newAttachment];
 
         // Process only the new attachment with the actual API
@@ -298,37 +379,50 @@ export function ChatInput({
             {
               s3_folder_path: newAttachment.s3Path,
               file_name: newAttachment.name,
-              file_extension: `.${newAttachment.name.split('.').pop() || ''}`,
+              file_extension: `.${newAttachment.name.split(".").pop() || ""}`,
             },
           ],
         })
-          .then(response => {
+          .then((response) => {
             // Check if the response contains valid attachment IDs
-            if (!response?.attachmentIds || response.attachmentIds.length === 0) {
+            if (
+              !response?.attachmentIds ||
+              response.attachmentIds.length === 0
+            ) {
               // Mark attachment as errored
-              setAttachmentPreviews(prev => {
-                const updated = prev.map(p =>
-                  p.file === file ? { ...p, isUploading: false, hasError: true } : p
+              setAttachmentPreviews((prev) => {
+                const updated = prev.map((p) =>
+                  p.file === file
+                    ? { ...p, isUploading: false, hasError: true }
+                    : p
                 );
                 return updated;
               });
               toast({
-                title: 'Error processing attachment',
-                description: 'Failed to process the attachment',
-                variant: 'destructive',
+                title: "Error processing attachment",
+                description: "Failed to process the attachment",
+                variant: "destructive",
               });
               return;
             }
 
             // Set attachment IDs and details from the response using latest ref values
             if (response?.attachmentIds) {
-              setAttachmentIds([...latestAttachmentIdsRef.current, ...response.attachmentIds]);
-              setAttachmentDetails([...latestAttachmentDetailsRef.current, newAttachment]);
+              setAttachmentIds([
+                ...latestAttachmentIdsRef.current,
+                ...response.attachmentIds,
+              ]);
+              setAttachmentDetails([
+                ...latestAttachmentDetailsRef.current,
+                newAttachment,
+              ]);
             }
 
-            setAttachmentPreviews(prev =>
-              prev.map(p =>
-                p.file === file ? { ...p, isUploading: false, uploadProgress: 100 } : p
+            setAttachmentPreviews((prev) =>
+              prev.map((p) =>
+                p.file === file
+                  ? { ...p, isUploading: false, uploadProgress: 100 }
+                  : p
               )
             );
 
@@ -339,7 +433,7 @@ export function ChatInput({
                   pathname: router.pathname,
                   query: {
                     ...router.query,
-                    attachments: 'true',
+                    attachments: "true",
                   },
                 },
                 undefined,
@@ -347,42 +441,46 @@ export function ChatInput({
               );
             }
           })
-          .catch(error => {
-            console.error('Error processing attachment:', error);
+          .catch((error) => {
+            console.error("Error processing attachment:", error);
             // Update upload status to show error
-            setAttachmentPreviews(prev => {
-              const updated = prev.map(p =>
-                p.file === file ? { ...p, isUploading: false, hasError: true } : p
+            setAttachmentPreviews((prev) => {
+              const updated = prev.map((p) =>
+                p.file === file
+                  ? { ...p, isUploading: false, hasError: true }
+                  : p
               );
               return updated;
             });
             toast({
-              title: 'Error processing attachment',
-              description: error?.message || 'Failed to process the attachment',
-              variant: 'destructive',
+              title: "Error processing attachment",
+              description: error?.message || "Failed to process the attachment",
+              variant: "destructive",
             });
           });
 
         return updatedAttachments;
       });
 
-      if (file.type.startsWith('image/')) {
+      if (file.type.startsWith("image/")) {
         const reader = new FileReader();
         reader.onloadend = () => {
-          setAttachmentPreviews(prev =>
-            prev.map(p => (p.file === file ? { ...p, preview: reader.result as string } : p))
+          setAttachmentPreviews((prev) =>
+            prev.map((p) =>
+              p.file === file ? { ...p, preview: reader.result as string } : p
+            )
           );
         };
         reader.readAsDataURL(file);
       }
     } catch (error) {
-      console.error('Error uploading file:', error);
+      console.error("Error uploading file:", error);
       toast({
-        title: 'Upload failed',
-        description: 'Failed to upload file',
-        variant: 'destructive',
+        title: "Upload failed",
+        description: "Failed to upload file",
+        variant: "destructive",
       });
-      setAttachmentPreviews(prev => prev.filter(p => p.file !== file));
+      setAttachmentPreviews((prev) => prev.filter((p) => p.file !== file));
     }
   };
 
@@ -400,7 +498,7 @@ export function ChatInput({
           query: {
             ...router.query,
             ...(inputText && { message: inputText }),
-            attachments: 'true',
+            attachments: "true",
           },
         },
         undefined,
@@ -412,7 +510,7 @@ export function ChatInput({
     onSubmit(inputText, validAttachments);
 
     // Clear the input and attachments after sending
-    setInputText('');
+    setInputText("");
     setAttachments([]);
     setAttachmentPreviews([]);
   };
@@ -420,7 +518,7 @@ export function ChatInput({
   return (
     <div className="rounded-xl border bg-gray-50 border-gray-300 p-3 space-y-4 max-w-3xl xl:max-w-[800px] 2xl:max-w-6xl w-full mx-auto ">
       <form
-        onSubmit={e => {
+        onSubmit={(e) => {
           e.preventDefault();
           if (isSending || isDisabled || isAnyUploading) {
             return;
@@ -434,15 +532,92 @@ export function ChatInput({
         <div className="space-y-2">
           {attachmentPreviews.length > 0 && (
             <div className="flex flex-row gap-2">
-              {attachmentPreviews.map(({ file, preview, isImage, isUploading, hasError }) =>
-                hasError ? (
-                  <Tooltip
-                    key={file.name}
-                    message={<p className="text-white">Failed to process attachment</p>}
-                    className="bg-destructive border-destructive"
-                    arrowClassName="fill-destructive"
-                  >
-                    <div className="relative flex items-center bg-background-first border rounded-lg h-12 w-28 px-2 py-1">
+              {attachmentPreviews.map(
+                ({ file, preview, isImage, isUploading, hasError }) =>
+                  hasError ? (
+                    <Tooltip
+                      key={file.name}
+                      message={
+                        <p className="text-white">
+                          Failed to process attachment
+                        </p>
+                      }
+                      className="bg-destructive border-destructive"
+                      arrowClassName="fill-destructive"
+                    >
+                      <div className="relative flex items-center bg-background-first border rounded-lg h-12 w-28 px-2 py-1">
+                        {isImage && preview ? (
+                          <Image
+                            src={preview}
+                            alt={file.name}
+                            className="h-8 w-8 object-cover rounded-md mr-2"
+                            width={16}
+                            height={16}
+                          />
+                        ) : (
+                          <div className="flex items-center justify-center mr-2">
+                            <AttachmentIcon file={file} />
+                          </div>
+                        )}
+                        <div className="flex flex-col min-w-0">
+                          <span className="text-xs text-gray-500 truncate max-w-[60px]">
+                            {file.name}
+                          </span>
+                          <span className="text-[10px] text-text leading-tight">
+                            {(file.name.split(".").pop() || "").toUpperCase()}
+                          </span>
+                        </div>
+                        {isUploading && (
+                          <div className="absolute inset-0 bg-black/10 rounded-lg flex items-center justify-center">
+                            <div className="w-5 h-5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                          </div>
+                        )}
+                        {hasError && (
+                          <div className="absolute inset-0 bg-destructive/20 border-2 border-destructive rounded-lg flex items-center justify-center"></div>
+                        )}
+                        <Button
+                          type="button"
+                          size="icon"
+                          variant="outline"
+                          className="absolute -top-2 -right-2 h-4 w-4 rounded-full bg-white dark:bg-[#0d0d0d]"
+                          disabled={isUploading}
+                          onClick={() => {
+                            // Remove from local state
+                            const updatedAttachments = attachments.filter(
+                              (f) => f.name !== file.name
+                            );
+                            setAttachments(updatedAttachments);
+                            setAttachmentPreviews(
+                              attachmentPreviews.filter((a) => a.file !== file)
+                            );
+
+                            // Remove from context
+                            const attachmentIndex = attachments.findIndex(
+                              (f) => f.name === file.name
+                            );
+                            if (attachmentIndex !== -1) {
+                              const updatedAttachmentDetails =
+                                attachmentDetails.filter(
+                                  (f: AttachmentMeta) => f.name !== file.name
+                                );
+                              const updatedAttachmentIds = attachmentIds.filter(
+                                (_: string, index: number) =>
+                                  index !== attachmentIndex
+                              );
+                              setAttachmentDetails(updatedAttachmentDetails);
+                              setAttachmentIds(updatedAttachmentIds);
+                            }
+                          }}
+                        >
+                          <X size={10} />
+                        </Button>
+                      </div>
+                    </Tooltip>
+                  ) : (
+                    <div
+                      key={file.name}
+                      className="relative flex items-center bg-background-first border rounded-lg h-12 w-28 px-2 py-1"
+                    >
                       {isImage && preview ? (
                         <Image
                           src={preview}
@@ -461,16 +636,13 @@ export function ChatInput({
                           {file.name}
                         </span>
                         <span className="text-[10px] text-text leading-tight">
-                          {(file.name.split('.').pop() || '').toUpperCase()}
+                          {(file.name.split(".").pop() || "").toUpperCase()}
                         </span>
                       </div>
                       {isUploading && (
                         <div className="absolute inset-0 bg-black/10 rounded-lg flex items-center justify-center">
                           <div className="w-5 h-5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
                         </div>
-                      )}
-                      {hasError && (
-                        <div className="absolute inset-0 bg-destructive/20 border-2 border-destructive rounded-lg flex items-center justify-center"></div>
                       )}
                       <Button
                         type="button"
@@ -480,18 +652,26 @@ export function ChatInput({
                         disabled={isUploading}
                         onClick={() => {
                           // Remove from local state
-                          const updatedAttachments = attachments.filter(f => f.name !== file.name);
+                          const updatedAttachments = attachments.filter(
+                            (f) => f.name !== file.name
+                          );
                           setAttachments(updatedAttachments);
-                          setAttachmentPreviews(attachmentPreviews.filter(a => a.file !== file));
+                          setAttachmentPreviews(
+                            attachmentPreviews.filter((a) => a.file !== file)
+                          );
 
                           // Remove from context
-                          const attachmentIndex = attachments.findIndex(f => f.name === file.name);
+                          const attachmentIndex = attachments.findIndex(
+                            (f) => f.name === file.name
+                          );
                           if (attachmentIndex !== -1) {
-                            const updatedAttachmentDetails = attachmentDetails.filter(
-                              (f: AttachmentMeta) => f.name !== file.name
-                            );
+                            const updatedAttachmentDetails =
+                              attachmentDetails.filter(
+                                (f: AttachmentMeta) => f.name !== file.name
+                              );
                             const updatedAttachmentIds = attachmentIds.filter(
-                              (_: string, index: number) => index !== attachmentIndex
+                              (_: string, index: number) =>
+                                index !== attachmentIndex
                             );
                             setAttachmentDetails(updatedAttachmentDetails);
                             setAttachmentIds(updatedAttachmentIds);
@@ -501,68 +681,7 @@ export function ChatInput({
                         <X size={10} />
                       </Button>
                     </div>
-                  </Tooltip>
-                ) : (
-                  <div
-                    key={file.name}
-                    className="relative flex items-center bg-background-first border rounded-lg h-12 w-28 px-2 py-1"
-                  >
-                    {isImage && preview ? (
-                      <Image
-                        src={preview}
-                        alt={file.name}
-                        className="h-8 w-8 object-cover rounded-md mr-2"
-                        width={16}
-                        height={16}
-                      />
-                    ) : (
-                      <div className="flex items-center justify-center mr-2">
-                        <AttachmentIcon file={file} />
-                      </div>
-                    )}
-                    <div className="flex flex-col min-w-0">
-                      <span className="text-xs text-gray-500 truncate max-w-[60px]">
-                        {file.name}
-                      </span>
-                      <span className="text-[10px] text-text leading-tight">
-                        {(file.name.split('.').pop() || '').toUpperCase()}
-                      </span>
-                    </div>
-                    {isUploading && (
-                      <div className="absolute inset-0 bg-black/10 rounded-lg flex items-center justify-center">
-                        <div className="w-5 h-5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-                      </div>
-                    )}
-                    <Button
-                      type="button"
-                      size="icon"
-                      variant="outline"
-                      className="absolute -top-2 -right-2 h-4 w-4 rounded-full bg-white dark:bg-[#0d0d0d]"
-                      disabled={isUploading}
-                      onClick={() => {
-                        // Remove from local state
-                        const updatedAttachments = attachments.filter(f => f.name !== file.name);
-                        setAttachments(updatedAttachments);
-                        setAttachmentPreviews(attachmentPreviews.filter(a => a.file !== file));
-
-                        // Remove from context
-                        const attachmentIndex = attachments.findIndex(f => f.name === file.name);
-                        if (attachmentIndex !== -1) {
-                          const updatedAttachmentDetails = attachmentDetails.filter(
-                            (f: AttachmentMeta) => f.name !== file.name
-                          );
-                          const updatedAttachmentIds = attachmentIds.filter(
-                            (_: string, index: number) => index !== attachmentIndex
-                          );
-                          setAttachmentDetails(updatedAttachmentDetails);
-                          setAttachmentIds(updatedAttachmentIds);
-                        }
-                      }}
-                    >
-                      <X size={10} />
-                    </Button>
-                  </div>
-                )
+                  )
               )}
             </div>
           )}
@@ -572,11 +691,11 @@ export function ChatInput({
             value={inputText}
             disabled={inputDisabled}
             ref={textareaRef}
-            onChange={e => {
+            onChange={(e) => {
               setInputText(e.target.value);
             }}
-            onKeyDown={e => {
-              if (e.key === 'Enter' && !e.shiftKey) {
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
                 e.preventDefault();
                 if (
                   !isSending &&
@@ -598,30 +717,34 @@ export function ChatInput({
             className="hidden"
             multiple
             ref={fileInputRef}
-            onChange={e => {
+            onChange={(e) => {
               const files = Array.from(e.target.files || []);
               if (files.length > 0) {
                 // Check if adding these files would exceed the limit (excluding errored attachments)
-                const validAttachmentCount = attachments.filter(attachment => {
-                  const preview = attachmentPreviews.find(p => p.file.name === attachment.name);
-                  return preview && !preview.hasError;
-                }).length;
+                const validAttachmentCount = attachments.filter(
+                  (attachment) => {
+                    const preview = attachmentPreviews.find(
+                      (p) => p.file.name === attachment.name
+                    );
+                    return preview && !preview.hasError;
+                  }
+                ).length;
                 if (validAttachmentCount + files.length > 5) {
                   toast({
-                    title: 'Too many files',
+                    title: "Too many files",
                     description: `You can only attach up to 5 files.`,
-                    variant: 'destructive',
+                    variant: "destructive",
                   });
                   return;
                 }
 
-                const validFiles = files.filter(file => {
+                const validFiles = files.filter((file) => {
                   const maxSize = 100 * 1024 * 1024; // 100MB
                   if (file.size > maxSize) {
                     toast({
-                      title: 'File too large',
-                      description: 'Maximum file size is 100MB',
-                      variant: 'destructive',
+                      title: "File too large",
+                      description: "Maximum file size is 100MB",
+                      variant: "destructive",
                     });
                     return false;
                   }
@@ -637,8 +760,8 @@ export function ChatInput({
             <Tooltip
               message={
                 <p>
-                  Attach files (PDF, Word, Excel, Text, JPG, JPEG, PNG, MP4 files, Images, Videos,
-                  etc.) - Max 5 files
+                  Attach files (PDF, Word, Excel, Text, JPG, JPEG, PNG, MP4
+                  files, Images, Videos, etc.) - Max 5 files
                 </p>
               }
             >
@@ -659,10 +782,12 @@ export function ChatInput({
                   type="button"
                   size="icon"
                   variant="icon_rounded"
-                  onClick={() => setQuestionOpen?.(prev => !prev)}
+                  onClick={() => setQuestionOpen?.((prev) => !prev)}
                   disabled={inputDisabled}
                 >
-                  <MessageCircleQuestionIcon className={questionOpen ? 'text-primary' : ''} />
+                  <MessageCircleQuestionIcon
+                    className={questionOpen ? "text-primary" : ""}
+                  />
                 </Button>
               </Tooltip>
             )}
@@ -687,8 +812,8 @@ export function ChatInput({
                 size="icon"
                 variant="icon_rounded"
                 className={cn(
-                  isListening && 'border-error text-error',
-                  !isSpeechSupported && 'opacity-50 cursor-not-allowed'
+                  isListening && "border-error text-error",
+                  !isSpeechSupported && "opacity-50 cursor-not-allowed"
                 )}
                 onClick={toggleListening}
                 disabled={!isSpeechSupported || inputDisabled || isAnyUploading}
@@ -704,10 +829,10 @@ export function ChatInput({
                   variant="icon_rounded"
                   className="hover:text-error"
                   onClick={cancelRequest}
-                  isLoading={status?.status === 'pending'}
+                  isLoading={status?.status === "pending"}
                   disabled={isInitiateLoading}
                 >
-                  {status?.status !== 'pending' && <Square />}
+                  {status?.status !== "pending" && <Square />}
                 </Button>
               </Tooltip>
             ) : (
