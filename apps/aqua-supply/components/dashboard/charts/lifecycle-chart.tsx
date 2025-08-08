@@ -232,12 +232,12 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
         {(config.title || config.subtitle) && (
           <div className="mb-4">
             {config.title && (
-              <h2 className="text-lg font-semibold text-black">
+              <h2 className="text-lg font-semibold text-text">
                 {config.title}
               </h2>
             )}
             {config.subtitle && (
-              <p className="text-sm text-black">{config.subtitle}</p>
+              <p className="text-sm text-text">{config.subtitle}</p>
             )}
           </div>
         )}
