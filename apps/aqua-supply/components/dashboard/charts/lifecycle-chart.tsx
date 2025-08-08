@@ -1,6 +1,6 @@
-import React from 'react';
-import { cn } from '@/lib/utils';
-import { ChevronRight, CheckCircle, Circle, AlertTriangle } from 'lucide-react';
+import React from "react";
+import { cn } from "@/lib/utils";
+import { ChevronRight, CheckCircle, Circle, AlertTriangle } from "lucide-react";
 
 // Generic card data structure that matches the data morphing layer output
 export interface LifecycleCardData {
@@ -8,8 +8,8 @@ export interface LifecycleCardData {
   title: string;
   values: Record<string, any>; // Generic key-value pairs from field mappings
   metadata: Record<string, any>; // All additional data (labels, units, colors, etc.)
-  yieldDirection?: 'up' | 'down' | 'neutral';
-  status?: 'completed' | 'in-progress' | 'warning' | 'pending';
+  yieldDirection?: "up" | "down" | "neutral";
+  status?: "completed" | "in-progress" | "warning" | "pending";
   anomalies?: string[];
 }
 
@@ -34,7 +34,7 @@ export interface LifecycleChartConfig {
       neutral?: string;
       status?: {
         completed?: string;
-        'in-progress'?: string;
+        "in-progress"?: string;
         warning?: string;
         pending?: string;
       };
@@ -50,54 +50,64 @@ export interface LifecycleChartProps {
 
 const LifecycleCard: React.FC<{
   card: LifecycleCardData;
-  displayConfig?: LifecycleChartConfig['displayConfig'];
+  displayConfig?: LifecycleChartConfig["displayConfig"];
 }> = ({ card, displayConfig }) => {
   const getStatusIcon = () => {
     // Get status from card.status or from values.value4 (status value)
-    const status = (card.status || card.values?.value4 || 'pending') as
-      | 'completed'
-      | 'in-progress'
-      | 'warning'
-      | 'pending';
+    const status = (card.status || card.values?.value4 || "pending") as
+      | "completed"
+      | "in-progress"
+      | "warning"
+      | "pending";
     const statusColors = displayConfig?.colors?.status;
-    const iconColor = statusColors?.[status] || '#6b7280';
+    const iconColor = statusColors?.[status] || "#6b7280";
 
     switch (status) {
-      case 'completed':
+      case "completed":
         return <CheckCircle className="w-5 h-5" style={{ color: iconColor }} />;
-      case 'in-progress':
+      case "in-progress":
         return <Circle className="w-5 h-5" style={{ color: iconColor }} />;
-      case 'warning':
-        return <AlertTriangle className="w-5 h-5" style={{ color: iconColor }} />;
+      case "warning":
+        return (
+          <AlertTriangle className="w-5 h-5" style={{ color: iconColor }} />
+        );
       default:
         return <Circle className="w-5 h-5" style={{ color: iconColor }} />;
     }
   };
 
   const getValueColor = (value: any, key: string) => {
-    if (typeof value !== 'number') return 'text-gray-900';
+    if (typeof value !== "number") return "text-gray-900";
 
     const colors = displayConfig?.colors;
-    if (!colors) return 'text-gray-900';
+    if (!colors) return "text-gray-900";
 
     if (displayConfig.percentageValues?.includes(key)) {
-      if (value > 0) return colors.positive ? `text-[${colors.positive}]` : 'text-green-600';
-      if (value < 0) return colors.negative ? `text-[${colors.negative}]` : 'text-red-600';
-      return colors.neutral ? `text-[${colors.neutral}]` : 'text-gray-600';
+      if (value > 0)
+        return colors.positive ? `text-[${colors.positive}]` : "text-green-600";
+      if (value < 0)
+        return colors.negative ? `text-[${colors.negative}]` : "text-red-600";
+      return colors.neutral ? `text-[${colors.neutral}]` : "text-gray-600";
     }
 
-    return 'text-gray-900';
+    return "text-gray-900";
   };
 
   const getValuePrefix = (value: any, key: string) => {
-    if (typeof value === 'number' && displayConfig?.percentageValues?.includes(key)) {
-      return value > 0 ? '+' : '';
+    if (
+      typeof value === "number" &&
+      displayConfig?.percentageValues?.includes(key)
+    ) {
+      return value > 0 ? "+" : "";
     }
-    return '';
+    return "";
   };
 
   const formatValue = (value: any, key: string) => {
-    if (typeof value === 'number' && displayConfig?.percentageValues?.includes(key)) {
+    if (
+      typeof value === "number" &&
+      displayConfig?.percentageValues?.includes(key)
+    ) {
       return `${getValuePrefix(value, key)}${value}%`;
     }
     return value;
@@ -105,8 +115,8 @@ const LifecycleCard: React.FC<{
 
   // Get card styling from metadata
   const cardStyle = card.metadata?.cardStyle || {};
-  const borderColor = cardStyle.borderColor || '#e5e7eb';
-  const backgroundColor = cardStyle.backgroundColor || '#ffffff';
+  const borderColor = cardStyle.borderColor || "#e5e7eb";
+  const backgroundColor = cardStyle.backgroundColor || "#ffffff";
 
   return (
     <div
@@ -137,14 +147,21 @@ const LifecycleCard: React.FC<{
             if (displayConfig?.statusValues?.includes(key)) return null;
 
             const label =
-              displayConfig?.valueLabels?.[key] || card.metadata?.[`${key}_label`] || key;
-            const unit = card.metadata?.[`${key}_unit`] || '';
+              displayConfig?.valueLabels?.[key] ||
+              card.metadata?.[`${key}_label`] ||
+              key;
+            const unit = card.metadata?.[`${key}_unit`] || "";
             const formattedValue = formatValue(value, key);
 
             return (
-              <div key={key} className="flex justify-between text-xs text-gray-500">
+              <div
+                key={key}
+                className="flex justify-between text-xs text-gray-500"
+              >
                 <span>{label}:</span>
-                <span className={cn('font-semibold', getValueColor(value, key))}>
+                <span
+                  className={cn("font-semibold", getValueColor(value, key))}
+                >
                   {formattedValue}
                   {unit}
                 </span>
@@ -154,18 +171,21 @@ const LifecycleCard: React.FC<{
       </div>
 
       {/* Status Values */}
-      {displayConfig?.statusValues?.map(key => {
+      {displayConfig?.statusValues?.map((key) => {
         const value = card.values?.[key];
         if (!value) return null;
 
-        const label = displayConfig?.valueLabels?.[key] || card.metadata?.[`${key}_label`] || key;
+        const label =
+          displayConfig?.valueLabels?.[key] ||
+          card.metadata?.[`${key}_label`] ||
+          key;
 
         return (
           <div key={key} className="mb-3">
             <div className="flex items-center gap-1 text-xs text-gray-500 mb-1">
               <span>{label}:</span>
             </div>
-            <div className={cn('font-bold text-lg', getValueColor(value, key))}>
+            <div className={cn("font-bold text-lg", getValueColor(value, key))}>
               {formatValue(value, key)}
             </div>
           </div>
@@ -175,7 +195,9 @@ const LifecycleCard: React.FC<{
       {/* Anomalies */}
       {card.anomalies && card.anomalies.length > 0 && (
         <div className="mb-3">
-          <div className="text-xs text-orange-600 mb-1">Detected Anomalies:</div>
+          <div className="text-xs text-orange-600 mb-1">
+            Detected Anomalies:
+          </div>
           {card.anomalies.map((anomaly, index) => (
             <div
               key={index}
@@ -189,33 +211,46 @@ const LifecycleCard: React.FC<{
 
       {/* Last Updated */}
       {card.metadata?.lastUpdated && (
-        <div className="text-xs text-gray-400">Last updated: {card.metadata.lastUpdated}</div>
+        <div className="text-xs text-gray-400">
+          Last updated: {card.metadata.lastUpdated}
+        </div>
       )}
     </div>
   );
 };
 
-export const LifecycleChart: React.FC<LifecycleChartProps> = ({ config, className, style }) => {
+export const LifecycleChart: React.FC<LifecycleChartProps> = ({
+  config,
+  className,
+  style,
+}) => {
   return (
-    <div className={cn('w-full', className)} style={style}>
+    <div className={cn("w-full", className)} style={style}>
       {/* Container with background */}
       <div className="bg-background-first rounded-lg p-4">
         {/* Header */}
         {(config.title || config.subtitle) && (
           <div className="mb-4">
             {config.title && (
-              <h2 className="text-lg font-semibold text-gray-900">{config.title}</h2>
+              <h2 className="text-lg font-semibold text-gray-900">
+                {config.title}
+              </h2>
             )}
-            {config.subtitle && <p className="text-sm text-gray-500">{config.subtitle}</p>}
+            {config.subtitle && (
+              <p className="text-sm text-gray-500">{config.subtitle}</p>
+            )}
           </div>
         )}
 
         {/* Cards */}
-        <div className="flex items-center gap-2 overflow-x-auto">
+        <div className="flex flex-wrap items-center gap-4 w-full">
           {config.cards.map((card, index) => (
             <React.Fragment key={card.id}>
-              <div className="flex-shrink-0">
-                <LifecycleCard card={card} displayConfig={config.displayConfig} />
+              <div className="flex-1 min-w-[280px] max-w-[400px]">
+                <LifecycleCard
+                  card={card}
+                  displayConfig={config.displayConfig}
+                />
               </div>
               {index < config.cards.length - 1 && (
                 <ChevronRight className="w-6 h-6 text-gray-400 flex-shrink-0" />
