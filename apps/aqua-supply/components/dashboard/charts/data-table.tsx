@@ -569,9 +569,9 @@ export const DataTable: React.FC<DataTableProps> = ({
                 ))}
               </tr>
             </thead>
-            <tbody className="bg-background [&_tr:last-child]:border-0">
+            <tbody className="bg-background divide-y divide-border/60">
               {paginatedData.length === 0 ? (
-                <tr className="bg-background border-t border-border transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted">
+                <tr className="bg-background transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted">
                   <td
                     colSpan={config.columns.length}
                     className="h-24 px-4 text-center text-muted-foreground bg-background"
@@ -584,7 +584,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                   <tr
                     key={index}
                     className={cn(
-                      "bg-background border-t border-border transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted",
+                      "bg-background transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted",
                       config.onRowClick && "cursor-pointer"
                     )}
                     style={{
