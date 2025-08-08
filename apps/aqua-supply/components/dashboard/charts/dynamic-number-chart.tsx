@@ -1,0 +1,302 @@
+import React, { useMemo } from "react";
+import { useTheme } from "next-themes";
+import { cn } from "@/lib/utils";
+import { getIconComponent, IconConfig } from "@/lib/icon-mapper";
+
+export interface NumberChartConfig {
+  // Display configuration
+  title?: string;
+  subtitle?: string;
+  prefix?: string;
+  suffix?: string;
+  unit?: string;
+  decimalPlaces?: number;
+  showTrend?: boolean;
+  trendValue?: number;
+  trendDirection?: "up" | "down" | "neutral";
+  trendDescription?: string;
+
+  // Styling configuration
+  size?: "sm" | "md" | "lg" | "xl";
+  alignment?: "left" | "center" | "right";
+  color?: string;
+  backgroundColor?: string;
+  borderColor?: string;
+  borderRadius?: number;
+
+  // Typography configuration
+  titleFontSize?: string;
+  valueFontSize?: string;
+  subtitleFontSize?: string;
+  fontWeight?: "normal" | "medium" | "semibold" | "bold" | "extrabold";
+
+  // Icon configuration
+  icon?: IconConfig;
+
+  // Animation configuration
+  animateOnLoad?: boolean;
+  animationDuration?: number;
+
+  // Layout configuration
+  padding?: string;
+  margin?: string;
+  width?: string;
+  height?: string;
+}
+
+export interface DynamicNumberChartProps {
+  data: number;
+  config: NumberChartConfig;
+  className?: string;
+  style?: React.CSSProperties;
+  onValueClick?: (value: number) => void;
+}
+
+export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
+  data,
+  config,
+  className,
+  style,
+  onValueClick,
+}) => {
+  const { theme } = useTheme();
+
+  // Default configuration
+  const defaultConfig: NumberChartConfig = {
+    size: "md",
+    alignment: "center",
+    decimalPlaces: 0,
+    showTrend: false,
+    fontWeight: "semibold",
+    animateOnLoad: true,
+    animationDuration: 1000,
+    padding: "1rem",
+    borderRadius: 8,
+  };
+
+  // Merge config with defaults
+  const finalConfig = { ...defaultConfig, ...config };
+
+  // Format the number based on configuration
+  const formattedValue = useMemo(() => {
+    const {
+      decimalPlaces = 0,
+      prefix = "",
+      suffix = "",
+      unit = "",
+    } = finalConfig;
+    const formatted = Number(data).toFixed(decimalPlaces);
+    return `${prefix}${formatted}${suffix}${unit}`;
+  }, [data, finalConfig]);
+
+  // Size classes mapping
+  const sizeClasses = {
+    sm: {
+      container: "p-3",
+      title: "text-xs font-medium",
+      value: "text-4xl font-bold",
+      subtitle: "text-xs",
+    },
+    md: {
+      container: "p-4",
+      title: "text-sm font-medium",
+      value: "text-6xl font-bold",
+      subtitle: "text-xs",
+    },
+    lg: {
+      container: "p-6",
+      title: "text-base font-medium",
+      value: "text-8xl font-bold",
+      subtitle: "text-sm",
+    },
+    xl: {
+      container: "p-8",
+      title: "text-lg font-medium",
+      value: "text-9xl font-bold",
+      subtitle: "text-base",
+    },
+  };
+
+  // Alignment classes
+  const alignmentClasses = {
+    left: "text-left",
+    center: "text-center",
+    right: "text-right",
+  };
+
+  // Font weight classes
+  const fontWeightClasses = {
+    normal: "font-normal",
+    medium: "font-medium",
+    semibold: "font-semibold",
+    bold: "font-bold",
+    extrabold: "font-extrabold",
+  };
+
+  // Trend indicator component
+  const TrendIndicator = () => {
+    if (!finalConfig.showTrend || finalConfig.trendValue === undefined)
+      return null;
+
+    const {
+      trendDirection = "neutral",
+      trendValue,
+      trendDescription,
+    } = finalConfig;
+
+    const getTrendColor = () => {
+      if (trendDirection === "up") return "text-green-600";
+      if (trendDirection === "down") return "text-red-600";
+      return "text-gray-600";
+    };
+
+    const getTrendIcon = () => {
+      if (trendDirection === "up") return "↗";
+      if (trendDirection === "down") return "↘";
+      return "→";
+    };
+
+    return (
+      <div className={cn("flex flex-col gap-1", getTrendColor())}>
+        <div className="flex items-center gap-1">
+          <span className="text-sm">{getTrendIcon()}</span>
+          <span className="text-sm font-medium">
+            {trendValue > 0 ? "+" : ""}
+            {trendValue}%
+          </span>
+        </div>
+        {trendDescription && (
+          <span className="text-xs text-gray-500 dark:text-gray-400">
+            {trendDescription}
+          </span>
+        )}
+      </div>
+    );
+  };
+
+  // Animation styles
+  const animationStyles = finalConfig.animateOnLoad
+    ? {
+        animation: `fadeInUp ${finalConfig.animationDuration}ms ease-out`,
+      }
+    : {};
+
+  return (
+    <div
+      className={cn(
+        "relative rounded-lg border transition-all duration-200 hover:shadow-md overflow-hidden",
+        sizeClasses[finalConfig.size || "md"].container,
+        alignmentClasses[finalConfig.alignment || "center"],
+        fontWeightClasses[finalConfig.fontWeight || "semibold"],
+        className
+      )}
+      style={{
+        backgroundColor:
+          finalConfig.backgroundColor ||
+          (theme === "dark" ? "hsl(var(--background))" : "#ffffff"),
+        borderColor:
+          finalConfig.borderColor ||
+          (theme === "dark" ? "hsl(var(--border))" : "#e5e7eb"),
+        borderRadius: `${finalConfig.borderRadius || 8}px`,
+        padding: finalConfig.padding,
+        margin: finalConfig.margin,
+        width: finalConfig.width,
+        height: finalConfig.height,
+        color:
+          finalConfig.color ||
+          (theme === "dark" ? "hsl(var(--foreground))" : "#111827"),
+        ...animationStyles,
+        ...style,
+      }}
+      onClick={() => onValueClick?.(data)}
+    >
+      {/* Title and Icon Row */}
+      <div className="flex items-center justify-between mb-3">
+        {finalConfig.title && (
+          <div
+            className={cn(
+              "text-gray-900 dark:text-gray-100",
+              !finalConfig.titleFontSize &&
+                sizeClasses[finalConfig.size || "md"].title
+            )}
+            style={{
+              fontSize: finalConfig.titleFontSize || undefined,
+            }}
+          >
+            {finalConfig.title}
+          </div>
+        )}
+
+        {/* Icon aligned with title */}
+        {finalConfig.icon && finalConfig.icon.name && (
+          <div className="flex-shrink-0">
+            {(() => {
+              const IconComponent = getIconComponent(finalConfig.icon.name);
+              if (!IconComponent) return null;
+
+              return (
+                <IconComponent
+                  size={finalConfig.icon.size || 20}
+                  className={cn(
+                    "text-gray-400 dark:text-gray-500",
+                    finalConfig.icon.color && `text-[${finalConfig.icon.color}]`
+                  )}
+                />
+              );
+            })()}
+          </div>
+        )}
+      </div>
+
+      {/* Main Value */}
+      <div
+        className={cn(
+          "leading-tight text-gray-900 dark:text-gray-100 font-bold",
+          !finalConfig.valueFontSize &&
+            sizeClasses[finalConfig.size || "md"].value,
+          onValueClick && "cursor-pointer hover:opacity-80"
+        )}
+        style={{
+          fontSize: finalConfig.valueFontSize || undefined,
+        }}
+      >
+        {formattedValue}
+      </div>
+
+      {/* Subtitle */}
+      {finalConfig.subtitle && (
+        <div
+          className={cn(
+            "mt-2 text-gray-600 dark:text-gray-400 font-normal",
+            !finalConfig.subtitleFontSize &&
+              sizeClasses[finalConfig.size || "md"].subtitle
+          )}
+          style={{
+            fontSize: finalConfig.subtitleFontSize || undefined,
+          }}
+        >
+          {finalConfig.subtitle}
+        </div>
+      )}
+
+      {/* Trend Indicator */}
+      <TrendIndicator />
+
+      {/* Animation keyframes */}
+      <style jsx>{`
+        @keyframes fadeInUp {
+          from {
+            opacity: 0;
+            transform: translateY(20px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+      `}</style>
+    </div>
+  );
+};
+
+export default DynamicNumberChart;
