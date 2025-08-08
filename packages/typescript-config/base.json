@@ -17,6 +17,5 @@
     "target": "ES2022",
     "allowImportingTsExtensions": true,
     "emitDeclarationOnly": true,
-    "noEmit": true
-  }
+    "noEmit": true  }
 }
