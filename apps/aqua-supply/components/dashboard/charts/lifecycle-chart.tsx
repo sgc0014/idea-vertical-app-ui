@@ -133,7 +133,7 @@ const LifecycleCard: React.FC<{
       <div className="mb-3 pr-8">
         <h3 className="font-semibold text-black text-sm">{card.title}</h3>
         {card.metadata?.lotId && (
-          <div className="inline-flex items-center px-2 py-1 rounded-full bg-muted text-black text-xs mt-1">
+          <div className="inline-flex items-center px-2 py-1 rounded-full bg-gray-100 text-text text-xs mt-1">
             {card.metadata.lotId}
           </div>
         )}
