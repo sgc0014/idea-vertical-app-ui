@@ -21,13 +21,23 @@ interface MarkdownEditorProps {
 
 marked.setOptions({
   breaks: true,
-  gfm: true
+  gfm: true,
 });
 
 export const MarkdownEditor = forwardRef<EditorRef, MarkdownEditorProps>(
-  ({ initialValue = "", height = 400, onChange, placeholder = "Write something..." }, ref) => {
+  (
+    {
+      initialValue = "",
+      height = 400,
+      onChange,
+      placeholder = "Write something...",
+    },
+    ref
+  ) => {
     const [value, setValue] = React.useState(initialValue);
-    const [selectedTab, setSelectedTab] = React.useState<"write" | "preview">("write");
+    const [selectedTab, setSelectedTab] = React.useState<"write" | "preview">(
+      "write"
+    );
 
     useImperativeHandle(ref, () => ({
       setContent: (content: string) => {
@@ -35,7 +45,7 @@ export const MarkdownEditor = forwardRef<EditorRef, MarkdownEditorProps>(
       },
       getContent: () => {
         return value || "";
-      }
+      },
     }));
 
     const generatePreview = async (text: string) => {
@@ -57,14 +67,14 @@ export const MarkdownEditor = forwardRef<EditorRef, MarkdownEditorProps>(
           heightUnits="px"
           childProps={{
             writeButton: {
-              tabIndex: -1
+              tabIndex: -1,
             },
             textArea: {
-              placeholder
-            }
+              placeholder,
+            },
           }}
         />
-        <style jsx global>{`
+        <style>{`
           .mde-header {
             background: hsl(var(--background));
             border-color: hsl(var(--border));
