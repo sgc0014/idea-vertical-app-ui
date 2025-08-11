@@ -53,6 +53,8 @@ export interface LifecycleChartConfig {
   }>;
   // Filter options populated from dynamic-chart-renderer
   filterOptions?: Record<string, Array<{ label: string; value: string }>>;
+  // Callback for filter value changes
+  onFilterChange?: (filterLabel: string, newValue: string) => void;
   // Configuration for rendering
   displayConfig?: {
     // Which values to display and their labels
@@ -291,6 +293,11 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
     const filter = config.filters?.find((f) => f.label === filterLabel);
     if (filter?.onChange) {
       filter.onChange(newValue);
+    }
+
+    // Call the onFilterChange callback from the renderer to update queries
+    if (config.onFilterChange) {
+      config.onFilterChange(filterLabel, newValue);
     }
 
     // Close dropdown after selection

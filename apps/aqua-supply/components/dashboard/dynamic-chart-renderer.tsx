@@ -53,6 +53,10 @@ export interface LifecycleChartConfig {
       staticData?: Array<{ label: string; value: string }>;
     }>;
   }>;
+  // Filter options populated from dynamic-chart-renderer
+  filterOptions?: Record<string, Array<{ label: string; value: string }>>;
+  // Callback for filter value changes
+  onFilterChange?: (filterLabel: string, newValue: string) => void;
   displayConfig?: {
     valueLabels?: Record<string, string>;
     percentageValues?: string[];
@@ -160,7 +164,21 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
     Record<string, Array<{ label: string; value: string }>>
   >({});
   const [filtersLoaded, setFiltersLoaded] = useState(false);
+  const [selectedFilterValues, setSelectedFilterValues] = useState<
+    Record<string, string>
+  >({});
   const processedFiltersRef = useRef<Set<string>>(new Set());
+  const filterValuesRef = useRef<Record<string, string>>({});
+
+  // Handle filter value changes from lifecycle chart
+  const handleFilterValueChange = (filterLabel: string, newValue: string) => {
+    setSelectedFilterValues((prev) => ({
+      ...prev,
+      [filterLabel]: newValue,
+    }));
+    // Also update the ref for immediate access
+    filterValuesRef.current[filterLabel] = newValue;
+  };
 
   // Extract filter queries first (for lifecycle charts)
   const filterQueryConfigs =
@@ -185,40 +203,85 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       : [];
 
   // Extract main chart cube queries (excluding filter queries)
-  const cubeQueryConfigs =
-    config.data && Array.isArray(config.data)
-      ? config.data
-          .filter(
-            (dataSource) => dataSource.source === "cube" && dataSource.cubeQuery
-          )
-          .map((dataSource) => ({
-            measures: dataSource.cubeQuery!.measures,
-            dimensions: dataSource.cubeQuery!.dimensions,
-            filters: dataSource.cubeQuery!.filters,
-            timeDimensions: dataSource.cubeQuery!.timeDimensions,
-            dataElement: dataSource.cubeQuery!.dataElement,
-          }))
-      : config.chartType === "lifecycle" && config.lifecycleConfig
-        ? config.lifecycleConfig.cards
-            .filter(
-              (card) =>
-                card.dataSources &&
-                card.dataSources.some((ds: any) => ds.source === "cube")
+  const cubeQueryConfigs = React.useMemo(() => {
+    if (config.data && Array.isArray(config.data)) {
+      return config.data
+        .filter(
+          (dataSource) => dataSource.source === "cube" && dataSource.cubeQuery
+        )
+        .map((dataSource) => ({
+          measures: dataSource.cubeQuery!.measures,
+          dimensions: dataSource.cubeQuery!.dimensions,
+          filters: dataSource.cubeQuery!.filters,
+          timeDimensions: dataSource.cubeQuery!.timeDimensions,
+          dataElement: dataSource.cubeQuery!.dataElement,
+        }));
+    } else if (config.chartType === "lifecycle" && config.lifecycleConfig) {
+      return config.lifecycleConfig.cards
+        .filter(
+          (card) =>
+            card.dataSources &&
+            card.dataSources.some((ds: any) => ds.source === "cube")
+        )
+        .flatMap((card) =>
+          card
+            .dataSources!.filter(
+              (ds: any) => ds.source === "cube" && ds.cubeQuery
             )
-            .flatMap((card) =>
-              card
-                .dataSources!.filter(
-                  (ds: any) => ds.source === "cube" && ds.cubeQuery
-                )
-                .map((ds: any) => ({
-                  measures: ds.cubeQuery!.measures,
-                  dimensions: ds.cubeQuery!.dimensions,
-                  filters: ds.cubeQuery!.filters,
-                  timeDimensions: ds.cubeQuery!.timeDimensions,
-                  dataElement: undefined, // Lifecycle cards don't use dataElement
-                }))
-            )
-        : [];
+            .map((ds: any) => {
+              // Apply selected filter values to the query
+              const baseFilters = ds.cubeQuery!.filters || [];
+              const appliedFilters = [...baseFilters];
+
+              // Add selected filter values as additional filters
+              Object.entries(filterValuesRef.current).forEach(
+                ([filterLabel, filterValue]) => {
+                  // Find the corresponding filter configuration to get the dimension
+                  const filterConfig = config.lifecycleConfig!.filters!.find(
+                    (f) => f.label === filterLabel
+                  );
+
+                  if (filterConfig?.data?.[0]?.cubeQuery?.dimensions) {
+                    // Get the dimension from the filter query
+                    const filterDimension =
+                      filterConfig.data[0].cubeQuery!.dimensions[0];
+
+                    // Add the filter if it's not already present
+                    const existingFilter = appliedFilters.find(
+                      (f) => f.member === filterDimension
+                    );
+
+                    if (!existingFilter) {
+                      appliedFilters.push({
+                        member: filterDimension,
+                        operator: "equals",
+                        values: [filterValue],
+                      });
+                    } else {
+                      // Update existing filter value
+                      existingFilter.values = [filterValue];
+                    }
+                  }
+                }
+              );
+
+              return {
+                measures: ds.cubeQuery!.measures,
+                dimensions: ds.cubeQuery!.dimensions,
+                filters: appliedFilters,
+                timeDimensions: ds.cubeQuery!.timeDimensions,
+                dataElement: undefined, // Lifecycle cards don't use dataElement
+              };
+            })
+        );
+    }
+    return [];
+  }, [
+    config.data,
+    config.chartType,
+    config.lifecycleConfig,
+    filterValuesRef.current,
+  ]);
 
   // Execute filter queries first (for lifecycle charts)
   const filterQueryResults = filterQueryConfigs.map((queryConfig, index) => {
@@ -270,6 +333,8 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       processedFiltersRef.current.clear();
       setFilterOptions({});
       setFiltersLoaded(false);
+      // Reset selected filter values when config changes
+      setSelectedFilterValues({});
     } else {
       // For non-lifecycle charts, mark filters as loaded immediately
       setFiltersLoaded(true);
@@ -738,6 +803,8 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         cards: processedCards,
         // Add filter options to the config so the component can use them
         filterOptions: filterOptions,
+        // Add callback for filter value changes
+        onFilterChange: handleFilterValueChange,
       };
 
       return (
