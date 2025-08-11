@@ -19,6 +19,13 @@ export interface LifecycleChartConfig {
   cards: LifecycleCardData[];
   className?: string;
   style?: React.CSSProperties;
+  // Filters configuration - maximum of 3 filters
+  filters?: Array<{
+    label: string;
+    value: string;
+    onChange?: (value: string) => void;
+    options?: Array<{ label: string; value: string }>;
+  }>;
   // Configuration for rendering
   displayConfig?: {
     // Which values to display and their labels
@@ -229,8 +236,8 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
       {/* Container with background */}
       <div className="bg-background rounded-lg p-4">
         {/* Header */}
-        {(config.title || config.subtitle) && (
-          <div className="mb-4">
+        <div className="mb-4 flex items-center justify-between">
+          <div>
             {config.title && (
               <h2 className="text-lg font-semibold text-text">
                 {config.title}
@@ -240,7 +247,26 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
               <p className="text-sm text-text">{config.subtitle}</p>
             )}
           </div>
-        )}
+
+          {/* Filters */}
+          {config.filters && config.filters.length > 0 && (
+            <div className="flex items-center gap-4">
+              {config.filters.slice(0, 3).map((filter, index) => (
+                <div key={index} className="flex items-center gap-2">
+                  <span className="text-sm text-muted-foreground">
+                    {filter.label}:
+                  </span>
+                  <div className="relative">
+                    <div className="flex items-center gap-2 px-3 py-1.5 bg-muted rounded-lg text-sm text-text cursor-pointer hover:bg-muted/80 transition-colors">
+                      <span>{filter.value}</span>
+                      <ChevronRight className="w-4 h-4 text-muted-foreground rotate-90" />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
 
         {/* Cards */}
         <div className="flex flex-wrap items-center gap-4 w-full">
