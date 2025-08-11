@@ -1,10 +1,10 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 body {
-  font-family: 'Inter', Arial, Helvetica, sans-serif;
+  font-family: "Inter", Arial, Helvetica, sans-serif;
 }
 ::-ms-reveal {
   display: none;
@@ -51,6 +51,7 @@ body {
     --tertiary: 226 100% 61%;
     --text: 0 0% 0%;
 
+    --warning: 35 85% 55%;
     --success: 160 84% 39%;
     --error: 0 72% 51%;
 
@@ -68,11 +69,18 @@ body {
     --minimap-node-color: 236 77% 57%;
     --minimap-mask-color: 236 92% 90%;
 
-      /* Gradient Color */
-    --gradient-ocean: linear-gradient(135deg, hsl(200 95% 35%), hsl(180 85% 45%));
-
-
-    --sidebar-background: 210 20% 98%;
+    /* Gradient Color */
+    --gradient-ocean: linear-gradient(
+      135deg,
+      hsl(200 95% 35%),
+      hsl(180 85% 45%)
+    );
+    --gradient-surface: linear-gradient(
+        180deg,
+        hsl(210 25% 98%),
+        hsl(200 20% 96%)
+      )
+      --sidebar-background: 210 20% 98%;
     --sidebar-foreground: 240 5.3% 26.1%;
     --sidebar-primary: 240 5.9% 10%;
     --sidebar-primary-foreground: 0 0% 98%;
@@ -245,7 +253,7 @@ body {
 /*Custom resize handle styling */
 .Resizer.horizontal {
   height: 3px;
-  background: 'rgba(229, 231, 235, 1)';
+  background: "rgba(229, 231, 235, 1)";
 }
 
 .Resizer.horizontal:hover {
@@ -254,28 +262,28 @@ body {
 }
 
 .Resizer.horizontal:hover::after {
-  content: '';
+  content: "";
   position: absolute;
   right: 50%;
   top: -9px;
   transform: translateY(-45%, -45%);
   width: 20px;
   height: 20px;
-  background-image: url('/images/draggableIcon.svg');
+  background-image: url("/images/draggableIcon.svg");
   background-size: contain;
   background-repeat: no-repeat;
   pointer-events: none; /* So the icon doesn't block the hover */
 }
 
 .Resizer.horizontal.darkMode:hover::after {
-  content: '';
+  content: "";
   position: absolute;
   right: 50%;
   top: -9px;
   transform: translateY(-45%, -45%);
   width: 20px;
   height: 20px;
-  background-image: url('/images/draggableIconWhite.svg');
+  background-image: url("/images/draggableIconWhite.svg");
   background-size: contain;
   background-repeat: no-repeat;
   pointer-events: none; /* So the icon doesn't block the hover */
