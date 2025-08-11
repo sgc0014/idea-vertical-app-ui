@@ -11,8 +11,8 @@ import {
 } from "./charts/advanced-metrics-chart";
 import { DataTable, type DataTableConfig } from "./charts/data-table";
 import { LifecycleChart } from "./charts/lifecycle-chart";
-import { useCubeQuery } from "@/hooks/data-fetching/useCubeQuery";
-import { DataMorphingLayer } from "@/lib/data-morphing-layer";
+import { useCubeQuery } from "../../hooks/data-fetching/useCubeQuery";
+import { DataMorphingLayer } from "../../lib/data-morphing-layer";
 import ChartLoadingSkeleton from "./chart-loading-skeleton";
 
 export type DynamicChartType =
