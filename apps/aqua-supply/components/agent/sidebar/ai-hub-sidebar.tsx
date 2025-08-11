@@ -11,17 +11,8 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { Tooltip } from "@/components/ui/tooltip";
-import { ExtraSmall, Large } from "@/components/ui/typography";
+import { Large } from "@/components/ui/typography";
 import { cn } from "@/lib/utils";
-
-// export const AIHubSidebar = () => {
-//   return (
-//     <div className="max-w-sm bg-background h-[100vh] p-4 px-6 flex flex-col gap-4 border-r">
-//       <p className="font-bold">Agents</p>
-//       <ChatList />
-//     </div>
-//   );
-// };
 
 export const AIHubSidebar = () => {
   return (

@@ -1,6 +1,5 @@
 import { AIHubSidebar } from "@/components/agent/sidebar/ai-hub-sidebar";
 import DashboardLayout from "@/components/layouts/dashboard-layout";
-import { ProjectProvider } from "@/contexts/project-context";
 import { ReactElement } from "react";
 
 const AIHub = () => {
