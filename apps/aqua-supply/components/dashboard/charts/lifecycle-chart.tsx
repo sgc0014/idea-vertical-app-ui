@@ -261,6 +261,16 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
   const [openDropdowns, setOpenDropdowns] = useState<Record<string, boolean>>(
     {}
   );
+  const [filterValues, setFilterValues] = useState<Record<string, string>>(
+    () => {
+      // Initialize with config values
+      const initialValues: Record<string, string> = {};
+      config.filters?.forEach((filter) => {
+        initialValues[filter.label] = filter.value;
+      });
+      return initialValues;
+    }
+  );
   const filterRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
   const toggleDropdown = (filterLabel: string) => {
@@ -271,16 +281,33 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
   };
 
   const handleFilterChange = (filterLabel: string, newValue: string) => {
+    // Update local state
+    setFilterValues((prev) => ({
+      ...prev,
+      [filterLabel]: newValue,
+    }));
+
+    // Call the onChange callback if provided
     const filter = config.filters?.find((f) => f.label === filterLabel);
     if (filter?.onChange) {
       filter.onChange(newValue);
     }
+
     // Close dropdown after selection
     setOpenDropdowns((prev) => ({
       ...prev,
       [filterLabel]: false,
     }));
   };
+
+  // Update filter values when config changes
+  useEffect(() => {
+    const newFilterValues: Record<string, string> = {};
+    config.filters?.forEach((filter) => {
+      newFilterValues[filter.label] = filter.value;
+    });
+    setFilterValues(newFilterValues);
+  }, [config.filters]);
 
   // Close dropdowns when clicking outside
   useEffect(() => {
@@ -304,9 +331,9 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
   }, []);
 
   return (
-    <div className={cn("w-full", className)} style={style}>
+    <div className={cn("w-full overflow-visible", className)} style={style}>
       {/* Container with background */}
-      <div className="bg-background rounded-lg p-4">
+      <div className="bg-background rounded-lg p-4 relative overflow-visible">
         {/* Header */}
         <div className="mb-4 flex items-center justify-between">
           <div>
@@ -329,7 +356,7 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
                     {filter.label}:
                   </span>
                   <div
-                    className="relative"
+                    className="relative overflow-visible"
                     ref={(el) => {
                       filterRefs.current[filter.label] = el;
                     }}
@@ -338,7 +365,9 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
                       onClick={() => toggleDropdown(filter.label)}
                       className="flex items-center gap-2 px-3 py-1.5 bg-muted rounded-lg text-sm text-text cursor-pointer hover:bg-muted/80 transition-colors min-w-[120px] justify-between"
                     >
-                      <span className="truncate">{filter.value}</span>
+                      <span className="truncate">
+                        {filterValues[filter.label] || filter.value}
+                      </span>
                       {openDropdowns[filter.label] ? (
                         <ChevronDown className="w-4 h-4 text-muted-foreground flex-shrink-0" />
                       ) : (
@@ -348,7 +377,19 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
 
                     {/* Dropdown Menu */}
                     {openDropdowns[filter.label] && (
-                      <div className="absolute top-full left-0 mt-1 bg-background border border-border rounded-lg shadow-lg z-10 min-w-[200px] max-h-60 overflow-y-auto">
+                      <div
+                        className="fixed bg-background border border-border rounded-lg shadow-lg z-[9999] min-w-[200px] max-h-60 overflow-y-auto"
+                        style={{
+                          top:
+                            filterRefs.current[
+                              filter.label
+                            ]?.getBoundingClientRect().bottom! + 4,
+                          left: filterRefs.current[
+                            filter.label
+                          ]?.getBoundingClientRect().left!,
+                          transform: "translateX(-50%)",
+                        }}
+                      >
                         {config.filterOptions?.[filter.label] &&
                         config.filterOptions[filter.label].length > 0 ? (
                           config.filterOptions[filter.label].map(
@@ -358,8 +399,9 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
                                 onClick={() =>
                                   handleFilterChange(filter.label, option.value)
                                 }
-                                className={`w-full text-left px-3 py-2 text-sm hover:bg-muted transition-colors ${
-                                  filter.value === option.value
+                                className={`w-full text-left px-3 py-2 text-sm text-text hover:bg-muted transition-colors ${
+                                  (filterValues[filter.label] ||
+                                    filter.value) === option.value
                                     ? "bg-muted font-medium"
                                     : ""
                                 }`}
@@ -369,7 +411,7 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
                             )
                           )
                         ) : (
-                          <div className="px-3 py-2 text-sm text-muted-foreground">
+                          <div className="px-3 py-2 text-sm text-text">
                             No options available
                           </div>
                         )}
