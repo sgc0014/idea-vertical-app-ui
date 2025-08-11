@@ -191,6 +191,25 @@ export interface DashboardItem {
         value: string;
         onChange?: (value: string) => void;
         options?: Array<{ label: string; value: string }>;
+        data?: Array<{
+          source: "cube" | "api" | "static";
+          cubeQuery?: {
+            measures: string[];
+            dimensions: string[];
+            filters: Array<{
+              member: string;
+              operator: string;
+              values?: string[];
+            }>;
+            timeDimensions: Array<{
+              dimension: string;
+              dateRange?: [string, string];
+              granularity?: string;
+            }>;
+          };
+          apiEndpoint?: string;
+          staticData?: Array<{ label: string; value: string }>;
+        }>;
       }>;
       displayConfig?: {
         valueLabels?: Record<string, string>;
@@ -864,6 +883,20 @@ const mockDashboards: Dashboard[] = [
                     value: "AZ22223 - Marine Harvest Ltd",
                   },
                 ],
+                data: [
+                  {
+                    source: "cube",
+                    cubeQuery: {
+                      measures: [],
+                      dimensions: [
+                        "production.customerPO",
+                        "production.customerName",
+                      ],
+                      filters: [],
+                      timeDimensions: [],
+                    },
+                  },
+                ],
               },
               {
                 label: "Lot Number",
@@ -874,6 +907,17 @@ const mockDashboards: Dashboard[] = [
                   { label: "Lot: 5P2-464", value: "Lot: 5P2-464" },
                   { label: "Lot: 5P2-462", value: "Lot: 5P2-462" },
                   { label: "Lot: 5P2-460", value: "Lot: 5P2-460" },
+                ],
+                data: [
+                  {
+                    source: "cube",
+                    cubeQuery: {
+                      measures: [],
+                      dimensions: ["production.lotNumber"],
+                      filters: [],
+                      timeDimensions: [],
+                    },
+                  },
                 ],
               },
             ],

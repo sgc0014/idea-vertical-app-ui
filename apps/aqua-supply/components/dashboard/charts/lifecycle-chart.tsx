@@ -25,6 +25,25 @@ export interface LifecycleChartConfig {
     value: string;
     onChange?: (value: string) => void;
     options?: Array<{ label: string; value: string }>;
+    data?: Array<{
+      source: "cube" | "api" | "static";
+      cubeQuery?: {
+        measures: string[];
+        dimensions: string[];
+        filters: Array<{
+          member: string;
+          operator: string;
+          values?: string[];
+        }>;
+        timeDimensions: Array<{
+          dimension: string;
+          dateRange?: [string, string];
+          granularity?: string;
+        }>;
+      };
+      apiEndpoint?: string;
+      staticData?: Array<{ label: string; value: string }>;
+    }>;
   }>;
   // Configuration for rendering
   displayConfig?: {

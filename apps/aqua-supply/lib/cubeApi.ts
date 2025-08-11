@@ -724,8 +724,70 @@ export const getMockCubeData = (query: CubeQuery): CubeApiResponse => {
   // Generate realistic mock data based on the specific query
   const mockData: any[] = [];
 
+  // Handle filter dimension queries (no measures, only dimensions)
+  if (query.measures.length === 0 && query.dimensions.length > 0) {
+    // Customer PO + Name combination
+    if (
+      query.dimensions.includes("production.customerPO") &&
+      query.dimensions.includes("production.customerName")
+    ) {
+      mockData.push(
+        {
+          "production.customerPO": "AZ22221",
+          "production.customerName": "Ocean Fresh Ltd",
+        },
+        {
+          "production.customerPO": "AZ22222",
+          "production.customerName": "Coastal Seafood Co",
+        },
+        {
+          "production.customerPO": "AZ22223",
+          "production.customerName": "Marine Harvest Ltd",
+        },
+        {
+          "production.customerPO": "AZ22224",
+          "production.customerName": "Pacific Fisheries",
+        },
+        {
+          "production.customerPO": "AZ22225",
+          "production.customerName": "Atlantic Seafoods",
+        }
+      );
+    }
+    // Lot Number dimension
+    else if (query.dimensions.includes("production.lotNumber")) {
+      mockData.push(
+        { "production.lotNumber": "5P2-464" },
+        { "production.lotNumber": "5P2-462" },
+        { "production.lotNumber": "5P2-460" },
+        { "production.lotNumber": "5P2-458" },
+        { "production.lotNumber": "5P2-456" },
+        { "production.lotNumber": "5P2-454" },
+        { "production.lotNumber": "5P2-452" }
+      );
+    }
+    // Manufacturing Unit dimension
+    else if (query.dimensions.includes("production.manufacturingUnit")) {
+      mockData.push(
+        { "production.manufacturingUnit": "Unit A - Grading" },
+        { "production.manufacturingUnit": "Unit B - Soaking" },
+        { "production.manufacturingUnit": "Unit C - Packing" },
+        { "production.manufacturingUnit": "Unit D - Processing" }
+      );
+    }
+    // Status dimension
+    else if (query.dimensions.includes("production.status")) {
+      mockData.push(
+        { "production.status": "completed" },
+        { "production.status": "in-progress" },
+        { "production.status": "pending" },
+        { "production.status": "warning" },
+        { "production.status": "error" }
+      );
+    }
+  }
   // Handle different query types based on measures and dimensions
-  if (query.measures.includes("production.lotCount")) {
+  else if (query.measures.includes("production.lotCount")) {
     // Active Lot Count queries
     if (
       query.filters.some(
