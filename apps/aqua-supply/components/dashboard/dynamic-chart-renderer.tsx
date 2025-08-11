@@ -11,16 +11,8 @@ import {
 } from "./charts/advanced-metrics-chart";
 import { DataTable, type DataTableConfig } from "./charts/data-table";
 import { LifecycleChart } from "./charts/lifecycle-chart";
-import {
-  useCubeQuery,
-  type CubeQueryConfig,
-} from "@/hooks/data-fetching/useCubeQuery";
-import {
-  DataMorphingLayer,
-  type DataMorphingConfig,
-  type FieldMapping,
-  type LifecycleCardConfig,
-} from "@/lib/data-morphing-layer";
+import { useCubeQuery } from "@/hooks/data-fetching/useCubeQuery";
+import { DataMorphingLayer } from "@/lib/data-morphing-layer";
 import ChartLoadingSkeleton from "./chart-loading-skeleton";
 
 export type DynamicChartType =
@@ -35,6 +27,32 @@ export interface LifecycleChartConfig {
   title?: string;
   subtitle?: string;
   lotNumber?: string;
+  // Filters configuration - maximum of 3 filters
+  filters?: Array<{
+    label: string;
+    value: string;
+    onChange?: (value: string) => void;
+    options?: Array<{ label: string; value: string }>;
+    data?: Array<{
+      source: "cube" | "api" | "static";
+      cubeQuery?: {
+        measures: string[];
+        dimensions: string[];
+        filters: Array<{
+          member: string;
+          operator: string;
+          values?: string[];
+        }>;
+        timeDimensions: Array<{
+          dimension: string;
+          dateRange?: [string, string];
+          granularity?: string;
+        }>;
+      };
+      apiEndpoint?: string;
+      staticData?: Array<{ label: string; value: string }>;
+    }>;
+  }>;
   displayConfig?: {
     valueLabels?: Record<string, string>;
     percentageValues?: string[];
@@ -149,8 +167,8 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       ? config.lifecycleConfig.filters
           .filter((filter) => filter.data && filter.data.length > 0)
           .flatMap((filter) =>
-            filter.data
-              .filter(
+            filter
+              .data!.filter(
                 (dataSource) =>
                   dataSource.source === "cube" && dataSource.cubeQuery
               )
@@ -278,33 +296,47 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
           const options: Array<{ label: string; value: string }> = [];
 
           result.data.forEach((row: any) => {
-            // Handle different dimension combinations
-            if (
-              result.response?.query?.dimensions.includes(
-                "production.customerPO"
-              ) &&
-              result.response?.query?.dimensions.includes(
-                "production.customerName"
-              )
-            ) {
-              // Customer PO + Name combination
-              const po = row["production.customerPO"] || "";
-              const name = row["production.customerName"] || "";
-              const label = po && name ? `${po} - ${name}` : po || name;
-              const value = po && name ? `${po} - ${name}` : po || name;
-              options.push({ label, value });
-            } else if (
-              result.response?.query?.dimensions.includes(
-                "production.lotNumber"
-              )
-            ) {
-              // Lot Number
-              const lotNumber = row["production.lotNumber"] || "";
-              if (lotNumber) {
+            // Generic dimension processing - derive labels and values from actual dimensions
+            const dimensions = result.response?.query?.dimensions || [];
+
+            if (dimensions.length === 1) {
+              // Single dimension - use the dimension name as prefix
+              const dimensionKey = dimensions[0];
+              const dimensionValue = row[dimensionKey];
+              if (dimensionValue) {
+                const dimensionName =
+                  dimensionKey.split(".").pop() || dimensionKey;
+                const prefix =
+                  dimensionName.charAt(0).toUpperCase() +
+                  dimensionName.slice(1);
                 options.push({
-                  label: `Lot: ${lotNumber}`,
-                  value: `Lot: ${lotNumber}`,
+                  label: `${prefix}: ${dimensionValue}`,
+                  value: `${prefix}: ${dimensionValue}`,
                 });
+              }
+            } else if (dimensions.length === 2) {
+              // Two dimensions - combine them with separator
+              const [dim1, dim2] = dimensions;
+              const val1 = row[dim1] || "";
+              const val2 = row[dim2] || "";
+
+              if (val1 && val2) {
+                const label = `${val1} - ${val2}`;
+                options.push({ label, value: label });
+              } else if (val1) {
+                options.push({ label: val1, value: val1 });
+              } else if (val2) {
+                options.push({ label: val2, value: val2 });
+              }
+            } else if (dimensions.length > 2) {
+              // Multiple dimensions - join all non-empty values
+              const values = dimensions
+                .map((dim: string) => row[dim])
+                .filter((val: any) => val)
+                .join(" - ");
+
+              if (values) {
+                options.push({ label: values, value: values });
               }
             }
           });
