@@ -328,7 +328,7 @@ const LifecycleRecommendations: React.FC<{
               {data.analysis && (
                 <div className="mb-6">
                   <div className="flex items-start justify-between mb-4">
-                    <h4 className="text-xl font-bold text-black">
+                    <h4 className="text-xl font-bold text-text">
                       {data.analysis.title || "Analysis"}
                     </h4>
                     {data.analysis.improvement && (
@@ -343,7 +343,7 @@ const LifecycleRecommendations: React.FC<{
                   {data.analysis.issue && (
                     <div className="mb-4">
                       <h5 className="font-bold text-red-600 mb-2">Issue:</h5>
-                      <p className="text-black">{data.analysis.issue}</p>
+                      <p className="text-text">{data.analysis.issue}</p>
                     </div>
                   )}
 
@@ -354,7 +354,7 @@ const LifecycleRecommendations: React.FC<{
                         <h5 className="font-bold text-orange-600 mb-2">
                           Potential Causes:
                         </h5>
-                        <ul className="list-disc list-inside space-y-1 text-black">
+                        <ul className="list-disc list-inside space-y-1 text-text">
                           {data.analysis.potentialCauses.map(
                             (cause: string, index: number) => (
                               <li key={index}>{cause}</li>
@@ -371,7 +371,7 @@ const LifecycleRecommendations: React.FC<{
                         <h5 className="font-bold text-blue-600 mb-2">
                           Recommendations:
                         </h5>
-                        <ul className="list-disc list-inside space-y-1 text-black">
+                        <ul className="list-disc list-inside space-y-1 text-text">
                           {data.analysis.recommendations.map(
                             (recommendation: string, index: number) => (
                               <li key={index}>{recommendation}</li>
@@ -384,8 +384,8 @@ const LifecycleRecommendations: React.FC<{
                   {/* Follow-up Section */}
                   {data.analysis.followUp && (
                     <div>
-                      <h5 className="font-bold text-black mb-2">Follow-up:</h5>
-                      <p className="text-black">{data.analysis.followUp}</p>
+                      <h5 className="font-bold text-text mb-2">Follow-up:</h5>
+                      <p className="text-text">{data.analysis.followUp}</p>
                     </div>
                   )}
                 </div>
@@ -395,7 +395,7 @@ const LifecycleRecommendations: React.FC<{
               {data.processFlow && (
                 <div className="pt-4 border-t border-border">
                   <div className="flex items-center justify-between">
-                    <h4 className="text-lg font-semibold text-black">
+                    <h4 className="text-lg font-semibold text-text">
                       {data.processFlow.title}
                     </h4>
                     {data.processFlow.riskReduction && (
@@ -414,10 +414,10 @@ const LifecycleRecommendations: React.FC<{
                   <div className="space-y-2">
                     {Object.entries(data.additionalData).map(([key, value]) => (
                       <div key={key} className="flex justify-between">
-                        <span className="font-medium text-gray-700 capitalize">
+                        <span className="font-medium text-muted-foreground capitalize">
                           {key.replace(/([A-Z])/g, " $1").trim()}:
                         </span>
-                        <span className="text-black">{String(value)}</span>
+                        <span className="text-text">{String(value)}</span>
                       </div>
                     ))}
                   </div>
