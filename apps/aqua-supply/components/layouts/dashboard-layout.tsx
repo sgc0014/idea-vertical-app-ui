@@ -4,16 +4,18 @@ import { cn } from "@/lib/utils";
 
 export default function DashboardLayout({
   children,
-  centerChildren = false,
+  className,
+  centerChildren,
 }: {
   children: React.ReactNode;
   centerChildren?: boolean;
+  className?: string;
 }) {
   return (
-    <div className="bg-background ">
-      <ProjectProvider>
+    <ProjectProvider>
+      <div className={cn("bg-background ", className)}>
         <DashboardHeader />
-        <div className="bg-background py-8">
+        <div className="bg-background">
           <div
             className={cn(
               " max-h-[90vh] flex w-full ",
@@ -23,7 +25,7 @@ export default function DashboardLayout({
             {children}
           </div>
         </div>
-      </ProjectProvider>
-    </div>
+      </div>
+    </ProjectProvider>
   );
 }
