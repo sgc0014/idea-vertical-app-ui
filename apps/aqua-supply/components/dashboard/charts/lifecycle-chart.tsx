@@ -313,13 +313,13 @@ const LifecycleRecommendations: React.FC<{
 
           {/* Expandable Recommendations Section */}
           {isExpanded && data && (
-            <div className="mt-4 bg-white rounded-lg p-6 shadow-sm border border-border">
+            <div className="mt-4 bg-background-first rounded-lg p-6 shadow-sm border border-border">
               {/* Header */}
               <div className="flex items-center gap-2 mb-4 pb-3 border-b border-border">
                 <div className="w-5 h-5 bg-blue-500 rounded-full flex items-center justify-center">
                   <div className="w-3 h-3 bg-white rounded-full"></div>
                 </div>
-                <h3 className="text-lg font-semibold text-blue-600">
+                <h3 className="text-lg font-semibold text-primary">
                   {data.title || "AI Root Cause Analysis & Recommendations"}
                 </h3>
               </div>
@@ -333,7 +333,7 @@ const LifecycleRecommendations: React.FC<{
                     </h4>
                     {data.analysis.improvement && (
                       <div className="flex items-center gap-2 px-3 py-1 bg-green-100 text-green-700 text-sm rounded-full">
-                        <span className="text-lg">↗</span>
+                        <span className="text-lg text-text">↗</span>
                         <span>{data.analysis.improvement}</span>
                       </div>
                     )}
