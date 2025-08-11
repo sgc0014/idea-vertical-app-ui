@@ -55,6 +55,21 @@ export interface LifecycleChartConfig {
   filterOptions?: Record<string, Array<{ label: string; value: string }>>;
   // Callback for filter value changes
   onFilterChange?: (filterLabel: string, newValue: string) => void;
+  // Recommendations configuration
+  recommendations?: {
+    title?: string;
+    subtitle?: string;
+    dataSource: {
+      source: "api";
+      apiEndpoint: string;
+      method?: "GET" | "POST";
+      headers?: Record<string, string>;
+      body?: any;
+    };
+  };
+  // Recommendations data and loading state (populated by dynamic-chart-renderer)
+  recommendationsData?: any;
+  recommendationsLoading?: boolean;
   // Configuration for rendering
   displayConfig?: {
     // Which values to display and their labels
@@ -255,6 +270,172 @@ const LifecycleCard: React.FC<{
   );
 };
 
+// Recommendations component for AI insights
+const LifecycleRecommendations: React.FC<{
+  config: LifecycleChartConfig["recommendations"];
+  data?: any;
+  loading?: boolean;
+}> = ({ config, data, loading }) => {
+  const [isExpanded, setIsExpanded] = useState(false);
+
+  if (!config) return null;
+
+  return (
+    <div className="bg-muted/50 rounded-lg p-4 border border-border">
+      {loading ? (
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <div className="w-4 h-4 border-2 border-border border-t-transparent rounded-full animate-spin"></div>
+          Loading recommendations...
+        </div>
+      ) : data ? (
+        <>
+          <div className="flex items-center justify-between">
+            {/* Left side - Anomaly Count */}
+            {data.anomalyCount && (
+              <div className="flex items-center gap-2 text-sm text-text">
+                <div className="w-3 h-3 bg-orange-500 rounded-full"></div>
+                <span>
+                  {data.anomalyCount} anomalies detected in current batch
+                </span>
+              </div>
+            )}
+
+            {/* Right side - AI Recommendations Button */}
+            <button
+              onClick={() => setIsExpanded(!isExpanded)}
+              className="flex items-center gap-2 px-3 py-2 bg-cyan-500 hover:bg-cyan-600 text-cyan-900 text-sm rounded-lg transition-colors font-medium"
+            >
+              {isExpanded
+                ? "Hide AI Recommendations"
+                : "Show AI Recommendations"}
+            </button>
+          </div>
+
+          {/* Expandable Recommendations Section */}
+          {isExpanded && (
+            <div className="mt-4 bg-white rounded-lg p-6 shadow-sm border border-border">
+              {/* Header */}
+              <div className="flex items-center gap-2 mb-4 pb-3 border-b border-border">
+                <div className="w-5 h-5 bg-blue-500 rounded-full flex items-center justify-center">
+                  <div className="w-3 h-3 bg-white rounded-full"></div>
+                </div>
+                <h3 className="text-lg font-semibold text-blue-600">
+                  AI Root Cause Analysis & Recommendations
+                </h3>
+              </div>
+
+              {/* Main Analysis Card */}
+              <div className="mb-6">
+                <div className="flex items-start justify-between mb-4">
+                  <h4 className="text-xl font-bold text-black">
+                    Grading Process Yield Analysis
+                  </h4>
+                  <div className="flex items-center gap-2 px-3 py-1 bg-green-100 text-green-700 text-sm rounded-full">
+                    <span className="text-lg">↗</span>
+                    <span>Potential yield improvement: +1.2%</span>
+                  </div>
+                </div>
+
+                {/* Issue Section */}
+                <div className="mb-4">
+                  <h5 className="font-bold text-red-600 mb-2">Issue:</h5>
+                  <p className="text-black">
+                    Weight loss exceeds normal range (-6.6% vs target -5.0%)
+                  </p>
+                </div>
+
+                {/* Potential Causes Section */}
+                <div className="mb-4">
+                  <h5 className="font-bold text-orange-600 mb-2">
+                    Potential Causes:
+                  </h5>
+                  <ul className="list-disc list-inside space-y-1 text-black">
+                    <li>
+                      Raw material may have had excessive defects, soft shell,
+                      or high moisture loss, but this is not explicitly recorded
+                      in the grading readings.
+                    </li>
+                    <li>
+                      There could have been a data entry error in either the
+                      received weight (too high) or the graded weight (too low).
+                    </li>
+                    <li>
+                      The lot may have included a high proportion of undersized
+                      or damaged shrimp, which are not reflected in the grading
+                      readings but would reduce net yield.
+                    </li>
+                    <li>
+                      Some product may have been rejected or lost before/after
+                      grading, but not properly logged.
+                    </li>
+                  </ul>
+                </div>
+
+                {/* Recommendations Section */}
+                <div className="mb-4">
+                  <h5 className="font-bold text-blue-600 mb-2">
+                    Recommendations:
+                  </h5>
+                  <ul className="list-disc list-inside space-y-1 text-black">
+                    <li>
+                      Investigate if there were any unrecorded rejections,
+                      spoilage, or wastage for this lot.
+                    </li>
+                    <li>
+                      Check if the GRN or grading weights were entered
+                      incorrectly.
+                    </li>
+                    <li>
+                      Review any physical or quality inspection records for this
+                      lot for additional clues.
+                    </li>
+                    <li>
+                      If this is a recurring issue, consider reviewing the
+                      supplier's raw material quality for this lot.
+                    </li>
+                    <li>
+                      Implement more granular tracking of reject rates and
+                      reasons during grading process.
+                    </li>
+                  </ul>
+                </div>
+
+                {/* Follow-up Section */}
+                <div>
+                  <h5 className="font-bold text-black mb-2">Follow-up:</h5>
+                  <p className="text-black">
+                    If you want to see defect/quality readings or compare with
+                    other lots, let me know!
+                  </p>
+                </div>
+              </div>
+
+              {/* Additional Process Flow Section */}
+              <div className="pt-4 border-t border-border">
+                <div className="flex items-center justify-between">
+                  <h4 className="text-lg font-semibold text-black">
+                    Process Flow Integrity Enhancement
+                  </h4>
+                  <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2 px-3 py-1 bg-green-100 text-green-700 text-sm rounded-full">
+                      <span className="text-lg">↗</span>
+                      <span>Risk reduction: 15% fewer qual</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </>
+      ) : (
+        <div className="text-sm text-muted-foreground">
+          No recommendations available
+        </div>
+      )}
+    </div>
+  );
+};
+
 export const LifecycleChart: React.FC<LifecycleChartProps> = ({
   config,
   className,
@@ -447,6 +628,17 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
             </React.Fragment>
           ))}
         </div>
+
+        {/* Recommendations */}
+        {config.recommendations && (
+          <div className="w-full mt-6">
+            <LifecycleRecommendations
+              config={config.recommendations}
+              data={config.recommendationsData}
+              loading={config.recommendationsLoading}
+            />
+          </div>
+        )}
       </div>
     </div>
   );

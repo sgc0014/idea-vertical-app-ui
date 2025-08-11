@@ -251,6 +251,18 @@ export interface DashboardItem {
           staticData?: Record<string, any>;
         }>;
       }>;
+      // Recommendations configuration
+      recommendations?: {
+        title?: string;
+        subtitle?: string;
+        dataSource: {
+          source: "api";
+          apiEndpoint: string;
+          method?: "GET" | "POST";
+          headers?: Record<string, string>;
+          body?: any;
+        };
+      };
     };
 
     // ECharts specific (for future use)
@@ -1134,6 +1146,19 @@ const mockDashboards: Dashboard[] = [
                 ],
               },
             ],
+            // Recommendations configuration
+            recommendations: {
+              title: "AI Insights & Recommendations",
+              subtitle: "Smart analysis for production optimization",
+              dataSource: {
+                source: "api",
+                apiEndpoint: "/api/recommendations/production",
+                method: "GET",
+                headers: {
+                  "Content-Type": "application/json",
+                },
+              },
+            },
           },
         },
         data: null,

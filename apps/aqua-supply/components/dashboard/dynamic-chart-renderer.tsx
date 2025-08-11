@@ -97,6 +97,21 @@ export interface LifecycleChartConfig {
       staticData?: Record<string, any>;
     }>;
   }>;
+  // Recommendations configuration
+  recommendations?: {
+    title?: string;
+    subtitle?: string;
+    dataSource: {
+      source: "api";
+      apiEndpoint: string;
+      method?: "GET" | "POST";
+      headers?: Record<string, string>;
+      body?: any;
+    };
+  };
+  // Recommendations data and loading state (populated by dynamic-chart-renderer)
+  recommendationsData?: any;
+  recommendationsLoading?: boolean;
 }
 
 export interface DynamicChartConfig {
@@ -167,6 +182,8 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
   const [selectedFilterValues, setSelectedFilterValues] = useState<
     Record<string, string>
   >({});
+  const [recommendationsData, setRecommendationsData] = useState<any>(null);
+  const [recommendationsLoading, setRecommendationsLoading] = useState(false);
   const processedFiltersRef = useRef<Set<string>>(new Set());
   const filterValuesRef = useRef<Record<string, string>>({});
 
@@ -179,6 +196,37 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
     // Also update the ref for immediate access
     filterValuesRef.current[filterLabel] = newValue;
   };
+
+  // Fetch recommendations data
+  const fetchRecommendations = React.useCallback(async () => {
+    if (!config.lifecycleConfig?.recommendations?.dataSource) return;
+
+    const { dataSource } = config.lifecycleConfig.recommendations;
+
+    if (dataSource.source === "api") {
+      try {
+        setRecommendationsLoading(true);
+
+        // Simulate API call for now (replace with actual API call)
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+
+        // Mock data - replace with actual API response
+        const mockData = {
+          anomalyCount: 2,
+          recommendations:
+            "Consider adjusting soaking time parameters for lot 5P2-464",
+          timestamp: new Date().toISOString(),
+        };
+
+        setRecommendationsData(mockData);
+      } catch (error) {
+        console.error("Failed to fetch recommendations:", error);
+        setRecommendationsData(null);
+      } finally {
+        setRecommendationsLoading(false);
+      }
+    }
+  }, [config.lifecycleConfig?.recommendations]);
 
   // Extract filter queries first (for lifecycle charts)
   const filterQueryConfigs =
@@ -340,6 +388,20 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       setFiltersLoaded(true);
     }
   }, [config.chartType, config.lifecycleConfig]);
+
+  // Fetch recommendations when lifecycle chart config changes
+  useEffect(() => {
+    if (
+      config.chartType === "lifecycle" &&
+      config.lifecycleConfig?.recommendations
+    ) {
+      fetchRecommendations();
+    }
+  }, [
+    config.chartType,
+    config.lifecycleConfig?.recommendations,
+    fetchRecommendations,
+  ]);
 
   // Process filter results when they change - using a more stable approach
   useEffect(() => {
@@ -805,6 +867,9 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         filterOptions: filterOptions,
         // Add callback for filter value changes
         onFilterChange: handleFilterValueChange,
+        // Add recommendations data and loading state
+        recommendationsData: recommendationsData,
+        recommendationsLoading: recommendationsLoading,
       };
 
       return (
