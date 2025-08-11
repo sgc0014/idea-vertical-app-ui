@@ -17,14 +17,12 @@ const AIHub = () => {
 AIHub.getLayout = function getLayout(page: ReactElement) {
   return (
     <DashboardLayout>
-      <ProjectProvider>
-        <div className="overflow-hidden">
-          <div className="h-full z-0 overflow-hidden ">
-            <AIHubSidebar />
-          </div>
+      <div className="overflow-hidden">
+        <div className="h-full z-0 overflow-hidden ">
+          <AIHubSidebar />
         </div>
-        <div className="w-full">{page}</div>
-      </ProjectProvider>
+      </div>
+      <div className="w-full">{page}</div>
     </DashboardLayout>
   );
 };

@@ -35,7 +35,7 @@ export function ChatList() {
   }
 
   return (
-    <div className="space-y-3 overflow-auto">
+    <div className="space-y-3 overflow-auto group-data-[collapsible=icon]:hidden">
       {agents?.map((item) => (
         <div key={item.id} className="min-w-xs">
           <div className="space-y-1">
