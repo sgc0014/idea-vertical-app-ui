@@ -312,7 +312,7 @@ const LifecycleRecommendations: React.FC<{
           </div>
 
           {/* Expandable Recommendations Section */}
-          {isExpanded && (
+          {isExpanded && data && (
             <div className="mt-4 bg-white rounded-lg p-6 shadow-sm border border-border">
               {/* Header */}
               <div className="flex items-center gap-2 mb-4 pb-3 border-b border-border">
@@ -320,110 +320,109 @@ const LifecycleRecommendations: React.FC<{
                   <div className="w-3 h-3 bg-white rounded-full"></div>
                 </div>
                 <h3 className="text-lg font-semibold text-blue-600">
-                  AI Root Cause Analysis & Recommendations
+                  {data.title || "AI Root Cause Analysis & Recommendations"}
                 </h3>
               </div>
 
               {/* Main Analysis Card */}
-              <div className="mb-6">
-                <div className="flex items-start justify-between mb-4">
-                  <h4 className="text-xl font-bold text-black">
-                    Grading Process Yield Analysis
-                  </h4>
-                  <div className="flex items-center gap-2 px-3 py-1 bg-green-100 text-green-700 text-sm rounded-full">
-                    <span className="text-lg">↗</span>
-                    <span>Potential yield improvement: +1.2%</span>
+              {data.analysis && (
+                <div className="mb-6">
+                  <div className="flex items-start justify-between mb-4">
+                    <h4 className="text-xl font-bold text-black">
+                      {data.analysis.title || "Analysis"}
+                    </h4>
+                    {data.analysis.improvement && (
+                      <div className="flex items-center gap-2 px-3 py-1 bg-green-100 text-green-700 text-sm rounded-full">
+                        <span className="text-lg">↗</span>
+                        <span>{data.analysis.improvement}</span>
+                      </div>
+                    )}
                   </div>
-                </div>
 
-                {/* Issue Section */}
-                <div className="mb-4">
-                  <h5 className="font-bold text-red-600 mb-2">Issue:</h5>
-                  <p className="text-black">
-                    Weight loss exceeds normal range (-6.6% vs target -5.0%)
-                  </p>
-                </div>
+                  {/* Issue Section */}
+                  {data.analysis.issue && (
+                    <div className="mb-4">
+                      <h5 className="font-bold text-red-600 mb-2">Issue:</h5>
+                      <p className="text-black">{data.analysis.issue}</p>
+                    </div>
+                  )}
 
-                {/* Potential Causes Section */}
-                <div className="mb-4">
-                  <h5 className="font-bold text-orange-600 mb-2">
-                    Potential Causes:
-                  </h5>
-                  <ul className="list-disc list-inside space-y-1 text-black">
-                    <li>
-                      Raw material may have had excessive defects, soft shell,
-                      or high moisture loss, but this is not explicitly recorded
-                      in the grading readings.
-                    </li>
-                    <li>
-                      There could have been a data entry error in either the
-                      received weight (too high) or the graded weight (too low).
-                    </li>
-                    <li>
-                      The lot may have included a high proportion of undersized
-                      or damaged shrimp, which are not reflected in the grading
-                      readings but would reduce net yield.
-                    </li>
-                    <li>
-                      Some product may have been rejected or lost before/after
-                      grading, but not properly logged.
-                    </li>
-                  </ul>
-                </div>
+                  {/* Potential Causes Section */}
+                  {data.analysis.potentialCauses &&
+                    data.analysis.potentialCauses.length > 0 && (
+                      <div className="mb-4">
+                        <h5 className="font-bold text-orange-600 mb-2">
+                          Potential Causes:
+                        </h5>
+                        <ul className="list-disc list-inside space-y-1 text-black">
+                          {data.analysis.potentialCauses.map(
+                            (cause: string, index: number) => (
+                              <li key={index}>{cause}</li>
+                            )
+                          )}
+                        </ul>
+                      </div>
+                    )}
 
-                {/* Recommendations Section */}
-                <div className="mb-4">
-                  <h5 className="font-bold text-blue-600 mb-2">
-                    Recommendations:
-                  </h5>
-                  <ul className="list-disc list-inside space-y-1 text-black">
-                    <li>
-                      Investigate if there were any unrecorded rejections,
-                      spoilage, or wastage for this lot.
-                    </li>
-                    <li>
-                      Check if the GRN or grading weights were entered
-                      incorrectly.
-                    </li>
-                    <li>
-                      Review any physical or quality inspection records for this
-                      lot for additional clues.
-                    </li>
-                    <li>
-                      If this is a recurring issue, consider reviewing the
-                      supplier's raw material quality for this lot.
-                    </li>
-                    <li>
-                      Implement more granular tracking of reject rates and
-                      reasons during grading process.
-                    </li>
-                  </ul>
-                </div>
+                  {/* Recommendations Section */}
+                  {data.analysis.recommendations &&
+                    data.analysis.recommendations.length > 0 && (
+                      <div className="mb-4">
+                        <h5 className="font-bold text-blue-600 mb-2">
+                          Recommendations:
+                        </h5>
+                        <ul className="list-disc list-inside space-y-1 text-black">
+                          {data.analysis.recommendations.map(
+                            (recommendation: string, index: number) => (
+                              <li key={index}>{recommendation}</li>
+                            )
+                          )}
+                        </ul>
+                      </div>
+                    )}
 
-                {/* Follow-up Section */}
-                <div>
-                  <h5 className="font-bold text-black mb-2">Follow-up:</h5>
-                  <p className="text-black">
-                    If you want to see defect/quality readings or compare with
-                    other lots, let me know!
-                  </p>
+                  {/* Follow-up Section */}
+                  {data.analysis.followUp && (
+                    <div>
+                      <h5 className="font-bold text-black mb-2">Follow-up:</h5>
+                      <p className="text-black">{data.analysis.followUp}</p>
+                    </div>
+                  )}
                 </div>
-              </div>
+              )}
 
               {/* Additional Process Flow Section */}
-              <div className="pt-4 border-t border-border">
-                <div className="flex items-center justify-between">
-                  <h4 className="text-lg font-semibold text-black">
-                    Process Flow Integrity Enhancement
-                  </h4>
-                  <div className="flex items-center gap-3">
-                    <div className="flex items-center gap-2 px-3 py-1 bg-green-100 text-green-700 text-sm rounded-full">
-                      <span className="text-lg">↗</span>
-                      <span>Risk reduction: 15% fewer qual</span>
-                    </div>
+              {data.processFlow && (
+                <div className="pt-4 border-t border-border">
+                  <div className="flex items-center justify-between">
+                    <h4 className="text-lg font-semibold text-black">
+                      {data.processFlow.title}
+                    </h4>
+                    {data.processFlow.riskReduction && (
+                      <div className="flex items-center gap-2 px-3 py-1 bg-green-100 text-green-700 text-sm rounded-full">
+                        <span className="text-lg">↗</span>
+                        <span>{data.processFlow.riskReduction}</span>
+                      </div>
+                    )}
                   </div>
                 </div>
-              </div>
+              )}
+
+              {/* Additional Data Display */}
+              {data.additionalData && (
+                <div className="pt-4 border-t border-border">
+                  <div className="space-y-2">
+                    {Object.entries(data.additionalData).map(([key, value]) => (
+                      <div key={key} className="flex justify-between">
+                        <span className="font-medium text-gray-700 capitalize">
+                          {key.replace(/([A-Z])/g, " $1").trim()}:
+                        </span>
+                        <span className="text-black">{String(value)}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </>

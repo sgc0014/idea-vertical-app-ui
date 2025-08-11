@@ -213,8 +213,31 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         // Mock data - replace with actual API response
         const mockData = {
           anomalyCount: 2,
-          recommendations:
-            "Consider adjusting soaking time parameters for lot 5P2-464",
+          title: "AI Root Cause Analysis & Recommendations",
+          analysis: {
+            title: "Grading Process Yield Analysis",
+            improvement: "Potential yield improvement: +1.2%",
+            issue: "Weight loss exceeds normal range (-6.6% vs target -5.0%)",
+            potentialCauses: [
+              "Raw material may have had excessive defects, soft shell, or high moisture loss, but this is not explicitly recorded in the grading readings.",
+              "There could have been a data entry error in either the received weight (too high) or the graded weight (too low).",
+              "The lot may have included a high proportion of undersized or damaged shrimp, which are not reflected in the grading readings but would reduce net yield.",
+              "Some product may have been rejected or lost before/after grading, but not properly logged.",
+            ],
+            recommendations: [
+              "Investigate if there were any unrecorded rejections, spoilage, or wastage for this lot.",
+              "Check if the GRN or grading weights were entered incorrectly.",
+              "Review any physical or quality inspection records for this lot for additional clues.",
+              "If this is a recurring issue, consider reviewing the supplier's raw material quality for this lot.",
+              "Implement more granular tracking of reject rates and reasons during grading process.",
+            ],
+            followUp:
+              "If you want to see defect/quality readings or compare with other lots, let me know!",
+          },
+          processFlow: {
+            title: "Process Flow Integrity Enhancement",
+            riskReduction: "Risk reduction: 15% fewer qual",
+          },
           timestamp: new Date().toISOString(),
         };
 
