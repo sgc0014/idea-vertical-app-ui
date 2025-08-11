@@ -45,6 +45,8 @@ export interface LifecycleChartConfig {
       staticData?: Array<{ label: string; value: string }>;
     }>;
   }>;
+  // Filter options populated from dynamic-chart-renderer
+  filterOptions?: Record<string, Array<{ label: string; value: string }>>;
   // Configuration for rendering
   displayConfig?: {
     // Which values to display and their labels
@@ -280,6 +282,13 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
                       <span>{filter.value}</span>
                       <ChevronRight className="w-4 h-4 text-muted-foreground rotate-90" />
                     </div>
+                    {/* Show available options count for debugging */}
+                    {config.filterOptions?.[filter.label] && (
+                      <div className="absolute top-full left-0 mt-1 text-xs text-muted-foreground">
+                        {config.filterOptions[filter.label].length} options
+                        available
+                      </div>
+                    )}
                   </div>
                 </div>
               ))}

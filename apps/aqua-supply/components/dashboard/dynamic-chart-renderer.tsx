@@ -1,25 +1,34 @@
-import React, { useEffect, useRef } from 'react';
-import { useTheme } from 'next-themes';
-import { mergeWith } from 'lodash';
-import { DynamicNumberChart, type NumberChartConfig } from './charts/dynamic-number-chart';
-import { AdvancedMetricsChart, type AdvancedMetricsConfig } from './charts/advanced-metrics-chart';
-import { DataTable, type DataTableConfig } from './charts/data-table';
-import { LifecycleChart } from './charts/lifecycle-chart';
-import { useCubeQuery, type CubeQueryConfig } from '@/hooks/data-fetching/useCubeQuery';
+import React, { useEffect, useRef, useState } from "react";
+import { useTheme } from "next-themes";
+import { mergeWith } from "lodash";
+import {
+  DynamicNumberChart,
+  type NumberChartConfig,
+} from "./charts/dynamic-number-chart";
+import {
+  AdvancedMetricsChart,
+  type AdvancedMetricsConfig,
+} from "./charts/advanced-metrics-chart";
+import { DataTable, type DataTableConfig } from "./charts/data-table";
+import { LifecycleChart } from "./charts/lifecycle-chart";
+import {
+  useCubeQuery,
+  type CubeQueryConfig,
+} from "@/hooks/data-fetching/useCubeQuery";
 import {
   DataMorphingLayer,
   type DataMorphingConfig,
   type FieldMapping,
   type LifecycleCardConfig,
-} from '@/lib/data-morphing-layer';
-import ChartLoadingSkeleton from './chart-loading-skeleton';
+} from "@/lib/data-morphing-layer";
+import ChartLoadingSkeleton from "./chart-loading-skeleton";
 
 export type DynamicChartType =
-  | 'number'
-  | 'advanced-metrics'
-  | 'data-table'
-  | 'lifecycle'
-  | 'echarts';
+  | "number"
+  | "advanced-metrics"
+  | "data-table"
+  | "lifecycle"
+  | "echarts";
 
 // Lifecycle chart configuration interface
 export interface LifecycleChartConfig {
@@ -36,7 +45,7 @@ export interface LifecycleChartConfig {
       neutral?: string;
       status?: {
         completed?: string;
-        'in-progress'?: string;
+        "in-progress"?: string;
         warning?: string;
         pending?: string;
       };
@@ -47,7 +56,7 @@ export interface LifecycleChartConfig {
     title: string;
     metadata?: Record<string, any>;
     dataSources: Array<{
-      source: 'cube' | 'api' | 'static';
+      source: "cube" | "api" | "static";
       cubeQuery?: {
         measures: string[];
         dimensions: string[];
@@ -88,7 +97,7 @@ export interface DynamicChartConfig {
 
   // Data source configuration
   data?: {
-    source: 'cube' | 'api' | 'static';
+    source: "cube" | "api" | "static";
     cubeQuery?: Array<{
       measures: string[];
       dimensions: string[];
@@ -102,7 +111,7 @@ export interface DynamicChartConfig {
         dateRange?: [string, string];
         granularity?: string;
       }>;
-      dataElement?: 'mainValue' | 'descriptionValue' | 'trendValue';
+      dataElement?: "mainValue" | "descriptionValue" | "trendValue";
     }>;
   };
 
@@ -129,38 +138,89 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
 }) => {
   const { theme } = useTheme();
   const containerRef = useRef<HTMLDivElement>(null);
+  const [filterOptions, setFilterOptions] = useState<
+    Record<string, Array<{ label: string; value: string }>>
+  >({});
+  const [filtersLoaded, setFiltersLoaded] = useState(false);
 
-  // Extract all cube queries from the new data structure
+  // Extract filter queries first (for lifecycle charts)
+  const filterQueryConfigs =
+    config.chartType === "lifecycle" && config.lifecycleConfig?.filters
+      ? config.lifecycleConfig.filters
+          .filter((filter) => filter.data && filter.data.length > 0)
+          .flatMap((filter) =>
+            filter.data
+              .filter(
+                (dataSource) =>
+                  dataSource.source === "cube" && dataSource.cubeQuery
+              )
+              .map((dataSource) => ({
+                measures: dataSource.cubeQuery!.measures,
+                dimensions: dataSource.cubeQuery!.dimensions,
+                filters: dataSource.cubeQuery!.filters,
+                timeDimensions: dataSource.cubeQuery!.timeDimensions,
+                dataElement: "filter" as any, // Mark as filter query
+                filterLabel: filter.label, // Store filter label for reference
+              }))
+          )
+      : [];
+
+  // Extract main chart cube queries (excluding filter queries)
   const cubeQueryConfigs =
     config.data && Array.isArray(config.data)
       ? config.data
-          .filter(dataSource => dataSource.source === 'cube' && dataSource.cubeQuery)
-          .map(dataSource => ({
+          .filter(
+            (dataSource) => dataSource.source === "cube" && dataSource.cubeQuery
+          )
+          .map((dataSource) => ({
             measures: dataSource.cubeQuery!.measures,
             dimensions: dataSource.cubeQuery!.dimensions,
             filters: dataSource.cubeQuery!.filters,
             timeDimensions: dataSource.cubeQuery!.timeDimensions,
             dataElement: dataSource.cubeQuery!.dataElement,
           }))
-      : config.chartType === 'lifecycle' && config.lifecycleConfig
-      ? config.lifecycleConfig.cards
-          .filter(
-            card => card.dataSources && card.dataSources.some((ds: any) => ds.source === 'cube')
-          )
-          .flatMap(card =>
-            card
-              .dataSources!.filter((ds: any) => ds.source === 'cube' && ds.cubeQuery)
-              .map((ds: any) => ({
-                measures: ds.cubeQuery!.measures,
-                dimensions: ds.cubeQuery!.dimensions,
-                filters: ds.cubeQuery!.filters,
-                timeDimensions: ds.cubeQuery!.timeDimensions,
-                dataElement: undefined, // Lifecycle cards don't use dataElement
-              }))
-          )
-      : [];
+      : config.chartType === "lifecycle" && config.lifecycleConfig
+        ? config.lifecycleConfig.cards
+            .filter(
+              (card) =>
+                card.dataSources &&
+                card.dataSources.some((ds: any) => ds.source === "cube")
+            )
+            .flatMap((card) =>
+              card
+                .dataSources!.filter(
+                  (ds: any) => ds.source === "cube" && ds.cubeQuery
+                )
+                .map((ds: any) => ({
+                  measures: ds.cubeQuery!.measures,
+                  dimensions: ds.cubeQuery!.dimensions,
+                  filters: ds.cubeQuery!.filters,
+                  timeDimensions: ds.cubeQuery!.timeDimensions,
+                  dataElement: undefined, // Lifecycle cards don't use dataElement
+                }))
+            )
+        : [];
 
-  // Execute all Cube.js queries if available
+  // Execute filter queries first (for lifecycle charts)
+  const filterQueryResults = filterQueryConfigs.map((queryConfig, index) => {
+    const {
+      data: filterData,
+      loading: filterLoading,
+      error: filterError,
+      response: filterResponse,
+    } = useCubeQuery(queryConfig, config.chartType, !!queryConfig);
+
+    return {
+      data: filterData,
+      loading: filterLoading,
+      error: filterError,
+      response: filterResponse,
+      index,
+      filterLabel: queryConfig.filterLabel,
+    };
+  });
+
+  // Execute main chart Cube.js queries only after filters are loaded
   const cubeQueryResults = cubeQueryConfigs.map((queryConfig, index) => {
     const {
       data: cubeData,
@@ -168,7 +228,11 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       loading: cubeLoading,
       error: cubeError,
       response: cubeResponse,
-    } = useCubeQuery(queryConfig, config.chartType, !!queryConfig);
+    } = useCubeQuery(
+      queryConfig,
+      config.chartType,
+      filtersLoaded && !!queryConfig
+    );
 
     return {
       data: cubeData,
@@ -180,12 +244,107 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
     };
   });
 
+  // Process filter results and populate filter options
+  useEffect(() => {
+    if (config.chartType === "lifecycle" && config.lifecycleConfig?.filters) {
+      const newFilterOptions: Record<
+        string,
+        Array<{ label: string; value: string }>
+      > = {};
+      let allFiltersProcessed = true;
+
+      filterQueryResults.forEach((result) => {
+        if (result.loading) {
+          allFiltersProcessed = false;
+          return;
+        }
+
+        if (result.error) {
+          console.error(
+            `Filter query failed for ${result.filterLabel}:`,
+            result.error
+          );
+          // Fallback to predefined options if available
+          const filter = config.lifecycleConfig!.filters!.find(
+            (f) => f.label === result.filterLabel
+          );
+          if (filter?.options) {
+            newFilterOptions[result.filterLabel] = filter.options;
+          }
+          return;
+        }
+
+        if (result.data && result.data.length > 0) {
+          const options: Array<{ label: string; value: string }> = [];
+
+          result.data.forEach((row: any) => {
+            // Handle different dimension combinations
+            if (
+              result.response?.query?.dimensions.includes(
+                "production.customerPO"
+              ) &&
+              result.response?.query?.dimensions.includes(
+                "production.customerName"
+              )
+            ) {
+              // Customer PO + Name combination
+              const po = row["production.customerPO"] || "";
+              const name = row["production.customerName"] || "";
+              const label = po && name ? `${po} - ${name}` : po || name;
+              const value = po && name ? `${po} - ${name}` : po || name;
+              options.push({ label, value });
+            } else if (
+              result.response?.query?.dimensions.includes(
+                "production.lotNumber"
+              )
+            ) {
+              // Lot Number
+              const lotNumber = row["production.lotNumber"] || "";
+              if (lotNumber) {
+                options.push({
+                  label: `Lot: ${lotNumber}`,
+                  value: `Lot: ${lotNumber}`,
+                });
+              }
+            }
+          });
+
+          newFilterOptions[result.filterLabel] = options;
+        } else {
+          // Fallback to predefined options if available
+          const filter = config.lifecycleConfig!.filters!.find(
+            (f) => f.label === result.filterLabel
+          );
+          if (filter?.options) {
+            newFilterOptions[result.filterLabel] = filter.options;
+          }
+        }
+      });
+
+      if (allFiltersProcessed) {
+        setFilterOptions(newFilterOptions);
+        setFiltersLoaded(true);
+      }
+    } else {
+      // For non-lifecycle charts, mark filters as loaded immediately
+      setFiltersLoaded(true);
+    }
+  }, [filterQueryResults, config.chartType, config.lifecycleConfig]);
+
   // Combine results from all queries
-  const allCubeData = cubeQueryResults.flatMap(result => result.data);
-  const allPreviousPeriodData = cubeQueryResults.flatMap(result => result.previousPeriodData);
-  const isLoading = cubeQueryResults.some(result => result.loading);
-  const hasError = cubeQueryResults.some(result => result.error);
-  const allResponses = cubeQueryResults.map(result => result.response).filter(Boolean);
+  const allCubeData = cubeQueryResults.flatMap((result) => result.data);
+  const allPreviousPeriodData = cubeQueryResults.flatMap(
+    (result) => result.previousPeriodData
+  );
+  const isLoading =
+    cubeQueryResults.some((result) => result.loading) ||
+    filterQueryResults.some((result) => result.loading);
+  const hasError =
+    cubeQueryResults.some((result) => result.error) ||
+    filterQueryResults.some((result) => result.error);
+  const allResponses = cubeQueryResults
+    .map((result) => result.response)
+    .filter(Boolean);
 
   // Use the first response for morphing (or combine them if needed)
   const primaryResponse = allResponses[0];
@@ -197,8 +356,8 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         srcValue.forEach((item, idx) => {
           if (
             idx < mergedArray.length &&
-            typeof item === 'object' &&
-            typeof objValue[idx] === 'object'
+            typeof item === "object" &&
+            typeof objValue[idx] === "object"
           ) {
             mergedArray[idx] = mergeWith({}, objValue[idx], item); // deep merge individual items
           } else {
@@ -216,10 +375,10 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
     if (containerRef.current) {
       // Handle theme-specific styling if needed
       const container = containerRef.current;
-      if (theme === 'dark') {
-        container.classList.add('dark');
+      if (theme === "dark") {
+        container.classList.add("dark");
       } else {
-        container.classList.remove('dark');
+        container.classList.remove("dark");
       }
     }
   }, [theme]);
@@ -231,7 +390,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
     }
 
     // If no responses available, show empty state (except for lifecycle charts which handle their own data)
-    if (!primaryResponse && config.chartType !== 'lifecycle') {
+    if (!primaryResponse && config.chartType !== "lifecycle") {
       return (
         <div className="flex items-center justify-center h-full text-gray-500">
           No data available
@@ -240,9 +399,11 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
     }
 
     // For lifecycle charts, process data through DataMorphingLayer
-    if (config.chartType === 'lifecycle') {
+    if (config.chartType === "lifecycle") {
       if (!config.lifecycleConfig) {
-        console.warn('Lifecycle chart type specified but no lifecycleConfig provided');
+        console.warn(
+          "Lifecycle chart type specified but no lifecycleConfig provided"
+        );
         return (
           <div className="flex items-center justify-center h-full text-gray-500">
             Missing lifecycle chart configuration
@@ -252,14 +413,14 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
 
       // Process lifecycle cards with their data sources
       const lifecycleConfig = config.lifecycleConfig!;
-      const processedCards = lifecycleConfig.cards.map(cardConfig => {
+      const processedCards = lifecycleConfig.cards.map((cardConfig) => {
         const cardData: any = {
           id: cardConfig.id,
           title: cardConfig.title,
           values: {},
           metadata: {
             ...cardConfig.metadata,
-            lotId: `Lot: ${lifecycleConfig.lotNumber || 'Unknown'}`,
+            lotId: `Lot: ${lifecycleConfig.lotNumber || "Unknown"}`,
           },
         };
 
@@ -267,47 +428,70 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         if (cardConfig.dataSources) {
           for (const dataSource of cardConfig.dataSources) {
             switch (dataSource.source) {
-              case 'cube':
+              case "cube":
                 if (dataSource.cubeQuery) {
                   // Find corresponding cube query result
                   const cubeResult = cubeQueryResults.find((result, index) => {
                     const queryConfig = cubeQueryConfigs[index];
                     return (
                       queryConfig &&
-                      queryConfig.measures.join(',') === dataSource.cubeQuery!.measures.join(',') &&
-                      queryConfig.dimensions.join(',') ===
-                        dataSource.cubeQuery!.dimensions.join(',')
+                      queryConfig.measures.join(",") ===
+                        dataSource.cubeQuery!.measures.join(",") &&
+                      queryConfig.dimensions.join(",") ===
+                        dataSource.cubeQuery!.dimensions.join(",")
                     );
                   });
 
                   if (cubeResult && cubeResult.data.length > 0) {
                     // Process cube data through DataMorphingLayer with generic field mappings
-                    const morphedCubeData = DataMorphingLayer.morphUnified(cubeResult.response, {
-                      chartType: 'lifecycle' as any,
-                      chartConfig: {
-                        fieldMappings: {
-                          value1: { measurePattern: /Weight/i, unit: 'kg', displayName: 'Weight' },
-                          value2: { measurePattern: /Count/i, unit: '', displayName: 'Count' },
-                          value3: { measurePattern: /Yield/i, unit: '%', displayName: 'Yield' },
-                          value4: { measurePattern: /Status/i, unit: '', displayName: 'Status' },
-                          value5: {
-                            measurePattern: /LastUpdated/i,
-                            unit: '',
-                            displayName: 'Last Updated',
+                    const morphedCubeData = DataMorphingLayer.morphUnified(
+                      cubeResult.response,
+                      {
+                        chartType: "lifecycle" as any,
+                        chartConfig: {
+                          fieldMappings: {
+                            value1: {
+                              measurePattern: /Weight/i,
+                              unit: "kg",
+                              displayName: "Weight",
+                            },
+                            value2: {
+                              measurePattern: /Count/i,
+                              unit: "",
+                              displayName: "Count",
+                            },
+                            value3: {
+                              measurePattern: /Yield/i,
+                              unit: "%",
+                              displayName: "Yield",
+                            },
+                            value4: {
+                              measurePattern: /Status/i,
+                              unit: "",
+                              displayName: "Status",
+                            },
+                            value5: {
+                              measurePattern: /LastUpdated/i,
+                              unit: "",
+                              displayName: "Last Updated",
+                            },
+                          },
+                          cardConfig: {
+                            id: cardConfig.id,
+                            title: cardConfig.title,
+                            metadata: {
+                              lotId: `Lot: ${lifecycleConfig.lotNumber || "Unknown"}`,
+                            },
                           },
                         },
-                        cardConfig: {
-                          id: cardConfig.id,
-                          title: cardConfig.title,
-                          metadata: {
-                            lotId: `Lot: ${lifecycleConfig.lotNumber || 'Unknown'}`,
-                          },
-                        },
-                      },
-                    });
+                      }
+                    );
 
                     // Extract data from morphed result
-                    if (morphedCubeData.data && Array.isArray(morphedCubeData.data)) {
+                    if (
+                      morphedCubeData.data &&
+                      Array.isArray(morphedCubeData.data)
+                    ) {
                       const firstRecord = morphedCubeData.data[0];
                       if (firstRecord) {
                         // Use the generic structure from data morphing layer
@@ -317,7 +501,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                           ...firstRecord.metadata,
                           lotId:
                             firstRecord.metadata?.lotId ||
-                            `Lot: ${lifecycleConfig.lotNumber || 'Unknown'}`,
+                            `Lot: ${lifecycleConfig.lotNumber || "Unknown"}`,
                         };
                         cardData.anomalies = [];
 
@@ -328,9 +512,13 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
 
                         // Calculate yield direction if yield value exists
                         const yieldValue = firstRecord.values?.value3;
-                        if (typeof yieldValue === 'number') {
+                        if (typeof yieldValue === "number") {
                           cardData.yieldDirection =
-                            yieldValue > 0 ? 'up' : yieldValue < 0 ? 'down' : 'neutral';
+                            yieldValue > 0
+                              ? "up"
+                              : yieldValue < 0
+                                ? "down"
+                                : "neutral";
                         }
                       }
                     }
@@ -338,7 +526,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                 }
                 break;
 
-              case 'api':
+              case "api":
                 if (dataSource.apiEndpoint) {
                   // Handle API calls (for future implementation)
                   // For now, skip API calls as they're not implemented
@@ -346,7 +534,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                 }
                 break;
 
-              case 'static':
+              case "static":
                 if (dataSource.staticData) {
                   // Merge static data into the generic values structure
                   if (dataSource.staticData.weight && !cardData.values.value1) {
@@ -355,15 +543,22 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                   if (dataSource.staticData.count && !cardData.values.value2) {
                     cardData.values.value2 = dataSource.staticData.count;
                   }
-                  if (dataSource.staticData.yield !== undefined && !cardData.values.value3) {
+                  if (
+                    dataSource.staticData.yield !== undefined &&
+                    !cardData.values.value3
+                  ) {
                     cardData.values.value3 = dataSource.staticData.yield;
                   }
                   if (dataSource.staticData.status && !cardData.values.value4) {
                     cardData.values.value4 = dataSource.staticData.status;
                     cardData.status = dataSource.staticData.status;
                   }
-                  if (dataSource.staticData.lastUpdated && !cardData.metadata.lastUpdated) {
-                    cardData.metadata.lastUpdated = dataSource.staticData.lastUpdated;
+                  if (
+                    dataSource.staticData.lastUpdated &&
+                    !cardData.metadata.lastUpdated
+                  ) {
+                    cardData.metadata.lastUpdated =
+                      dataSource.staticData.lastUpdated;
                   }
                   if (dataSource.staticData.anomalies) {
                     cardData.anomalies = dataSource.staticData.anomalies;
@@ -377,19 +572,28 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         // Calculate yield direction
         const yieldValue = cardData.values.value3;
         if (yieldValue !== undefined) {
-          cardData.yieldDirection = yieldValue > 0 ? 'up' : yieldValue < 0 ? 'down' : 'neutral';
+          cardData.yieldDirection =
+            yieldValue > 0 ? "up" : yieldValue < 0 ? "down" : "neutral";
         }
 
         return cardData;
       });
 
-      // Create processed config with morphed data
+      // Create processed config with morphed data and filter options
       const processedConfig = {
         ...config.lifecycleConfig,
         cards: processedCards,
+        // Add filter options to the config so the component can use them
+        filterOptions: filterOptions,
       };
 
-      return <LifecycleChart config={processedConfig} className={className} style={style} />;
+      return (
+        <LifecycleChart
+          config={processedConfig}
+          className={className}
+          style={style}
+        />
+      );
     }
 
     // Use unified data morphing layer to transform Cube.js response
@@ -397,33 +601,50 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       chartType: config.chartType as any,
       chartConfig: {
         fieldMappings: {
-          weight: { measurePattern: /Weight/i, unit: 'kg', displayName: 'Weight' },
-          count: { measurePattern: /Count/i, unit: '', displayName: 'Count' },
-          yield: { measurePattern: /Yield/i, unit: '%', displayName: 'Yield' },
-          status: { measurePattern: /Status/i, unit: '', displayName: 'Status' },
-          lastUpdated: { measurePattern: /LastUpdated/i, unit: '', displayName: 'Last Updated' },
+          weight: {
+            measurePattern: /Weight/i,
+            unit: "kg",
+            displayName: "Weight",
+          },
+          count: { measurePattern: /Count/i, unit: "", displayName: "Count" },
+          yield: { measurePattern: /Yield/i, unit: "%", displayName: "Yield" },
+          status: {
+            measurePattern: /Status/i,
+            unit: "",
+            displayName: "Status",
+          },
+          lastUpdated: {
+            measurePattern: /LastUpdated/i,
+            unit: "",
+            displayName: "Last Updated",
+          },
         },
       },
     });
 
     // Calculate trend if we have previous period data
     let trendValue: number | undefined;
-    let trendDirection: 'up' | 'down' | 'neutral' | undefined;
+    let trendDirection: "up" | "down" | "neutral" | undefined;
 
     if (allPreviousPeriodData.length > 0 && allCubeData.length > 0) {
       const previousResponse = {
         ...primaryResponse,
         data: allPreviousPeriodData,
       };
-      const trendResult = DataMorphingLayer.calculateTrend(primaryResponse, previousResponse);
+      const trendResult = DataMorphingLayer.calculateTrend(
+        primaryResponse,
+        previousResponse
+      );
       trendValue = trendResult.trendValue;
       trendDirection = trendResult.trendDirection;
     }
 
     switch (morphedResult.chartType) {
-      case 'number':
+      case "number":
         if (!config.numberConfig) {
-          console.warn('Number chart type specified but no numberConfig provided');
+          console.warn(
+            "Number chart type specified but no numberConfig provided"
+          );
           return (
             <div className="flex items-center justify-center h-full text-gray-500">
               Missing number chart configuration
@@ -434,8 +655,9 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         // Use morphed data from DataMorphingLayer as the base
         let mainValue = morphedResult.data;
         let descriptionValues: { [key: string]: any } = {};
-        let dynamicTrendValue: number | undefined = trendValue ?? config.numberConfig.trendValue;
-        let dynamicTrendDirection: 'up' | 'down' | 'neutral' | undefined =
+        let dynamicTrendValue: number | undefined =
+          trendValue ?? config.numberConfig.trendValue;
+        let dynamicTrendDirection: "up" | "down" | "neutral" | undefined =
           trendDirection ?? config.numberConfig.trendDirection;
 
         // Process each cube query result based on its dataElement
@@ -443,30 +665,38 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
           const queryConfig = cubeQueryConfigs[index];
           if (queryConfig?.dataElement && result.data.length > 0) {
             // Use the morphed data from DataMorphingLayer, not raw cube data
-            const morphedData = DataMorphingLayer.morphUnified(result.response, {
-              chartType: 'number' as any,
-              chartConfig: {
-                fieldMappings: {
-                  value: { measurePattern: /.*/, unit: '', displayName: 'Value' },
+            const morphedData = DataMorphingLayer.morphUnified(
+              result.response,
+              {
+                chartType: "number" as any,
+                chartConfig: {
+                  fieldMappings: {
+                    value: {
+                      measurePattern: /.*/,
+                      unit: "",
+                      displayName: "Value",
+                    },
+                  },
                 },
-              },
-            });
+              }
+            );
             const value = morphedData.data;
 
             switch (queryConfig.dataElement) {
-              case 'mainValue':
+              case "mainValue":
                 mainValue = value;
                 break;
-              case 'descriptionValue':
+              case "descriptionValue":
                 // Extract placeholder key from description
                 const placeholderKey = `value${index + 1}`;
                 descriptionValues[placeholderKey] = value;
                 break;
-              case 'trendValue':
+              case "trendValue":
                 dynamicTrendValue = value;
                 // Determine trend direction based on value
-                if (typeof value === 'number') {
-                  dynamicTrendDirection = value > 0 ? 'up' : value < 0 ? 'down' : 'neutral';
+                if (typeof value === "number") {
+                  dynamicTrendDirection =
+                    value > 0 ? "up" : value < 0 ? "down" : "neutral";
                 }
                 break;
             }
@@ -478,7 +708,10 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         if (processedSubtitle && Object.keys(descriptionValues).length > 0) {
           Object.entries(descriptionValues).forEach(([key, value]) => {
             const placeholder = `{{${key}}}`;
-            processedSubtitle = processedSubtitle?.replace(placeholder, String(value));
+            processedSubtitle = processedSubtitle?.replace(
+              placeholder,
+              String(value)
+            );
           });
         }
 
@@ -500,10 +733,10 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
           />
         );
 
-      case 'advanced-metrics':
+      case "advanced-metrics":
         if (!config.advancedMetricsConfig) {
           console.warn(
-            'Advanced metrics chart type specified but no advancedMetricsConfig provided'
+            "Advanced metrics chart type specified but no advancedMetricsConfig provided"
           );
           return (
             <div className="flex items-center justify-center h-full text-gray-500">
@@ -527,9 +760,11 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
           />
         );
 
-      case 'data-table':
+      case "data-table":
         if (!config.dataTableConfig) {
-          console.warn('Data table type specified but no dataTableConfig provided');
+          console.warn(
+            "Data table type specified but no dataTableConfig provided"
+          );
           return (
             <div className="flex items-center justify-center h-full text-gray-500">
               Missing data table configuration
@@ -543,12 +778,14 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
           columns: config.dataTableConfig.columns || morphedResult.data.columns,
           data: config.dataTableConfig.data || morphedResult.data.rows,
           loading: isLoading,
-          error: hasError ? 'One or more queries failed' : null,
+          error: hasError ? "One or more queries failed" : null,
         };
 
-        return <DataTable config={tableConfig} className={className} style={style} />;
+        return (
+          <DataTable config={tableConfig} className={className} style={style} />
+        );
 
-      case 'echarts' as any:
+      case "echarts" as any:
         return (
           <div className="flex items-center justify-center h-full text-gray-500">
             ECharts support coming soon
@@ -571,7 +808,8 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         ref={containerRef}
         className="w-full h-full"
         style={{
-          backgroundColor: theme === 'dark' ? 'hsl(var(--background))' : '#ffffff',
+          backgroundColor:
+            theme === "dark" ? "hsl(var(--background))" : "#ffffff",
           ...style,
         }}
       >
@@ -587,7 +825,8 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         ref={containerRef}
         className="w-full h-full flex items-center justify-center"
         style={{
-          backgroundColor: theme === 'dark' ? 'hsl(var(--background))' : '#ffffff',
+          backgroundColor:
+            theme === "dark" ? "hsl(var(--background))" : "#ffffff",
           ...style,
         }}
       >
@@ -604,7 +843,8 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       ref={containerRef}
       className="w-full h-full"
       style={{
-        backgroundColor: theme === 'dark' ? 'hsl(var(--background))' : '#ffffff',
+        backgroundColor:
+          theme === "dark" ? "hsl(var(--background))" : "#ffffff",
         ...style,
       }}
     >
