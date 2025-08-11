@@ -9,7 +9,7 @@ export function ChatList() {
     page: 1,
     pageSize: 20,
     // Static ID for demo purpose
-    project_id: "586c18d2-9684-4c0c-9055-6fe3a93991c5",
+    // project_id: "586c18d2-9684-4c0c-9055-6fe3a93991c5",
   });
 
   const agents = agentResponse?.data?.agents;
@@ -35,9 +35,9 @@ export function ChatList() {
   }
 
   return (
-    <div className="space-y-3 overflow-auto group-data-[collapsible=icon]:hidden">
+    <div className="space-y-3 group-data-[collapsible=icon]:hidden">
       {agents?.map((item) => (
-        <div key={item.id} className="min-w-xs">
+        <div key={item.id} className="min-w-xs px-3">
           <div className="space-y-1">
             <Link href={`/agents/${item.id}`}>
               <div
