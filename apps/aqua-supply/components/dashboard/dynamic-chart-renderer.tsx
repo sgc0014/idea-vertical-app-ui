@@ -160,6 +160,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
     Record<string, Array<{ label: string; value: string }>>
   >({});
   const [filtersLoaded, setFiltersLoaded] = useState(false);
+  const processedFiltersRef = useRef<Set<string>>(new Set());
 
   // Extract filter queries first (for lifecycle charts)
   const filterQueryConfigs =
@@ -262,7 +263,20 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
     };
   });
 
-  // Process filter results and populate filter options
+  // Reset filter state when chart type or config changes
+  useEffect(() => {
+    if (config.chartType === "lifecycle" && config.lifecycleConfig?.filters) {
+      // Reset processed filters when chart type or config changes
+      processedFiltersRef.current.clear();
+      setFilterOptions({});
+      setFiltersLoaded(false);
+    } else {
+      // For non-lifecycle charts, mark filters as loaded immediately
+      setFiltersLoaded(true);
+    }
+  }, [config.chartType, config.lifecycleConfig]);
+
+  // Process filter results when they change - using a more stable approach
   useEffect(() => {
     if (config.chartType === "lifecycle" && config.lifecycleConfig?.filters) {
       const newFilterOptions: Record<
@@ -272,6 +286,11 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       let allFiltersProcessed = true;
 
       filterQueryResults.forEach((result) => {
+        // Skip if we've already processed this filter
+        if (processedFiltersRef.current.has(result.filterLabel)) {
+          return;
+        }
+
         if (result.loading) {
           allFiltersProcessed = false;
           return;
@@ -289,6 +308,8 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
           if (filter?.options) {
             newFilterOptions[result.filterLabel] = filter.options;
           }
+          // Mark as processed even if there was an error
+          processedFiltersRef.current.add(result.filterLabel);
           return;
         }
 
@@ -342,6 +363,8 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
           });
 
           newFilterOptions[result.filterLabel] = options;
+          // Mark this filter as processed
+          processedFiltersRef.current.add(result.filterLabel);
         } else {
           // Fallback to predefined options if available
           const filter = config.lifecycleConfig!.filters!.find(
@@ -350,6 +373,8 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
           if (filter?.options) {
             newFilterOptions[result.filterLabel] = filter.options;
           }
+          // Mark as processed
+          processedFiltersRef.current.add(result.filterLabel);
         }
       });
 
@@ -357,11 +382,107 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         setFilterOptions(newFilterOptions);
         setFiltersLoaded(true);
       }
-    } else {
-      // For non-lifecycle charts, mark filters as loaded immediately
-      setFiltersLoaded(true);
     }
-  }, [filterQueryResults, config.chartType, config.lifecycleConfig]);
+  }, [config.lifecycleConfig?.filters]);
+
+  // Process filters once when they're ready - using a simpler approach
+  useEffect(() => {
+    if (
+      config.chartType === "lifecycle" &&
+      config.lifecycleConfig?.filters &&
+      !filtersLoaded
+    ) {
+      // Only process if we haven't loaded filters yet
+      const anyLoading = filterQueryResults.some((result) => result.loading);
+
+      if (!anyLoading) {
+        const newFilterOptions: Record<
+          string,
+          Array<{ label: string; value: string }>
+        > = {};
+
+        filterQueryResults.forEach((result) => {
+          if (result.error) {
+            console.error(
+              `Filter query failed for ${result.filterLabel}:`,
+              result.error
+            );
+            // Fallback to predefined options if available
+            const filter = config.lifecycleConfig!.filters!.find(
+              (f) => f.label === result.filterLabel
+            );
+            if (filter?.options) {
+              newFilterOptions[result.filterLabel] = filter.options;
+            }
+          } else if (result.data && result.data.length > 0) {
+            const options: Array<{ label: string; value: string }> = [];
+
+            result.data.forEach((row: any) => {
+              // Generic dimension processing - derive labels and values from actual dimensions
+              const dimensions = result.response?.query?.dimensions || [];
+
+              if (dimensions.length === 1) {
+                // Single dimension - use the dimension name as prefix
+                const dimensionKey = dimensions[0];
+                const dimensionValue = row[dimensionKey];
+                if (dimensionValue) {
+                  const dimensionName =
+                    dimensionKey.split(".").pop() || dimensionKey;
+                  const prefix =
+                    dimensionName.charAt(0).toUpperCase() +
+                    dimensionName.slice(1);
+                  options.push({
+                    label: `${prefix}: ${dimensionValue}`,
+                    value: `${prefix}: ${dimensionValue}`,
+                  });
+                }
+              } else if (dimensions.length === 2) {
+                // Two dimensions - combine them with separator
+                const [dim1, dim2] = dimensions;
+                const val1 = row[dim1] || "";
+                const val2 = row[dim2] || "";
+
+                if (val1 && val2) {
+                  const label = `${val1} - ${val2}`;
+                  options.push({ label, value: label });
+                } else if (val1) {
+                  options.push({ label: val1, value: val1 });
+                } else if (val2) {
+                  options.push({ label: val2, value: val2 });
+                }
+              } else if (dimensions.length > 2) {
+                // Multiple dimensions - join all non-empty values
+                const values = dimensions
+                  .map((dim: string) => row[dim])
+                  .filter((val: any) => val)
+                  .join(" - ");
+
+                if (values) {
+                  options.push({ label: values, value: values });
+                }
+              }
+            });
+
+            newFilterOptions[result.filterLabel] = options;
+          } else {
+            // Fallback to predefined options if available
+            const filter = config.lifecycleConfig!.filters!.find(
+              (f) => f.label === result.filterLabel
+            );
+            if (filter?.options) {
+              newFilterOptions[result.filterLabel] = filter.options;
+            }
+          }
+        });
+
+        // Update filter options and mark as loaded
+        if (Object.keys(newFilterOptions).length > 0) {
+          setFilterOptions(newFilterOptions);
+        }
+        setFiltersLoaded(true);
+      }
+    }
+  }, [config.chartType, config.lifecycleConfig?.filters, filtersLoaded]);
 
   // Combine results from all queries
   const allCubeData = cubeQueryResults.flatMap((result) => result.data);

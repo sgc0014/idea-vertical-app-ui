@@ -1,6 +1,12 @@
-import React from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
-import { ChevronRight, CheckCircle, Circle, AlertTriangle } from "lucide-react";
+import {
+  ChevronRight,
+  ChevronDown,
+  CheckCircle,
+  Circle,
+  AlertTriangle,
+} from "lucide-react";
 
 // Generic card data structure that matches the data morphing layer output
 export interface LifecycleCardData {
@@ -252,6 +258,51 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
   className,
   style,
 }) => {
+  const [openDropdowns, setOpenDropdowns] = useState<Record<string, boolean>>(
+    {}
+  );
+  const filterRefs = useRef<Record<string, HTMLDivElement | null>>({});
+
+  const toggleDropdown = (filterLabel: string) => {
+    setOpenDropdowns((prev) => ({
+      ...prev,
+      [filterLabel]: !prev[filterLabel],
+    }));
+  };
+
+  const handleFilterChange = (filterLabel: string, newValue: string) => {
+    const filter = config.filters?.find((f) => f.label === filterLabel);
+    if (filter?.onChange) {
+      filter.onChange(newValue);
+    }
+    // Close dropdown after selection
+    setOpenDropdowns((prev) => ({
+      ...prev,
+      [filterLabel]: false,
+    }));
+  };
+
+  // Close dropdowns when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      const target = event.target as Node;
+      let shouldClose = true;
+
+      Object.values(filterRefs.current).forEach((ref) => {
+        if (ref && ref.contains(target)) {
+          shouldClose = false;
+        }
+      });
+
+      if (shouldClose) {
+        setOpenDropdowns({});
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
   return (
     <div className={cn("w-full", className)} style={style}>
       {/* Container with background */}
@@ -277,16 +328,51 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
                   <span className="text-sm text-muted-foreground">
                     {filter.label}:
                   </span>
-                  <div className="relative">
-                    <div className="flex items-center gap-2 px-3 py-1.5 bg-muted rounded-lg text-sm text-text cursor-pointer hover:bg-muted/80 transition-colors">
-                      <span>{filter.value}</span>
-                      <ChevronRight className="w-4 h-4 text-muted-foreground rotate-90" />
-                    </div>
-                    {/* Show available options count for debugging */}
-                    {config.filterOptions?.[filter.label] && (
-                      <div className="absolute top-full left-0 mt-1 text-xs text-muted-foreground">
-                        {config.filterOptions[filter.label].length} options
-                        available
+                  <div
+                    className="relative"
+                    ref={(el) => {
+                      filterRefs.current[filter.label] = el;
+                    }}
+                  >
+                    <button
+                      onClick={() => toggleDropdown(filter.label)}
+                      className="flex items-center gap-2 px-3 py-1.5 bg-muted rounded-lg text-sm text-text cursor-pointer hover:bg-muted/80 transition-colors min-w-[120px] justify-between"
+                    >
+                      <span className="truncate">{filter.value}</span>
+                      {openDropdowns[filter.label] ? (
+                        <ChevronDown className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+                      ) : (
+                        <ChevronRight className="w-4 h-4 text-muted-foreground rotate-90 flex-shrink-0" />
+                      )}
+                    </button>
+
+                    {/* Dropdown Menu */}
+                    {openDropdowns[filter.label] && (
+                      <div className="absolute top-full left-0 mt-1 bg-background border border-border rounded-lg shadow-lg z-10 min-w-[200px] max-h-60 overflow-y-auto">
+                        {config.filterOptions?.[filter.label] &&
+                        config.filterOptions[filter.label].length > 0 ? (
+                          config.filterOptions[filter.label].map(
+                            (option, optionIndex) => (
+                              <button
+                                key={optionIndex}
+                                onClick={() =>
+                                  handleFilterChange(filter.label, option.value)
+                                }
+                                className={`w-full text-left px-3 py-2 text-sm hover:bg-muted transition-colors ${
+                                  filter.value === option.value
+                                    ? "bg-muted font-medium"
+                                    : ""
+                                }`}
+                              >
+                                {option.label}
+                              </button>
+                            )
+                          )
+                        ) : (
+                          <div className="px-3 py-2 text-sm text-muted-foreground">
+                            No options available
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
