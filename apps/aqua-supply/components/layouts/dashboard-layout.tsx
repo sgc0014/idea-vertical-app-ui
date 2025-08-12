@@ -13,12 +13,12 @@ export default function DashboardLayout({
 }) {
   return (
     <ProjectProvider>
-      <div className={cn("bg-background ", className)}>
+      <div className={cn("bg-gradient-surface ", className)}>
         <DashboardHeader />
-        <div className="bg-background">
+        <div className="bg-gradient-surface">
           <div
             className={cn(
-              " max-h-[90vh] flex w-full ",
+              " flex w-full ",
               centerChildren && "container mx-auto"
             )}
           >

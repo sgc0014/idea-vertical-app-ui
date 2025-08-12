@@ -1,6 +1,6 @@
 import RootLayout from "@/components/layouts/root-layout";
 import queryClient from "@/lib/query-client";
-import "@/styles/globals.css";
+import "@workspace/ui/globals.css";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { NextPage } from "next";

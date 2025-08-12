@@ -37,7 +37,7 @@ export function ChatList() {
   return (
     <div className="space-y-3 group-data-[collapsible=icon]:hidden">
       {agents?.map((item) => (
-        <div key={item.id} className="min-w-xs px-3">
+        <div key={item.id} className="min-w-[17rem] px-3">
           <div className="space-y-1">
             <Link href={`/agents/${item.id}`}>
               <div
