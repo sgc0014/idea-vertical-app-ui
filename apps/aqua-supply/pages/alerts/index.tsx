@@ -154,8 +154,8 @@ export default function AlertPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left Section: Alert Settings */}
-        <div className="lg:col-span-1">
-          <div className="bg-background rounded-lg border border-gray-200 p-6">
+        <div className="lg:col-span-1 ">
+          <div className="bg-white dark:bg-background rounded-lg border border-gray-200 p-6">
             <div className="flex items-center gap-2 mb-4">
               <Settings className="h-5 w-5 text-gray-500" />
 
@@ -313,7 +313,7 @@ export default function AlertPage() {
 
         {/* Right Section: System Alerts */}
         <div className="lg:col-span-2">
-          <div className="bg-card rounded-lg border border-gray-200 p-6">
+          <div className="bg-white dark:bg-background rounded-lg border border-gray-200 p-6">
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-xl font-semibold text-gray-900">
                 System Alerts
@@ -403,7 +403,7 @@ export default function AlertPage() {
           </div>
 
           {/* Recent Alert History */}
-          <div className="bg-white rounded-lg border border-gray-200 p-6 mt-6">
+          <div className="bg-white dark:bg-background rounded-lg border border-gray-200 p-6 mt-6">
             <div className="flex items-center justify-between mb-6">
               <h3 className="text-lg font-semibold text-gray-900">
                 Recent Alert History

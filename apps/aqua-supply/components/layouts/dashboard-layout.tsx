@@ -13,9 +13,9 @@ export default function DashboardLayout({
 }) {
   return (
     <ProjectProvider>
-      <div className={cn("bg-gradient-surface ", className)}>
+      <div className={cn("bg-background ", className)}>
         <DashboardHeader />
-        <div className="bg-gradient-surface">
+        <div className="bg-background">
           <div
             className={cn(
               " flex w-full ",

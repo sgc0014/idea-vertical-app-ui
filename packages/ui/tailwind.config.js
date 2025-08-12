@@ -37,6 +37,7 @@ export default {
       backgroundImage: {
         gradient: "linear-gradient(90deg, hsl(236 84% 57%), hsl(195 99% 55%))",
         "gradient-ocean": "var(--gradient-ocean)",
+        "gradient-surface": "var(--gradient-surface)",
       },
       colors: {
         "gradient-surface": "var(--gradient-surface)",
