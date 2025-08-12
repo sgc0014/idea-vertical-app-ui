@@ -877,6 +877,67 @@ const mockDashboards: Dashboard[] = [
             lotNumber: "5P2-464",
             filters: [
               {
+                label: "Plant Lot Number",
+                value: "5P2-464",
+                onChange: (value: string) =>
+                  console.log("Plant Lot Number changed:", value),
+                options: [
+                  { label: "5P2-464", value: "5P2-464" },
+                  { label: "5P2-462", value: "5P2-462" },
+                  { label: "5P2-460", value: "5P2-460" },
+                ],
+                data: [
+                  {
+                    source: "cube",
+                    cubeQuery: {
+                      measures: [],
+                      dimensions: ["PRODUCTION_PROCESS.plant_lot_number"],
+                      filters: [],
+                      timeDimensions: [],
+                      order: {
+                        "PRODUCTION_PROCESS.lot_number": "asc",
+                      },
+                      limit: 5000,
+                    },
+                  },
+                ],
+              },
+              {
+                label: "Grading Sale Order",
+                value: "AZ22221 - Ocean Fresh Ltd",
+                onChange: (value: string) =>
+                  console.log("Grading Sale Order changed:", value),
+                options: [
+                  {
+                    label: "AZ22221 - Ocean Fresh Ltd",
+                    value: "AZ22221 - Ocean Fresh Ltd",
+                  },
+                  {
+                    label: "AZ22222 - Coastal Seafood Co",
+                    value: "AZ22222 - Coastal Seafood Co",
+                  },
+                  {
+                    label: "AZ22223 - Marine Harvest Ltd",
+                    value: "AZ22223 - Marine Harvest Ltd",
+                  },
+                ],
+                data: [
+                  {
+                    source: "cube",
+                    cubeQuery: {
+                      measures: [],
+                      dimensions: ["PRODUCTION_PROCESS.grading_sale_order"],
+                      filters: [],
+                      timeDimensions: [],
+                      order: {
+                        "PRODUCTION_PROCESS.lot_number": "asc",
+                      },
+                      limit: 5000,
+                    },
+                  },
+                ],
+              },
+              {
                 label: "Customer PO",
                 value: "AZ22221 - Ocean Fresh Ltd",
                 onChange: (value: string) =>
@@ -904,28 +965,6 @@ const mockDashboards: Dashboard[] = [
                         "production.customerPO",
                         "production.customerName",
                       ],
-                      filters: [],
-                      timeDimensions: [],
-                    },
-                  },
-                ],
-              },
-              {
-                label: "Lot Number",
-                value: "Lot: 5P2-464",
-                onChange: (value: string) =>
-                  console.log("Lot Number changed:", value),
-                options: [
-                  { label: "Lot: 5P2-464", value: "Lot: 5P2-464" },
-                  { label: "Lot: 5P2-462", value: "Lot: 5P2-462" },
-                  { label: "Lot: 5P2-460", value: "Lot: 5P2-460" },
-                ],
-                data: [
-                  {
-                    source: "cube",
-                    cubeQuery: {
-                      measures: [],
-                      dimensions: ["production.lotNumber"],
                       filters: [],
                       timeDimensions: [],
                     },
