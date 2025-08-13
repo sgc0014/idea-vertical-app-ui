@@ -140,9 +140,9 @@ export default function AlertPage() {
   const acknowledgedCount = alerts.filter((a) => a.acknowledged).length;
 
   return (
-    <div className="space-y-6 py-8  ">
+    <div className="space-y-6 py-8">
       <div>
-        <H1 className="text-3xl lg:text-3xl font-bold mb-2 ">
+        <H1 className="text-3xl lg:text-3xl font-bold mb-2">
           Alert Management
         </H1>
         <div className="flex items-center gap-2">

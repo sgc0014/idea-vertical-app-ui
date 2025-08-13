@@ -9,9 +9,9 @@ import {
   SidebarProvider,
   SidebarTrigger,
   useSidebar,
-} from "@workspace/ui/components/sidebar";
-import { Tooltip } from "@workspace/ui/components/tooltip";
-import { Large } from "@workspace/ui/components/typography";
+} from "@/components/ui/sidebar";
+import { Tooltip } from "@/components/ui/tooltip";
+import { Large } from "@/components/ui/typography";
 import { cn } from "@/lib/utils";
 
 export const AIHubSidebar = () => {

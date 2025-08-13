@@ -1,12 +1,12 @@
-import { Avatar } from "@/components/ui/avatar";
-import textStyles from "@/styles/components/ui/text.module.css";
+import { Avatar } from '@/components/ui/avatar';
+import textStyles from '@/styles/components/ui/text.module.css';
 import {
   AgentStep,
   useDeleteCSVExport,
   useDownloadCSV,
   useDownloadCSVStatus,
-} from "@/hooks/data-fetching/useConversation";
-import { cn, formatBytesLocal } from "@/lib/utils";
+} from '@/hooks/data-fetching/useConversation';
+import { cn, formatBytesLocal } from '@/lib/utils';
 import {
   ArrowUpRight,
   Check,
@@ -16,29 +16,29 @@ import {
   Copy,
   Download,
   Settings2,
-} from "lucide-react";
-import Image from "next/image";
-import { useEffect, useState, useRef } from "react";
-import AgentSvg from "../public/images/agentSvg";
-import Loader from "./ui/loader";
-import styles from "../styles/components/chat-content.module.css";
-import scrollStyles from "../styles/components/ui/scrollbar.module.css";
-import { Button } from "./ui/button";
-import { Tooltip } from "./ui/tooltip";
-import { Base } from "./ui/typography";
-import { AgentCharts } from "./agent-charts/agent-charts";
-import React from "react";
-import { useRouter } from "next/router";
-import { useToast } from "@/hooks/use-toast";
-import { AgentAvatar } from "./agent/agent-description";
-import { useGetAgent } from "@/hooks/data-fetching/useAgent";
-import { AttachmentIcon } from "./ui/attachment-icon";
+} from 'lucide-react';
+import Image from 'next/image';
+import { useEffect, useState, useRef } from 'react';
+import AgentSvg from '../public/images/agentSvg';
+import Loader from './ui/loader';
+import styles from '../styles/components/chat-content.module.css';
+import scrollStyles from '../styles/components/ui/scrollbar.module.css';
+import { Button } from './ui/button';
+import { Tooltip } from './ui/tooltip';
+import { Base } from './ui/typography';
+import { AgentCharts } from './agent-charts/agent-charts';
+import React from 'react';
+import { useRouter } from 'next/router';
+import { useToast } from '@/hooks/use-toast';
+import { AgentAvatar } from './agent/agent-description';
+import { useGetAgent } from '@/hooks/data-fetching/useAgent';
+import { AttachmentIcon } from './ui/attachment-icon';
 
 export type Message = {
   id: string;
   content: string;
-  role: "user" | "assistant";
-  status?: "thinking" | "error" | "cancelled";
+  role: 'user' | 'assistant';
+  status?: 'thinking' | 'error' | 'cancelled';
   steps?: AgentStep[];
   image?: string;
   originalMessage?: string;
@@ -57,7 +57,7 @@ interface ChatMessagesProps {
   }: {
     name: string;
     output: string;
-    type?: AgentStep["type"];
+    type?: AgentStep['type'];
   }) => void;
   isPollingEnabled?: boolean;
   isNewChat?: boolean;
@@ -83,7 +83,7 @@ function renderFileDownloadButtons(
   if (!Array.isArray(files) || files.length === 0) return null;
 
   return (
-    <div className={cn("flex flex-row gap-2 mt-2", styles.responsiveContainer)}>
+    <div className={cn('flex flex-row gap-2 mt-2', styles.responsiveContainer)}>
       {showAvatar && <Avatar className="invisible h-10 w-10" />}
       <div className="flex flex-row flex-wrap gap-2">
         {files.map((file, idx) => (
@@ -97,9 +97,7 @@ function renderFileDownloadButtons(
             style={{ minWidth: 220 }}
           >
             <Download className="h-5 w-5 text-text" />
-            <span className="truncate text-sm font-medium text-text">
-              {file.file_name}
-            </span>
+            <span className="truncate text-sm font-medium text-text">{file.file_name}</span>
           </a>
         ))}
       </div>
@@ -109,18 +107,16 @@ function renderFileDownloadButtons(
 
 // Helper to normalize sources object (linked list) to array
 function normalizeSources(sourcesObj?: Record<string, any>): any[] {
-  if (!sourcesObj || typeof sourcesObj !== "object") return [];
+  if (!sourcesObj || typeof sourcesObj !== 'object') return [];
   return Object.keys(sourcesObj)
     .sort((a, b) => Number(a) - Number(b))
-    .map((key) => sourcesObj[key]);
+    .map(key => sourcesObj[key]);
 }
 
 function findSourcesFromSteps(steps?: any[]): any[] {
   if (!steps || !Array.isArray(steps)) return [];
 
-  const finalThoughtStep = steps.find(
-    (step) => step.step_name === "Final Thought"
-  );
+  const finalThoughtStep = steps.find(step => step.step_name === 'Final Thought');
   if (
     finalThoughtStep &&
     finalThoughtStep.sources &&
@@ -152,7 +148,7 @@ const CitationChip = ({
         target="_blank"
         rel="noopener noreferrer"
         className="block cursor-pointer"
-        onClick={(e) => e.stopPropagation()}
+        onClick={e => e.stopPropagation()}
       >
         <div className="flex items-center gap-2">
           <div className="flex items-center justify-center mr-2">
@@ -164,17 +160,17 @@ const CitationChip = ({
               title={sourceFile.file_name}
             >
               {sourceFile.file_name.length > 20
-                ? sourceFile.file_name.slice(0, 17) + "..."
+                ? sourceFile.file_name.slice(0, 17) + '...'
                 : sourceFile.file_name}
             </span>
             <span className="flex flex-row items-center gap-1 text-[10px] text-gray-400 leading-tight">
               <span className="text-text">
-                {(sourceFile.file_type || "").replace(".", "").toUpperCase()}
+                {(sourceFile.file_type || '').replace('.', '').toUpperCase()}
               </span>
               <span>
-                {typeof sourceFile.file_size === "number"
+                {typeof sourceFile.file_size === 'number'
                   ? formatBytesLocal(sourceFile.file_size)
-                  : ""}
+                  : ''}
               </span>
             </span>
           </div>
@@ -218,19 +214,15 @@ export function ChatMessages({
   const { toast } = useToast();
   const currentAgentId = agentId ?? (router.query.agent as string);
   const currentSessionId = router.query.chat_id as string;
-  const [expandedSteps, setExpandedSteps] = useState<Record<string, boolean>>(
-    {}
-  );
+  const [expandedSteps, setExpandedSteps] = useState<Record<string, boolean>>({});
   const [isExporting, setIsExporting] = useState(false);
   const [copiedMessageId, setCopiedMessageId] = useState<string | null>(null);
   // Tab state per message/table index
-  const [tabState, setTabState] = useState<
-    Record<string, Record<number, "table" | "chart">>
-  >({});
+  const [tabState, setTabState] = useState<Record<string, Record<number, 'table' | 'chart'>>>({});
   const [showFilter, setShowFilter] = useState(false);
   const [showEdit, setShowEdit] = useState(false);
-  const [downloadProcessId, setDownloadProcessId] = useState<string>("");
-  const [pipelineId, setPipelineId] = useState<string>("");
+  const [downloadProcessId, setDownloadProcessId] = useState<string>('');
+  const [pipelineId, setPipelineId] = useState<string>('');
   const downloadCSVQuery = useDownloadCSV(currentAgentId, currentSessionId);
   const downloadCSVStatusQuery = useDownloadCSVStatus(
     currentAgentId,
@@ -241,26 +233,21 @@ export function ChatMessages({
   const deleteCSVExportMutation = useDeleteCSVExport();
   const { data: agentResponse } = useGetAgent(currentAgentId as string);
   const agent = agentResponse?.data;
-  const isPolling =
-    !!downloadProcessId &&
-    !!pipelineId &&
-    !downloadCSVStatusQuery.data?.data?.done;
+  const isPolling = !!downloadProcessId && !!pipelineId && !downloadCSVStatusQuery.data?.data?.done;
 
   // Find the assistant message that follows the last asked message
   const getLastAskedAssistantMessage = () => {
     if (!lastAskedMessageId) return null;
-    const lastAskedIndex = messages.findIndex(
-      (m) => m.id === lastAskedMessageId
-    );
+    const lastAskedIndex = messages.findIndex(m => m.id === lastAskedMessageId);
     if (lastAskedIndex === -1) return null;
     const nextMessage = messages[lastAskedIndex + 1];
-    return nextMessage?.role === "assistant" ? nextMessage : null;
+    return nextMessage?.role === 'assistant' ? nextMessage : null;
   };
 
   const lastAskedAssistantMessage = getLastAskedAssistantMessage();
 
   const toggleSteps = (messageId: string) => {
-    setExpandedSteps((prev) => ({
+    setExpandedSteps(prev => ({
       ...prev,
       [messageId]: !prev[messageId],
     }));
@@ -271,20 +258,15 @@ export function ChatMessages({
     try {
       // Get the process ID from the message steps
       const processId =
-        message.steps?.find((step) => step.type === "final_message")
-          ?.process_id ||
+        message.steps?.find(step => step.type === 'final_message')?.process_id ||
         message.steps?.[0]?.process_id ||
-        "";
+        '';
 
       // Call the API with the process ID
-      const result = await downloadCSVQuery.mutateAsync({
-        processId,
-        table_html: content,
-      });
+      const result = await downloadCSVQuery.mutateAsync({ processId, table_html: content });
 
       if (result?.data) {
-        const { data_process_required, process_id, export_pipeline_run_id } =
-          result.data;
+        const { data_process_required, process_id, export_pipeline_run_id } = result.data;
 
         if (data_process_required && process_id && export_pipeline_run_id) {
           // If data processing is required, start polling with the process ID
@@ -293,8 +275,8 @@ export function ChatMessages({
         } else {
           // If no data processing required, use existing UI approach
           const parser = new DOMParser();
-          const doc = parser.parseFromString(content, "text/html");
-          const tables = doc.getElementsByTagName("table");
+          const doc = parser.parseFromString(content, 'text/html');
+          const tables = doc.getElementsByTagName('table');
 
           if (tables.length > 0) {
             const csvRows = [];
@@ -302,34 +284,28 @@ export function ChatMessages({
 
             // Get headers
             const headers: any[] = [];
-            const headerCells = table.querySelectorAll("th");
-            headerCells.forEach((cell: any) =>
-              headers.push(`"${cell.textContent.trim()}"`)
-            );
-            if (headers.length > 0) csvRows.push(headers.join(","));
+            const headerCells = table.querySelectorAll('th');
+            headerCells.forEach((cell: any) => headers.push(`"${cell.textContent.trim()}"`));
+            if (headers.length > 0) csvRows.push(headers.join(','));
 
             // Get data rows
-            const rows = table.querySelectorAll("tr");
-            rows.forEach((row) => {
-              const dataCells = row.querySelectorAll("td");
+            const rows = table.querySelectorAll('tr');
+            rows.forEach(row => {
+              const dataCells = row.querySelectorAll('td');
               if (dataCells.length > 0) {
                 const rowData: any[] = [];
-                dataCells.forEach((cell: any) =>
-                  rowData.push(`"${cell.textContent.trim()}"`)
-                );
-                csvRows.push(rowData.join(","));
+                dataCells.forEach((cell: any) => rowData.push(`"${cell.textContent.trim()}"`));
+                csvRows.push(rowData.join(','));
               }
             });
 
             // Create and download CSV file
-            const csvContent = csvRows.join("\n");
-            const blob = new Blob([csvContent], {
-              type: "text/csv;charset=utf-8;",
-            });
-            const link = document.createElement("a");
+            const csvContent = csvRows.join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
             const url = URL.createObjectURL(blob);
-            link.setAttribute("href", url);
-            link.setAttribute("download", "table_data.csv");
+            link.setAttribute('href', url);
+            link.setAttribute('download', 'table_data.csv');
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
@@ -337,7 +313,7 @@ export function ChatMessages({
         }
       }
     } catch (error) {
-      console.error("Error exporting table:", error);
+      console.error('Error exporting table:', error);
     } finally {
       setIsExporting(false);
     }
@@ -346,65 +322,61 @@ export function ChatMessages({
   useEffect(() => {
     const status = downloadCSVStatusQuery.data?.data;
     if (status?.done && status.pre_signed_url) {
-      const link = document.createElement("a");
-      link.setAttribute("href", status.pre_signed_url);
-      link.setAttribute("download", "table_data.csv");
+      const link = document.createElement('a');
+      link.setAttribute('href', status.pre_signed_url);
+      link.setAttribute('download', 'table_data.csv');
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
 
-      setDownloadProcessId("");
+      setDownloadProcessId('');
     }
-  }, [
-    downloadCSVStatusQuery.data?.data,
-    downloadProcessId,
-    deleteCSVExportMutation,
-  ]);
+  }, [downloadCSVStatusQuery.data?.data, downloadProcessId, deleteCSVExportMutation]);
 
   // Add new effect for showing toast when polling starts
   useEffect(() => {
     if (downloadProcessId && pipelineId) {
       toast({
-        title: "Download Started",
+        title: 'Download Started',
         description:
-          "Your file is being processed. It will be downloaded automatically when ready.",
+          'Your file is being processed. It will be downloaded automatically when ready.',
       });
     }
   }, [downloadProcessId, pipelineId, toast]);
 
   const handleCopyContent = async (content: string, messageId: string) => {
-    const tempDiv = document.createElement("div");
+    const tempDiv = document.createElement('div');
     tempDiv.innerHTML = content;
 
     // Add border styles to table elements
-    const tables = tempDiv.getElementsByTagName("table");
+    const tables = tempDiv.getElementsByTagName('table');
     for (const table of tables) {
-      table.style.borderCollapse = "collapse";
-      table.style.width = "100%";
+      table.style.borderCollapse = 'collapse';
+      table.style.width = '100%';
 
-      const cells = table.getElementsByTagName("td");
-      const headers = table.getElementsByTagName("th");
+      const cells = table.getElementsByTagName('td');
+      const headers = table.getElementsByTagName('th');
 
-      [...cells, ...headers].forEach((cell) => {
-        cell.style.border = "1px solid black";
-        cell.style.padding = "8px";
+      [...cells, ...headers].forEach(cell => {
+        cell.style.border = '1px solid black';
+        cell.style.padding = '8px';
       });
     }
 
-    const textContent = tempDiv.textContent || tempDiv.innerText || "";
+    const textContent = tempDiv.textContent || tempDiv.innerText || '';
     const htmlContent = tempDiv.innerHTML;
 
     try {
       // Create a clipboard item with both text and HTML formats
       const clipboardItem = new ClipboardItem({
-        "text/plain": new Blob([textContent], { type: "text/plain" }),
-        "text/html": new Blob([htmlContent], { type: "text/html" }),
+        'text/plain': new Blob([textContent], { type: 'text/plain' }),
+        'text/html': new Blob([htmlContent], { type: 'text/html' }),
       });
 
       await navigator.clipboard.write([clipboardItem]);
     } catch (err) {
       // Fallback to text-only copy if rich copy fails
-      console.log("error while copying", err);
+      console.log('error while copying', err);
       await navigator.clipboard.writeText(textContent);
     }
 
@@ -414,15 +386,13 @@ export function ChatMessages({
 
   const getAnimatedContent = (content: string) => {
     // Create a temporary div to parse the HTML
-    const tempDiv = document.createElement("div");
+    const tempDiv = document.createElement('div');
     tempDiv.innerHTML = content;
 
     // Function to process text nodes
     const processTextNode = (node: Text) => {
-      const phrases = node.textContent?.match(/[^.!?]+[.!?]+/g) || [
-        node.textContent || "",
-      ];
-      const span = document.createElement("span");
+      const phrases = node.textContent?.match(/[^.!?]+[.!?]+/g) || [node.textContent || ''];
+      const span = document.createElement('span');
       span.innerHTML = phrases
         .map(
           (phrase, index) =>
@@ -430,7 +400,7 @@ export function ChatMessages({
               index * 0.2
             }s">${phrase.trim()}</span>`
         )
-        .join(" ");
+        .join(' ');
       node.parentNode?.replaceChild(span, node);
     };
 
@@ -440,16 +410,7 @@ export function ChatMessages({
         processTextNode(node as Text);
       } else if (node.nodeType === Node.ELEMENT_NODE) {
         // Skip processing for certain elements
-        const skipElements = [
-          "table",
-          "thead",
-          "tbody",
-          "tr",
-          "th",
-          "td",
-          "pre",
-          "code",
-        ];
+        const skipElements = ['table', 'thead', 'tbody', 'tr', 'th', 'td', 'pre', 'code'];
         if (!skipElements.includes((node as Element).tagName.toLowerCase())) {
           Array.from(node.childNodes).forEach(traverseNodes);
         }
@@ -481,14 +442,13 @@ export function ChatMessages({
       }
     }
     updateVisibleCount();
-    window.addEventListener("resize", updateVisibleCount);
-    return () => window.removeEventListener("resize", updateVisibleCount);
+    window.addEventListener('resize', updateVisibleCount);
+    return () => window.removeEventListener('resize', updateVisibleCount);
   }, []);
 
   const renderContentWithCitations = (html: string, sources?: any[]) => {
     // Regex to match <span class="citation" data-ref="(\d+)">\[(\d+)\]<\/span>
-    const citationRegex =
-      /<span class="citation" data-ref="(\d+)">\[(\d+)\]<\/span>/g;
+    const citationRegex = /<span class="citation" data-ref="(\d+)">\[(\d+)\]<\/span>/g;
     const nodes: React.ReactNode[] = [];
     let lastIndex = 0;
     let match;
@@ -499,9 +459,7 @@ export function ChatMessages({
         nodes.push(
           <span
             key={`text-${key++}`}
-            dangerouslySetInnerHTML={{
-              __html: html.slice(lastIndex, match.index),
-            }}
+            dangerouslySetInnerHTML={{ __html: html.slice(lastIndex, match.index) }}
           />
         );
       }
@@ -521,10 +479,7 @@ export function ChatMessages({
     // Push any remaining text after the last citation
     if (lastIndex < html.length) {
       nodes.push(
-        <span
-          key={`text-${key++}`}
-          dangerouslySetInnerHTML={{ __html: html.slice(lastIndex) }}
-        />
+        <span key={`text-${key++}`} dangerouslySetInnerHTML={{ __html: html.slice(lastIndex) }} />
       );
     }
     return nodes;
@@ -533,7 +488,7 @@ export function ChatMessages({
   return (
     <div
       className={cn(
-        "flex-1 overflow-x-hidden overflow-y-auto p-0 max-w-[calc(100%-1px)] space-y-6",
+        'flex-1 overflow-x-hidden overflow-y-auto p-0 max-w-[calc(100%-1px)] space-y-6',
         scrollStyles.scrollbarStyle
       )}
     >
@@ -542,13 +497,10 @@ export function ChatMessages({
         const userMessage = messages
           .slice(0, index)
           .reverse()
-          .find((m) => m.role === "user");
+          .find(m => m.role === 'user');
         const isTabsEnabled =
-          message.role === "assistant" &&
-          message.content &&
-          message.content.includes("<table");
-        const shouldAnimate =
-          isNewChat && message.id === lastAskedAssistantMessage?.id;
+          message.role === 'assistant' && message.content && message.content.includes('<table');
+        const shouldAnimate = isNewChat && message.id === lastAskedAssistantMessage?.id;
         let multiTableContent: React.ReactNode = null;
         if (isTabsEnabled) {
           const { parts, tables } = splitContentByTables(message.content);
@@ -556,25 +508,18 @@ export function ChatMessages({
           multiTableContent = (
             <>
               {tables.map((table, idx): React.ReactNode => {
-                const selectedTab = tabState[message.id]?.[idx] || "table";
+                const selectedTab = tabState[message.id]?.[idx] || 'table';
                 return (
                   <div key={idx} className="mb-2">
                     {/* Non-table content before this table */}
                     {parts[idx] && (
                       <div
-                        className={cn(
-                          "space-y-2 flex gap-3 text-text",
-                          styles.responsiveContainer
-                        )}
+                        className={cn('space-y-2 flex gap-3 text-text', styles.responsiveContainer)}
                       >
                         <Avatar className="invisible h-10 w-10 " />
-                        <div
-                          className={`text-sm sm:text-base leading-6 ${styles.chatContent}`}
-                        >
+                        <div className={`text-sm sm:text-base leading-6 ${styles.chatContent}`}>
                           {renderContentWithCitations(
-                            shouldAnimate
-                              ? getAnimatedContent(parts[idx])
-                              : parts[idx],
+                            shouldAnimate ? getAnimatedContent(parts[idx]) : parts[idx],
                             findSourcesFromSteps(message.steps)
                           )}
                         </div>
@@ -583,7 +528,7 @@ export function ChatMessages({
                     {/* Tabs UI */}
                     <div
                       className={cn(
-                        "flex items-center justify-between",
+                        'flex items-center justify-between',
                         styles.responsiveContainer
                       )}
                     >
@@ -593,19 +538,16 @@ export function ChatMessages({
                         <div className="flex gap-2">
                           <button
                             className={cn(
-                              "px-3 py-1 text-sm font-medium rounded-t-md",
-                              selectedTab === "table"
-                                ? "bg-gray-50 text-primary"
-                                : "bg-transparent text-gray-500"
+                              'px-3 py-1 text-sm font-medium rounded-t-md',
+                              selectedTab === 'table'
+                                ? 'bg-gray-50 text-primary'
+                                : 'bg-transparent text-gray-500'
                             )}
-                            style={{ border: "none" }}
+                            style={{ border: 'none' }}
                             onClick={() =>
-                              setTabState((prev) => ({
+                              setTabState(prev => ({
                                 ...prev,
-                                [message.id]: {
-                                  ...prev[message.id],
-                                  [idx]: "table",
-                                },
+                                [message.id]: { ...prev[message.id], [idx]: 'table' },
                               }))
                             }
                           >
@@ -613,19 +555,16 @@ export function ChatMessages({
                           </button>
                           <button
                             className={cn(
-                              "px-3 py-1 text-sm font-medium rounded-t-md",
-                              selectedTab === "chart"
-                                ? "bg-gray-50 text-primary"
-                                : "bg-transparent text-gray-500"
+                              'px-3 py-1 text-sm font-medium rounded-t-md',
+                              selectedTab === 'chart'
+                                ? 'bg-gray-50 text-primary'
+                                : 'bg-transparent text-gray-500'
                             )}
-                            style={{ border: "none" }}
+                            style={{ border: 'none' }}
                             onClick={() =>
-                              setTabState((prev) => ({
+                              setTabState(prev => ({
                                 ...prev,
-                                [message.id]: {
-                                  ...prev[message.id],
-                                  [idx]: "chart",
-                                },
+                                [message.id]: { ...prev[message.id], [idx]: 'chart' },
                               }))
                             }
                           >
@@ -635,18 +574,18 @@ export function ChatMessages({
                       </div>
 
                       {/* Buttons */}
-                      {selectedTab === "chart" && (
+                      {selectedTab === 'chart' && (
                         <div className="flex gap-2 mb-2">
                           <button
                             type="button"
                             className={cn(
-                              "flex items-center px-3 py-1 border rounded text-xs font-medium",
+                              'flex items-center px-3 py-1 border rounded text-xs font-medium',
                               showEdit
-                                ? "text-gray-700 bg-gray-100"
-                                : "text-gray-700 hover:bg-gray-50"
+                                ? 'text-gray-700 bg-gray-100'
+                                : 'text-gray-700 hover:bg-gray-50'
                             )}
                             onClick={() => {
-                              setShowEdit((v) => !v);
+                              setShowEdit(v => !v);
                               if (!showEdit) {
                                 setShowFilter(false);
                               }
@@ -661,49 +600,44 @@ export function ChatMessages({
                     {/* Tab content */}
                     <div
                       className={` ${
-                        table.split("<th").length - 1 <= 4 &&
-                        cn(
-                          styles.responsiveContainer,
-                          "flex items-start space-x-2"
-                        )
+                        table.split('<th').length - 1 <= 4 &&
+                        cn(styles.responsiveContainer, 'flex items-start space-x-2')
                       } `}
                     >
-                      {table.split("<th").length - 1 <= 4 && (
+                      {table.split('<th').length - 1 <= 4 && (
                         <Avatar className="invisible h-10 w-10 " />
                       )}
 
                       <div
                         className={`space-y-2 text-text flex-1 ${
-                          selectedTab === "chart" && styles.responsiveContainer
+                          selectedTab === 'chart' && styles.responsiveContainer
                         } ${
-                          table.split("<th").length - 1 <= 4 &&
-                          cn(styles.responsiveContainer, "overflow-auto")
+                          table.split('<th').length - 1 <= 4 &&
+                          cn(styles.responsiveContainer, 'overflow-auto')
                         } bg-gray-50 rounded-b-md p-4 -mt-1 mb-2`}
                       >
                         {/* This is the table content,  */}
-                        {selectedTab === "table" && table && (
+                        {selectedTab === 'table' && table && (
                           <div
                             className={cn(
                               styles.tableWrapper,
-                              "bg-white dark:bg-background-second"
+                              'bg-white dark:bg-background-second'
                             )}
                           >
                             <div
                               className={`text-sm sm:text-base bg-white dark:bg-background-second dark:[&>table]:bg-background-second leading-6 ${styles.chatContent}`}
                             >
                               {renderContentWithCitations(
-                                shouldAnimate
-                                  ? getAnimatedContent(table)
-                                  : table,
+                                shouldAnimate ? getAnimatedContent(table) : table,
                                 findSourcesFromSteps(message.steps)
                               )}
                             </div>
                           </div>
                         )}
-                        {selectedTab === "chart" && (
+                        {selectedTab === 'chart' && (
                           <div
                             className={cn(
-                              "text-sm sm:text-base leading-6 text-gray-400",
+                              'text-sm sm:text-base leading-6 text-gray-400',
                               styles.responsiveContainer
                             )}
                           >
@@ -715,17 +649,15 @@ export function ChatMessages({
                               agentId={currentAgentId}
                               sessionId={currentSessionId}
                               processId={
-                                message.steps?.find(
-                                  (step) => step.type === "final_message"
-                                )?.process_id ||
+                                message.steps?.find(step => step.type === 'final_message')
+                                  ?.process_id ||
                                 message.steps?.[0]?.process_id ||
-                                ""
+                                ''
                               }
-                              userMessage={userMessage?.content || ""}
+                              userMessage={userMessage?.content || ''}
                               stepOutput={
-                                message.steps?.find(
-                                  (step) => step.type === "final_message"
-                                )?.step_output || ""
+                                message.steps?.find(step => step.type === 'final_message')
+                                  ?.step_output || ''
                               }
                               tableDataHtml={table}
                             />
@@ -734,12 +666,12 @@ export function ChatMessages({
                       </div>
                     </div>
                     {/* Export and Copy buttons for each table */}
-                    {message.role === "assistant" && (
+                    {message.role === 'assistant' && (
                       <div
                         className={cn(
-                          "flex items-center gap-2",
+                          'flex items-center gap-2',
                           styles.responsiveContainer,
-                          "!mt-2"
+                          '!mt-2'
                         )}
                       >
                         <Avatar className="invisible h-10 w-10 " />
@@ -778,17 +710,10 @@ export function ChatMessages({
               })}
               {/* Any trailing non-table content after the last table */}
               {parts[tables.length] && (
-                <div
-                  className={cn(
-                    "flex gap-3 text-text mb-2",
-                    styles.responsiveContainer
-                  )}
-                >
+                <div className={cn('flex gap-3 text-text mb-2', styles.responsiveContainer)}>
                   <Avatar className="invisible h-10 w-10 " />
 
-                  <div
-                    className={`text-sm sm:text-base leading-6 ${styles.chatContent}`}
-                  >
+                  <div className={`text-sm sm:text-base leading-6 ${styles.chatContent}`}>
                     {renderContentWithCitations(
                       shouldAnimate
                         ? getAnimatedContent(parts[tables.length])
@@ -799,8 +724,7 @@ export function ChatMessages({
                 </div>
               )}
               {/* Render file download buttons for assistant messages with files in tabs mode */}
-              {message.role === "assistant" &&
-                renderFileDownloadButtons(message.files || [])}
+              {message.role === 'assistant' && renderFileDownloadButtons(message.files || [])}
             </>
           );
         }
@@ -808,7 +732,7 @@ export function ChatMessages({
         // --- SOURCE FILES UI ---
         let sources: any[] = [];
         if (
-          message.role === "assistant" &&
+          message.role === 'assistant' &&
           Array.isArray(message.steps) &&
           message.steps.length > 0
         ) {
@@ -819,40 +743,34 @@ export function ChatMessages({
           <div
             key={message.id}
             className={cn(
-              "flex mx-auto w-full",
-              message.role === "user"
+              'flex mx-auto w-full',
+              message.role === 'user'
                 ? `${styles.responsiveContainer} flex-row-reverse gap-3 items-end`
-                : "flex-row"
+                : 'flex-row'
             )}
           >
-            {message.role !== "assistant" && (
-              <Avatar className={cn("h-10 w-10 bg-gray-500")} />
-            )}
+            {message.role !== 'assistant' && <Avatar className={cn('h-10 w-10 bg-gray-500')} />}
 
             <div
               className={cn(
-                "rounded-xl pt-0",
-                message.role === "user"
-                  ? "p-3 bg-primary/10 flex flex-col gap-2 justify-end"
-                  : "w-full"
+                'rounded-xl pt-0',
+                message.role === 'user'
+                  ? 'p-3 bg-primary/10 flex flex-col gap-2 justify-end'
+                  : 'w-full'
               )}
             >
               {/* Render attachment bubble above user message */}
-              {message.role === "user" &&
+              {message.role === 'user' &&
                 Array.isArray(message.attachments) &&
                 message.attachments.length > 0 && (
                   <div
-                    className={cn(
-                      "mb-2 flex flex-row gap-2",
-                      styles.responsiveContainer,
-                      "!mr-0"
-                    )}
+                    className={cn('mb-2 flex flex-row gap-2', styles.responsiveContainer, '!mr-0')}
                   >
-                    {message.attachments.map((att) => (
+                    {message.attachments.map(att => (
                       <div
                         key={att.s3Path}
                         className="rounded-lg bg-background-first px-2 py-1 flex flex-row items-center min-w-0 h-10"
-                        style={{ color: "#fff" }}
+                        style={{ color: '#fff' }}
                       >
                         <div className="flex items-center justify-center mr-2">
                           <AttachmentIcon type={att.type} />
@@ -866,29 +784,27 @@ export function ChatMessages({
                             title={att.name}
                           >
                             {att.name.length > 14
-                              ? att.name.slice(0, 8) +
-                                "..." +
-                                att.name.slice(-6)
+                              ? att.name.slice(0, 8) + '...' + att.name.slice(-6)
                               : att.name}
                           </a>
                           <span className="text-[10px] text-text leading-tight">
-                            {(att.name.split(".").pop() || "").toUpperCase()}
+                            {(att.name.split('.').pop() || '').toUpperCase()}
                           </span>
                         </div>
                       </div>
                     ))}
                   </div>
                 )}
-              {message.role === "assistant" &&
+              {message.role === 'assistant' &&
                 !message.isCancelled &&
-                message.status !== "error" && (
-                  <div className={cn("flex gap-3", styles.responsiveContainer)}>
+                message.status !== 'error' && (
+                  <div className={cn('flex gap-3', styles.responsiveContainer)}>
                     <AgentAvatar
                       className="w-10 h-10"
                       agent={{ agent_icon_uri: agent?.agent_icon_uri }}
                     />
                     <div className="w-full overflow-x-auto">
-                      {message.status === "thinking" && (
+                      {message.status === 'thinking' && (
                         <div
                           className={`inline-flex ${textStyles.text_animation} text-center font-medium mt-2 mb-4`}
                         >
@@ -907,48 +823,41 @@ export function ChatMessages({
                       />
                       {/* Render source files directly below steps */}
                       {sources.length > 0 && (
-                        <div
-                          className="flex flex-row gap-4 mb-4 mt-2"
-                          ref={sourceContainerRef}
-                        >
-                          {sources
-                            .slice(0, visibleSourceCount)
-                            .map((src, idx) => (
-                              <a
-                                key={src.file_name + idx}
-                                href={src.s3_url || "#"}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="rounded-lg bg-gray-50 px-2 py-1 flex flex-row items-center min-w-0 w-48 h-12 border border-gray-100 hover:shadow"
-                                style={{ textDecoration: "none" }}
-                              >
-                                <div className="flex items-center justify-center mr-2">
-                                  <AttachmentIcon type={src.file_type} />
-                                </div>
-                                <div className="flex flex-col min-w-0">
-                                  <span
-                                    className="text-xs text-gray-500 truncate max-w-[110px]"
-                                    title={src.file_name}
-                                  >
-                                    {src.file_name.length > 20
-                                      ? src.file_name.slice(0, 17) + "..."
-                                      : src.file_name}
+                        <div className="flex flex-row gap-4 mb-4 mt-2" ref={sourceContainerRef}>
+                          {sources.slice(0, visibleSourceCount).map((src, idx) => (
+                            <a
+                              key={src.file_name + idx}
+                              href={src.s3_url || '#'}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="rounded-lg bg-gray-50 px-2 py-1 flex flex-row items-center min-w-0 w-48 h-12 border border-gray-100 hover:shadow"
+                              style={{ textDecoration: 'none' }}
+                            >
+                              <div className="flex items-center justify-center mr-2">
+                                <AttachmentIcon type={src.file_type} />
+                              </div>
+                              <div className="flex flex-col min-w-0">
+                                <span
+                                  className="text-xs text-gray-500 truncate max-w-[110px]"
+                                  title={src.file_name}
+                                >
+                                  {src.file_name.length > 20
+                                    ? src.file_name.slice(0, 17) + '...'
+                                    : src.file_name}
+                                </span>
+                                <span className="flex flex-row items-center gap-1 text-[10px] text-gray-400 leading-tight">
+                                  <span className="text-text">
+                                    {(src.file_type || '').replace('.', '').toUpperCase()}
                                   </span>
-                                  <span className="flex flex-row items-center gap-1 text-[10px] text-gray-400 leading-tight">
-                                    <span className="text-text">
-                                      {(src.file_type || "")
-                                        .replace(".", "")
-                                        .toUpperCase()}
-                                    </span>
-                                    <span>
-                                      {typeof src.file_size === "number"
-                                        ? formatBytesLocal(src.file_size)
-                                        : ""}
-                                    </span>
+                                  <span>
+                                    {typeof src.file_size === 'number'
+                                      ? formatBytesLocal(src.file_size)
+                                      : ''}
                                   </span>
-                                </div>
-                              </a>
-                            ))}
+                                </span>
+                              </div>
+                            </a>
+                          ))}
                           {sources.length > visibleSourceCount && (
                             <div
                               className="rounded-lg bg-gray-50 px-2 py-1 flex flex-row items-center min-w-0 w-32 h-12 border border-gray-100 text-gray-700 font-medium text-xs cursor-pointer select-none justify-center"
@@ -957,13 +866,11 @@ export function ChatMessages({
                                   setResourceFiles(sources);
                                   setShowResourcePanel(true);
                                 }
-                                setAgentStepData?.({ name: "", output: "" });
+                                setAgentStepData?.({ name: '', output: '' });
                               }}
                             >
-                              Show All{" "}
-                              <span className="ml-1">
-                                +{sources.length - visibleSourceCount}
-                              </span>
+                              Show All{' '}
+                              <span className="ml-1">+{sources.length - visibleSourceCount}</span>
                             </div>
                           )}
                         </div>
@@ -972,12 +879,7 @@ export function ChatMessages({
                   </div>
                 )}
               {message.image && (
-                <div
-                  className={cn(
-                    "mb-2 flex justify-end",
-                    styles.responsiveContainer
-                  )}
-                >
+                <div className={cn('mb-2 flex justify-end', styles.responsiveContainer)}>
                   <Image
                     src={message.image}
                     alt="Preview"
@@ -994,49 +896,42 @@ export function ChatMessages({
                   <div
                     className={cn(
                       styles.responsiveContainer,
-                      "space-y-2 text-text",
-                      message.role === "user" && "!m-0 !mr-auto"
+                      'space-y-2 text-text',
+                      message.role === 'user' && '!m-0 !mr-auto'
                     )}
                   >
-                    {message.role === "user" ? (
+                    {message.role === 'user' ? (
                       <pre
                         className={`text-sm sm:text-base leading-6 whitespace-pre-wrap font-inter ${styles.chatContent}`}
-                        style={{ margin: 0, fontFamily: "inherit" }}
+                        style={{ margin: 0, fontFamily: 'inherit' }}
                       >
                         {message.content}
                       </pre>
                     ) : (
                       <div className="flex gap-3">
                         <Avatar className="invisible">
-                          <AgentSvg animate={message.status === "thinking"} />
+                          <AgentSvg animate={message.status === 'thinking'} />
                         </Avatar>
-                        <div
-                          className={`text-sm sm:text-base leading-6 ${styles.chatContent}`}
-                        >
+                        <div className={`text-sm sm:text-base leading-6 ${styles.chatContent}`}>
                           {renderContentWithCitations(
-                            shouldAnimate
-                              ? getAnimatedContent(message.content)
-                              : message.content,
+                            shouldAnimate ? getAnimatedContent(message.content) : message.content,
                             findSourcesFromSteps(message.steps)
                           )}
                         </div>
                       </div>
                     )}
                     {/* Render file download buttons for assistant messages with files */}
-                    {message.role === "assistant" &&
-                      renderFileDownloadButtons(message.files || [])}
-                    {message.role === "assistant" && (
+                    {message.role === 'assistant' && renderFileDownloadButtons(message.files || [])}
+                    {message.role === 'assistant' && (
                       <div className="flex gap-2 mt-2">
                         <Avatar className="invisible h-10 w-10" />
-                        {message.content.includes("<table") && (
+                        {message.content.includes('<table') && (
                           <Tooltip message={<p>Export table</p>} side="bottom">
                             <Button
                               variant="icon_rounded"
                               size="icon"
                               disabled={isExporting || isPolling}
-                              onClick={() =>
-                                handleExportTable(message.content, message)
-                              }
+                              onClick={() => handleExportTable(message.content, message)}
                             >
                               {isExporting || isPolling ? (
                                 <Loader size={20} />
@@ -1051,8 +946,7 @@ export function ChatMessages({
                             variant="icon_rounded"
                             size="icon"
                             onClick={() =>
-                              message.content &&
-                              handleCopyContent(message.content, message.id)
+                              message.content && handleCopyContent(message.content, message.id)
                             }
                           >
                             {copiedMessageId === message.id ? (
@@ -1067,7 +961,7 @@ export function ChatMessages({
                   </div>
                 )
               )}
-              {message.status === "error" && (
+              {message.status === 'error' && (
                 <div className="space-y-4">
                   <div className="text-error text-sm">
                     Hmm...something seems to have gone wrong.
@@ -1098,7 +992,7 @@ export function ChatMessages({
 }
 
 interface ChatStepsProps {
-  steps: Message["steps"];
+  steps: Message['steps'];
   messageId: string;
   expandedSteps: Record<string, boolean>;
   toggleSteps: (messageId: string) => void;
@@ -1109,14 +1003,11 @@ interface ChatStepsProps {
   }: {
     name: string;
     output: string;
-    type?: AgentStep["type"];
+    type?: AgentStep['type'];
   }) => void;
   isPollingEnabled: boolean;
   isCancelled?: boolean;
-  renderContentWithCitations: (
-    html: string,
-    sources?: any[]
-  ) => React.ReactNode;
+  renderContentWithCitations: (html: string, sources?: any[]) => React.ReactNode;
 }
 
 function ChatSteps({
@@ -1131,8 +1022,7 @@ function ChatSteps({
 }: ChatStepsProps) {
   const [isManuallyExpanded, setIsManuallyExpanded] = useState(false);
   const lastStep = steps?.[steps.length - 1];
-  const isAllStepsCompleted =
-    lastStep?.done && lastStep?.type === "final_message";
+  const isAllStepsCompleted = lastStep?.done && lastStep?.type === 'final_message';
 
   useEffect(() => {
     // Only auto-expand if not manually controlled
@@ -1169,7 +1059,7 @@ function ChatSteps({
       </style>
       <div
         onClick={() => handleToggleSteps(messageId)}
-        className={`mb-4 p-4 rounded-xl border border-border hover:cursor-pointer w-full`}
+        className={`mb-4 p-4 rounded-xl border border-gray-20 hover:cursor-pointer w-full`}
       >
         <Button
           variant="ghost"
@@ -1183,10 +1073,7 @@ function ChatSteps({
               <Loader size={20} />
             )}
             <Base className="font-medium text-text">
-              Steps{" "}
-              {isAllStepsCompleted &&
-                steps &&
-                `(${steps.length}/${steps.length})`}
+              Steps {isAllStepsCompleted && steps && `(${steps.length}/${steps.length})`}
             </Base>
           </div>
           {expandedSteps[messageId] ? (
@@ -1201,7 +1088,7 @@ function ChatSteps({
             {steps?.map((step, index) => {
               const agentStepData = {
                 name: step.step_name,
-                output: step.step_output || "",
+                output: step.step_output || '',
                 type: step.type,
               };
 
@@ -1209,7 +1096,7 @@ function ChatSteps({
                 <div
                   className="flex mr-4 group rounded-lg py-2 px-4 transition-all"
                   key={index}
-                  onClick={(e) => {
+                  onClick={e => {
                     e.stopPropagation();
                     setAgentStepData?.(agentStepData);
                   }}
@@ -1231,14 +1118,14 @@ function ChatSteps({
                         style={{
                           top: 18,
                           bottom: -18,
-                          transform: "translateX(-50%)",
-                          height: "calc(100% - 4px)",
+                          transform: 'translateX(-50%)',
+                          height: 'calc(100% - 4px)',
                         }}
                       />
                     )}
                   </div>
                   <div className="flex-1 w-full">
-                    {step.type !== "tool_call" && step.type !== "agent" && (
+                    {step.type !== 'tool_call' && step.type !== 'agent' && (
                       <div className="flex items-center gap-2">
                         <>
                           <span className="font-medium text-sm text-gray-700">
@@ -1258,7 +1145,7 @@ function ChatSteps({
                         </>
                       </div>
                     )}
-                    {step.reasoning && step.type !== "tool_call" && (
+                    {step.reasoning && step.type !== 'tool_call' && (
                       <div
                         className={`text-sm text-gray-700 leading-6 w-full ${styles.chatContent} ${styles.reasoningTable}`}
                       >
@@ -1275,16 +1162,15 @@ function ChatSteps({
                                       i * 0.2
                                     }s">${sentence.trim()}</span>`
                                 )
-                                .join(" ") || step.reasoning
+                                .join(' ') || step.reasoning
                             : step.reasoning,
                           step.sources ? normalizeSources(step.sources) : []
                         )}
                       </div>
                     )}
                     {/* Agent type step box */}
-                    {step.type === "agent" &&
-                      (step.reasoning === "<p></p>" ||
-                        step.reasoning === "") && (
+                    {step.type === 'agent' &&
+                      (step.reasoning === '<p></p>' || step.reasoning === '') && (
                         <div
                           className={`text-sm text-gray-700`}
                           style={{
@@ -1300,24 +1186,22 @@ function ChatSteps({
                               expandedSteps[messageId] &&
                               !isAllStepsCompleted &&
                               !step.done
-                                ? "fadeIn 0.5s ease-in forwards"
-                                : "none",
-                            animationDelay: "0.2s",
+                                ? 'fadeIn 0.5s ease-in forwards'
+                                : 'none',
+                            animationDelay: '0.2s',
                           }}
                         >
                           {step.step_name}
                         </div>
                       )}
                     {/* Toolcall step_name box with fade-in animation */}
-                    {step.type === "tool_call" &&
+                    {step.type === 'tool_call' &&
                       (() => {
                         const reasoningPhraseCount = step.reasoning
-                          ? step.reasoning.split(".").filter(Boolean).length
+                          ? step.reasoning.split('.').filter(Boolean).length
                           : 0;
                         const shouldAnimate =
-                          isPollingEnabled &&
-                          expandedSteps[messageId] &&
-                          !isAllStepsCompleted;
+                          isPollingEnabled && expandedSteps[messageId] && !isAllStepsCompleted;
                         const style = shouldAnimate
                           ? {
                               opacity: 0,
@@ -1329,13 +1213,11 @@ function ChatSteps({
                         return (
                           <div
                             className={`flex items-center gap-2 px-3 py-1.5 bg-gray-100 rounded-lg text-text text-sm mt-1 w-fit shadow-sm ${
-                              step.done ? "text-success" : ""
+                              step.done ? 'text-success' : ''
                             }`}
                             style={style}
                           >
-                            <span className="mx-1 text-text">
-                              {step.step_name}
-                            </span>
+                            <span className="mx-1 text-text">{step.step_name}</span>
                             <ArrowUpRight className="w-4 h-4 text-text ml-1" />
                           </div>
                         );

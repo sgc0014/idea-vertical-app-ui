@@ -30,10 +30,7 @@ export function AgentAvatar({
 
   return (
     <Avatar
-      className={cn(
-        "h-12 w-12 border border-border overflow-hidden rounded-full",
-        className
-      )}
+      className={cn("h-12 w-12 border overflow-hidden rounded-full", className)}
     >
       {src ? (
         <>

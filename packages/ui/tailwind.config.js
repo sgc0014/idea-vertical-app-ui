@@ -40,7 +40,6 @@ export default {
         "gradient-surface": "var(--gradient-surface)",
       },
       colors: {
-        "gradient-surface": "var(--gradient-surface)",
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
@@ -71,7 +70,6 @@ export default {
           DEFAULT: "hsl(var(--destructive))",
           foreground: "hsl(var(--destructive-foreground))",
         },
-        warning: "hsl(var(--warning))",
         success: "hsl(var(--success))",
         error: "hsl(var(--error))",
         muted: {
@@ -144,4 +142,8 @@ export default {
       },
     },
   },
+  plugins: [
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    require("tailwindcss-animate"),
+  ],
 };

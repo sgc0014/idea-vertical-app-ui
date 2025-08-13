@@ -1,23 +1,17 @@
-import { Breadcrumbs } from "@/components/breadcrumbs";
-import { ChatSidebar } from "@/components/chat-sidebar";
-import { useGetAgent, useGetAgentConfig } from "@/hooks/data-fetching/useAgent";
-import { Settings2 } from "lucide-react";
-import { useRouter } from "next/router";
-import SharePopover from "../SharePopover";
-import { Button } from "../ui/button";
-import { Header } from "../ui/header";
+import { Breadcrumbs } from '@/components/breadcrumbs';
+import { ChatSidebar } from '@/components/chat-sidebar';
+import { useGetAgent, useGetAgentConfig } from '@/hooks/data-fetching/useAgent';
+import { Settings2 } from 'lucide-react';
+import { useRouter } from 'next/router';
+import SharePopover from '../SharePopover';
+import { Button } from '../ui/button';
+import { Header } from '../ui/header';
 
-export default function AgentChatLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function AgentChatLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const { chat_id: sessionId } = router.query;
 
-  const { data: agentResponse, isLoading } = useGetAgent(
-    router.query.agent as string
-  );
+  const { data: agentResponse, isLoading } = useGetAgent(router.query.agent as string);
 
   useGetAgentConfig(router.query.agent as string);
 
@@ -27,11 +21,11 @@ export default function AgentChatLayout({
     <Breadcrumbs
       routes={[
         {
-          name: "Agents",
-          href: "/dashboard/agents",
+          name: 'Agents',
+          href: '/dashboard/agents',
         },
         {
-          name: agent?.name || "",
+          name: agent?.name || '',
           href: `/dashboard/agents/${agent?.id}`,
           isLoading,
         },
@@ -75,9 +69,7 @@ export default function AgentChatLayout({
         {/* Main content area */}
         <div className="flex-1 h-full w-full overflow-hidden bg-background-second">
           <main className="flex flex-col h-full overflow-hidden">
-            <div className="pr-1 rounded-xl flex-1 flex flex-col overflow-hidden">
-              {children}
-            </div>
+            <div className="pr-1 rounded-xl flex-1 flex flex-col overflow-hidden">{children}</div>
           </main>
         </div>
       </div>
