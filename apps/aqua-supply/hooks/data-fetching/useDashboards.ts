@@ -840,23 +840,6 @@ const mockDashboards: Dashboard[] = [
                       limit: 5000,
                     },
                   },
-                  {
-                    source: "static",
-                    staticData: [
-                      {
-                        label: "AZ22221 - Ocean Fresh Ltd",
-                        value: "AZ22221 - Ocean Fresh Ltd",
-                      },
-                      {
-                        label: "AZ22222 - Coastal Seafood Co",
-                        value: "AZ22222 - Coastal Seafood Co",
-                      },
-                      {
-                        label: "AZ22223 - Marine Harvest Ltd",
-                        value: "AZ22223 - Marine Harvest Ltd",
-                      },
-                    ],
-                  },
                 ],
               },
               {
@@ -882,14 +865,6 @@ const mockDashboards: Dashboard[] = [
                       },
                       limit: 5000,
                     },
-                  },
-                  {
-                    source: "static",
-                    staticData: [
-                      { label: "Lot: 5P2-464", value: "Lot: 5P2-464" },
-                      { label: "Lot: 5P2-462", value: "Lot: 5P2-462" },
-                      { label: "Lot: 5P2-460", value: "Lot: 5P2-460" },
-                    ],
                   },
                 ],
               },
