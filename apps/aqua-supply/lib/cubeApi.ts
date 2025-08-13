@@ -1,8 +1,8 @@
 import { get } from "./http-client";
 
 // Cube API configuration
-const CUBE_API_BASE_URL = "http://54.87.216.252:4000";
-const CUBE_API_ENDPOINT = `${CUBE_API_BASE_URL}/cubejs-api/v1/load`;
+// Using Next.js proxy route to avoid CORS issues
+const CUBE_API_ENDPOINT = `/api/cube/v1/load`;
 
 // Types for Cube.js API
 export interface CubeMeasure {
@@ -65,7 +65,9 @@ export interface CubeApiResponse {
     segments: string[];
     filters: any[];
     timeDimensions: any[];
-    order: any[];
+    order:
+      | Array<{ id: string; desc: boolean }>
+      | Record<string, "asc" | "desc">;
     timezone: string;
   };
   data: any[];
@@ -99,7 +101,7 @@ export interface CubeQuery {
     dateRange?: [string, string];
     granularity?: string;
   }[];
-  order: any;
+  order: Array<{ id: string; desc: boolean }> | Record<string, "asc" | "desc">;
   limit?: number;
 }
 
@@ -714,25 +716,134 @@ export const getMockCubeData = (query: CubeQuery): CubeApiResponse => {
     // Grading Sale Order dimension (new field name)
     if (query.dimensions.includes("PRODUCTION_PROCESS.grading_sale_order")) {
       mockData.push(
-        {
-          "PRODUCTION_PROCESS.grading_sale_order": "AZ22221 - Ocean Fresh Ltd",
-        },
-        {
-          "PRODUCTION_PROCESS.grading_sale_order":
-            "AZ22222 - Coastal Seafood Co",
-        },
-        {
-          "PRODUCTION_PROCESS.grading_sale_order":
-            "AZ22223 - Marine Harvest Ltd",
-        },
-        {
-          "PRODUCTION_PROCESS.grading_sale_order":
-            "AZ22224 - Pacific Fisheries",
-        },
-        {
-          "PRODUCTION_PROCESS.grading_sale_order":
-            "AZ22225 - Atlantic Seafoods",
-        }
+        { "PRODUCTION_PROCESS.grading_sale_order": null },
+        { "PRODUCTION_PROCESS.grading_sale_order": "DUMMY" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ22289" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ21154" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ22672" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ22033" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ21628" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ22395" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ22743" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "25088" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ22748" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ21272" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ22046" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ21896" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ21585" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ21204" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ22670" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ21271" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ22619" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ22183" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ22475" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ19781" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ21618" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ22060" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ22277" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ20725" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ22059" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ21318" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ22185" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ22498" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ22632" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ21565" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ22620" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ22334" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ22599" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ21989" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ22656" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ21727" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ21897" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ21854" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "NSF-005/PI/25-26" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ22221" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ22753" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ22644" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ22647" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "25095" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "NSF-016/PI/25-26" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ13921" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ22384" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ22382" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ22144" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ22700" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ22634" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "NSF-055/PI/24-25" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ20775" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "NSF-019/PI/25-26" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ22206" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ22668" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "NSF-017/PI/25-26" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ22751" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ21048" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ22478" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ21993" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ22597" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "NSF-026/PI/24-25" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ20731" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "SAE-005/PI/25-26" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ22311" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ20830" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "NSF-020/PI/25-26" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ20721" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ22477" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "NSF-025/PI/24-25" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ21709" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ21853" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ21572" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ22306" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ22724" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ21991" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ22191" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ21317" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ22370" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "03361" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ20377" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ21855" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ22722" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ22725" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ22332" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ21766" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ21700" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ21509" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ21321" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "NSF-021/PI/25-26" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ22190" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ21987" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ22428" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ22476" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ21034" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ21273" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ14220, AZ22033" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ21780" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "NSF-008/PI/25-26" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ22220" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ21205" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ21632" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ22745" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ21580" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ22723" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "NSF-023/PI/25-26" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ22189" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "SAE-019/PI/25-26" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ10191" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "NSF-022/PI/25-26" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "25107" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ22164" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ13921, AZ22634" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ22387" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ21735" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ13921, AZ22748" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ22194" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ22338" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ22088" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ22373" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "NSF-003/PI/25-26" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ22749" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "SAE-008/PI/25-26" },
+        { "PRODUCTION_PROCESS.grading_sale_order": "AZ21430" }
       );
     }
     // Legacy field names for backward compatibility
@@ -797,11 +908,167 @@ export const getMockCubeData = (query: CubeQuery): CubeApiResponse => {
   }
   // Handle different query types based on measures and dimensions
   else if (query.measures.includes("PRODUCTION_PROCESS.total_records")) {
-    // New total records measure
-    mockData.push({
-      "PRODUCTION_PROCESS.total_records":
-        Math.floor(Math.random() * 1000) + 100,
-    });
+    // New total records measure - generate realistic data based on API response
+    if (query.dimensions.includes("PRODUCTION_PROCESS.grading_sale_order")) {
+      // Generate data similar to the actual API response
+      const sampleOrders = [
+        null,
+        "DUMMY",
+        "AZ22289",
+        "AZ21154",
+        "AZ22672",
+        "AZ22033",
+        "AZ21628",
+        "AZ22395",
+        "AZ22743",
+        "25088",
+        "AZ22748",
+        "AZ21272",
+        "AZ22046",
+        "AZ21896",
+        "AZ21585",
+        "AZ21204",
+        "AZ22670",
+        "AZ21271",
+        "AZ22619",
+        "AZ22183",
+        "AZ22475",
+        "AZ19781",
+        "AZ21618",
+        "AZ22060",
+        "AZ22277",
+        "AZ20725",
+        "AZ22059",
+        "AZ21318",
+        "AZ22185",
+        "AZ22498",
+        "AZ22632",
+        "AZ21565",
+        "AZ22620",
+        "AZ22334",
+        "AZ22599",
+        "AZ21989",
+        "AZ22656",
+        "AZ21727",
+        "AZ21897",
+        "AZ21854",
+        "NSF-005/PI/25-26",
+        "AZ22221",
+        "AZ22753",
+        "",
+        "AZ22644",
+        "AZ22647",
+        "25095",
+        "NSF-016/PI/25-26",
+        "AZ13921",
+        "AZ22384",
+        "AZ22382",
+        "AZ22144",
+        "AZ22700",
+        "AZ22634",
+        "NSF-055/PI/24-25",
+        "AZ20775",
+        "NSF-019/PI/25-26",
+        "AZ22206",
+        "AZ22668",
+        "NSF-017/PI/25-26",
+        "AZ22751",
+        "AZ21048",
+        "AZ22478",
+        "AZ21993",
+        "AZ22597",
+        "NSF-026/PI/24-25",
+        "AZ20731",
+        "SAE-005/PI/25-26",
+        "AZ22311",
+        "AZ20830",
+        "NSF-020/PI/25-26",
+        "AZ20721",
+        "AZ22477",
+        "NSF-025/PI/24-25",
+        "AZ21709",
+        "AZ21853",
+        "AZ21572",
+        "AZ22306",
+        "AZ22724",
+        "AZ21991",
+        "AZ22191",
+        "AZ21317",
+        "AZ22370",
+        "03361",
+        "AZ20377",
+        "AZ21855",
+        "AZ22722",
+        "AZ22725",
+        "AZ22332",
+        "AZ21766",
+        "AZ21700",
+        "AZ21509",
+        "AZ21321",
+        "NSF-021/PI/25-26",
+        "AZ22190",
+        "AZ21987",
+        "AZ22428",
+        "AZ22476",
+        "AZ21034",
+        "AZ21273",
+        "AZ14220, AZ22033",
+        "AZ21780",
+        "NSF-008/PI/25-26",
+        "AZ22220",
+        "AZ21205",
+        "AZ21632",
+        "AZ22745",
+        "AZ21580",
+        "AZ22723",
+        "NSF-023/PI/25-26",
+        "AZ22189",
+        "SAE-019/PI/25-26",
+        "AZ10191",
+        "NSF-022/PI/25-26",
+        "25107",
+        "AZ22164",
+        "AZ13921, AZ22634",
+        "AZ22387",
+        "AZ21735",
+        "AZ13921, AZ22748",
+        "AZ22194",
+        "AZ22338",
+        "AZ22088",
+        "AZ22373",
+        "NSF-003/PI/25-26",
+        "AZ22749",
+        "SAE-008/PI/25-26",
+        "AZ21430",
+      ];
+
+      const sampleCounts = [
+        1064, 516, 64, 59, 59, 57, 46, 45, 43, 41, 40, 40, 37, 37, 37, 36, 35,
+        34, 33, 33, 31, 30, 27, 27, 26, 26, 26, 25, 25, 24, 23, 22, 20, 20, 18,
+        18, 18, 17, 17, 16, 16, 16, 16, 15, 15, 15, 15, 14, 14, 14, 14, 14, 14,
+        13, 13, 13, 12, 12, 12, 12, 11, 11, 11, 10, 10, 9, 8, 8, 8, 8, 8, 8, 7,
+        7, 7, 6, 6, 6, 6, 6, 6, 5, 5, 5, 5, 5, 5, 5, 5, 4, 4, 4, 4, 4, 4, 4, 4,
+        3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1,
+        1, 1, 1, 1, 1, 1,
+      ];
+
+      // Generate data for the first 100 entries (or limit if specified)
+      const limit = query.limit || 100;
+      const count = Math.min(limit, sampleOrders.length);
+
+      for (let i = 0; i < count; i++) {
+        mockData.push({
+          "PRODUCTION_PROCESS.grading_sale_order": sampleOrders[i],
+          "PRODUCTION_PROCESS.total_records": sampleCounts[i],
+        });
+      }
+    } else {
+      // Fallback for other dimensions
+      mockData.push({
+        "PRODUCTION_PROCESS.total_records":
+          Math.floor(Math.random() * 1000) + 100,
+      });
+    }
   } else if (query.measures.includes("production.lotCount")) {
     // Active Lot Count queries
     if (
@@ -931,33 +1198,54 @@ export const getMockCubeData = (query: CubeQuery): CubeApiResponse => {
     });
   }
 
-  // Generate consistent annotation data structure
+  // Generate consistent annotation data structure matching API response
   const annotation = {
     measures: query.measures.reduce((acc, measure) => {
-      const measureName = measure.split(".").pop() || "Value";
-      acc[measure] = {
-        title:
-          measureName.charAt(0).toUpperCase() +
-          measureName.slice(1).replace(/([A-Z])/g, " $1"),
-        shortTitle: measureName,
-        type: "number",
-        drillMembers: [],
-        drillMembersGrouped: {
-          measures: [],
-          dimensions: [],
-        },
-      };
+      if (measure === "PRODUCTION_PROCESS.total_records") {
+        acc[measure] = {
+          title: "Production Process Total Records",
+          shortTitle: "Total Records",
+          type: "number",
+          drillMembers: [],
+          drillMembersGrouped: {
+            measures: [],
+            dimensions: [],
+          },
+        };
+      } else {
+        const measureName = measure.split(".").pop() || "Value";
+        acc[measure] = {
+          title:
+            measureName.charAt(0).toUpperCase() +
+            measureName.slice(1).replace(/([A-Z])/g, " $1"),
+          shortTitle: measureName,
+          type: "number",
+          drillMembers: [],
+          drillMembersGrouped: {
+            measures: [],
+            dimensions: [],
+          },
+        };
+      }
       return acc;
     }, {} as any),
     dimensions: query.dimensions.reduce((acc, dimension) => {
-      const dimensionName = dimension.split(".").pop() || "Dimension";
-      acc[dimension] = {
-        title:
-          dimensionName.charAt(0).toUpperCase() +
-          dimensionName.slice(1).replace(/([A-Z])/g, " $1"),
-        shortTitle: dimensionName,
-        type: "string",
-      };
+      if (dimension === "PRODUCTION_PROCESS.grading_sale_order") {
+        acc[dimension] = {
+          title: "Production Process Grading Sale Order",
+          shortTitle: "Grading Sale Order",
+          type: "string",
+        };
+      } else {
+        const dimensionName = dimension.split(".").pop() || "Dimension";
+        acc[dimension] = {
+          title:
+            dimensionName.charAt(0).toUpperCase() +
+            dimensionName.slice(1).replace(/([A-Z])/g, " $1"),
+          shortTitle: dimensionName,
+          type: "string",
+        };
+      }
       return acc;
     }, {} as any),
     segments: {},
@@ -979,8 +1267,8 @@ export const getMockCubeData = (query: CubeQuery): CubeApiResponse => {
     lastRefreshTime: new Date().toISOString(),
     annotation,
     dataSource: "default",
-    dbType: "postgres",
-    extDbType: "postgres",
+    dbType: "mysql",
+    extDbType: "cubestore",
     external: false,
     slowQuery: false,
     total: null,
