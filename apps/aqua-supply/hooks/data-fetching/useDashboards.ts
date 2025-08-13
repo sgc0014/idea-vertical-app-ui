@@ -206,7 +206,7 @@ export interface DashboardItem {
               dateRange?: [string, string];
               granularity?: string;
             }>;
-            order?: Record<string, "asc" | "desc">;
+            order?: Array<{ id: string; desc: boolean }> | Record<string, "asc" | "desc">;
             limit?: number;
           };
           apiEndpoint?: string;
@@ -233,27 +233,27 @@ export interface DashboardItem {
         id: string;
         title: string;
         metadata?: Record<string, any>;
-        dataSources: Array<{
-          source: "cube" | "api" | "static";
-          cubeQuery?: {
-            measures: string[];
-            dimensions: string[];
-            filters: Array<{
-              member: string;
-              operator: string;
-              values?: string[];
-            }>;
-            timeDimensions: Array<{
-              dimension: string;
-              dateRange?: [string, string];
-              granularity?: string;
-            }>;
-            order?: Record<string, "asc" | "desc">;
-            limit?: number;
-          };
-          apiEndpoint?: string;
-          staticData?: Record<string, any>;
-        }>;
+                  dataSources: Array<{
+            source: "cube" | "api" | "static";
+            cubeQuery?: {
+              measures: string[];
+              dimensions: string[];
+              filters: Array<{
+                member: string;
+                operator: string;
+                values?: string[];
+              }>;
+              timeDimensions: Array<{
+                dimension: string;
+                dateRange?: [string, string];
+                granularity?: string;
+              }>;
+              order?: Array<{ id: string; desc: boolean }> | Record<string, "asc" | "desc">;
+              limit?: number;
+            };
+            apiEndpoint?: string;
+            staticData?: Record<string, any>;
+          }>;
       }>;
       // Recommendations configuration
       recommendations?: {
@@ -292,7 +292,7 @@ export interface DashboardItem {
           dateRange?: [string, string];
           granularity?: string;
         }>;
-        order?: Record<string, "asc" | "desc">;
+        order?: Array<{ id: string; desc: boolean }> | Record<string, "asc" | "desc">;
         limit?: number;
         dataElement?: "mainValue" | "descriptionValue" | "trendValue";
       };
@@ -409,9 +409,12 @@ const mockDashboards: Dashboard[] = [
                   },
                 ],
                 timeDimensions: [],
-                order: {
-                  "PRODUCTION_PROCESS.total_records": "desc",
-                },
+                order: [
+                  {
+                    id: "PRODUCTION_PROCESS.total_records",
+                    desc: true
+                  }
+                ],
                 limit: 5000,
               },
             },
@@ -429,9 +432,12 @@ const mockDashboards: Dashboard[] = [
                   },
                 ],
                 timeDimensions: [],
-                order: {
-                  "PRODUCTION_PROCESS.total_records": "desc",
-                },
+                order: [
+                  {
+                    id: "PRODUCTION_PROCESS.total_records",
+                    desc: true
+                  }
+                ],
                 limit: 5000,
               },
             },
@@ -913,9 +919,12 @@ const mockDashboards: Dashboard[] = [
                       dimensions: ["PRODUCTION_PROCESS.grading_sale_order"],
                       filters: [],
                       timeDimensions: [],
-                      order: {
-                        "PRODUCTION_PROCESS.total_records": "desc",
-                      },
+                      order: [
+                        {
+                          id: "PRODUCTION_PROCESS.total_records",
+                          desc: true
+                        }
+                      ],
                       limit: 5000,
                     },
                   },
