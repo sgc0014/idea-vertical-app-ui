@@ -1,6 +1,17 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { executeCubeQuery, CubeQuery } from "@/lib/cubeApi";
 
+/**
+ * Hook for executing Cube API queries with deduplication and caching.
+ *
+ * Architecture:
+ * - useDashboards: Provides dashboard and widget configurations
+ * - useCubeQuery: Executes Cube API queries for individual components
+ * - dynamic-chart-renderer: Uses useCubeQuery to render charts with real data
+ *
+ * This prevents multiple API calls for the same query and ensures efficient data fetching.
+ */
+
 export interface CubeQueryConfig {
   measures: string[];
   dimensions: string[];
@@ -37,14 +48,31 @@ export const useCubeQuery = (
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [response, setResponse] = useState<any>(null);
-  const hasExecutedRef = useRef(false);
+  const queryKeyRef = useRef<string>("");
 
   const executeQuery = useCallback(async () => {
-    if (!queryConfig || !enabled || hasExecutedRef.current) {
+    if (!queryConfig || !enabled) {
       return;
     }
 
-    hasExecutedRef.current = true;
+    // Create a unique key for this query to prevent duplicate executions
+    const queryKey = JSON.stringify({
+      measures: queryConfig.measures,
+      dimensions: queryConfig.dimensions,
+      filters: queryConfig.filters,
+      timeDimensions: queryConfig.timeDimensions,
+      order: queryConfig.order,
+      limit: queryConfig.limit,
+      chartType,
+    });
+
+    // If this is the same query, don't execute again
+    if (queryKeyRef.current === queryKey) {
+      return;
+    }
+
+    queryKeyRef.current = queryKey;
+
     try {
       setLoading(true);
       setError(null);
@@ -60,11 +88,8 @@ export const useCubeQuery = (
         limit: queryConfig.limit,
       };
 
-      // Execute the query - this will automatically fallback to mock data on API errors
+      // Execute the query
       const response = await executeCubeQuery(cubeQuery, chartType);
-
-      // Simulate cube query delay
-      await new Promise((resolve) => setTimeout(resolve, 800));
 
       setData(response.data || []);
       setResponse(response); // Store the full response
@@ -76,47 +101,26 @@ export const useCubeQuery = (
         setPreviousPeriodData([]);
       }
 
-      // Clear any previous errors since we got data (either real or mock)
       setError(null);
     } catch (err) {
-      console.warn("Cube query failed, using mock data:", err);
-
-      // Don't set error state since we're gracefully falling back to mock data
-      // This prevents the app from breaking and shows mock data instead
-      setError(null);
-
-      // The executeCubeQuery function should have already returned mock data
-      // But if it somehow still throws, we'll set empty data
+      console.error("Cube query failed:", err);
+      setError(err instanceof Error ? err.message : "Failed to execute query");
       setData([]);
       setPreviousPeriodData([]);
     } finally {
       setLoading(false);
     }
-  }, [
-    queryConfig?.measures,
-    queryConfig?.dimensions,
-    queryConfig?.filters,
-    queryConfig?.timeDimensions,
-    chartType,
-    enabled,
-  ]);
+  }, [queryConfig, chartType, enabled]);
 
   useEffect(() => {
     if (queryConfig && enabled) {
-      hasExecutedRef.current = false;
       executeQuery();
     }
-  }, [
-    queryConfig?.measures,
-    queryConfig?.dimensions,
-    queryConfig?.filters,
-    queryConfig?.timeDimensions,
-    chartType,
-    enabled,
-  ]);
+  }, [queryConfig, chartType, enabled, executeQuery]);
 
   const refetch = () => {
-    hasExecutedRef.current = false;
+    // Reset the query key to force re-execution
+    queryKeyRef.current = "";
     executeQuery();
   };
 

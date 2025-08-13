@@ -1,5 +1,16 @@
 import { useState, useEffect } from "react";
 
+/**
+ * Hook for managing dashboard configurations and metadata.
+ *
+ * Architecture:
+ * - useDashboards: Provides dashboard and widget configurations (NO Cube API execution)
+ * - useCubeQuery: Executes Cube API queries for individual components
+ * - dynamic-chart-renderer: Uses useCubeQuery to render charts with real data
+ *
+ * This hook only provides configuration data, not actual API execution.
+ */
+
 // Types for dashboard items/widgets - now compatible with DashboardGrid
 export interface DashboardItem {
   id: string;
@@ -494,41 +505,10 @@ const mockDashboards: Dashboard[] = [
           },
           data: [
             {
-              source: "cube",
-              cubeQuery: {
-                measures: ["production.avgSoakingTime"],
-                dimensions: [],
-                dataElement: "mainValue",
-                filters: [],
-                timeDimensions: [
-                  {
-                    dimension: "production.date",
-                    dateRange: [
-                      "2025-01-27T00:00:00.000Z",
-                      "2025-01-27T23:59:59.000Z",
-                    ],
-                    granularity: "day",
-                  },
-                ],
-              },
-            },
-            {
-              source: "cube",
-              cubeQuery: {
-                measures: ["production.soakingTimeDeviation"],
-                dimensions: [],
-                dataElement: "descriptionValue",
-                filters: [],
-                timeDimensions: [
-                  {
-                    dimension: "production.date",
-                    dateRange: [
-                      "2025-01-27T00:00:00.000Z",
-                      "2025-01-27T23:59:59.000Z",
-                    ],
-                    granularity: "day",
-                  },
-                ],
+              source: "static",
+              staticData: {
+                mainValue: 8.5,
+                descriptionValue: 12,
               },
             },
           ],
@@ -583,21 +563,9 @@ const mockDashboards: Dashboard[] = [
           },
           data: [
             {
-              source: "cube",
-              cubeQuery: {
-                measures: ["production.avgLifecycleTime"],
-                dimensions: [],
-                filters: [],
-                timeDimensions: [
-                  {
-                    dimension: "production.date",
-                    dateRange: [
-                      "2025-01-27T00:00:00.000Z",
-                      "2025-01-27T23:59:59.000Z",
-                    ],
-                    granularity: "day",
-                  },
-                ],
+              source: "static",
+              staticData: {
+                mainValue: 7.5,
               },
             },
           ],
@@ -652,39 +620,10 @@ const mockDashboards: Dashboard[] = [
           },
           data: [
             {
-              source: "cube",
-              cubeQuery: {
-                measures: ["production.lotCount"],
-                dimensions: ["production.status"],
-                dataElement: "mainValue",
-                filters: [
-                  {
-                    member: "production.status",
-                    operator: "equals",
-                    values: ["packing"],
-                  },
-                  {
-                    member: "production.customerPO",
-                    operator: "notSet",
-                  },
-                ],
-                timeDimensions: [],
-              },
-            },
-            {
-              source: "cube",
-              cubeQuery: {
-                measures: ["production.activeLots"],
-                dimensions: [],
-                dataElement: "descriptionValue",
-                filters: [
-                  {
-                    member: "production.status",
-                    operator: "equals",
-                    values: ["active"],
-                  },
-                ],
-                timeDimensions: [],
+              source: "static",
+              staticData: {
+                mainValue: 2,
+                descriptionValue: 15,
               },
             },
           ],
