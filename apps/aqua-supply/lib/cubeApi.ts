@@ -1,8 +1,77 @@
-import { get } from "./http-client";
+// Dedicated Cube API HTTP client to handle cross-origin requests
+interface CubeRequestOptions extends RequestInit {
+  params?: Record<string, string>;
+}
+
+async function cubeHttpClient<T>(
+  endpoint: string,
+  options: CubeRequestOptions = {}
+): Promise<T> {
+  const { params, headers: customHeaders, ...rest } = options;
+
+  // Add query parameters if they exist
+  let url = endpoint;
+  if (params) {
+    const urlObj = new URL(endpoint);
+    Object.entries(params).forEach(([key, value]) => {
+      if (Array.isArray(value)) {
+        // Handle arrays by appending each value separately
+        value.forEach((item) => {
+          urlObj.searchParams.append(key, String(item));
+        });
+      } else {
+        // Handle single values
+        urlObj.searchParams.append(key, String(value));
+      }
+    });
+    url = urlObj.toString();
+  }
+
+  // Get the auth token from cookies
+  const token = getAuthToken();
+
+  // Merge custom headers with default headers for Cube API
+  const headers = {
+    "Content-Type": "application/json",
+    Accept: "application/json",
+    ...(token && { Authorization: `Bearer ${token}` }),
+    ...customHeaders,
+  };
+
+  const response = await fetch(url, {
+    headers,
+    ...rest,
+  });
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    throw new Error(error.message || `HTTP error! status: ${response.status}`);
+  }
+
+  return response.json();
+}
+
+// Cube API specific GET method
+const cubeGet = <T>(endpoint: string, options?: CubeRequestOptions) =>
+  cubeHttpClient<T>(endpoint, {
+    ...options,
+    method: "GET",
+  });
+
+// Helper function to get auth token from cookies
+const getAuthToken = () => {
+  if (typeof window !== "undefined") {
+    return document.cookie
+      .split("; ")
+      .find((row) => row.startsWith("auth_token="))
+      ?.split("=")[1];
+  }
+  return null;
+};
 
 // Cube API configuration
-// Using Next.js proxy route to avoid CORS issues
-const CUBE_API_ENDPOINT = `/api/cube/v1/load`;
+const CUBE_API_BASE_URL = "https://cube.ideaboxai.com";
+const CUBE_API_ENDPOINT = `${CUBE_API_BASE_URL}/cubejs-api/v1/load`;
 
 // Types for Cube.js API
 export interface CubeMeasure {
@@ -560,10 +629,10 @@ export const executeMultiQuery = async (
 
       // Execute both queries in parallel
       const [currentResponse, previousResponse] = await Promise.all([
-        get<CubeApiResponse>(CUBE_API_ENDPOINT, {
+        cubeGet<CubeApiResponse>(CUBE_API_ENDPOINT, {
           params: { query: JSON.stringify(currentQuery) },
         }),
-        get<CubeApiResponse>(CUBE_API_ENDPOINT, {
+        cubeGet<CubeApiResponse>(CUBE_API_ENDPOINT, {
           params: { query: JSON.stringify(previousQuery) },
         }),
       ]);
@@ -578,7 +647,7 @@ export const executeMultiQuery = async (
     }
 
     // If no time filter, just execute single query
-    const response = await get<CubeApiResponse>(CUBE_API_ENDPOINT, {
+    const response = await cubeGet<CubeApiResponse>(CUBE_API_ENDPOINT, {
       params: { query: JSON.stringify(baseQuery) },
     });
 
@@ -672,7 +741,7 @@ export const executeCubeQuery = async (
 
   // Otherwise use single query logic
   try {
-    const response = await get<CubeApiResponse>(CUBE_API_ENDPOINT, {
+    const response = await cubeGet<CubeApiResponse>(CUBE_API_ENDPOINT, {
       params: { query: queryString },
     });
 
