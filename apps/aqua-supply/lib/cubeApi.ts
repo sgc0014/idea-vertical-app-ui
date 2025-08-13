@@ -251,25 +251,25 @@ export const getCubeMetadata = async (
   }
 
   try {
-    const response = await cubeGet<CubeMetadata>('/cubejs-api/v1/meta');
-    
+    const response = await cubeGet<CubeMetadata>("/cubejs-api/v1/meta");
+
     const enhancedMetadata = {
-      cubes: response.cubes.map(cube => ({
+      cubes: response.cubes.map((cube) => ({
         ...cube,
         measures: cube.measures
-          ? cube.measures.map(measure => ({
+          ? cube.measures.map((measure) => ({
               ...measure,
               cubeName: cube.name,
             }))
           : [],
         dimensions: cube.dimensions
-          ? cube.dimensions.map(dimension => ({
+          ? cube.dimensions.map((dimension) => ({
               ...dimension,
               cubeName: cube.name,
             }))
           : [],
         segments: cube.segments
-          ? cube.segments.map(segment => ({
+          ? cube.segments.map((segment) => ({
               ...segment,
               cubeName: cube.name,
             }))
@@ -283,8 +283,13 @@ export const getCubeMetadata = async (
 
     return enhancedMetadata;
   } catch (error) {
-    console.error('Error fetching Cube.js metadata:', error);
-    throw new CubeApiError('Failed to fetch Cube.js metadata', 500, 'METADATA_FETCH_ERROR', error);
+    console.error("Error fetching Cube.js metadata:", error);
+    throw new CubeApiError(
+      "Failed to fetch Cube.js metadata",
+      500,
+      "METADATA_FETCH_ERROR",
+      error
+    );
   }
 };
 
@@ -478,7 +483,12 @@ export const executeMultiQuery = async (
     };
   } catch (error) {
     console.error("Error executing multi query:", error);
-    throw new CubeApiError('Failed to execute multi query', 500, 'MULTI_QUERY_EXECUTION_ERROR', error);
+    throw new CubeApiError(
+      "Failed to execute multi query",
+      500,
+      "MULTI_QUERY_EXECUTION_ERROR",
+      error
+    );
   }
 };
 
@@ -560,7 +570,12 @@ export const executeCubeQuery = async (
     return response;
   } catch (error) {
     console.error("Error executing cube query:", error);
-    throw new CubeApiError('Failed to execute cube query', 500, 'QUERY_EXECUTION_ERROR', error);
+    throw new CubeApiError(
+      "Failed to execute cube query",
+      500,
+      "QUERY_EXECUTION_ERROR",
+      error
+    );
   }
 };
 
@@ -613,26 +628,4 @@ export const subscribeToCubeQuery = (
   };
 };
 
-// Predefined queries for common use cases
-export const LOT_NUMBER_FILTER_QUERY: CubeQuery = {
-  dimensions: [
-    "GRADING_SOAKING.plant_lot_number"
-  ],
-  order: {
-    "GRADING_SOAKING.total_records": "desc"
-  },
-  measures: [
-    "GRADING_SOAKING.total_records"
-  ],
-  filters: [
-    {
-      member: "GRADING_SOAKING.grading_sale_order",
-      operator: "contains",
-      values: [
-        "AZ22221"
-      ]
-    }
-  ],
-  segments: [],
-  timeDimensions: []
-}; 
+

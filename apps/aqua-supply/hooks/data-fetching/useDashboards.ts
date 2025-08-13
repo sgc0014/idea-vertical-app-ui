@@ -412,42 +412,10 @@ const mockDashboards: Dashboard[] = [
           },
           data: [
             {
-              source: "cube",
-              cubeQuery: {
-                measures: ["GRADING_SOAKING.total_records"],
-                dimensions: ["GRADING_SOAKING.plant_lot_number"],
-                dataElement: "mainValue",
-                filters: [
-                  {
-                    member: "GRADING_SOAKING.grading_sale_order",
-                    operator: "contains",
-                    values: ["AZ22221"],
-                  },
-                ],
-                timeDimensions: [],
-                order: {
-                  "GRADING_SOAKING.total_records": "desc",
-                },
-                limit: 5000,
-              },
-            },
-            {
-              source: "cube",
-              cubeQuery: {
-                measures: ["GRADING_SOAKING.total_records"],
-                dimensions: ["GRADING_SOAKING.plant_lot_number"],
-                dataElement: "descriptionValue",
-                filters: [
-                  {
-                    member: "GRADING_SOAKING.grading_sale_order",
-                    operator: "notSet",
-                  },
-                ],
-                timeDimensions: [],
-                order: {
-                  "GRADING_SOAKING.total_records": "desc",
-                },
-                limit: 5000,
+              source: "static",
+              staticData: {
+                mainValue: 12,
+                descriptionValue: 3,
               },
             },
           ],
@@ -786,23 +754,33 @@ const mockDashboards: Dashboard[] = [
           },
           data: [
             {
-              source: "cube",
-              cubeQuery: {
-                measures: ["GRADING_SOAKING.total_records"],
-                dimensions: ["GRADING_SOAKING.plant_lot_number"],
-                filters: [
-                  {
-                    member: "GRADING_SOAKING.total_records",
-                    operator: "gt",
-                    values: ["10"],
-                  },
-                ],
-                timeDimensions: [],
-                order: {
-                  "GRADING_SOAKING.total_records": "desc",
+              source: "static",
+              staticData: [
+                {
+                  lotNumber: "5P2-464",
+                  manufacturingUnit: "Unit A - Grading",
+                  currentStage: "Grading & Sizing",
+                  yieldDeviation: 32,
+                  targetYield: -5.0,
+                  actualYield: -6.6,
                 },
-                limit: 5000,
-              },
+                {
+                  lotNumber: "5P2-462",
+                  manufacturingUnit: "Unit B - Soaking",
+                  currentStage: "Soaking",
+                  yieldDeviation: 28,
+                  targetYield: 8.5,
+                  actualYield: 6.2,
+                },
+                {
+                  lotNumber: "5P2-460",
+                  manufacturingUnit: "Unit C - Packing",
+                  currentStage: "Packing",
+                  yieldDeviation: 15,
+                  targetYield: 12.0,
+                  actualYield: 10.8,
+                },
+              ],
             },
           ],
         },
@@ -862,6 +840,23 @@ const mockDashboards: Dashboard[] = [
                       limit: 5000,
                     },
                   },
+                  {
+                    source: "static",
+                    staticData: [
+                      {
+                        label: "AZ22221 - Ocean Fresh Ltd",
+                        value: "AZ22221 - Ocean Fresh Ltd",
+                      },
+                      {
+                        label: "AZ22222 - Coastal Seafood Co",
+                        value: "AZ22222 - Coastal Seafood Co",
+                      },
+                      {
+                        label: "AZ22223 - Marine Harvest Ltd",
+                        value: "AZ22223 - Marine Harvest Ltd",
+                      },
+                    ],
+                  },
                 ],
               },
               {
@@ -887,6 +882,14 @@ const mockDashboards: Dashboard[] = [
                       },
                       limit: 5000,
                     },
+                  },
+                  {
+                    source: "static",
+                    staticData: [
+                      { label: "Lot: 5P2-464", value: "Lot: 5P2-464" },
+                      { label: "Lot: 5P2-462", value: "Lot: 5P2-462" },
+                      { label: "Lot: 5P2-460", value: "Lot: 5P2-460" },
+                    ],
                   },
                 ],
               },
@@ -926,25 +929,6 @@ const mockDashboards: Dashboard[] = [
                 },
                 dataSources: [
                   {
-                    source: "cube",
-                    cubeQuery: {
-                      measures: ["GRADING_SOAKING.total_records"],
-                      dimensions: ["GRADING_SOAKING.plant_lot_number"],
-                      filters: [
-                        {
-                          member: "GRADING_SOAKING.plant_lot_number",
-                          operator: "equals",
-                          values: ["5P2-464"],
-                        },
-                      ],
-                      timeDimensions: [],
-                      order: {
-                        "GRADING_SOAKING.total_records": "desc",
-                      },
-                      limit: 5000,
-                    },
-                  },
-                  {
                     source: "static",
                     staticData: {
                       weight: "3908kg",
@@ -969,25 +953,6 @@ const mockDashboards: Dashboard[] = [
                 },
                 dataSources: [
                   {
-                    source: "cube",
-                    cubeQuery: {
-                      measures: ["GRADING_SOAKING.total_records"],
-                      dimensions: ["GRADING_SOAKING.plant_lot_number"],
-                      filters: [
-                        {
-                          member: "GRADING_SOAKING.plant_lot_number",
-                          operator: "equals",
-                          values: ["5P2-464"],
-                        },
-                      ],
-                      timeDimensions: [],
-                      order: {
-                        "GRADING_SOAKING.total_records": "desc",
-                      },
-                      limit: 5000,
-                    },
-                  },
-                  {
                     source: "static",
                     staticData: {
                       weight: "3650kg",
@@ -1011,25 +976,6 @@ const mockDashboards: Dashboard[] = [
                   },
                 },
                 dataSources: [
-                  {
-                    source: "cube",
-                    cubeQuery: {
-                      measures: ["GRADING_SOAKING.total_records"],
-                      dimensions: ["GRADING_SOAKING.plant_lot_number"],
-                      filters: [
-                        {
-                          member: "GRADING_SOAKING.plant_lot_number",
-                          operator: "equals",
-                          values: ["5P2-464"],
-                        },
-                      ],
-                      timeDimensions: [],
-                      order: {
-                        "GRADING_SOAKING.total_records": "desc",
-                      },
-                      limit: 5000,
-                    },
-                  },
                   {
                     source: "static",
                     staticData: {
@@ -1078,25 +1024,6 @@ const mockDashboards: Dashboard[] = [
                   },
                 },
                 dataSources: [
-                  {
-                    source: "cube",
-                    cubeQuery: {
-                      measures: ["GRADING_SOAKING.total_records"],
-                      dimensions: ["GRADING_SOAKING.plant_lot_number"],
-                      filters: [
-                        {
-                          member: "GRADING_SOAKING.plant_lot_number",
-                          operator: "equals",
-                          values: ["5P2-464"],
-                        },
-                      ],
-                      timeDimensions: [],
-                      order: {
-                        "GRADING_SOAKING.total_records": "desc",
-                      },
-                      limit: 5000,
-                    },
-                  },
                   {
                     source: "static",
                     staticData: {
