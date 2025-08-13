@@ -206,6 +206,8 @@ export interface DashboardItem {
               dateRange?: [string, string];
               granularity?: string;
             }>;
+            order?: Record<string, "asc" | "desc">;
+            limit?: number;
           };
           apiEndpoint?: string;
           staticData?: Array<{ label: string; value: string }>;
@@ -246,6 +248,8 @@ export interface DashboardItem {
               dateRange?: [string, string];
               granularity?: string;
             }>;
+            order?: Record<string, "asc" | "desc">;
+            limit?: number;
           };
           apiEndpoint?: string;
           staticData?: Record<string, any>;
@@ -288,6 +292,8 @@ export interface DashboardItem {
           dateRange?: [string, string];
           granularity?: string;
         }>;
+        order?: Record<string, "asc" | "desc">;
+        limit?: number;
         dataElement?: "mainValue" | "descriptionValue" | "trendValue";
       };
       apiEndpoint?: string;
@@ -392,33 +398,41 @@ const mockDashboards: Dashboard[] = [
             {
               source: "cube",
               cubeQuery: {
-                measures: ["production.lotCount"],
-                dimensions: ["production.status"],
+                measures: ["PRODUCTION_PROCESS.total_records"],
+                dimensions: ["PRODUCTION_PROCESS.grading_sale_order"],
                 dataElement: "mainValue",
                 filters: [
                   {
-                    member: "production.status",
+                    member: "PRODUCTION_PROCESS.grading_sale_order",
                     operator: "equals",
                     values: ["grading"],
                   },
                 ],
                 timeDimensions: [],
+                order: {
+                  "PRODUCTION_PROCESS.total_records": "desc",
+                },
+                limit: 5000,
               },
             },
             {
               source: "cube",
               cubeQuery: {
-                measures: ["production.lotsWithoutPO"],
-                dimensions: [],
+                measures: ["PRODUCTION_PROCESS.total_records"],
+                dimensions: ["PRODUCTION_PROCESS.grading_sale_order"],
                 dataElement: "descriptionValue",
                 filters: [
                   {
-                    member: "production.status",
+                    member: "PRODUCTION_PROCESS.grading_sale_order",
                     operator: "equals",
                     values: ["grading"],
                   },
                 ],
                 timeDimensions: [],
+                order: {
+                  "PRODUCTION_PROCESS.total_records": "desc",
+                },
+                limit: 5000,
               },
             },
           ],
@@ -831,24 +845,20 @@ const mockDashboards: Dashboard[] = [
             {
               source: "cube",
               cubeQuery: {
-                measures: [
-                  "production.yieldDeviation",
-                  "production.targetYield",
-                  "production.actualYield",
-                ],
-                dimensions: [
-                  "production.lotNumber",
-                  "production.manufacturingUnit",
-                  "production.currentStage",
-                ],
+                measures: ["PRODUCTION_PROCESS.total_records"],
+                dimensions: ["PRODUCTION_PROCESS.grading_sale_order"],
                 filters: [
                   {
-                    member: "production.yieldDeviation",
+                    member: "PRODUCTION_PROCESS.total_records",
                     operator: "gt",
                     values: ["10"],
                   },
                 ],
                 timeDimensions: [],
+                order: {
+                  "PRODUCTION_PROCESS.total_records": "desc",
+                },
+                limit: 5000,
               },
             },
           ],
@@ -877,67 +887,6 @@ const mockDashboards: Dashboard[] = [
             lotNumber: "5P2-464",
             filters: [
               {
-                label: "Plant Lot Number",
-                value: "5P2-464",
-                onChange: (value: string) =>
-                  console.log("Plant Lot Number changed:", value),
-                options: [
-                  { label: "5P2-464", value: "5P2-464" },
-                  { label: "5P2-462", value: "5P2-462" },
-                  { label: "5P2-460", value: "5P2-460" },
-                ],
-                data: [
-                  {
-                    source: "cube",
-                    cubeQuery: {
-                      measures: [],
-                      dimensions: ["PRODUCTION_PROCESS.plant_lot_number"],
-                      filters: [],
-                      timeDimensions: [],
-                      order: {
-                        "PRODUCTION_PROCESS.lot_number": "asc",
-                      },
-                      limit: 5000,
-                    },
-                  },
-                ],
-              },
-              {
-                label: "Grading Sale Order",
-                value: "AZ22221 - Ocean Fresh Ltd",
-                onChange: (value: string) =>
-                  console.log("Grading Sale Order changed:", value),
-                options: [
-                  {
-                    label: "AZ22221 - Ocean Fresh Ltd",
-                    value: "AZ22221 - Ocean Fresh Ltd",
-                  },
-                  {
-                    label: "AZ22222 - Coastal Seafood Co",
-                    value: "AZ22222 - Coastal Seafood Co",
-                  },
-                  {
-                    label: "AZ22223 - Marine Harvest Ltd",
-                    value: "AZ22223 - Marine Harvest Ltd",
-                  },
-                ],
-                data: [
-                  {
-                    source: "cube",
-                    cubeQuery: {
-                      measures: [],
-                      dimensions: ["PRODUCTION_PROCESS.grading_sale_order"],
-                      filters: [],
-                      timeDimensions: [],
-                      order: {
-                        "PRODUCTION_PROCESS.lot_number": "asc",
-                      },
-                      limit: 5000,
-                    },
-                  },
-                ],
-              },
-              {
                 label: "Customer PO",
                 value: "AZ22221 - Ocean Fresh Ltd",
                 onChange: (value: string) =>
@@ -960,13 +909,40 @@ const mockDashboards: Dashboard[] = [
                   {
                     source: "cube",
                     cubeQuery: {
-                      measures: [],
-                      dimensions: [
-                        "production.customerPO",
-                        "production.customerName",
-                      ],
+                      measures: ["PRODUCTION_PROCESS.total_records"],
+                      dimensions: ["PRODUCTION_PROCESS.grading_sale_order"],
                       filters: [],
                       timeDimensions: [],
+                      order: {
+                        "PRODUCTION_PROCESS.total_records": "desc",
+                      },
+                      limit: 5000,
+                    },
+                  },
+                ],
+              },
+              {
+                label: "Lot Number",
+                value: "Lot: 5P2-464",
+                onChange: (value: string) =>
+                  console.log("Lot Number changed:", value),
+                options: [
+                  { label: "Lot: 5P2-464", value: "Lot: 5P2-464" },
+                  { label: "Lot: 5P2-462", value: "Lot: 5P2-462" },
+                  { label: "Lot: 5P2-460", value: "Lot: 5P2-460" },
+                ],
+                data: [
+                  {
+                    source: "cube",
+                    cubeQuery: {
+                      measures: ["PRODUCTION_PROCESS.total_records"],
+                      dimensions: ["PRODUCTION_PROCESS.grading_sale_order"],
+                      filters: [],
+                      timeDimensions: [],
+                      order: {
+                        "PRODUCTION_PROCESS.total_records": "desc",
+                      },
+                      limit: 5000,
                     },
                   },
                 ],
@@ -1009,16 +985,20 @@ const mockDashboards: Dashboard[] = [
                   {
                     source: "cube",
                     cubeQuery: {
-                      measures: ["production.grnWeight", "production.grnCount"],
-                      dimensions: ["production.lotNumber"],
+                      measures: ["PRODUCTION_PROCESS.total_records"],
+                      dimensions: ["PRODUCTION_PROCESS.grading_sale_order"],
                       filters: [
                         {
-                          member: "production.lotNumber",
+                          member: "PRODUCTION_PROCESS.grading_sale_order",
                           operator: "equals",
                           values: ["5P2-464"],
                         },
                       ],
                       timeDimensions: [],
+                      order: {
+                        "PRODUCTION_PROCESS.total_records": "desc",
+                      },
+                      limit: 5000,
                     },
                   },
                   {
@@ -1048,19 +1028,20 @@ const mockDashboards: Dashboard[] = [
                   {
                     source: "cube",
                     cubeQuery: {
-                      measures: [
-                        "production.gradingWeight",
-                        "production.gradingCount",
-                      ],
-                      dimensions: ["production.lotNumber"],
+                      measures: ["PRODUCTION_PROCESS.total_records"],
+                      dimensions: ["PRODUCTION_PROCESS.grading_sale_order"],
                       filters: [
                         {
-                          member: "production.lotNumber",
+                          member: "PRODUCTION_PROCESS.grading_sale_order",
                           operator: "equals",
                           values: ["5P2-464"],
                         },
                       ],
                       timeDimensions: [],
+                      order: {
+                        "PRODUCTION_PROCESS.total_records": "desc",
+                      },
+                      limit: 5000,
                     },
                   },
                   {
@@ -1090,19 +1071,20 @@ const mockDashboards: Dashboard[] = [
                   {
                     source: "cube",
                     cubeQuery: {
-                      measures: [
-                        "production.soakingWeight",
-                        "production.soakingCount",
-                      ],
-                      dimensions: ["production.lotNumber"],
+                      measures: ["PRODUCTION_PROCESS.total_records"],
+                      dimensions: ["PRODUCTION_PROCESS.grading_sale_order"],
                       filters: [
                         {
-                          member: "production.lotNumber",
+                          member: "PRODUCTION_PROCESS.grading_sale_order",
                           operator: "equals",
                           values: ["5P2-464"],
                         },
                       ],
                       timeDimensions: [],
+                      order: {
+                        "PRODUCTION_PROCESS.total_records": "desc",
+                      },
+                      limit: 5000,
                     },
                   },
                   {
@@ -1156,19 +1138,20 @@ const mockDashboards: Dashboard[] = [
                   {
                     source: "cube",
                     cubeQuery: {
-                      measures: [
-                        "production.packingWeight",
-                        "production.packingCount",
-                      ],
-                      dimensions: ["production.lotNumber"],
+                      measures: ["PRODUCTION_PROCESS.total_records"],
+                      dimensions: ["PRODUCTION_PROCESS.grading_sale_order"],
                       filters: [
                         {
-                          member: "production.lotNumber",
+                          member: "PRODUCTION_PROCESS.grading_sale_order",
                           operator: "equals",
                           values: ["5P2-464"],
                         },
                       ],
                       timeDimensions: [],
+                      order: {
+                        "PRODUCTION_PROCESS.total_records": "desc",
+                      },
+                      limit: 5000,
                     },
                   },
                   {
