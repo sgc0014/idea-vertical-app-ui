@@ -48,6 +48,8 @@ export interface LifecycleChartConfig {
           dateRange?: [string, string];
           granularity?: string;
         }>;
+        order?: Record<string, "asc" | "desc">;
+        limit?: number;
       };
       apiEndpoint?: string;
       staticData?: Array<{ label: string; value: string }>;
@@ -92,6 +94,8 @@ export interface LifecycleChartConfig {
           dateRange?: [string, string];
           granularity?: string;
         }>;
+        order?: Record<string, "asc" | "desc">;
+        limit?: number;
       };
       apiEndpoint?: string;
       staticData?: Record<string, any>;
@@ -148,6 +152,8 @@ export interface DynamicChartConfig {
         dateRange?: [string, string];
         granularity?: string;
       }>;
+      order?: Record<string, "asc" | "desc">;
+      limit?: number;
       dataElement?: "mainValue" | "descriptionValue" | "trendValue";
     }>;
   };
@@ -267,6 +273,8 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                 dimensions: dataSource.cubeQuery!.dimensions,
                 filters: dataSource.cubeQuery!.filters,
                 timeDimensions: dataSource.cubeQuery!.timeDimensions,
+                order: dataSource.cubeQuery!.order,
+                limit: dataSource.cubeQuery!.limit,
                 dataElement: "filter" as any, // Mark as filter query
                 filterLabel: filter.label, // Store filter label for reference
               }))
@@ -285,6 +293,8 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
           dimensions: dataSource.cubeQuery!.dimensions,
           filters: dataSource.cubeQuery!.filters,
           timeDimensions: dataSource.cubeQuery!.timeDimensions,
+          order: dataSource.cubeQuery!.order,
+          limit: dataSource.cubeQuery!.limit,
           dataElement: dataSource.cubeQuery!.dataElement,
         }));
     } else if (config.chartType === "lifecycle" && config.lifecycleConfig) {
@@ -341,6 +351,8 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                 dimensions: ds.cubeQuery!.dimensions,
                 filters: appliedFilters,
                 timeDimensions: ds.cubeQuery!.timeDimensions,
+                order: ds.cubeQuery!.order,
+                limit: ds.cubeQuery!.limit,
                 dataElement: undefined, // Lifecycle cards don't use dataElement
               };
             })

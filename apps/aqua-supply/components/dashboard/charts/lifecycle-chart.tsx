@@ -46,6 +46,8 @@ export interface LifecycleChartConfig {
           dateRange?: [string, string];
           granularity?: string;
         }>;
+        order?: Record<string, "asc" | "desc">;
+        limit?: number;
       };
       apiEndpoint?: string;
       staticData?: Array<{ label: string; value: string }>;

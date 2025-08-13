@@ -14,6 +14,8 @@ export interface CubeQueryConfig {
     dateRange?: [string, string];
     granularity?: string;
   }>;
+  order?: Record<string, "asc" | "desc">;
+  limit?: number;
 }
 
 export interface UseCubeQueryReturn {
@@ -54,7 +56,8 @@ export const useCubeQuery = (
         segments: [],
         filters: queryConfig.filters,
         timeDimensions: queryConfig.timeDimensions,
-        order: {},
+        order: queryConfig.order || {},
+        limit: queryConfig.limit,
       };
 
       // Execute the query - this will automatically fallback to mock data on API errors

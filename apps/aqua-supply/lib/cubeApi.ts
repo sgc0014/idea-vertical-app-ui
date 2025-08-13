@@ -1,5 +1,9 @@
 import { get } from "./http-client";
 
+// Cube API configuration
+const CUBE_API_BASE_URL = "http://54.87.216.252:4000";
+const CUBE_API_ENDPOINT = `${CUBE_API_BASE_URL}/cubejs-api/v1/load`;
+
 // Types for Cube.js API
 export interface CubeMeasure {
   name: string;
@@ -96,6 +100,7 @@ export interface CubeQuery {
     granularity?: string;
   }[];
   order: any;
+  limit?: number;
 }
 
 interface MultiQueryResponse {
@@ -409,6 +414,7 @@ export const buildCubeQuery = (
     unitDimensions,
     orderBy,
     order,
+    limit,
     drilldownFilter,
   } = config.data || {};
 
@@ -419,6 +425,7 @@ export const buildCubeQuery = (
     filters: [],
     timeDimensions: [],
     order: {},
+    limit: limit,
   };
 
   const timeDimensionDerived =
@@ -523,87 +530,77 @@ const getPreviousPeriodFilter = (
 export const executeMultiQuery = async (
   baseQuery: CubeQuery
 ): Promise<MultiQueryResponse> => {
-  // TODO: Uncomment once APIs are ready
-  // try {
-  //   // Find time dimension filter
-  //   const timeFilter = baseQuery.filters.find(
-  //     filter =>
-  //       filter.member.toLowerCase().includes('date') || filter.member.toLowerCase().includes('time')
-  //   );
-  //
-  //   if (timeFilter?.values?.length === 2) {
-  //     const currentQuery = { ...baseQuery };
-  //     const previousQuery = { ...baseQuery };
-  //
-  //     // Get previous period filter values
-  //     const previousFilterValues = getPreviousPeriodFilter(
-  //       timeFilter.member,
-  //       timeFilter.values,
-  //       baseQuery.timeDimensions[0]?.granularity
-  //     );
-  //
-  //     // Update previous period query's filter
-  //     previousQuery.filters = previousQuery.filters.map(filter =>
-  //       filter.member === timeFilter.member ? { ...filter, values: previousFilterValues } : filter
-  //     );
-  //
-  //     // Execute both queries in parallel
-  //     const [currentResponse, previousResponse] = await Promise.all([
-  //       get<CubeApiResponse>('/api/cube/load', {
-  //         params: { query: JSON.stringify(currentQuery) },
-  //       }),
-  //       get<CubeApiResponse>('/api/cube/load', {
-  //         params: { query: JSON.stringify(previousQuery) },
-  //       }),
-  //     ]);
-  //
-  //     return {
-  //       data: {
-  //         current: currentResponse.data,
-  //         previous: previousResponse.data,
-  //       },
-  //       annotation: currentResponse.annotation,
-  //     };
-  //   }
-  //
-  //   // If no time filter, just execute single query
-  //   const response = await get<CubeApiResponse>('/api/cube/load', {
-  //     params: { query: JSON.stringify(baseQuery) },
-  //   });
-  //
-  //   return {
-  //     data: {
-  //       current: response.data,
-  //       previous: [],
-  //     },
-  //     annotation: response.annotation,
-  //   };
-  // } catch (error) {
-  //   console.error('Error executing multi query:', error);
-  //   console.log('Falling back to mock data for multi query');
-  //
-  //   // Return mock data instead of throwing error
-  //   const mockData = getMockCubeData(baseQuery);
-  //   return {
-  //     data: {
-  //       current: mockData.data,
-  //       previous: [],
-  //     },
-  //     annotation: mockData.annotation,
-  //   };
-  // }
+  try {
+    // Find time dimension filter
+    const timeFilter = baseQuery.filters.find(
+      (filter) =>
+        filter.member.toLowerCase().includes("date") ||
+        filter.member.toLowerCase().includes("time")
+    );
 
-  // Mock data for development
-  await new Promise((resolve) => setTimeout(resolve, 500)); // Simulate API delay
+    if (timeFilter?.values?.length === 2) {
+      const currentQuery = { ...baseQuery };
+      const previousQuery = { ...baseQuery };
 
-  const mockData = getMockCubeData(baseQuery);
-  return {
-    data: {
-      current: mockData.data,
-      previous: [],
-    },
-    annotation: mockData.annotation,
-  };
+      // Get previous period filter values
+      const previousFilterValues = getPreviousPeriodFilter(
+        timeFilter.member,
+        timeFilter.values,
+        baseQuery.timeDimensions[0]?.granularity
+      );
+
+      // Update previous period query's filter
+      previousQuery.filters = previousQuery.filters.map((filter) =>
+        filter.member === timeFilter.member
+          ? { ...filter, values: previousFilterValues }
+          : filter
+      );
+
+      // Execute both queries in parallel
+      const [currentResponse, previousResponse] = await Promise.all([
+        get<CubeApiResponse>(CUBE_API_ENDPOINT, {
+          params: { query: JSON.stringify(currentQuery) },
+        }),
+        get<CubeApiResponse>(CUBE_API_ENDPOINT, {
+          params: { query: JSON.stringify(previousQuery) },
+        }),
+      ]);
+
+      return {
+        data: {
+          current: currentResponse.data,
+          previous: previousResponse.data,
+        },
+        annotation: currentResponse.annotation,
+      };
+    }
+
+    // If no time filter, just execute single query
+    const response = await get<CubeApiResponse>(CUBE_API_ENDPOINT, {
+      params: { query: JSON.stringify(baseQuery) },
+    });
+
+    return {
+      data: {
+        current: response.data,
+        previous: [],
+      },
+      annotation: response.annotation,
+    };
+  } catch (error) {
+    console.error("Error executing multi query:", error);
+    console.log("Falling back to mock data for multi query");
+
+    // Return mock data instead of throwing error
+    const mockData = getMockCubeData(baseQuery);
+    return {
+      data: {
+        current: mockData.data,
+        previous: [],
+      },
+      annotation: mockData.annotation,
+    };
+  }
 };
 
 // Execute single Cube.js query with caching
@@ -671,41 +668,29 @@ export const executeCubeQuery = async (
     }
   }
 
-  // TODO: Uncomment once APIs are ready
-  // // Otherwise use single query logic
-  // try {
-  //   const response = await get<CubeApiResponse>('/api/cube/load', {
-  //     params: { query: queryString },
-  //   });
-  //
-  //   if (useCache) {
-  //     cubeCache.set(cacheKey, response, 2 * 60 * 1000); // 2 minutes for queries
-  //   }
-  //
-  //   return response;
-  // } catch (error) {
-  //   console.error('Error executing cube query:', error);
-  //   // Fallback to mock data when API is not available
-  //   console.log('Falling back to mock data for query:', query);
-  //   const mockResponse = getMockCubeData(query);
-  //
-  //   if (useCache) {
-  //     cubeCache.set(cacheKey, mockResponse, 2 * 60 * 1000); // 2 minutes for queries
-  //   }
-  //
-  //   return mockResponse;
-  // }
+  // Otherwise use single query logic
+  try {
+    const response = await get<CubeApiResponse>(CUBE_API_ENDPOINT, {
+      params: { query: queryString },
+    });
 
-  // Mock data for development
-  await new Promise((resolve) => setTimeout(resolve, 800)); // Simulate API delay
+    if (useCache) {
+      cubeCache.set(cacheKey, response, 2 * 60 * 1000); // 2 minutes for queries
+    }
 
-  const mockResponse = getMockCubeData(query);
+    return response;
+  } catch (error) {
+    console.error("Error executing cube query:", error);
+    // Fallback to mock data when API is not available
+    console.log("Falling back to mock data for query:", query);
+    const mockResponse = getMockCubeData(query);
 
-  if (useCache) {
-    cubeCache.set(cacheKey, mockResponse, 2 * 60 * 1000); // 2 minutes for queries
+    if (useCache) {
+      cubeCache.set(cacheKey, mockResponse, 2 * 60 * 1000); // 2 minutes for queries
+    }
+
+    return mockResponse;
   }
-
-  return mockResponse;
 };
 
 // Cache management utilities
@@ -726,8 +711,32 @@ export const getMockCubeData = (query: CubeQuery): CubeApiResponse => {
 
   // Handle filter dimension queries (no measures, only dimensions)
   if (query.measures.length === 0 && query.dimensions.length > 0) {
-    // Customer PO + Name combination
-    if (
+    // Grading Sale Order dimension (new field name)
+    if (query.dimensions.includes("PRODUCTION_PROCESS.grading_sale_order")) {
+      mockData.push(
+        {
+          "PRODUCTION_PROCESS.grading_sale_order": "AZ22221 - Ocean Fresh Ltd",
+        },
+        {
+          "PRODUCTION_PROCESS.grading_sale_order":
+            "AZ22222 - Coastal Seafood Co",
+        },
+        {
+          "PRODUCTION_PROCESS.grading_sale_order":
+            "AZ22223 - Marine Harvest Ltd",
+        },
+        {
+          "PRODUCTION_PROCESS.grading_sale_order":
+            "AZ22224 - Pacific Fisheries",
+        },
+        {
+          "PRODUCTION_PROCESS.grading_sale_order":
+            "AZ22225 - Atlantic Seafoods",
+        }
+      );
+    }
+    // Legacy field names for backward compatibility
+    else if (
       query.dimensions.includes("production.customerPO") &&
       query.dimensions.includes("production.customerName")
     ) {
@@ -787,7 +796,13 @@ export const getMockCubeData = (query: CubeQuery): CubeApiResponse => {
     }
   }
   // Handle different query types based on measures and dimensions
-  else if (query.measures.includes("production.lotCount")) {
+  else if (query.measures.includes("PRODUCTION_PROCESS.total_records")) {
+    // New total records measure
+    mockData.push({
+      "PRODUCTION_PROCESS.total_records":
+        Math.floor(Math.random() * 1000) + 100,
+    });
+  } else if (query.measures.includes("production.lotCount")) {
     // Active Lot Count queries
     if (
       query.filters.some(
