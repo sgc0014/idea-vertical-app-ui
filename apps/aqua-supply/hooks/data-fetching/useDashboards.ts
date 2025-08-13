@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import { httpClient } from "@/lib/http-client";
 
 // Types for dashboard items/widgets - now compatible with DashboardGrid
 export interface DashboardItem {
@@ -206,7 +205,9 @@ export interface DashboardItem {
               dateRange?: [string, string];
               granularity?: string;
             }>;
-            order?: Array<{ id: string; desc: boolean }> | Record<string, "asc" | "desc">;
+            order?:
+              | Array<{ id: string; desc: boolean }>
+              | Record<string, "asc" | "desc">;
             limit?: number;
           };
           apiEndpoint?: string;
@@ -233,27 +234,29 @@ export interface DashboardItem {
         id: string;
         title: string;
         metadata?: Record<string, any>;
-                  dataSources: Array<{
-            source: "cube" | "api" | "static";
-            cubeQuery?: {
-              measures: string[];
-              dimensions: string[];
-              filters: Array<{
-                member: string;
-                operator: string;
-                values?: string[];
-              }>;
-              timeDimensions: Array<{
-                dimension: string;
-                dateRange?: [string, string];
-                granularity?: string;
-              }>;
-              order?: Array<{ id: string; desc: boolean }> | Record<string, "asc" | "desc">;
-              limit?: number;
-            };
-            apiEndpoint?: string;
-            staticData?: Record<string, any>;
-          }>;
+        dataSources: Array<{
+          source: "cube" | "api" | "static";
+          cubeQuery?: {
+            measures: string[];
+            dimensions: string[];
+            filters: Array<{
+              member: string;
+              operator: string;
+              values?: string[];
+            }>;
+            timeDimensions: Array<{
+              dimension: string;
+              dateRange?: [string, string];
+              granularity?: string;
+            }>;
+            order?:
+              | Array<{ id: string; desc: boolean }>
+              | Record<string, "asc" | "desc">;
+            limit?: number;
+          };
+          apiEndpoint?: string;
+          staticData?: Record<string, any>;
+        }>;
       }>;
       // Recommendations configuration
       recommendations?: {
@@ -292,7 +295,9 @@ export interface DashboardItem {
           dateRange?: [string, string];
           granularity?: string;
         }>;
-        order?: Array<{ id: string; desc: boolean }> | Record<string, "asc" | "desc">;
+        order?:
+          | Array<{ id: string; desc: boolean }>
+          | Record<string, "asc" | "desc">;
         limit?: number;
         dataElement?: "mainValue" | "descriptionValue" | "trendValue";
       };
@@ -398,46 +403,39 @@ const mockDashboards: Dashboard[] = [
             {
               source: "cube",
               cubeQuery: {
-                measures: ["PRODUCTION_PROCESS.total_records"],
-                dimensions: ["PRODUCTION_PROCESS.grading_sale_order"],
+                measures: ["GRADING_SOAKING.total_records"],
+                dimensions: ["GRADING_SOAKING.plant_lot_number"],
                 dataElement: "mainValue",
                 filters: [
                   {
-                    member: "PRODUCTION_PROCESS.grading_sale_order",
-                    operator: "equals",
-                    values: ["grading"],
+                    member: "GRADING_SOAKING.grading_sale_order",
+                    operator: "contains",
+                    values: ["AZ22221"],
                   },
                 ],
                 timeDimensions: [],
-                order: [
-                  {
-                    id: "PRODUCTION_PROCESS.total_records",
-                    desc: true
-                  }
-                ],
+                order: {
+                  "GRADING_SOAKING.total_records": "desc",
+                },
                 limit: 5000,
               },
             },
             {
               source: "cube",
               cubeQuery: {
-                measures: ["PRODUCTION_PROCESS.total_records"],
-                dimensions: ["PRODUCTION_PROCESS.grading_sale_order"],
+                measures: ["GRADING_SOAKING.total_records"],
+                dimensions: ["GRADING_SOAKING.plant_lot_number"],
                 dataElement: "descriptionValue",
                 filters: [
                   {
-                    member: "PRODUCTION_PROCESS.grading_sale_order",
-                    operator: "equals",
-                    values: ["grading"],
+                    member: "GRADING_SOAKING.grading_sale_order",
+                    operator: "notSet",
                   },
                 ],
                 timeDimensions: [],
-                order: [
-                  {
-                    id: "PRODUCTION_PROCESS.total_records",
-                    desc: true
-                  }
-                ],
+                order: {
+                  "GRADING_SOAKING.total_records": "desc",
+                },
                 limit: 5000,
               },
             },
@@ -851,18 +849,18 @@ const mockDashboards: Dashboard[] = [
             {
               source: "cube",
               cubeQuery: {
-                measures: ["PRODUCTION_PROCESS.total_records"],
-                dimensions: ["PRODUCTION_PROCESS.grading_sale_order"],
+                measures: ["GRADING_SOAKING.total_records"],
+                dimensions: ["GRADING_SOAKING.plant_lot_number"],
                 filters: [
                   {
-                    member: "PRODUCTION_PROCESS.total_records",
+                    member: "GRADING_SOAKING.total_records",
                     operator: "gt",
                     values: ["10"],
                   },
                 ],
                 timeDimensions: [],
                 order: {
-                  "PRODUCTION_PROCESS.total_records": "desc",
+                  "GRADING_SOAKING.total_records": "desc",
                 },
                 limit: 5000,
               },
@@ -915,16 +913,13 @@ const mockDashboards: Dashboard[] = [
                   {
                     source: "cube",
                     cubeQuery: {
-                      measures: ["PRODUCTION_PROCESS.total_records"],
-                      dimensions: ["PRODUCTION_PROCESS.grading_sale_order"],
+                      measures: ["GRADING_SOAKING.total_records"],
+                      dimensions: ["GRADING_SOAKING.grading_sale_order"],
                       filters: [],
                       timeDimensions: [],
-                      order: [
-                        {
-                          id: "PRODUCTION_PROCESS.total_records",
-                          desc: true
-                        }
-                      ],
+                      order: {
+                        "GRADING_SOAKING.total_records": "desc",
+                      },
                       limit: 5000,
                     },
                   },
@@ -944,12 +939,12 @@ const mockDashboards: Dashboard[] = [
                   {
                     source: "cube",
                     cubeQuery: {
-                      measures: ["PRODUCTION_PROCESS.total_records"],
-                      dimensions: ["PRODUCTION_PROCESS.grading_sale_order"],
+                      measures: ["GRADING_SOAKING.total_records"],
+                      dimensions: ["GRADING_SOAKING.plant_lot_number"],
                       filters: [],
                       timeDimensions: [],
                       order: {
-                        "PRODUCTION_PROCESS.total_records": "desc",
+                        "GRADING_SOAKING.total_records": "desc",
                       },
                       limit: 5000,
                     },
@@ -994,18 +989,18 @@ const mockDashboards: Dashboard[] = [
                   {
                     source: "cube",
                     cubeQuery: {
-                      measures: ["PRODUCTION_PROCESS.total_records"],
-                      dimensions: ["PRODUCTION_PROCESS.grading_sale_order"],
+                      measures: ["GRADING_SOAKING.total_records"],
+                      dimensions: ["GRADING_SOAKING.plant_lot_number"],
                       filters: [
                         {
-                          member: "PRODUCTION_PROCESS.grading_sale_order",
+                          member: "GRADING_SOAKING.plant_lot_number",
                           operator: "equals",
                           values: ["5P2-464"],
                         },
                       ],
                       timeDimensions: [],
                       order: {
-                        "PRODUCTION_PROCESS.total_records": "desc",
+                        "GRADING_SOAKING.total_records": "desc",
                       },
                       limit: 5000,
                     },
@@ -1037,18 +1032,18 @@ const mockDashboards: Dashboard[] = [
                   {
                     source: "cube",
                     cubeQuery: {
-                      measures: ["PRODUCTION_PROCESS.total_records"],
-                      dimensions: ["PRODUCTION_PROCESS.grading_sale_order"],
+                      measures: ["GRADING_SOAKING.total_records"],
+                      dimensions: ["GRADING_SOAKING.plant_lot_number"],
                       filters: [
                         {
-                          member: "PRODUCTION_PROCESS.grading_sale_order",
+                          member: "GRADING_SOAKING.plant_lot_number",
                           operator: "equals",
                           values: ["5P2-464"],
                         },
                       ],
                       timeDimensions: [],
                       order: {
-                        "PRODUCTION_PROCESS.total_records": "desc",
+                        "GRADING_SOAKING.total_records": "desc",
                       },
                       limit: 5000,
                     },
@@ -1080,18 +1075,18 @@ const mockDashboards: Dashboard[] = [
                   {
                     source: "cube",
                     cubeQuery: {
-                      measures: ["PRODUCTION_PROCESS.total_records"],
-                      dimensions: ["PRODUCTION_PROCESS.grading_sale_order"],
+                      measures: ["GRADING_SOAKING.total_records"],
+                      dimensions: ["GRADING_SOAKING.plant_lot_number"],
                       filters: [
                         {
-                          member: "PRODUCTION_PROCESS.grading_sale_order",
+                          member: "GRADING_SOAKING.plant_lot_number",
                           operator: "equals",
                           values: ["5P2-464"],
                         },
                       ],
                       timeDimensions: [],
                       order: {
-                        "PRODUCTION_PROCESS.total_records": "desc",
+                        "GRADING_SOAKING.total_records": "desc",
                       },
                       limit: 5000,
                     },
@@ -1147,18 +1142,18 @@ const mockDashboards: Dashboard[] = [
                   {
                     source: "cube",
                     cubeQuery: {
-                      measures: ["PRODUCTION_PROCESS.total_records"],
-                      dimensions: ["PRODUCTION_PROCESS.grading_sale_order"],
+                      measures: ["GRADING_SOAKING.total_records"],
+                      dimensions: ["GRADING_SOAKING.plant_lot_number"],
                       filters: [
                         {
-                          member: "PRODUCTION_PROCESS.grading_sale_order",
+                          member: "GRADING_SOAKING.plant_lot_number",
                           operator: "equals",
                           values: ["5P2-464"],
                         },
                       ],
                       timeDimensions: [],
                       order: {
-                        "PRODUCTION_PROCESS.total_records": "desc",
+                        "GRADING_SOAKING.total_records": "desc",
                       },
                       limit: 5000,
                     },
