@@ -538,10 +538,8 @@ export class DataMorphingLayer {
           splitValues.forEach((value) => {
             if (value && !uniqueValues.has(value)) {
               uniqueValues.add(value);
-              const dimensionTitle =
-                annotation?.dimensions?.[dimensionKey]?.title || dimensionKey;
               filterOptions.push({
-                label: `${value} - ${dimensionTitle}`,
+                label: value,
                 value: value,
               });
             }
@@ -550,10 +548,8 @@ export class DataMorphingLayer {
           const value = String(dimensionValue);
           if (!uniqueValues.has(value)) {
             uniqueValues.add(value);
-            const dimensionTitle =
-              annotation?.dimensions?.[dimensionKey]?.title || dimensionKey;
             filterOptions.push({
-              label: `${value} - ${dimensionTitle}`,
+              label: value,
               value: value,
             });
           }
