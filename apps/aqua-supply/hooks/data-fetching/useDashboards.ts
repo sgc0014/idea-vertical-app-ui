@@ -220,6 +220,7 @@ export interface DashboardItem {
               | Array<{ id: string; desc: boolean }>
               | Record<string, "asc" | "desc">;
             limit?: number;
+            dataElement?: string;
           };
           apiEndpoint?: string;
           staticData?: Array<{ label: string; value: string }>;
@@ -264,6 +265,7 @@ export interface DashboardItem {
               | Array<{ id: string; desc: boolean }>
               | Record<string, "asc" | "desc">;
             limit?: number;
+            dataElement?: string;
           };
           apiEndpoint?: string;
           staticData?: Record<string, any>;
@@ -310,7 +312,7 @@ export interface DashboardItem {
           | Array<{ id: string; desc: boolean }>
           | Record<string, "asc" | "desc">;
         limit?: number;
-        dataElement?: "mainValue" | "descriptionValue" | "trendValue";
+        dataElement?: string;
       };
       apiEndpoint?: string;
       staticData?: any;
@@ -838,6 +840,7 @@ const mockDashboards: Dashboard[] = [
                         "GRADING_SOAKING.total_records": "desc",
                       },
                       limit: 5000,
+                      dataElement: "GRADING_SOAKING.grading_sale_order",
                     },
                   },
                 ],
@@ -864,6 +867,7 @@ const mockDashboards: Dashboard[] = [
                         "GRADING_SOAKING.total_records": "desc",
                       },
                       limit: 5000,
+                      dataElement: "GRADING_SOAKING.plant_lot_number",
                     },
                   },
                 ],
