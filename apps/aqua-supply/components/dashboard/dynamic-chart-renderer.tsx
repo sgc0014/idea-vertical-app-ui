@@ -386,6 +386,8 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
   ]);
 
   // Execute filter queries first (for lifecycle charts) - call hooks at top level
+  console.log("🚀 Executing filter queries:", filterQueryConfigs);
+
   const filterQueryResults = filterQueryConfigs.map((queryConfig, index) => {
     const {
       data: filterData,
@@ -393,6 +395,15 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       error: filterError,
       response: filterResponse,
     } = useCubeQuery(queryConfig, config.chartType, !!queryConfig);
+
+    console.log(`🔍 Filter query ${index} (${queryConfig.filterLabel}):`, {
+      loading: filterLoading,
+      hasData: !!filterData,
+      dataLength: filterData?.length || 0,
+      hasError: !!filterError,
+      hasResponse: !!filterResponse,
+      queryConfig,
+    });
 
     const result = {
       data: filterData,
@@ -544,7 +555,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         }
 
         if (result.data && result.data.length > 0) {
-          console.log(`Processing filter ${result.filterLabel}:`, {
+          console.log(`✅ Processing filter ${result.filterLabel}:`, {
             data: result.data,
             response: result.response,
             filterLabel: result.filterLabel,
@@ -622,6 +633,13 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
           }
         } else {
           console.log(`❌ No data available for filter ${result.filterLabel}`);
+          console.log(`❌ Filter result details:`, {
+            hasData: !!result.data,
+            dataLength: result.data?.length || 0,
+            hasResponse: !!result.response,
+            responseQuery: result.response?.query,
+            responseData: result.response?.data,
+          });
           // Don't mark as processed if no data available - let it retry
           allFiltersProcessed = false;
         }
@@ -900,6 +918,9 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       });
 
       // Create processed config with morphed data and filter options
+      console.log("🔍 Current filterOptions state:", filterOptions);
+      console.log("🔍 Filters loaded status:", filtersLoaded);
+
       const processedConfig = {
         ...config.lifecycleConfig,
         cards: processedCards,
@@ -1128,6 +1149,27 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
 
   // Show loading state if any Cube.js query is in progress
   if (isLoading) {
+    return (
+      <div
+        ref={containerRef}
+        className="w-full h-full"
+        style={{
+          backgroundColor:
+            theme === "dark" ? "hsl(var(--background))" : "#ffffff",
+          ...style,
+        }}
+      >
+        <ChartLoadingSkeleton chartType={config.chartType} />
+      </div>
+    );
+  }
+
+  // For lifecycle charts, show loading state if filters are still loading
+  if (
+    config.chartType === "lifecycle" &&
+    !filtersLoaded &&
+    config.lifecycleConfig?.filters
+  ) {
     return (
       <div
         ref={containerRef}
