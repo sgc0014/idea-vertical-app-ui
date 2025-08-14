@@ -891,14 +891,31 @@ const mockDashboards: Dashboard[] = [
                 },
                 dataSources: [
                   {
-                    source: "static",
-                    staticData: {
-                      weight: "3908kg",
-                      count: "24",
-                      yield: 0.0,
-                      lastUpdated: "7/19/25 17:18",
-                      status: "completed",
-                      anomalies: [],
+                    source: "cube",
+                    cubeQuery: {
+                      limit: 5000,
+                      measures: [
+                        "INDENT_GRN.total_indent_quantity",
+                        "INDENT_GRN.avg_indent_yield",
+                      ],
+                      dimensions: [],
+                      timeDimensions: [
+                        {
+                          dimension: "INDENT_GRN.grn_created_at",
+                        },
+                      ],
+                      filters: [
+                        {
+                          member: "INDENT_GRN.plant_lot_number",
+                          operator: "contains",
+                          values: ["5P2-464"],
+                        },
+                        {
+                          member: "INDENT_GRN.grading_sale_order",
+                          operator: "contains",
+                          values: ["AZ22221"],
+                        },
+                      ],
                     },
                   },
                 ],
