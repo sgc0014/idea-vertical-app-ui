@@ -1,12 +1,13 @@
 "use client";
 
 import { marked } from "marked";
-import dynamic from "next/dynamic";
 import React, { forwardRef, useImperativeHandle } from "react";
+
+import ReactMde from "react-mde";
 import "react-mde/lib/styles/css/react-mde-all.css";
 
-const ReactMde = dynamic(() => import("react-mde"), { ssr: false });
-
+// const ReactMde = () => import("react-mde"), { ssr: false });
+//
 export interface EditorRef {
   setContent: (content: string) => void;
   getContent: () => string;
