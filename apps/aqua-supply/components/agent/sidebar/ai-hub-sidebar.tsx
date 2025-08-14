@@ -4,8 +4,6 @@ import {
   Sidebar,
   SidebarContent,
   SidebarHeader,
-  SidebarMenu,
-  SidebarMenuItem,
   SidebarProvider,
   SidebarTrigger,
   useSidebar,

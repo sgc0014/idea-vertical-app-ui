@@ -1,7 +1,4 @@
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import DescriptionCard from "@/components/ui/table/description-card";
-
 import { Agent, useGetAgents } from "@/hooks/data-fetching/useAgent";
 import { cn } from "@/lib/utils";
 import {
@@ -12,10 +9,8 @@ import {
   Content,
   Arrow,
 } from "@radix-ui/react-tooltip";
-import { PlusIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { useState } from "react";
 
 const ListItem = ({ agent }: { agent: Agent }) => {
   const router = useRouter();
