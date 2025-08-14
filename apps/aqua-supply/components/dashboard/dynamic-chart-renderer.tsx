@@ -97,6 +97,15 @@ export interface LifecycleChartConfig {
         order?: Record<string, "asc" | "desc">;
         limit?: number;
       };
+      // Field mappings for morphing layer
+      fieldMappings?: Record<
+        string,
+        {
+          measurePattern: RegExp;
+          unit: string;
+          displayName: string;
+        }
+      >;
       apiEndpoint?: string;
       staticData?: Record<string, any>;
     }>;
@@ -769,39 +778,27 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                   });
 
                   if (cubeResult && cubeResult.data.length > 0) {
-                    // Process cube data through DataMorphingLayer with generic field mappings
+                    // Use the field mappings from the configuration if available
+                    const fieldMappings = dataSource.fieldMappings || {
+                      value1: {
+                        measurePattern: /total_.*_quantity/,
+                        unit: "kg",
+                        displayName: "Weight",
+                      },
+                      value2: {
+                        measurePattern: /avg_.*_yield/,
+                        unit: "%",
+                        displayName: "Yield",
+                      },
+                    };
+
+                    // Process cube data through DataMorphingLayer with proper field mappings
                     const morphedCubeData = DataMorphingLayer.morphUnified(
                       cubeResult.response,
                       {
                         chartType: "lifecycle" as any,
                         chartConfig: {
-                          fieldMappings: {
-                            value1: {
-                              measurePattern: /Weight/i,
-                              unit: "kg",
-                              displayName: "Weight",
-                            },
-                            value2: {
-                              measurePattern: /Count/i,
-                              unit: "",
-                              displayName: "Count",
-                            },
-                            value3: {
-                              measurePattern: /Yield/i,
-                              unit: "%",
-                              displayName: "Yield",
-                            },
-                            value4: {
-                              measurePattern: /Status/i,
-                              unit: "",
-                              displayName: "Status",
-                            },
-                            value5: {
-                              measurePattern: /LastUpdated/i,
-                              unit: "",
-                              displayName: "Last Updated",
-                            },
-                          },
+                          fieldMappings,
                           cardConfig: {
                             id: cardConfig.id,
                             title: cardConfig.title,
@@ -837,7 +834,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                         }
 
                         // Calculate yield direction if yield value exists
-                        const yieldValue = firstRecord.values?.value3;
+                        const yieldValue = firstRecord.values?.value2;
                         if (typeof yieldValue === "number") {
                           cardData.yieldDirection =
                             yieldValue > 0
@@ -866,14 +863,11 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                   if (dataSource.staticData.weight && !cardData.values.value1) {
                     cardData.values.value1 = dataSource.staticData.weight;
                   }
-                  if (dataSource.staticData.count && !cardData.values.value2) {
-                    cardData.values.value2 = dataSource.staticData.count;
-                  }
                   if (
                     dataSource.staticData.yield !== undefined &&
-                    !cardData.values.value3
+                    !cardData.values.value2
                   ) {
-                    cardData.values.value3 = dataSource.staticData.yield;
+                    cardData.values.value2 = dataSource.staticData.yield;
                   }
                   if (dataSource.staticData.status && !cardData.values.value4) {
                     cardData.values.value4 = dataSource.staticData.status;
@@ -896,7 +890,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         }
 
         // Calculate yield direction
-        const yieldValue = cardData.values.value3;
+        const yieldValue = cardData.values.value2;
         if (yieldValue !== undefined) {
           cardData.yieldDirection =
             yieldValue > 0 ? "up" : yieldValue < 0 ? "down" : "neutral";
