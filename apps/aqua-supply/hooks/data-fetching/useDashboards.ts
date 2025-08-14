@@ -267,6 +267,16 @@ export interface DashboardItem {
             limit?: number;
             dataElement?: string;
           };
+          // Field mappings for morphing layer
+          fieldMappings?: {
+            [key: string]: {
+              measurePattern: RegExp;
+              unit: string;
+              displayName: string;
+            };
+          };
+          // Data element mapping for morphing
+          dataElement?: string;
           apiEndpoint?: string;
           staticData?: Record<string, any>;
         }>;
@@ -314,6 +324,16 @@ export interface DashboardItem {
         limit?: number;
         dataElement?: string;
       };
+      // Field mappings for morphing layer
+      fieldMappings?: {
+        [key: string]: {
+          measurePattern: RegExp;
+          unit: string;
+          displayName: string;
+        };
+      };
+      // Data element mapping for morphing
+      dataElement?: string;
       apiEndpoint?: string;
       staticData?: any;
     }>;
@@ -917,6 +937,21 @@ const mockDashboards: Dashboard[] = [
                         },
                       ],
                     },
+                    // Field mappings for morphing layer
+                    fieldMappings: {
+                      value1: {
+                        measurePattern: /total_indent_quantity/,
+                        unit: "kg",
+                        displayName: "Weight",
+                      },
+                      value2: {
+                        measurePattern: /avg_indent_yield/,
+                        unit: "%",
+                        displayName: "Yield",
+                      },
+                    },
+                    // Data element mapping for morphing
+                    dataElement: "INDENT_GRN.total_indent_quantity",
                   },
                 ],
               },
