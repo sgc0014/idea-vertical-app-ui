@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 
 export const AIHubSidebar = () => {
   return (
-    <SidebarProvider className="w-fit">
+    <SidebarProvider className="w-fit bg-background">
       <AIHub />
     </SidebarProvider>
   );
@@ -26,10 +26,13 @@ const AIHub = () => {
   const isCollapsed = !isMobile && state === "collapsed";
 
   return (
-    <Sidebar collapsible="icon" className="left-auto z-0 h-full">
-      <SidebarHeader className={cn("mt-20", isCollapsed && "pt-4")}>
+    <Sidebar
+      collapsible="icon"
+      className="left-auto z-0 h-full border border-gray-300"
+    >
+      <SidebarHeader className={cn("mt-20 mb-2", isCollapsed && "pt-4")}>
         <div className="flex justify-between">
-          {!isCollapsed && <Large>Agents</Large>}
+          {!isCollapsed && <Large className="ml-4">Agents</Large>}
           <Tooltip
             side="right"
             message={<p>{isCollapsed ? "Expand" : "Minimize"}</p>}
@@ -37,14 +40,9 @@ const AIHub = () => {
             <SidebarTrigger className="mt-0.5" />
           </Tooltip>
         </div>
-        <SidebarMenu>
-          <SidebarMenuItem
-            className={cn(isCollapsed && "flex items-center justify-center")}
-          ></SidebarMenuItem>
-        </SidebarMenu>
       </SidebarHeader>
 
-      <SidebarContent className="p-2">
+      <SidebarContent className="p-2 pt-0">
         <ChatList />
       </SidebarContent>
     </Sidebar>
