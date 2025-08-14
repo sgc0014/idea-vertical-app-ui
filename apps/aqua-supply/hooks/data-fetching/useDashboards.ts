@@ -908,12 +908,12 @@ const mockDashboards: Dashboard[] = [
                         {
                           member: "INDENT_GRN.plant_lot_number",
                           operator: "contains",
-                          values: ["5P2-464"],
+                          values: ["{{lotNumber}}"],
                         },
                         {
                           member: "INDENT_GRN.grading_sale_order",
                           operator: "contains",
-                          values: ["AZ22221"],
+                          values: ["{{customerPO}}"],
                         },
                       ],
                     },
