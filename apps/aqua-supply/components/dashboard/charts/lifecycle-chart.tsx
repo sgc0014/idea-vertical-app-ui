@@ -161,13 +161,19 @@ const LifecycleCard: React.FC<{
   const formatValue = (value: any, key: string) => {
     // Use smart formatting service for consistent decimal handling
     if (typeof value === "number" || typeof value === "string") {
+      // Get the unit from metadata
+      const unit =
+        card.metadata?.measureUnits?.[key] ||
+        card.metadata?.[`${key}_unit`] ||
+        "";
+
       // For percentage values, use percentage formatting
       if (displayConfig?.percentageValues?.includes(key)) {
-        return `${getValuePrefix(value, key)}${smartFormat(value, key)}`;
+        return `${getValuePrefix(value, key)}${smartFormat(value, key, unit)}`;
       }
 
-      // For other values, use smart formatting based on key and context
-      return smartFormat(value, key);
+      // For other values, use smart formatting based on key and context with the unit
+      return smartFormat(value, key, unit);
     }
 
     return value;
@@ -212,10 +218,6 @@ const LifecycleCard: React.FC<{
               displayConfig?.valueLabels?.[key] ||
               card.metadata?.[`${key}_label`] ||
               key;
-            const unit =
-              card.metadata?.measureUnits?.[key] ||
-              card.metadata?.[`${key}_unit`] ||
-              "";
             const formattedValue = formatValue(value, key);
 
             return (
@@ -228,7 +230,6 @@ const LifecycleCard: React.FC<{
                   className={cn("font-semibold", getValueColor(value, key))}
                 >
                   {formattedValue}
-                  {unit}
                 </span>
               </div>
             );
@@ -253,9 +254,6 @@ const LifecycleCard: React.FC<{
             </div>
             <div className={cn("font-bold text-lg", getValueColor(value, key))}>
               {formatValue(value, key)}
-              {card.metadata?.measureUnits?.[key] ||
-                card.metadata?.[`${key}_unit`] ||
-                ""}
             </div>
           </div>
         );

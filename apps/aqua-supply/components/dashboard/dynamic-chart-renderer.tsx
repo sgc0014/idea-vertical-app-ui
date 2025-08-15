@@ -787,13 +787,11 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                         }
                       });
 
-                      // Extract values from the cube response and format them consistently
+                      // Extract values from the cube response (don't format here - lifecycle chart will handle formatting)
                       const values: Record<string, any> = {};
                       measures.forEach((measure: string) => {
                         if (firstRecord[measure] !== undefined) {
-                          const rawValue = firstRecord[measure];
-                          // Format the value using the smart formatting service
-                          values[measure] = smartFormat(rawValue, measure);
+                          values[measure] = firstRecord[measure];
                         }
                       });
 

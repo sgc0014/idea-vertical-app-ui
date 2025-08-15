@@ -1045,16 +1045,40 @@ const mockDashboards: Dashboard[] = [
                     backgroundColor: "#dbeafe",
                   },
                 },
+                // Label overrides for measure names
+                labelOverrides: {
+                  "GRADING_SOAKING.total_soaking_weight":
+                    "Total Soaking Weight",
+                  "GRADING_SOAKING.avg_soaking_yield": "Average Soaking Yield",
+                },
+                // Unit overrides for measure values
+                unitOverrides: {
+                  "GRADING_SOAKING.total_soaking_weight": "kg",
+                  "GRADING_SOAKING.avg_soaking_yield": "%",
+                },
                 dataSources: [
                   {
-                    source: "static",
-                    staticData: {
-                      weight: "162.4kg",
-                      count: "17",
-                      yield: 0.8,
-                      lastUpdated: "7/20/25 4:16",
-                      status: "in-progress",
-                      anomalies: [],
+                    source: "cube",
+                    cubeQuery: {
+                      limit: 5000,
+                      measures: [
+                        "GRADING_SOAKING.total_soaking_weight",
+                        "GRADING_SOAKING.avg_soaking_yield",
+                      ],
+                      dimensions: [],
+                      timeDimensions: [],
+                      filters: [
+                        {
+                          member: "GRADING_SOAKING.plant_lot_number",
+                          operator: "contains",
+                          values: ["{{lotNumber}}"],
+                        },
+                        {
+                          member: "GRADING_SOAKING.grading_sale_order",
+                          operator: "contains",
+                          values: ["{{customerPO}}"],
+                        },
+                      ],
                     },
                   },
                 ],
@@ -1069,16 +1093,41 @@ const mockDashboards: Dashboard[] = [
                     backgroundColor: "#fed7aa",
                   },
                 },
+                // Label overrides for measure names
+                labelOverrides: {
+                  "GRADING_SOAKING.avg_cooking_temp":
+                    "Average Cooking Temperature",
+                  "GRADING_SOAKING.avg_chilling_temp":
+                    "Average Chilling Temperature",
+                },
+                // Unit overrides for measure values
+                unitOverrides: {
+                  "GRADING_SOAKING.avg_cooking_temp": "°C",
+                  "GRADING_SOAKING.avg_chilling_temp": "°C",
+                },
                 dataSources: [
                   {
-                    source: "static",
-                    staticData: {
-                      weight: "00kg",
-                      count: "00",
-                      yield: 0.0,
-                      lastUpdated: "Pending",
-                      status: "warning",
-                      anomalies: ["Process skipped - Verify requirements"],
+                    source: "cube",
+                    cubeQuery: {
+                      limit: 5000,
+                      measures: [
+                        "GRADING_SOAKING.avg_cooking_temp",
+                        "GRADING_SOAKING.avg_chilling_temp",
+                      ],
+                      dimensions: [],
+                      timeDimensions: [],
+                      filters: [
+                        {
+                          member: "GRADING_SOAKING.plant_lot_number",
+                          operator: "contains",
+                          values: ["{{lotNumber}}"],
+                        },
+                        {
+                          member: "GRADING_SOAKING.grading_sale_order",
+                          operator: "contains",
+                          values: ["{{customerPO}}"],
+                        },
+                      ],
                     },
                   },
                 ],
