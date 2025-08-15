@@ -205,7 +205,10 @@ const LifecycleCard: React.FC<{
               displayConfig?.valueLabels?.[key] ||
               card.metadata?.[`${key}_label`] ||
               key;
-            const unit = card.metadata?.[`${key}_unit`] || "";
+            const unit =
+              card.metadata?.measureUnits?.[key] ||
+              card.metadata?.[`${key}_unit`] ||
+              "";
             const formattedValue = formatValue(value, key);
 
             return (
@@ -243,6 +246,9 @@ const LifecycleCard: React.FC<{
             </div>
             <div className={cn("font-bold text-lg", getValueColor(value, key))}>
               {formatValue(value, key)}
+              {card.metadata?.measureUnits?.[key] ||
+                card.metadata?.[`${key}_unit`] ||
+                ""}
             </div>
           </div>
         );

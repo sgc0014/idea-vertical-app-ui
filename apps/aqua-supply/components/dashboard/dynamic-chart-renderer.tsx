@@ -15,6 +15,7 @@ import { useCubeQuery } from "../../hooks/data-fetching/useCubeQuery";
 import {
   DataMorphingLayer,
   processMeasureLabels,
+  extractUnitFromMeasure,
 } from "../../lib/data-morphing-layer";
 import ChartLoadingSkeleton from "./chart-loading-skeleton";
 
@@ -84,6 +85,8 @@ export interface LifecycleChartConfig {
     metadata?: Record<string, any>;
     // Label overrides for measure names
     labelOverrides?: Record<string, string>;
+    // Unit overrides for measure values
+    unitOverrides?: Record<string, string>;
     dataSources: Array<{
       source: "cube" | "api" | "static";
       cubeQuery?: {
@@ -735,6 +738,8 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
 
                       // Apply label overrides if available
                       const measureLabels: Record<string, string> = {};
+                      const measureUnits: Record<string, string> = {};
+
                       measures.forEach((measure: string) => {
                         // Check if there's a label override for this measure
                         if (
@@ -753,6 +758,25 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                             `🔍 Using processed label for ${measure}: "${baseMeasureLabels[measure]}"`
                           );
                         }
+
+                        // Check if there's a unit override for this measure
+                        if (
+                          cardConfig.unitOverrides &&
+                          cardConfig.unitOverrides[measure]
+                        ) {
+                          measureUnits[measure] =
+                            cardConfig.unitOverrides[measure];
+                          console.log(
+                            `🔍 Applied unit override for ${measure}: "${cardConfig.unitOverrides[measure]}"`
+                          );
+                        } else {
+                          // Try to extract unit from measure name or use default
+                          const unit = extractUnitFromMeasure(measure);
+                          measureUnits[measure] = unit;
+                          console.log(
+                            `🔍 Using extracted unit for ${measure}: "${unit}"`
+                          );
+                        }
                       });
 
                       // Extract values from the cube response
@@ -769,6 +793,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                         ...cardConfig.metadata, // Preserve original metadata including cardStyle
                         lotId: `Lot: ${lifecycleConfig.lotNumber || "Unknown"}`,
                         measureLabels, // Store the measure labels for display
+                        measureUnits, // Store the measure units for display
                       };
                       cardData.anomalies = [];
 
@@ -799,6 +824,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                         {
                           measures,
                           measureLabels,
+                          measureUnits,
                           values,
                           firstRecord,
                           cardData: {

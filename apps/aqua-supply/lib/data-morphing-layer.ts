@@ -586,6 +586,40 @@ export class DataMorphingLayer {
   }
 
   /**
+   * Extract units from Cube.js measure names
+   * This analyzes measure names to determine appropriate units
+   */
+  static extractUnitFromMeasure(measure: string): string {
+    const measureName = measure.toLowerCase();
+    
+    // Check for common unit patterns in measure names
+    if (measureName.includes('quantity') || measureName.includes('weight') || measureName.includes('amount')) {
+      return 'kg';
+    }
+    if (measureName.includes('yield') || measureName.includes('percentage') || measureName.includes('rate')) {
+      return '%';
+    }
+    if (measureName.includes('count') || measureName.includes('number')) {
+      return '';
+    }
+    if (measureName.includes('time') || measureName.includes('duration')) {
+      return 'h';
+    }
+    if (measureName.includes('price') || measureName.includes('cost')) {
+      return '$';
+    }
+    if (measureName.includes('temperature')) {
+      return '°C';
+    }
+    if (measureName.includes('volume')) {
+      return 'L';
+    }
+    
+    // Default unit
+    return '';
+  }
+
+  /**
    * Utility function to validate Cube.js response format
    */
   static validateCubeResponse(response: any): response is CubeResponse {
@@ -610,3 +644,5 @@ export const morphForFilter =
   DataMorphingLayer.morphForFilter.bind(DataMorphingLayer);
 export const processMeasureLabels =
   DataMorphingLayer.processMeasureLabels.bind(DataMorphingLayer);
+export const extractUnitFromMeasure =
+  DataMorphingLayer.extractUnitFromMeasure.bind(DataMorphingLayer);

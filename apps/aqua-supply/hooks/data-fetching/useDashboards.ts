@@ -248,6 +248,8 @@ export interface DashboardItem {
         metadata?: Record<string, any>;
         // Label overrides for measure names
         labelOverrides?: Record<string, string>;
+        // Unit overrides for measure values
+        unitOverrides?: Record<string, string>;
         dataSources: Array<{
           source: "cube" | "api" | "static";
           cubeQuery?: {
@@ -897,6 +899,11 @@ const mockDashboards: Dashboard[] = [
                 labelOverrides: {
                   "INDENT_GRN.total_indent_quantity": "Total Quantity",
                   "INDENT_GRN.avg_indent_yield": "Average Yield",
+                },
+                // Unit overrides for measure values
+                unitOverrides: {
+                  "INDENT_GRN.total_indent_quantity": "kg",
+                  "INDENT_GRN.avg_indent_yield": "%",
                 },
                 dataSources: [
                   {
