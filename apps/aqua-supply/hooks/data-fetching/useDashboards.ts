@@ -246,6 +246,8 @@ export interface DashboardItem {
         id: string;
         title: string;
         metadata?: Record<string, any>;
+        // Label overrides for measure names
+        labelOverrides?: Record<string, string>;
         dataSources: Array<{
           source: "cube" | "api" | "static";
           cubeQuery?: {
@@ -890,6 +892,11 @@ const mockDashboards: Dashboard[] = [
                     borderColor: "#10b981",
                     backgroundColor: "#d1fae5",
                   },
+                },
+                // Label overrides for measure names
+                labelOverrides: {
+                  "INDENT_GRN.total_indent_quantity": "Total Quantity",
+                  "INDENT_GRN.avg_indent_yield": "Average Yield",
                 },
                 dataSources: [
                   {

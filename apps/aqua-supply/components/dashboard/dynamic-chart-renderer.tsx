@@ -12,7 +12,10 @@ import {
 import { DataTable, type DataTableConfig } from "./charts/data-table";
 import { LifecycleChart } from "./charts/lifecycle-chart";
 import { useCubeQuery } from "../../hooks/data-fetching/useCubeQuery";
-import { DataMorphingLayer } from "../../lib/data-morphing-layer";
+import {
+  DataMorphingLayer,
+  processMeasureLabels,
+} from "../../lib/data-morphing-layer";
 import ChartLoadingSkeleton from "./chart-loading-skeleton";
 
 export type DynamicChartType =
@@ -79,6 +82,8 @@ export interface LifecycleChartConfig {
     id: string;
     title: string;
     metadata?: Record<string, any>;
+    // Label overrides for measure names
+    labelOverrides?: Record<string, string>;
     dataSources: Array<{
       source: "cube" | "api" | "static";
       cubeQuery?: {
@@ -725,22 +730,29 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                       const measures =
                         cubeResult.response.query?.measures || [];
 
-                      // Convert measure names to human-readable labels
+                      // Convert measure names to human-readable labels using data-morphing layer
+                      const baseMeasureLabels = processMeasureLabels(measures);
+
+                      // Apply label overrides if available
                       const measureLabels: Record<string, string> = {};
                       measures.forEach((measure: string) => {
-                        // Extract the last part of the measure name (after the last dot)
-                        const measureName = measure.split(".").pop() || measure;
-
-                        // Convert to human-readable format
-                        const humanReadable = measureName
-                          .split("_")
-                          .map(
-                            (word: string) =>
-                              word.charAt(0).toUpperCase() + word.slice(1)
-                          )
-                          .join(" ");
-
-                        measureLabels[measure] = humanReadable;
+                        // Check if there's a label override for this measure
+                        if (
+                          cardConfig.labelOverrides &&
+                          cardConfig.labelOverrides[measure]
+                        ) {
+                          measureLabels[measure] =
+                            cardConfig.labelOverrides[measure];
+                          console.log(
+                            `🔍 Applied label override for ${measure}: "${cardConfig.labelOverrides[measure]}"`
+                          );
+                        } else {
+                          // Use the processed label from data-morphing layer
+                          measureLabels[measure] = baseMeasureLabels[measure];
+                          console.log(
+                            `🔍 Using processed label for ${measure}: "${baseMeasureLabels[measure]}"`
+                          );
+                        }
                       });
 
                       // Extract values from the cube response

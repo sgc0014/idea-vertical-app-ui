@@ -562,6 +562,30 @@ export class DataMorphingLayer {
   }
 
   /**
+   * Convert Cube.js measure names to human-readable labels
+   * This transforms technical measure names like "INDENT_GRN.total_indent_quantity"
+   * into readable labels like "Total Indent Quantity"
+   */
+  static processMeasureLabels(measures: string[]): Record<string, string> {
+    const measureLabels: Record<string, string> = {};
+
+    measures.forEach((measure: string) => {
+      // Extract the last part of the measure name (after the last dot)
+      const measureName = measure.split(".").pop() || measure;
+
+      // Convert to human-readable format
+      const humanReadable = measureName
+        .split("_")
+        .map((word: string) => word.charAt(0).toUpperCase() + word.slice(1))
+        .join(" ");
+
+      measureLabels[measure] = humanReadable;
+    });
+
+    return measureLabels;
+  }
+
+  /**
    * Utility function to validate Cube.js response format
    */
   static validateCubeResponse(response: any): response is CubeResponse {
@@ -584,3 +608,5 @@ export const validateCubeResponse =
   DataMorphingLayer.validateCubeResponse.bind(DataMorphingLayer);
 export const morphForFilter =
   DataMorphingLayer.morphForFilter.bind(DataMorphingLayer);
+export const processMeasureLabels =
+  DataMorphingLayer.processMeasureLabels.bind(DataMorphingLayer);
