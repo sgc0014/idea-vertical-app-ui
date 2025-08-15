@@ -18,7 +18,6 @@ import {
   extractUnitFromMeasure,
 } from "../../lib/data-morphing-layer";
 import { smartFormat } from "../../lib/value-formatting-service";
-import ChartLoadingSkeleton from "./chart-loading-skeleton";
 
 export type DynamicChartType =
   | "number"
@@ -223,8 +222,16 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
     // Force refetch of all cube queries to update with new filter values
     if (filterLabel === "Lot Number" || filterLabel === "Customer PO") {
       console.log(`🔍 Retriggering cube queries due to ${filterLabel} change`);
+
+      // Reset query keys for all cube queries to force re-execution
+      cubeQueryResults.forEach((result) => {
+        if (result.resetQueryKey) {
+          result.resetQueryKey();
+        }
+      });
+
       // The cubeQueryConfigs useMemo will automatically recalculate with new filter values
-      // and the useCubeQuery hooks will re-execute
+      // and the useCubeQuery hooks will re-execute due to the dependencies array
     }
   };
 
@@ -444,7 +451,9 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       loading: filterLoading,
       error: filterError,
       response: filterResponse,
-    } = useCubeQuery(queryConfig, config.chartType, !!queryConfig);
+    } = useCubeQuery(queryConfig, config.chartType, !!queryConfig, [
+      selectedFilterValues,
+    ]); // Add dependencies
 
     console.log(`🔍 Filter query ${index} (${queryConfig.filterLabel}):`, {
       loading: filterLoading,
@@ -475,10 +484,12 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       loading: cubeLoading,
       error: cubeError,
       response: cubeResponse,
+      resetQueryKey,
     } = useCubeQuery(
       queryConfig,
       config.chartType,
-      filtersLoaded && !!queryConfig
+      filtersLoaded && !!queryConfig,
+      [selectedFilterValues] // Add dependencies to force re-execution when filters change
     );
 
     return {
@@ -487,6 +498,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       loading: cubeLoading,
       error: cubeError,
       response: cubeResponse,
+      resetQueryKey,
       index,
     };
   });
@@ -659,11 +671,6 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
   }, [theme]);
 
   const renderChart = () => {
-    // If no cube responses yet, return skeleton loader
-    if (isLoading) {
-      return <ChartLoadingSkeleton chartType={config.chartType} />;
-    }
-
     // If no responses available, show empty state (except for lifecycle charts which handle their own data)
     if (!primaryResponse && config.chartType !== "lifecycle") {
       return (
@@ -1128,44 +1135,6 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         );
     }
   };
-
-  // Show loading state if any Cube.js query is in progress
-  if (isLoading) {
-    return (
-      <div
-        ref={containerRef}
-        className="w-full h-full"
-        style={{
-          backgroundColor:
-            theme === "dark" ? "hsl(var(--background))" : "#ffffff",
-          ...style,
-        }}
-      >
-        <ChartLoadingSkeleton chartType={config.chartType} />
-      </div>
-    );
-  }
-
-  // For lifecycle charts, show loading state if filters are still loading
-  if (
-    config.chartType === "lifecycle" &&
-    !filtersLoaded &&
-    config.lifecycleConfig?.filters
-  ) {
-    return (
-      <div
-        ref={containerRef}
-        className="w-full h-full"
-        style={{
-          backgroundColor:
-            theme === "dark" ? "hsl(var(--background))" : "#ffffff",
-          ...style,
-        }}
-      >
-        <ChartLoadingSkeleton chartType={config.chartType} />
-      </div>
-    );
-  }
 
   // Show error state if any Cube.js query failed (this should rarely happen now due to mock fallback)
   if (hasError) {

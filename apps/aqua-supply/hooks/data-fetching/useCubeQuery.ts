@@ -36,12 +36,14 @@ export interface UseCubeQueryReturn {
   error: string | null;
   refetch: () => void;
   response?: any; // Full response including annotation
+  resetQueryKey: () => void; // Add method to reset query key
 }
 
 export const useCubeQuery = (
   queryConfig: CubeQueryConfig | null,
   chartType?: string,
-  enabled: boolean = true
+  enabled: boolean = true,
+  dependencies?: any[] // Add dependencies array to force re-execution
 ): UseCubeQueryReturn => {
   const [data, setData] = useState<any[]>([]);
   const [previousPeriodData, setPreviousPeriodData] = useState<any[]>([]);
@@ -64,6 +66,7 @@ export const useCubeQuery = (
       order: queryConfig.order,
       limit: queryConfig.limit,
       chartType,
+      dependencies, // Include dependencies in the query key
     });
 
     // If this is the same query, don't execute again
@@ -110,18 +113,23 @@ export const useCubeQuery = (
     } finally {
       setLoading(false);
     }
-  }, [queryConfig, chartType, enabled]);
+  }, [queryConfig, chartType, enabled, dependencies]); // Include dependencies in dependency array
 
   useEffect(() => {
     if (queryConfig && enabled) {
       executeQuery();
     }
-  }, [queryConfig, chartType, enabled, executeQuery]);
+  }, [queryConfig, chartType, enabled, executeQuery, dependencies]); // Include dependencies in useEffect
 
   const refetch = () => {
     // Reset the query key to force re-execution
     queryKeyRef.current = "";
     executeQuery();
+  };
+
+  const resetQueryKey = () => {
+    // Reset the query key to force re-execution on next render
+    queryKeyRef.current = "";
   };
 
   return {
@@ -131,6 +139,7 @@ export const useCubeQuery = (
     error,
     refetch,
     response,
+    resetQueryKey,
   };
 };
 
