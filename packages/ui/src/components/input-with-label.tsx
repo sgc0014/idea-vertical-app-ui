@@ -1,26 +1,26 @@
-import { Input } from '@/components/input';
+import { Input } from "@/components/input";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/select/select';
-import { Tooltip } from '@/components/tooltip';
-import { Eye, EyeOff, Info } from 'lucide-react';
-import { useState } from 'react';
-import { MultiSelect } from './multi-select.js';
-import NumberInput from './number-input.js';
-import { Textarea } from './textarea.js';
+} from "@/components/select/select";
+import { Tooltip } from "@/components/tooltip";
+import { Eye, EyeOff, Info } from "lucide-react";
+import { useState } from "react";
+import { MultiSelect } from "./multi-select.js";
+import NumberInput from "./number-input.js";
+import { Textarea } from "./textarea.js";
 
 export type InputType =
-  | 'text'
-  | 'textarea'
-  | 'password'
-  | 'number'
-  | 'dropdown'
-  | 'multi_select'
-  | 'user_config_properties';
+  | "text"
+  | "textarea"
+  | "password"
+  | "number"
+  | "dropdown"
+  | "multi_select"
+  | "user_config_properties";
 interface InputWithLabelProps {
   label: string;
   type: InputType;
@@ -49,34 +49,34 @@ const InputWithLabel = ({
   onChange = () => {},
 }: InputWithLabelProps) => {
   const [showPassword, setShowPassword] = useState(false);
-  const isFullHeight = className?.includes('h-full');
+  const isFullHeight = className?.includes("h-full");
 
   const renderInput = () => {
     switch (type) {
-      case 'text':
-      case 'user_config_properties':
+      case "text":
+      case "user_config_properties":
         return (
           <Input
             type="text"
             placeholder={placeholder || `Enter ${label.toLowerCase()}`}
-            className={`bg-transparent ${className || ''}`}
+            className={`bg-transparent ${className || ""}`}
             pattern={pattern}
             required={isRequired}
-            value={value || ''}
-            onChange={e => onChange?.(e.target.value)}
+            value={value || ""}
+            onChange={(e) => onChange?.(e.target.value)}
           />
         );
-      case 'password':
+      case "password":
         return (
           <div className="relative">
             <Input
-              type={showPassword ? 'text' : 'password'}
+              type={showPassword ? "text" : "password"}
               placeholder={placeholder || `Enter ${label.toLowerCase()}`}
-              className={`bg-transparent pr-10 ${className || ''}`}
+              className={`bg-transparent pr-10 ${className || ""}`}
               pattern={pattern}
               required={isRequired}
-              value={value || ''}
-              onChange={e => onChange?.(e.target.value)}
+              value={value || ""}
+              onChange={(e) => onChange?.(e.target.value)}
               autoComplete="new-password"
               disabled={isDisabled}
             />
@@ -85,11 +85,15 @@ const InputWithLabel = ({
               className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
               onClick={() => setShowPassword(!showPassword)}
             >
-              {!showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              {!showPassword ? (
+                <EyeOff className="h-4 w-4" />
+              ) : (
+                <Eye className="h-4 w-4" />
+              )}
             </button>
           </div>
         );
-      case 'number':
+      case "number":
         return (
           <NumberInput
             placeholder={placeholder}
@@ -99,54 +103,70 @@ const InputWithLabel = ({
             onChange={onChange}
           />
         );
-      case 'textarea':
+      case "textarea":
         return (
           <Textarea
             placeholder={placeholder || `Enter ${label.toLowerCase()}`}
-            className={`bg-transparent ${className || ''} ${isFullHeight ? 'flex-1' : ''}`}
+            className={`bg-transparent ${className || ""} ${isFullHeight ? "flex-1" : ""}`}
             required={isRequired}
-            value={value || ''}
-            onChange={e => onChange?.(e.target.value)}
+            value={value || ""}
+            onChange={(e) => onChange?.(e.target.value)}
           />
         );
-      case 'dropdown':
+      case "dropdown":
         return (
-          <Select required={isRequired} onValueChange={onChange}>
-            <SelectTrigger className={className || ''}>
-              <SelectValue placeholder={`Select ${label.toLowerCase()}`} 
+          <Select
+            required={isRequired}
+            onValueChange={onChange}
+            value={value || ""}
+          >
+            <SelectTrigger className={className || ""}>
+              <SelectValue
+                placeholder={`Select ${label.toLowerCase()}`}
+                className="text-gray-500 placeholder:text-gray-500"
               />
             </SelectTrigger>
             <SelectContent>
-              {options?.map(option => (
-                <SelectItem key={option.value} value={option.value}>
+              {options?.map((option) => (
+                <SelectItem
+                  className=""
+                  key={option.value}
+                  value={option.value}
+                >
                   {option.label}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
         );
-      case 'multi_select':
+      case "multi_select":
         return (
           <MultiSelect
-            options={options?.map(option => ({ label: option.label, value: option.value })) || []}
+            options={
+              options?.map((option) => ({
+                label: option.label,
+                value: option.value,
+              })) || []
+            }
             onValueChange={onChange}
             className={className}
             placeholder={placeholder || `Select ${label.toLowerCase()}`}
             maxCount={3}
-            defaultValue={value}
+            value={value}
           />
         );
       default:
         return null;
     }
   };
-
   return (
-    <div className={`${isFullHeight ? 'flex flex-col h-full' : 'space-y-2'}`}>
+    <div className={`${isFullHeight ? "flex flex-col h-full" : "space-y-2"}`}>
       <div className="flex items-center gap-2">
         <label className="text-sm font-medium text-text flex">
           {label}
-          {isRequired && <span className="text-error text-xl ml-0.5 leading-none">*</span>}
+          {isRequired && (
+            <span className="text-error text-xl ml-0.5 leading-none">*</span>
+          )}
         </label>
         {tooltip && (
           <Tooltip message={<p>{tooltip}</p>}>
