@@ -162,9 +162,9 @@ const LifecycleCard: React.FC<{
   };
 
   const formatValue = (value: any, key: string) => {
-    // Handle null, undefined, or empty values
+    // Handle null, undefined, or empty values - show 0 instead of N/A
     if (value === null || value === undefined || value === "") {
-      return "N/A";
+      return "0";
     }
 
     // Use smart formatting service for consistent decimal handling

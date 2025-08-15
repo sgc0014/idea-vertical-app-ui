@@ -674,7 +674,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
     // If no responses available, show empty state (except for lifecycle charts which handle their own data)
     if (!primaryResponse && config.chartType !== "lifecycle") {
       return (
-        <div className="flex items-center justify-center h-full text-gray-500">
+        <div className="flex items-center justify-center w-full h-full text-gray-500">
           No data available
         </div>
       );
@@ -687,7 +687,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
           "Lifecycle chart type specified but no lifecycleConfig provided"
         );
         return (
-          <div className="flex items-center justify-center h-full text-gray-500">
+          <div className="flex items-center justify-center w-full h-full text-gray-500">
             Missing lifecycle chart configuration
           </div>
         );
@@ -984,7 +984,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
             "Number chart type specified but no numberConfig provided"
           );
           return (
-            <div className="flex items-center justify-center h-full text-gray-500">
+            <div className="flex items-center justify-center w-full h-full text-gray-500">
               Missing number chart configuration
             </div>
           );
@@ -1077,7 +1077,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
             "Advanced metrics chart type specified but no advancedMetricsConfig provided"
           );
           return (
-            <div className="flex items-center justify-center h-full text-gray-500">
+            <div className="flex items-center justify-center w-full h-full text-gray-500">
               Missing advanced metrics configuration
             </div>
           );
@@ -1104,7 +1104,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
             "Data table type specified but no dataTableConfig provided"
           );
           return (
-            <div className="flex items-center justify-center h-full text-gray-500">
+            <div className="flex items-center justify-center w-full h-full text-gray-500">
               Missing data table configuration
             </div>
           );
@@ -1125,14 +1125,14 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
 
       case "echarts" as any:
         return (
-          <div className="flex items-center justify-center h-full text-gray-500">
+          <div className="flex items-center justify-center w-full h-full text-gray-500">
             ECharts support coming soon
           </div>
         );
 
       default:
         return (
-          <div className="flex items-center justify-center h-full text-gray-500">
+          <div className="flex items-center justify-center w-full h-full text-gray-500">
             Unknown chart type: {config.chartType}
           </div>
         );
