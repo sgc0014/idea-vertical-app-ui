@@ -379,8 +379,8 @@ const mockDashboards: Dashboard[] = [
       {
         id: "chart-1753948142522",
         type: "number",
-        title: "Active Lot Count in Grading",
-        description: "Number of lots currently in grading process",
+        title: "Average Lifecycle Hours",
+        description: "Average lifecycle time from GRN to Packing in hours",
         config: {
           hideTitle: false,
           appearance: {
@@ -388,28 +388,28 @@ const mockDashboards: Dashboard[] = [
             borderStyle: "curved",
           },
           numberConfig: {
-            title: "Active Lot Count in Grading",
-            subtitle: "{{value2}} lots without assigned PO",
+            title: "Average Lifecycle Hours",
+            subtitle: "GRN to Packing (current period)",
             prefix: "",
             suffix: "",
-            unit: " lots",
-            decimalPlaces: 0,
+            unit: " hours",
+            decimalPlaces: 1,
             showTrend: false,
             size: "md",
             alignment: "left",
-            color: "#f97316",
-            backgroundColor: "#fef3c7",
-            borderColor: "#fde68a",
+            color: "#3b82f6",
+            backgroundColor: "#ffffff",
+            borderColor: "#e5e7eb",
             borderRadius: 8,
             titleFontSize: "14px",
             valueFontSize: "24px",
             subtitleFontSize: "13px",
             fontWeight: "medium",
             icon: {
-              name: "factory",
+              name: "clock",
               position: "top-right",
               size: 20,
-              color: "#f97316",
+              color: "#3b82f6",
             },
             animateOnLoad: true,
             animationDuration: 800,
@@ -420,10 +420,19 @@ const mockDashboards: Dashboard[] = [
           },
           data: [
             {
-              source: "static",
-              staticData: {
-                mainValue: 12,
-                descriptionValue: 3,
+              source: "cube",
+              cubeQuery: {
+                measures: ["AVERAGE_LIFECYCLE.average_lifecycle_hours"],
+                dimensions: [],
+                filters: [],
+                timeDimensions: [
+                  {
+                    dimension: "AVERAGE_LIFECYCLE.grn_date",
+                  },
+                ],
+                order: {},
+                limit: 5000,
+                dataElement: "mainValue",
               },
             },
           ],
