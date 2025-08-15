@@ -8,6 +8,7 @@ import {
   LogOut,
   Monitor,
   Moon,
+  Settings,
   Sun,
 } from "lucide-react";
 import { useTheme } from "next-themes";
@@ -188,6 +189,18 @@ const UserDropdown: React.FC = () => {
             </Tooltip>
           </DropdownMenuItem>
         )}
+
+        <DropdownMenuItem
+          className="flex justify-between w-56"
+          onClick={() => {
+            router.push("/settings/account");
+          }}
+        >
+          <div className="flex items-center gap-2">
+            <Settings width={16} height={16} />
+            Settings
+          </div>
+        </DropdownMenuItem>
 
         <DropdownMenuItem
           onClick={() => {

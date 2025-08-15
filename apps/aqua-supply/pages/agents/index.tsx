@@ -16,7 +16,7 @@ const AIHub = () => {
 AIHub.getLayout = function getLayout(page: ReactElement) {
   return (
     <DashboardLayout>
-      <div className="overflow-hidde">
+      <div className="overflow-hidden">
         <div className="h-full z-0 overflow-hidden">
           <AIHubSidebar />
         </div>

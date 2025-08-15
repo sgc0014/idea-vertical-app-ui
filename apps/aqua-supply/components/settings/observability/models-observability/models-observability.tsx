@@ -1,23 +1,29 @@
-import { useMemo, useState, useEffect } from 'react';
-import { ModelsTable } from './models-observability-table';
+import { useMemo, useState, useEffect } from "react";
+import { ModelsTable } from "./models-observability-table";
 import {
   useModelsObservability,
   useGetModelsMeta,
   useGetModelsTotalCost,
-} from '@/hooks/data-fetching/useModelsObservability';
-import { useTableFilter } from '@/hooks/use-table-filter';
-import { RangeSlider } from '@/components/ui/range-slider';
-import { useObservability } from '@/contexts/observability-context';
+} from "@/hooks/data-fetching/useModelsObservability";
+import { useTableFilter } from "@/hooks/use-table-filter";
+import { RangeSlider } from "@/components/ui/range-slider";
+import { useObservability } from "@/contexts/observability-context";
 
 export default function Models() {
   const { setModelsData } = useObservability();
 
-  const { searchQuery, setSearchQuery, sortBy, sortOrder, handleSortingChange } = useTableFilter({
+  const {
+    searchQuery,
+    setSearchQuery,
+    sortBy,
+    sortOrder,
+    handleSortingChange,
+  } = useTableFilter({
     defaultPageSize: 10,
-    defaultSortBy: '',
-    defaultSortOrder: 'asc',
+    defaultSortBy: "",
+    defaultSortOrder: "asc",
     enableUrlSync: false,
-    urlParamPrefix: 'models',
+    urlParamPrefix: "models",
   });
 
   // Popover open state
@@ -42,8 +48,14 @@ export default function Models() {
     outputTokens: [number, number];
     cost: [number, number];
   }>(() => ({
-    inputTokens: [meta?.min_input_tokens ?? 0, meta?.max_input_tokens ?? 100000],
-    outputTokens: [meta?.min_output_tokens ?? 0, meta?.max_output_tokens ?? 100000],
+    inputTokens: [
+      meta?.min_input_tokens ?? 0,
+      meta?.max_input_tokens ?? 100000,
+    ],
+    outputTokens: [
+      meta?.min_output_tokens ?? 0,
+      meta?.max_output_tokens ?? 100000,
+    ],
     cost: [meta?.min_cost ?? 0, meta?.max_cost ?? 100],
   }));
 
@@ -51,22 +63,31 @@ export default function Models() {
   useEffect(() => {
     if (isFilterPopoverOpen) {
       setPendingFilters(() => ({
-        inputTokens: [meta?.min_input_tokens ?? 0, meta?.max_input_tokens ?? 100000],
-        outputTokens: [meta?.min_output_tokens ?? 0, meta?.max_output_tokens ?? 100000],
+        inputTokens: [
+          meta?.min_input_tokens ?? 0,
+          meta?.max_input_tokens ?? 100000,
+        ],
+        outputTokens: [
+          meta?.min_output_tokens ?? 0,
+          meta?.max_output_tokens ?? 100000,
+        ],
         cost: [meta?.min_cost ?? 0, meta?.max_cost ?? 100],
-        ...((filters.minInputTokens !== undefined || filters.maxInputTokens !== undefined) && {
+        ...((filters.minInputTokens !== undefined ||
+          filters.maxInputTokens !== undefined) && {
           inputTokens: [
             filters.minInputTokens ?? meta?.min_input_tokens ?? 0,
             filters.maxInputTokens ?? meta?.max_input_tokens ?? 100000,
           ],
         }),
-        ...((filters.minOutputTokens !== undefined || filters.maxOutputTokens !== undefined) && {
+        ...((filters.minOutputTokens !== undefined ||
+          filters.maxOutputTokens !== undefined) && {
           outputTokens: [
             filters.minOutputTokens ?? meta?.min_output_tokens ?? 0,
             filters.maxOutputTokens ?? meta?.max_output_tokens ?? 100000,
           ],
         }),
-        ...((filters.minTotalCost !== undefined || filters.maxTotalCost !== undefined) && {
+        ...((filters.minTotalCost !== undefined ||
+          filters.maxTotalCost !== undefined) && {
           cost: [
             filters.minTotalCost ?? meta?.min_cost ?? 0,
             filters.maxTotalCost ?? meta?.max_cost ?? 100,
@@ -80,10 +101,16 @@ export default function Models() {
   // Update pending filters when meta data is loaded
   useEffect(() => {
     if (meta) {
-      setPendingFilters(prev => ({
+      setPendingFilters((prev) => ({
         ...prev,
-        inputTokens: [meta.min_input_tokens ?? 0, meta.max_input_tokens ?? 100000],
-        outputTokens: [meta.min_output_tokens ?? 0, meta.max_output_tokens ?? 100000],
+        inputTokens: [
+          meta.min_input_tokens ?? 0,
+          meta.max_input_tokens ?? 100000,
+        ],
+        outputTokens: [
+          meta.min_output_tokens ?? 0,
+          meta.max_output_tokens ?? 100000,
+        ],
         cost: [meta.min_cost ?? 0, meta.max_cost ?? 100],
       }));
     }
@@ -105,14 +132,15 @@ export default function Models() {
   const models = useMemo(() => modelsData?.models || [], [modelsData?.models]);
 
   // Fetch total cost using the current filters
-  const { data: totalCost, isLoading: isTotalCostLoading } = useGetModelsTotalCost({
-    minInputTokens: filters.minInputTokens,
-    maxInputTokens: filters.maxInputTokens,
-    minOutputTokens: filters.minOutputTokens,
-    maxOutputTokens: filters.maxOutputTokens,
-    minTotalCost: filters.minTotalCost,
-    maxTotalCost: filters.maxTotalCost,
-  });
+  const { data: totalCost, isLoading: isTotalCostLoading } =
+    useGetModelsTotalCost({
+      minInputTokens: filters.minInputTokens,
+      maxInputTokens: filters.maxInputTokens,
+      minOutputTokens: filters.minOutputTokens,
+      maxOutputTokens: filters.maxOutputTokens,
+      minTotalCost: filters.minTotalCost,
+      maxTotalCost: filters.maxTotalCost,
+    });
 
   // Update context with current data for export
   useEffect(() => {
@@ -123,10 +151,12 @@ export default function Models() {
   }, [models, totalCost, setModelsData]);
 
   const metaContent = (
-    <div className="bg-gray-100/50 dark:bg-background-second rounded-lg shadow-sm p-3 inline-block">
-      <div className="text-sm text-muted-foreground font-medium">Total Cost Overview</div>
+    <div className="bg-gray-100/50 dark:bg-background-second rounded-lg shadow-sm p-3 inline-block border">
+      <div className="text-sm text-muted-foreground font-medium">
+        Total Cost Overview
+      </div>
       <div className="text-xl text-text font-bold">
-        {isTotalCostLoading || !totalCost ? '...' : totalCost}
+        {isTotalCostLoading || !totalCost ? "..." : totalCost}
       </div>
     </div>
   );
@@ -134,7 +164,7 @@ export default function Models() {
   // Filter popover sections
   const filterSections = [
     {
-      title: 'Input Tokens',
+      title: "Input Tokens",
       options: [],
       selectedOptions: [],
       onSelectionChange: () => {},
@@ -143,14 +173,19 @@ export default function Models() {
           min={meta?.min_input_tokens ?? 0}
           max={meta?.max_input_tokens ?? 100000}
           value={pendingFilters.inputTokens}
-          onChange={val => setPendingFilters(f => ({ ...f, inputTokens: val as [number, number] }))}
+          onChange={(val) =>
+            setPendingFilters((f) => ({
+              ...f,
+              inputTokens: val as [number, number],
+            }))
+          }
           step={100}
           label="Input Tokens"
         />
       ),
     },
     {
-      title: 'Output Tokens',
+      title: "Output Tokens",
       options: [],
       selectedOptions: [],
       onSelectionChange: () => {},
@@ -159,8 +194,11 @@ export default function Models() {
           min={meta?.min_output_tokens ?? 0}
           max={meta?.max_output_tokens ?? 100000}
           value={pendingFilters.outputTokens}
-          onChange={val =>
-            setPendingFilters(f => ({ ...f, outputTokens: val as [number, number] }))
+          onChange={(val) =>
+            setPendingFilters((f) => ({
+              ...f,
+              outputTokens: val as [number, number],
+            }))
           }
           step={100}
           label="Output Tokens"
@@ -168,7 +206,7 @@ export default function Models() {
       ),
     },
     {
-      title: 'Cost',
+      title: "Cost",
       options: [],
       selectedOptions: [],
       onSelectionChange: () => {},
@@ -177,7 +215,9 @@ export default function Models() {
           min={meta?.min_cost ?? 0}
           max={meta?.max_cost ?? 100}
           value={pendingFilters.cost}
-          onChange={val => setPendingFilters(f => ({ ...f, cost: val as [number, number] }))}
+          onChange={(val) =>
+            setPendingFilters((f) => ({ ...f, cost: val as [number, number] }))
+          }
           step={0.01}
           label="Cost"
         />
@@ -206,8 +246,14 @@ export default function Models() {
   const handleClearFilters = () => {
     setFilters({});
     setPendingFilters({
-      inputTokens: [meta?.min_input_tokens ?? 0, meta?.max_input_tokens ?? 100000],
-      outputTokens: [meta?.min_output_tokens ?? 0, meta?.max_output_tokens ?? 100000],
+      inputTokens: [
+        meta?.min_input_tokens ?? 0,
+        meta?.max_input_tokens ?? 100000,
+      ],
+      outputTokens: [
+        meta?.min_output_tokens ?? 0,
+        meta?.max_output_tokens ?? 100000,
+      ],
       cost: [meta?.min_cost ?? 0, meta?.max_cost ?? 100],
     });
   };
@@ -244,9 +290,17 @@ export default function Models() {
 
   // No slider filters in filter count
   const filterCount =
-    (filters.minInputTokens !== undefined || filters.maxInputTokens !== undefined ? 1 : 0) +
-    (filters.minOutputTokens !== undefined || filters.maxOutputTokens !== undefined ? 1 : 0) +
-    (filters.minTotalCost !== undefined || filters.maxTotalCost !== undefined ? 1 : 0);
+    (filters.minInputTokens !== undefined ||
+    filters.maxInputTokens !== undefined
+      ? 1
+      : 0) +
+    (filters.minOutputTokens !== undefined ||
+    filters.maxOutputTokens !== undefined
+      ? 1
+      : 0) +
+    (filters.minTotalCost !== undefined || filters.maxTotalCost !== undefined
+      ? 1
+      : 0);
 
   // Check if any filters are applied
   const hasFilters =

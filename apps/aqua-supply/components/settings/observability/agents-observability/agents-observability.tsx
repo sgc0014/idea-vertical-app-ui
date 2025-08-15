@@ -1,23 +1,29 @@
-import { useMemo, useState, useEffect } from 'react';
-import { AgentsTable } from './agents-observability-table';
+import { useMemo, useState, useEffect } from "react";
+import { AgentsTable } from "./agents-observability-table";
 import {
   useAgentsObservability,
   useGetAgentsMeta,
   useGetAgentsTotalCost,
-} from '@/hooks/data-fetching/useAgentsObservability';
-import { useTableFilter } from '@/hooks/use-table-filter';
-import { RangeSlider } from '@/components/ui/range-slider';
-import { useObservability } from '@/contexts/observability-context';
+} from "@/hooks/data-fetching/useAgentsObservability";
+import { useTableFilter } from "@/hooks/use-table-filter";
+import { RangeSlider } from "@/components/ui/range-slider";
+import { useObservability } from "@/contexts/observability-context";
 
 export default function Agents() {
   const { setAgentsData } = useObservability();
 
-  const { searchQuery, setSearchQuery, sortBy, sortOrder, handleSortingChange } = useTableFilter({
+  const {
+    searchQuery,
+    setSearchQuery,
+    sortBy,
+    sortOrder,
+    handleSortingChange,
+  } = useTableFilter({
     defaultPageSize: 10,
-    defaultSortBy: '',
-    defaultSortOrder: 'asc',
+    defaultSortBy: "",
+    defaultSortOrder: "asc",
     enableUrlSync: false,
-    urlParamPrefix: 'agents',
+    urlParamPrefix: "agents",
   });
 
   // Popover open state
@@ -52,7 +58,10 @@ export default function Agents() {
     createdBy: [],
     visibility: [],
     inputTokens: [meta?.min_input_tokens ?? 0, meta?.max_input_tokens ?? 20000],
-    outputTokens: [meta?.min_output_tokens ?? 0, meta?.max_output_tokens ?? 20000],
+    outputTokens: [
+      meta?.min_output_tokens ?? 0,
+      meta?.max_output_tokens ?? 20000,
+    ],
     cost: [meta?.min_cost ?? 0, meta?.max_cost ?? 10],
   }));
 
@@ -61,23 +70,35 @@ export default function Agents() {
     if (isFilterPopoverOpen) {
       setPendingFilters(() => ({
         ...filters,
-        inputTokens: [meta?.min_input_tokens ?? 0, meta?.max_input_tokens ?? 20000],
-        outputTokens: [meta?.min_output_tokens ?? 0, meta?.max_output_tokens ?? 20000],
+        inputTokens: [
+          meta?.min_input_tokens ?? 0,
+          meta?.max_input_tokens ?? 20000,
+        ],
+        outputTokens: [
+          meta?.min_output_tokens ?? 0,
+          meta?.max_output_tokens ?? 20000,
+        ],
         cost: [meta?.min_cost ?? 0, meta?.max_cost ?? 10],
-        ...((filters.minInputTokens !== undefined || filters.maxInputTokens !== undefined) && {
+        ...((filters.minInputTokens !== undefined ||
+          filters.maxInputTokens !== undefined) && {
           inputTokens: [
             filters.minInputTokens ?? meta?.min_input_tokens ?? 0,
             filters.maxInputTokens ?? meta?.max_input_tokens ?? 20000,
           ],
         }),
-        ...((filters.minOutputTokens !== undefined || filters.maxOutputTokens !== undefined) && {
+        ...((filters.minOutputTokens !== undefined ||
+          filters.maxOutputTokens !== undefined) && {
           outputTokens: [
             filters.minOutputTokens ?? meta?.min_output_tokens ?? 0,
             filters.maxOutputTokens ?? meta?.max_output_tokens ?? 20000,
           ],
         }),
-        ...((filters.minCost !== undefined || filters.maxCost !== undefined) && {
-          cost: [filters.minCost ?? meta?.min_cost ?? 0, filters.maxCost ?? meta?.max_cost ?? 10],
+        ...((filters.minCost !== undefined ||
+          filters.maxCost !== undefined) && {
+          cost: [
+            filters.minCost ?? meta?.min_cost ?? 0,
+            filters.maxCost ?? meta?.max_cost ?? 10,
+          ],
         }),
       }));
     }
@@ -102,10 +123,11 @@ export default function Agents() {
   const agents = useMemo(() => agentsData?.agents || [], [agentsData?.agents]);
 
   // Fetch total cost using the current filters
-  const { data: totalCost, isLoading: isTotalCostLoading } = useGetAgentsTotalCost({
-    createdBy: filters.createdBy,
-    visibility: filters.visibility,
-  });
+  const { data: totalCost, isLoading: isTotalCostLoading } =
+    useGetAgentsTotalCost({
+      createdBy: filters.createdBy,
+      visibility: filters.visibility,
+    });
 
   // Update context with current data for export
   useEffect(() => {
@@ -116,10 +138,12 @@ export default function Agents() {
   }, [agents, totalCost, setAgentsData]);
 
   const metaContent = (
-    <div className="bg-gray-100/50 dark:bg-background-second rounded-lg shadow-sm p-3 inline-block">
-      <div className="text-sm text-muted-foreground font-medium">Total Cost Overview</div>
+    <div className="bg-gray-100/50 dark:bg-background-second rounded-lg shadow-sm p-3 inline-block border">
+      <div className="text-sm text-muted-foreground font-medium">
+        Total Cost Overview
+      </div>
       <div className="text-xl text-text font-bold">
-        {isTotalCostLoading || !totalCost ? '...' : totalCost}
+        {isTotalCostLoading || !totalCost ? "..." : totalCost}
       </div>
     </div>
   );
@@ -127,21 +151,21 @@ export default function Agents() {
   // Filter popover sections
   const filterSections = [
     {
-      title: 'Created By',
+      title: "Created By",
       options: meta?.createdByOptions || [],
       selectedOptions: pendingFilters.createdBy,
       onSelectionChange: (selected: string[]) =>
-        setPendingFilters(f => ({ ...f, createdBy: selected })),
+        setPendingFilters((f) => ({ ...f, createdBy: selected })),
     },
     {
-      title: 'Visibility',
+      title: "Visibility",
       options: meta?.visibilityOptions || [],
       selectedOptions: pendingFilters.visibility,
       onSelectionChange: (selected: string[]) =>
-        setPendingFilters(f => ({ ...f, visibility: selected })),
+        setPendingFilters((f) => ({ ...f, visibility: selected })),
     },
     {
-      title: 'Input Tokens',
+      title: "Input Tokens",
       options: [],
       selectedOptions: [],
       onSelectionChange: () => {},
@@ -150,14 +174,19 @@ export default function Agents() {
           min={meta?.min_input_tokens ?? 0}
           max={meta?.max_input_tokens ?? 20000}
           value={pendingFilters.inputTokens}
-          onChange={val => setPendingFilters(f => ({ ...f, inputTokens: val as [number, number] }))}
+          onChange={(val) =>
+            setPendingFilters((f) => ({
+              ...f,
+              inputTokens: val as [number, number],
+            }))
+          }
           step={100}
           label="Input Tokens"
         />
       ),
     },
     {
-      title: 'Output Tokens',
+      title: "Output Tokens",
       options: [],
       selectedOptions: [],
       onSelectionChange: () => {},
@@ -166,8 +195,11 @@ export default function Agents() {
           min={meta?.min_output_tokens ?? 0}
           max={meta?.max_output_tokens ?? 20000}
           value={pendingFilters.outputTokens}
-          onChange={val =>
-            setPendingFilters(f => ({ ...f, outputTokens: val as [number, number] }))
+          onChange={(val) =>
+            setPendingFilters((f) => ({
+              ...f,
+              outputTokens: val as [number, number],
+            }))
           }
           step={100}
           label="Output Tokens"
@@ -175,7 +207,7 @@ export default function Agents() {
       ),
     },
     {
-      title: 'Cost',
+      title: "Cost",
       options: [],
       selectedOptions: [],
       onSelectionChange: () => {},
@@ -184,7 +216,9 @@ export default function Agents() {
           min={meta?.min_cost ?? 0}
           max={meta?.max_cost ?? 10}
           value={pendingFilters.cost}
-          onChange={val => setPendingFilters(f => ({ ...f, cost: val as [number, number] }))}
+          onChange={(val) =>
+            setPendingFilters((f) => ({ ...f, cost: val as [number, number] }))
+          }
           step={0.01}
           label="Cost"
         />
@@ -219,8 +253,14 @@ export default function Agents() {
     setPendingFilters({
       createdBy: [],
       visibility: [],
-      inputTokens: [meta?.min_input_tokens ?? 0, meta?.max_input_tokens ?? 20000],
-      outputTokens: [meta?.min_output_tokens ?? 0, meta?.max_output_tokens ?? 20000],
+      inputTokens: [
+        meta?.min_input_tokens ?? 0,
+        meta?.max_input_tokens ?? 20000,
+      ],
+      outputTokens: [
+        meta?.min_output_tokens ?? 0,
+        meta?.max_output_tokens ?? 20000,
+      ],
       cost: [meta?.min_cost ?? 0, meta?.max_cost ?? 10],
     });
   };
@@ -229,8 +269,14 @@ export default function Agents() {
   const filterCount =
     (filters.createdBy?.length || 0) +
     (filters.visibility?.length || 0) +
-    (filters.minInputTokens !== undefined || filters.maxInputTokens !== undefined ? 1 : 0) +
-    (filters.minOutputTokens !== undefined || filters.maxOutputTokens !== undefined ? 1 : 0) +
+    (filters.minInputTokens !== undefined ||
+    filters.maxInputTokens !== undefined
+      ? 1
+      : 0) +
+    (filters.minOutputTokens !== undefined ||
+    filters.maxOutputTokens !== undefined
+      ? 1
+      : 0) +
     (filters.minCost !== undefined || filters.maxCost !== undefined ? 1 : 0);
 
   // Check if any filters are applied
@@ -259,8 +305,8 @@ export default function Agents() {
     if (!meta) return false;
     // Multi-selects
     if (
-      filters.createdBy.join(',') !== pendingFilters.createdBy.join(',') ||
-      filters.visibility.join(',') !== pendingFilters.visibility.join(',')
+      filters.createdBy.join(",") !== pendingFilters.createdBy.join(",") ||
+      filters.visibility.join(",") !== pendingFilters.visibility.join(",")
     ) {
       return true;
     }

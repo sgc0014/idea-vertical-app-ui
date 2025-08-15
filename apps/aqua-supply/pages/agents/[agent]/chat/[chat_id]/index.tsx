@@ -553,25 +553,11 @@ export default function AgentChatPage() {
 AgentChatPage.getLayout = function getLayout(page: ReactElement) {
   return (
     <DashboardLayout className="flex flex-col h-screen w-full overflow-hidden">
-      {/* <div className="flex">
-        <div className="overflow-hidden">
-          <div className="h-full z-0 overflow-hidden">
-            <AIHubSidebar />
-          </div>
-        </div>
-        <div className="w-full">
-          <AttachmentProvider>{page}</AttachmentProvider>
-        </div>
-      </div> */}
-
-      {/* Main content area that includes the sidebar */}
       <div className="flex w-full flex-1 overflow-hidden">
-        {/* Sidebar */}
         <div className="h-full z-0">
           <AIHubSidebar />
         </div>
 
-        {/* Main content area */}
         <div className="flex-1 h-full w-full overflow-hidden bg-background-second">
           <main className="flex flex-col h-full overflow-hidden">
             <div className="pr-1 rounded-xl flex-1 flex flex-col overflow-hidden">

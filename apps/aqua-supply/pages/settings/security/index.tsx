@@ -1,42 +1,43 @@
-import AgentsLayout from '@/components/layouts/agents-layout';
-import { H3 } from '@/components/ui/typography';
-import { ReactElement } from 'react';
-import SecurityContainer from '@/components/settings/security/security-container';
-import { SecurityProvider, useSecurity } from '@/contexts/security-context';
-import { Button } from '@/components/ui/button';
-import { Plus } from 'lucide-react';
-import SecuritySvg from '../../../public/images/securitySvg';
+import { H3 } from "@/components/ui/typography";
+import { ReactElement } from "react";
+import SecurityContainer from "@/components/settings/security/security-container";
+import { SecurityProvider, useSecurity } from "@/contexts/security-context";
+import { Button } from "@/components/ui/button";
+import { Plus } from "lucide-react";
+import SecuritySvg from "../../../public/images/securitySvg";
+import DashboardLayout from "@/components/layouts/dashboard-layout";
+import { AgentsSidebar } from "@/components/agents-sidebar";
 
 function SecurityPageContent() {
   const { currentTab, setIsAddPanelOpen } = useSecurity();
 
   const getButtonConfig = () => {
     switch (currentTab) {
-      case 'resources':
+      case "resources":
         return {
-          text: 'Add Resource',
+          text: "Add Resource",
         };
-      case 'policies':
+      case "policies":
         return {
-          text: 'Add Policy',
+          text: "Add Policy",
         };
-      case 'roles':
+      case "roles":
         return {
-          text: 'Add Role',
+          text: "Add Role",
         };
-      case 'groups':
+      case "groups":
         return {
-          text: 'Add Group',
+          text: "Add Group",
         };
       default:
-        return { text: '' };
+        return { text: "" };
     }
   };
 
   const buttonConfig = getButtonConfig();
 
   return (
-    <div className="flex-1 h-screen p-6 py-10 w-full">
+    <div className="flex-1 h-screen p-6 py-4 w-full bg-white dark:bg-background">
       <div className="flex justify-between mb-6 items-center">
         <div className="flex items-center gap-2">
           <SecuritySvg width={24} height={24} className="text-text" />
@@ -65,5 +66,12 @@ export default function SecurityPage() {
 }
 
 SecurityPage.getLayout = function getLayout(page: ReactElement) {
-  return <AgentsLayout>{page}</AgentsLayout>;
+  return (
+    <DashboardLayout className="flex flex-col h-screen w-full overflow-hidden">
+      <AgentsSidebar />
+      <div className="w-full overflow-auto bg-white dark:bg-background">
+        {page}
+      </div>
+    </DashboardLayout>
+  );
 };
