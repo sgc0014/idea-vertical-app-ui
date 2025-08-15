@@ -159,6 +159,11 @@ const LifecycleCard: React.FC<{
   };
 
   const formatValue = (value: any, key: string) => {
+    // Handle null, undefined, or empty values
+    if (value === null || value === undefined || value === "") {
+      return "N/A";
+    }
+
     // Use smart formatting service for consistent decimal handling
     if (typeof value === "number" || typeof value === "string") {
       // Get the unit from metadata
