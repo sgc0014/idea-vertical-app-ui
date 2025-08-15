@@ -17,6 +17,7 @@ import {
   processMeasureLabels,
   extractUnitFromMeasure,
 } from "../../lib/data-morphing-layer";
+import { smartFormat } from "../../lib/value-formatting-service";
 import ChartLoadingSkeleton from "./chart-loading-skeleton";
 
 export type DynamicChartType =
@@ -786,11 +787,13 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                         }
                       });
 
-                      // Extract values from the cube response
+                      // Extract values from the cube response and format them consistently
                       const values: Record<string, any> = {};
                       measures.forEach((measure: string) => {
                         if (firstRecord[measure] !== undefined) {
-                          values[measure] = firstRecord[measure];
+                          const rawValue = firstRecord[measure];
+                          // Format the value using the smart formatting service
+                          values[measure] = smartFormat(rawValue, measure);
                         }
                       });
 

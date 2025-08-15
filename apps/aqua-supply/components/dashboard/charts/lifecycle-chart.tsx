@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
+import { smartFormat } from "@/lib/value-formatting-service";
 import {
   ChevronRight,
   ChevronDown,
@@ -158,12 +159,17 @@ const LifecycleCard: React.FC<{
   };
 
   const formatValue = (value: any, key: string) => {
-    if (
-      typeof value === "number" &&
-      displayConfig?.percentageValues?.includes(key)
-    ) {
-      return `${getValuePrefix(value, key)}${value}%`;
+    // Use smart formatting service for consistent decimal handling
+    if (typeof value === "number" || typeof value === "string") {
+      // For percentage values, use percentage formatting
+      if (displayConfig?.percentageValues?.includes(key)) {
+        return `${getValuePrefix(value, key)}${smartFormat(value, key)}`;
+      }
+
+      // For other values, use smart formatting based on key and context
+      return smartFormat(value, key);
     }
+
     return value;
   };
 
