@@ -498,6 +498,19 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
     setFilterValues(newFilterValues);
   }, [config.filters]);
 
+  // Update filter values when filter options are populated (set first option as default)
+  useEffect(() => {
+    if (config.filterOptions) {
+      const newFilterValues: Record<string, string> = {};
+      Object.entries(config.filterOptions).forEach(([filterLabel, options]) => {
+        if (options.length > 0) {
+          newFilterValues[filterLabel] = options[0].value;
+        }
+      });
+      setFilterValues(newFilterValues);
+    }
+  }, [config.filterOptions]);
+
   // Close dropdowns when clicking outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {

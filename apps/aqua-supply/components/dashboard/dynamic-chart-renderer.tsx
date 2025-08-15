@@ -537,7 +537,17 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
           "✅ All filters processed, setting options:",
           newFilterOptions
         );
+
+        // Set the first option as selected for each filter
+        const initialFilterValues: Record<string, string> = {};
+        Object.entries(newFilterOptions).forEach(([filterLabel, options]) => {
+          if (options.length > 0) {
+            initialFilterValues[filterLabel] = options[0].value;
+          }
+        });
+
         setFilterOptions(newFilterOptions);
+        setSelectedFilterValues(initialFilterValues);
         setFiltersLoaded(true);
       }
     }
@@ -777,8 +787,6 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       });
 
       // Create processed config with morphed data and filter options
-      console.log("🔍 Current filterOptions state:", filterOptions);
-      console.log("🔍 Filters loaded status:", filtersLoaded);
 
       const processedConfig = {
         ...config.lifecycleConfig,
@@ -790,6 +798,11 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         // Add recommendations data and loading state
         recommendationsData: recommendationsData,
         recommendationsLoading: recommendationsLoading,
+        // Update filter values with the selected initial values
+        filters: config.lifecycleConfig?.filters?.map((filter) => ({
+          ...filter,
+          value: selectedFilterValues[filter.label] || filter.value,
+        })),
       };
 
       return (
