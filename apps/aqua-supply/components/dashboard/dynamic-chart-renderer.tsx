@@ -716,58 +716,85 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                       },
                     };
 
-                    // Process cube data through DataMorphingLayer with proper field mappings
-                    const morphedCubeData = DataMorphingLayer.morphUnified(
-                      cubeResult.response,
-                      {
-                        chartType: "lifecycle" as any,
-                        chartConfig: {
-                          fieldMappings,
-                          cardConfig: {
-                            id: cardConfig.id,
-                            title: cardConfig.title,
-                            metadata: {
-                              lotId: `Lot: ${lifecycleConfig.lotNumber || "Unknown"}`,
-                            },
-                          },
-                        },
-                      }
-                    );
-
-                    // Extract data from morphed result
+                    // Process cube data and extract measure names for labels
                     if (
-                      morphedCubeData.data &&
-                      Array.isArray(morphedCubeData.data)
+                      cubeResult.response?.data &&
+                      cubeResult.response.data.length > 0
                     ) {
-                      const firstRecord = morphedCubeData.data[0];
-                      if (firstRecord) {
-                        // Use the generic structure from data morphing layer
-                        cardData.values = firstRecord.values || {};
-                        cardData.metadata = {
-                          ...cardConfig.metadata, // Preserve original metadata including cardStyle
-                          ...firstRecord.metadata,
-                          lotId:
-                            firstRecord.metadata?.lotId ||
-                            `Lot: ${lifecycleConfig.lotNumber || "Unknown"}`,
-                        };
-                        cardData.anomalies = [];
+                      const firstRecord = cubeResult.response.data[0];
+                      const measures =
+                        cubeResult.response.query?.measures || [];
 
-                        // Set status from the data
-                        if (firstRecord.values?.value4) {
-                          cardData.status = firstRecord.values.value4;
-                        }
+                      // Convert measure names to human-readable labels
+                      const measureLabels: Record<string, string> = {};
+                      measures.forEach((measure: string) => {
+                        // Extract the last part of the measure name (after the last dot)
+                        const measureName = measure.split(".").pop() || measure;
 
-                        // Calculate yield direction if yield value exists
-                        const yieldValue = firstRecord.values?.value2;
-                        if (typeof yieldValue === "number") {
-                          cardData.yieldDirection =
-                            yieldValue > 0
-                              ? "up"
-                              : yieldValue < 0
-                                ? "down"
-                                : "neutral";
+                        // Convert to human-readable format
+                        const humanReadable = measureName
+                          .split("_")
+                          .map(
+                            (word: string) =>
+                              word.charAt(0).toUpperCase() + word.slice(1)
+                          )
+                          .join(" ");
+
+                        measureLabels[measure] = humanReadable;
+                      });
+
+                      // Extract values from the cube response
+                      const values: Record<string, any> = {};
+                      measures.forEach((measure: string) => {
+                        if (firstRecord[measure] !== undefined) {
+                          values[measure] = firstRecord[measure];
                         }
+                      });
+
+                      // Store the data with proper structure
+                      cardData.values = values;
+                      cardData.metadata = {
+                        ...cardConfig.metadata, // Preserve original metadata including cardStyle
+                        lotId: `Lot: ${lifecycleConfig.lotNumber || "Unknown"}`,
+                        measureLabels, // Store the measure labels for display
+                      };
+                      cardData.anomalies = [];
+
+                      // Set status from the data if available
+                      if (firstRecord.status !== undefined) {
+                        cardData.status = firstRecord.status;
                       }
+
+                      // Calculate yield direction if yield value exists
+                      const yieldMeasure = measures.find((m: string) =>
+                        m.includes("yield")
+                      );
+                      if (
+                        yieldMeasure &&
+                        typeof firstRecord[yieldMeasure] === "number"
+                      ) {
+                        const yieldValue = firstRecord[yieldMeasure];
+                        cardData.yieldDirection =
+                          yieldValue > 0
+                            ? "up"
+                            : yieldValue < 0
+                              ? "down"
+                              : "neutral";
+                      }
+
+                      console.log(
+                        `🔍 Processed cube data for card ${cardConfig.id}:`,
+                        {
+                          measures,
+                          measureLabels,
+                          values,
+                          firstRecord,
+                          cardData: {
+                            values: cardData.values,
+                            metadata: cardData.metadata,
+                          },
+                        }
+                      );
                     }
                   }
                 }

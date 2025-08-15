@@ -199,7 +199,9 @@ const LifecycleCard: React.FC<{
             // Skip status values as they're handled separately
             if (displayConfig?.statusValues?.includes(key)) return null;
 
+            // Use measure labels from metadata if available, otherwise fall back to other options
             const label =
+              card.metadata?.measureLabels?.[key] ||
               displayConfig?.valueLabels?.[key] ||
               card.metadata?.[`${key}_label`] ||
               key;
@@ -229,6 +231,7 @@ const LifecycleCard: React.FC<{
         if (!value) return null;
 
         const label =
+          card.metadata?.measureLabels?.[key] ||
           displayConfig?.valueLabels?.[key] ||
           card.metadata?.[`${key}_label`] ||
           key;
