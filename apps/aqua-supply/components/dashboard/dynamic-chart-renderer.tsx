@@ -207,33 +207,53 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
   >({});
   const [recommendationsData, setRecommendationsData] = useState<any>(null);
   const [recommendationsLoading, setRecommendationsLoading] = useState(false);
+  const [forceUpdate, setForceUpdate] = useState(0); // Force re-calculation of queries
   const filterValuesRef = useRef<Record<string, string>>({});
 
   // Handle filter value changes from lifecycle chart
   const handleFilterValueChange = (filterLabel: string, newValue: string) => {
     console.log(`🔍 Filter value changed: ${filterLabel} = ${newValue}`);
-    setSelectedFilterValues((prev) => ({
-      ...prev,
-      [filterLabel]: newValue,
-    }));
+    console.log(`🔍 Previous filter values:`, selectedFilterValues);
+    console.log(`🔍 Previous ref values:`, filterValuesRef.current);
+
+    setSelectedFilterValues((prev) => {
+      const newValues = {
+        ...prev,
+        [filterLabel]: newValue,
+      };
+      console.log(`🔍 New filter values:`, newValues);
+      return newValues;
+    });
+
     // Also update the ref for immediate access
     filterValuesRef.current[filterLabel] = newValue;
+    console.log(`🔍 Updated ref values:`, filterValuesRef.current);
 
-    // Force refetch of all cube queries to update with new filter values
-    // Check if this filter should trigger cube query refresh based on configuration
-    const shouldTriggerRefresh = config.lifecycleConfig?.filters?.some(
-      (filter) =>
-        filter.label === filterLabel &&
-        filter.data?.some((ds) => ds.source === "cube" && ds.cubeQuery)
-    );
+    // Always trigger refresh of all card queries when any filter changes
+    // This ensures all lifecycle chart cards are updated with new filter values
+    if (config.chartType === "lifecycle" && config.lifecycleConfig?.cards) {
+      console.log(
+        `🔍 Retriggering all card queries due to ${filterLabel} change`
+      );
+      console.log(
+        `🔍 Total cards to refresh:`,
+        config.lifecycleConfig.cards.length
+      );
+      console.log(`🔍 Total cube queries to reset:`, cubeQueryResults.length);
 
-    if (shouldTriggerRefresh) {
-      console.log(`🔍 Retriggering cube queries due to ${filterLabel} change`);
+      // Force re-calculation of cubeQueryConfigs by incrementing forceUpdate
+      setForceUpdate((prev) => prev + 1);
+      console.log(`🔍 Force update counter incremented`);
 
       // Reset query keys for all cube queries to force re-execution
-      cubeQueryResults.forEach((result) => {
+      cubeQueryResults.forEach((result, index) => {
+        console.log(`🔍 Resetting query ${index}:`, {
+          hasResetKey: !!result.resetQueryKey,
+          isCardQuery: result.isCardQuery,
+        });
         if (result.resetQueryKey) {
           result.resetQueryKey();
+          console.log(`🔍 Query ${index} reset successfully`);
         }
       });
 
@@ -330,6 +350,13 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
 
   // Extract main chart cube queries (excluding filter queries)
   const cubeQueryConfigs = React.useMemo(() => {
+    console.log(`🔍 cubeQueryConfigs useMemo recalculating:`, {
+      chartType: config.chartType,
+      hasLifecycleConfig: !!config.lifecycleConfig,
+      selectedFilterValues,
+      forceUpdate,
+    });
+
     if (config.data && Array.isArray(config.data)) {
       return config.data
         .filter(
@@ -345,14 +372,21 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
           dataElement: dataSource.cubeQuery!.dataElement,
         }));
     } else if (config.chartType === "lifecycle" && config.lifecycleConfig) {
+      console.log(
+        `🔍 Generating lifecycle card queries with filters:`,
+        selectedFilterValues
+      );
+
       return config.lifecycleConfig.cards
         .filter(
           (card) =>
             card.dataSources &&
             card.dataSources.some((ds: any) => ds.source === "cube")
         )
-        .flatMap((card) =>
-          card
+        .flatMap((card) => {
+          console.log(`🔍 Processing card ${card.id}:`, card.title);
+
+          return card
             .dataSources!.filter(
               (ds: any) => ds.source === "cube" && ds.cubeQuery
             )
@@ -436,8 +470,8 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                 queryConfig
               );
               return queryConfig;
-            })
-        );
+            });
+        });
     }
     return [];
   }, [
@@ -445,6 +479,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
     config.chartType,
     config.lifecycleConfig,
     selectedFilterValues, // Use state instead of ref to trigger re-renders
+    forceUpdate, // Add forceUpdate to dependencies
   ]);
 
   // Execute filter queries first (for lifecycle charts) - call hooks at top level
@@ -493,8 +528,14 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       queryConfig,
       config.chartType,
       !!queryConfig, // Allow immediate loading without waiting for filters
-      [selectedFilterValues] // Add dependencies to force re-execution when filters change
+      [selectedFilterValues, JSON.stringify(selectedFilterValues), forceUpdate] // Add dependencies to force re-execution when filters change
     );
+
+    console.log(`🔍 Card query ${index} dependencies changed:`, {
+      selectedFilterValues,
+      stringified: JSON.stringify(selectedFilterValues),
+      hasResetKey: !!resetQueryKey,
+    });
 
     return {
       data: cubeData,
@@ -1184,7 +1225,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
           ...style,
         }}
       >
-        <div className="w-full h-full min-h-[200px] bg-background rounded-lg animate-pulse">
+        <div className="w-full h-full min-h-[200px] bg-background rounded-lg">
           <div className="p-4">
             <div className="h-6 bg-muted rounded w-1/3 mb-4" />
             <div className="space-y-3">

@@ -77,19 +77,15 @@ const NumberChartSkeleton: React.FC<{ config: NumberChartConfig }> = ({
       {/* Title and Icon Row Skeleton */}
       <div className="flex items-center justify-between mb-3">
         <div
-          className={cn(
-            "bg-muted rounded animate-pulse",
-            sizeClasses[size].title,
-            "w-2/3"
-          )}
+          className={cn("bg-muted rounded", sizeClasses[size].title, "w-2/3")}
         />
-        <div className={cn("bg-muted rounded animate-pulse", "w-5 h-5")} />
+        <div className={cn("bg-muted rounded", "w-5 h-5")} />
       </div>
 
       {/* Main Value Skeleton */}
       <div
         className={cn(
-          "bg-muted rounded animate-pulse mb-2",
+          "bg-muted rounded mb-2",
           sizeClasses[size].value,
           "w-3/4"
         )}
@@ -97,18 +93,14 @@ const NumberChartSkeleton: React.FC<{ config: NumberChartConfig }> = ({
 
       {/* Subtitle Skeleton */}
       <div
-        className={cn(
-          "bg-muted rounded animate-pulse",
-          sizeClasses[size].subtitle,
-          "w-1/2"
-        )}
+        className={cn("bg-muted rounded", sizeClasses[size].subtitle, "w-1/2")}
       />
 
       {/* Trend Indicator Skeleton */}
       {config.showTrend && (
         <div className="flex items-center gap-2 mt-2">
-          <div className="w-3 h-3 bg-muted rounded animate-pulse" />
-          <div className="w-12 h-3 bg-muted rounded animate-pulse" />
+          <div className="w-3 h-3 bg-muted rounded" />
+          <div className="w-12 h-3 bg-muted rounded" />
         </div>
       )}
     </div>

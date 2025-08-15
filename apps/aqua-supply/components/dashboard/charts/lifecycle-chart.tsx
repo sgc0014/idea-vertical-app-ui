@@ -473,7 +473,7 @@ const LifecycleCardSkeleton: React.FC<{ animationDelay?: number }> = ({
       style={{
         opacity: 0,
         transform: "translateY(20px)",
-        animation: `fadeInUp 800ms ease-out ${animationDelay}ms forwards, pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite ${animationDelay}ms`,
+        animation: `fadeInUp 800ms ease-out ${animationDelay}ms forwards`,
       }}
     >
       {/* Status Icon Skeleton */}
@@ -525,7 +525,7 @@ const FilterSkeleton: React.FC = () => {
   return (
     <div className="flex items-center gap-2">
       <div className="h-4 w-20 bg-muted rounded" />
-      <div className="h-8 w-32 bg-muted rounded-lg animate-pulse" />
+      <div className="h-8 w-32 bg-muted rounded-lg" />
     </div>
   );
 };

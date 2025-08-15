@@ -128,14 +128,14 @@ const AdvancedMetricsSkeleton: React.FC<{ config: AdvancedMetricsConfig }> = ({
         <div className="mb-4">
           <div
             className={cn(
-              "bg-muted rounded animate-pulse mb-2",
+              "bg-muted rounded mb-2",
               sizeClasses[size].title,
               "w-2/3"
             )}
           />
           <div
             className={cn(
-              "bg-muted rounded animate-pulse",
+              "bg-muted rounded",
               sizeClasses[size].subtitle,
               "w-1/2"
             )}
@@ -147,14 +147,14 @@ const AdvancedMetricsSkeleton: React.FC<{ config: AdvancedMetricsConfig }> = ({
       <div className="mb-4">
         <div
           className={cn(
-            "bg-muted rounded animate-pulse mb-2",
+            "bg-muted rounded mb-2",
             sizeClasses[size].status,
             "w-1/4"
           )}
         />
         <div
           className={cn(
-            "bg-muted rounded animate-pulse",
+            "bg-muted rounded",
             sizeClasses[size].subtitle,
             "w-1/3"
           )}
@@ -167,14 +167,14 @@ const AdvancedMetricsSkeleton: React.FC<{ config: AdvancedMetricsConfig }> = ({
           <div key={i} className="flex justify-between items-center">
             <div
               className={cn(
-                "bg-muted rounded animate-pulse",
+                "bg-muted rounded",
                 sizeClasses[size].metric,
                 "w-1/3"
               )}
             />
             <div
               className={cn(
-                "bg-muted rounded animate-pulse",
+                "bg-muted rounded",
                 sizeClasses[size].metric,
                 "w-1/4"
               )}
@@ -188,7 +188,7 @@ const AdvancedMetricsSkeleton: React.FC<{ config: AdvancedMetricsConfig }> = ({
         <div className="mb-4">
           <div
             className={cn(
-              "bg-muted rounded animate-pulse mb-2",
+              "bg-muted rounded mb-2",
               sizeClasses[size].subtitle,
               "w-1/4"
             )}
@@ -198,7 +198,7 @@ const AdvancedMetricsSkeleton: React.FC<{ config: AdvancedMetricsConfig }> = ({
               <div
                 key={i}
                 className={cn(
-                  "bg-muted rounded animate-pulse",
+                  "bg-muted rounded",
                   sizeClasses[size].metric,
                   "w-full"
                 )}
@@ -213,7 +213,7 @@ const AdvancedMetricsSkeleton: React.FC<{ config: AdvancedMetricsConfig }> = ({
         <div className="pt-4 border-t border-border">
           <div
             className={cn(
-              "bg-muted rounded animate-pulse",
+              "bg-muted rounded",
               sizeClasses[size].subtitle,
               "w-1/2"
             )}

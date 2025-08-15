@@ -446,7 +446,7 @@ export const DataTable: React.FC<DataTableProps> = ({
         {/* Header Skeleton */}
         {(config.title || config.subtitle) && (
           <div className="px-4 py-3 border-b border-border">
-            <div className="animate-pulse">
+            <div>
               <div className="flex items-center gap-2">
                 <div className="w-5 h-5 bg-muted rounded" />
                 <div className="h-6 bg-muted rounded w-1/4" />
@@ -473,7 +473,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                         index === config.columns.length - 1 && "rounded-tr-md"
                       )}
                     >
-                      <div className="animate-pulse">
+                      <div>
                         <div className="h-4 bg-muted rounded w-3/4" />
                       </div>
                     </th>
@@ -482,7 +482,7 @@ export const DataTable: React.FC<DataTableProps> = ({
               </thead>
               <tbody className="bg-background divide-y divide-border/60">
                 {[...Array(5)].map((_, rowIndex) => (
-                  <tr key={rowIndex} className="bg-background animate-pulse">
+                  <tr key={rowIndex} className="bg-background">
                     {config.columns.map((column, colIndex) => (
                       <td
                         key={colIndex}

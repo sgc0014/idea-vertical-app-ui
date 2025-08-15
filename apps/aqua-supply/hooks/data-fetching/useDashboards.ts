@@ -1267,8 +1267,8 @@ const mockDashboards: Dashboard[] = [
 ];
 
 export const useDashboards = (): UseDashboardsReturn => {
-  const [dashboards, setDashboards] = useState<Dashboard[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [dashboards, setDashboards] = useState<Dashboard[]>(mockDashboards);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const fetchDashboards = async () => {
@@ -1281,9 +1281,7 @@ export const useDashboards = (): UseDashboardsReturn => {
       // const response = await httpClient.get<DashboardsResponse>('/api/dashboards');
       // setDashboards(response.data.data);
 
-      // Simulate API delay for dashboard fetching
-      await new Promise((resolve) => setTimeout(resolve, 1500));
-
+      // No artificial delay needed since we removed the skeleton
       setDashboards(mockDashboards);
     } catch (err) {
       setError(
@@ -1295,7 +1293,8 @@ export const useDashboards = (): UseDashboardsReturn => {
   };
 
   useEffect(() => {
-    fetchDashboards();
+    // Mock data is immediately available, no need to fetch
+    // fetchDashboards();
   }, []);
 
   const refetch = () => {
