@@ -451,9 +451,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       loading: filterLoading,
       error: filterError,
       response: filterResponse,
-    } = useCubeQuery(queryConfig, config.chartType, !!queryConfig, [
-      selectedFilterValues,
-    ]); // Add dependencies
+    } = useCubeQuery(queryConfig, config.chartType, !!queryConfig, []); // Remove selectedFilterValues dependency
 
     console.log(`🔍 Filter query ${index} (${queryConfig.filterLabel}):`, {
       loading: filterLoading,
@@ -471,6 +469,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       response: filterResponse,
       index,
       filterLabel: queryConfig.filterLabel,
+      isFilterQuery: true, // Mark this as a filter query
     };
 
     return result;
@@ -500,6 +499,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       response: cubeResponse,
       resetQueryKey,
       index,
+      isCardQuery: true, // Mark this as a card query
     };
   });
 
@@ -623,12 +623,12 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
   const allPreviousPeriodData = cubeQueryResults.flatMap(
     (result) => result.previousPeriodData
   );
-  const isLoading =
-    cubeQueryResults.some((result) => result.loading) ||
-    filterQueryResults.some((result) => result.loading);
-  const hasError =
-    cubeQueryResults.some((result) => result.error) ||
-    filterQueryResults.some((result) => result.error);
+  const isLoading = cubeQueryResults.some(
+    (result) => result.loading && result.isCardQuery
+  );
+  const hasError = cubeQueryResults.some(
+    (result) => result.error && result.isCardQuery
+  );
   const allResponses = cubeQueryResults
     .map((result) => result.response)
     .filter(Boolean);
@@ -922,7 +922,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         })),
         // Loading flags for skeletons
         filtersLoading: !filtersLoaded,
-        cardsLoading: cubeQueryResults.some((r) => r.loading),
+        cardsLoading: cubeQueryResults.some((r) => r.loading && r.isCardQuery),
       };
 
       return (
@@ -1161,8 +1161,8 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
     );
   }
 
-  // Show main skeleton while any queries are loading
-  if (isLoading) {
+  // Show main skeleton while any queries are loading (but not for lifecycle charts)
+  if (isLoading && config.chartType !== "lifecycle") {
     return (
       <div
         ref={containerRef}
