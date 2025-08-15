@@ -220,7 +220,14 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
     filterValuesRef.current[filterLabel] = newValue;
 
     // Force refetch of all cube queries to update with new filter values
-    if (filterLabel === "Lot Number" || filterLabel === "Customer PO") {
+    // Check if this filter should trigger cube query refresh based on configuration
+    const shouldTriggerRefresh = config.lifecycleConfig?.filters?.some(
+      (filter) =>
+        filter.label === filterLabel &&
+        filter.data?.some((ds) => ds.source === "cube" && ds.cubeQuery)
+    );
+
+    if (shouldTriggerRefresh) {
       console.log(`🔍 Retriggering cube queries due to ${filterLabel} change`);
 
       // Reset query keys for all cube queries to force re-execution
@@ -391,23 +398,21 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                 ds.cubeQuery!.filters?.map((filter: any) => {
                   if (filter.values && Array.isArray(filter.values)) {
                     const processedValues = filter.values.map((value: any) => {
-                      // Replace {{lotNumber}} placeholder
-                      if (value === "{{lotNumber}}") {
-                        const lotNumber =
-                          filterValuesRef.current["Lot Number"] || "5P2-464";
+                      // Handle any filter placeholder dynamically
+                      if (
+                        typeof value === "string" &&
+                        value.startsWith("{{") &&
+                        value.endsWith("}}")
+                      ) {
+                        const filterKey = value.slice(2, -2); // Remove {{ and }}
+                        const filterValue =
+                          filterValuesRef.current[filterKey] ||
+                          selectedFilterValues[filterKey] ||
+                          "";
                         console.log(
-                          `🔍 Replacing {{lotNumber}} with: ${lotNumber}`
+                          `🔍 Replacing ${value} with: ${filterValue}`
                         );
-                        return lotNumber;
-                      }
-                      // Replace {{customerPO}} placeholder
-                      if (value === "{{customerPO}}") {
-                        const customerPO =
-                          filterValuesRef.current["Customer PO"] || "AZ22221";
-                        console.log(
-                          `🔍 Replacing {{customerPO}} with: ${customerPO}`
-                        );
-                        return customerPO;
+                        return filterValue;
                       }
                       return value;
                     });
@@ -487,7 +492,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
     } = useCubeQuery(
       queryConfig,
       config.chartType,
-      filtersLoaded && !!queryConfig,
+      !!queryConfig, // Allow immediate loading without waiting for filters
       [selectedFilterValues] // Add dependencies to force re-execution when filters change
     );
 
@@ -613,6 +618,12 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
 
         setFilterOptions(newFilterOptions);
         setSelectedFilterValues(initialFilterValues);
+
+        // Also update the ref for immediate access
+        Object.entries(initialFilterValues).forEach(([key, value]) => {
+          filterValuesRef.current[key] = value;
+        });
+
         setFiltersLoaded(true);
       }
     }
