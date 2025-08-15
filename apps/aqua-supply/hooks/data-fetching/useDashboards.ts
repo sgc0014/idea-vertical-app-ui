@@ -887,7 +887,7 @@ const mockDashboards: Dashboard[] = [
             cards: [
               {
                 id: "card-grn",
-                title: "GRN - Goods Receipt",
+                title: "Intent - Farmer Notification",
                 metadata: {
                   stage: "grn",
                   cardStyle: {
@@ -913,6 +913,57 @@ const mockDashboards: Dashboard[] = [
                       measures: [
                         "INDENT_GRN.total_indent_quantity",
                         "INDENT_GRN.avg_indent_yield",
+                      ],
+                      dimensions: [],
+                      timeDimensions: [
+                        {
+                          dimension: "INDENT_GRN.grn_created_at",
+                        },
+                      ],
+                      filters: [
+                        {
+                          member: "INDENT_GRN.plant_lot_number",
+                          operator: "contains",
+                          values: ["{{lotNumber}}"],
+                        },
+                        {
+                          member: "INDENT_GRN.grading_sale_order",
+                          operator: "contains",
+                          values: ["{{customerPO}}"],
+                        },
+                      ],
+                    },
+                  },
+                ],
+              },
+              {
+                id: "card-grn-quantity",
+                title: "GRN - Goods Receipt",
+                metadata: {
+                  stage: "grn-quantity",
+                  cardStyle: {
+                    borderColor: "#3b82f6",
+                    backgroundColor: "#dbeafe",
+                  },
+                },
+                // Label overrides for measure names
+                labelOverrides: {
+                  "INDENT_GRN.total_grn_quantity": "Total GRN Quantity",
+                  "INDENT_GRN.avg_grn_yield": "Average GRN Yield",
+                },
+                // Unit overrides for measure values
+                unitOverrides: {
+                  "INDENT_GRN.total_grn_quantity": "kg",
+                  "INDENT_GRN.avg_grn_yield": "%",
+                },
+                dataSources: [
+                  {
+                    source: "cube",
+                    cubeQuery: {
+                      limit: 5000,
+                      measures: [
+                        "INDENT_GRN.total_grn_quantity",
+                        "INDENT_GRN.avg_grn_yield",
                       ],
                       dimensions: [],
                       timeDimensions: [
@@ -1004,30 +1055,6 @@ const mockDashboards: Dashboard[] = [
                       lastUpdated: "Pending",
                       status: "warning",
                       anomalies: ["Process skipped - Verify requirements"],
-                    },
-                  },
-                ],
-              },
-              {
-                id: "card-packing",
-                title: "Packing & Pouches",
-                metadata: {
-                  stage: "packing",
-                  cardStyle: {
-                    borderColor: "#10b981",
-                    backgroundColor: "#d1fae5",
-                  },
-                },
-                dataSources: [
-                  {
-                    source: "static",
-                    staticData: {
-                      weight: "0.906kg",
-                      count: "11000",
-                      yield: 2.1,
-                      lastUpdated: "Pending",
-                      status: "completed",
-                      anomalies: [],
                     },
                   },
                 ],
