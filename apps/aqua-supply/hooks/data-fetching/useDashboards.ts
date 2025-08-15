@@ -997,16 +997,40 @@ const mockDashboards: Dashboard[] = [
                     backgroundColor: "#dbeafe",
                   },
                 },
+                // Label overrides for measure names
+                labelOverrides: {
+                  "GRADING_SOAKING.total_grading_weight":
+                    "Total Grading Weight",
+                  "GRADING_SOAKING.avg_grading_yield": "Average Grading Yield",
+                },
+                // Unit overrides for measure values
+                unitOverrides: {
+                  "GRADING_SOAKING.total_grading_weight": "kg",
+                  "GRADING_SOAKING.avg_grading_yield": "%",
+                },
                 dataSources: [
                   {
-                    source: "static",
-                    staticData: {
-                      weight: "3650kg",
-                      count: "14",
-                      yield: -6.6,
-                      lastUpdated: "7/19/25 12:22",
-                      status: "in-progress",
-                      anomalies: ["Weight loss exceeds normal range"],
+                    source: "cube",
+                    cubeQuery: {
+                      limit: 5000,
+                      measures: [
+                        "GRADING_SOAKING.total_grading_weight",
+                        "GRADING_SOAKING.avg_grading_yield",
+                      ],
+                      dimensions: [],
+                      timeDimensions: [],
+                      filters: [
+                        {
+                          member: "GRADING_SOAKING.plant_lot_number",
+                          operator: "contains",
+                          values: ["{{lotNumber}}"],
+                        },
+                        {
+                          member: "GRADING_SOAKING.grading_sale_order",
+                          operator: "contains",
+                          values: ["{{customerPO}}"],
+                        },
+                      ],
                     },
                   },
                 ],
