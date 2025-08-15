@@ -199,10 +199,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
   >({});
   const [recommendationsData, setRecommendationsData] = useState<any>(null);
   const [recommendationsLoading, setRecommendationsLoading] = useState(false);
-  const processedFiltersRef = useRef<Set<string>>(new Set());
   const filterValuesRef = useRef<Record<string, string>>({});
-  const filterRetryCountRef = useRef<Record<string, number>>({});
-  const maxRetries = 3;
 
   // Handle filter value changes from lifecycle chart
   const handleFilterValueChange = (filterLabel: string, newValue: string) => {
@@ -444,12 +441,8 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
   // Reset filter state when chart type or config changes
   useEffect(() => {
     if (config.chartType === "lifecycle" && config.lifecycleConfig?.filters) {
-      // Reset processed filters when chart type or config changes
-      processedFiltersRef.current.clear();
-      filterRetryCountRef.current = {}; // Reset retry counts
       setFilterOptions({});
       setFiltersLoaded(false);
-      // Reset selected filter values when config changes
       setSelectedFilterValues({});
     } else {
       // For non-lifecycle charts, mark filters as loaded immediately
@@ -471,218 +464,84 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
     fetchRecommendations,
   ]);
 
-  // Process filter results when they change - using our data morphing layer
+  // Process filter results when they change - simple approach
   useEffect(() => {
-    // Only run this effect if we haven't processed filters yet
     if (filtersLoaded) {
       return;
     }
 
-    // Add a timeout to prevent infinite processing
-    const timeoutId = setTimeout(() => {
-      if (!filtersLoaded) {
-        console.log("Filter processing timeout reached, forcing completion");
-        setFiltersLoaded(true);
-      }
-    }, 10000); // 10 second timeout
-
-    console.log("\n🔍 Filter processing effect triggered");
-    console.log("Filter query configs:", filterQueryConfigs);
-    console.log("Filter query configs length:", filterQueryConfigs.length);
-    console.log("Filter query results:", filterQueryResults);
-    console.log("Filter query results length:", filterQueryResults.length);
-
-    // Log each filter query result individually
-    filterQueryResults.forEach((result, index) => {
-      console.log(`\n📊 Filter Query Result ${index}:`, {
-        filterLabel: result.filterLabel,
-        hasData: !!result.data,
-        dataLength: result.data?.length || 0,
-        isLoading: result.loading,
-        hasError: !!result.error,
-        hasResponse: !!result.response,
-      });
-    });
+    console.log("🔍 Processing filter results...");
 
     if (config.chartType === "lifecycle" && config.lifecycleConfig?.filters) {
       const newFilterOptions: Record<
         string,
         Array<{ label: string; value: string }>
       > = {};
-      let allFiltersProcessed = true;
 
+      // Process each filter query result
       filterQueryResults.forEach((result) => {
-        console.log(`\n=== Processing filter: ${result.filterLabel} ===`);
-
-        // Skip if we've already processed this filter successfully
-        if (processedFiltersRef.current.has(result.filterLabel)) {
-          console.log(
-            `Filter ${result.filterLabel} already processed, skipping`
-          );
-          return;
-        }
-
-        if (result.loading) {
-          console.log(`Filter ${result.filterLabel} still loading`);
-          allFiltersProcessed = false;
-          return;
-        }
-
-        if (result.error) {
-          console.error(
-            `Filter query failed for ${result.filterLabel}:`,
-            result.error
-          );
-
-          // Check retry count for this filter
-          const retryCount =
-            filterRetryCountRef.current[result.filterLabel] || 0;
-          if (retryCount < maxRetries) {
-            console.log(
-              `Retrying filter ${result.filterLabel} (attempt ${retryCount + 1}/${maxRetries})`
-            );
-            filterRetryCountRef.current[result.filterLabel] = retryCount + 1;
-            allFiltersProcessed = false;
-            return;
-          } else {
-            console.log(
-              `Filter ${result.filterLabel} exceeded max retries, marking as failed`
-            );
-            // Mark as processed after max retries to prevent infinite loops
-            processedFiltersRef.current.add(result.filterLabel);
-            return;
-          }
+        if (result.loading || result.error) {
+          return; // Skip if still loading or has error
         }
 
         if (result.data && result.data.length > 0) {
-          console.log(`✅ Processing filter ${result.filterLabel}:`, {
-            data: result.data,
-            response: result.response,
-            filterLabel: result.filterLabel,
-          });
+          console.log(
+            `✅ Processing filter ${result.filterLabel}:`,
+            result.data
+          );
 
-          // Use our data morphing layer to process filter data
+          // Get the dimension from the filter configuration
           const filter = config.lifecycleConfig!.filters!.find(
             (f) => f.label === result.filterLabel
           );
 
-          console.log(`Found filter config for ${result.filterLabel}:`, filter);
-          console.log(`Filter data[0]:`, filter?.data?.[0]);
+          if (filter?.data?.[0]?.cubeQuery?.dimensions?.[0]) {
+            const dimensionKey = filter.data[0].cubeQuery.dimensions[0];
 
-          if (filter?.data?.[0] && (filter.data[0] as any)?.dataElement) {
-            // Use the dataElement to determine which dimension to extract
-            const dimensionKey = (filter.data[0] as any).dataElement;
-            console.log(`Using dataElement: ${dimensionKey}`);
-            const options = DataMorphingLayer.morphForFilter(
-              result.response,
-              dimensionKey
-            );
-            console.log(
-              `Generated options for ${result.filterLabel}:`,
-              options
-            );
-            if (options && options.length > 0) {
-              newFilterOptions[result.filterLabel] = options;
-              console.log(
-                `✅ Successfully added options for ${result.filterLabel}`
-              );
-              // Only mark as processed if we successfully generated options
-              processedFiltersRef.current.add(result.filterLabel);
-            } else {
-              console.log(`❌ No options generated for ${result.filterLabel}`);
-              // Don't mark as processed if no options were generated
-              allFiltersProcessed = false;
-            }
-          } else {
-            // Fallback: use the first dimension if no dataElement specified
-            const dimensions = result.response?.query?.dimensions || [];
-            console.log(
-              `No dataElement found, using fallback. Available dimensions:`,
-              dimensions
-            );
-            if (dimensions.length > 0) {
-              const dimensionKey = dimensions[0];
-              console.log(`Using fallback dimension: ${dimensionKey}`);
-              const options = DataMorphingLayer.morphForFilter(
-                result.response,
-                dimensionKey
-              );
-              console.log(
-                `Generated fallback options for ${result.filterLabel}:`,
-                options
-              );
-              if (options && options.length > 0) {
-                newFilterOptions[result.filterLabel] = options;
-                console.log(
-                  `✅ Successfully added fallback options for ${result.filterLabel}`
-                );
-                // Only mark as processed if we successfully generated options
-                processedFiltersRef.current.add(result.filterLabel);
-              } else {
-                console.log(
-                  `❌ No fallback options generated for ${result.filterLabel}`
-                );
-                // Don't mark as processed if no options were generated
-                allFiltersProcessed = false;
+            // Extract unique values from the response data
+            const uniqueValues = new Set<string>();
+            const options: Array<{ label: string; value: string }> = [];
+
+            result.data.forEach((row: any) => {
+              const value = row[dimensionKey];
+              if (value !== undefined && value !== null && value !== "") {
+                const stringValue = String(value);
+                if (!uniqueValues.has(stringValue)) {
+                  uniqueValues.add(stringValue);
+                  options.push({
+                    label: stringValue,
+                    value: stringValue,
+                  });
+                }
               }
-            } else {
-              console.log(`❌ No dimensions available for fallback`);
-              // Don't mark as processed if no dimensions available
-              allFiltersProcessed = false;
+            });
+
+            if (options.length > 0) {
+              newFilterOptions[result.filterLabel] = options.sort((a, b) =>
+                a.value.localeCompare(b.value)
+              );
+              console.log(
+                `✅ Added ${options.length} options for ${result.filterLabel}`
+              );
             }
           }
-        } else {
-          console.log(`❌ No data available for filter ${result.filterLabel}`);
-          console.log(`❌ Filter result details:`, {
-            hasData: !!result.data,
-            dataLength: result.data?.length || 0,
-            hasResponse: !!result.response,
-            responseQuery: result.response?.query,
-            responseData: result.response?.data,
-          });
-          // Don't mark as processed if no data available - let it retry
-          allFiltersProcessed = false;
         }
       });
 
-      // Only mark as loaded if ALL filters have valid data
+      // If we have options for all filters, mark as loaded
       const expectedFilterCount = config.lifecycleConfig!.filters!.length;
       const successfulFilterCount = Object.keys(newFilterOptions).length;
 
-      console.log(
-        `Filter completion status: ${successfulFilterCount}/${expectedFilterCount} filters succeeded`
-      );
-
-      if (
-        allFiltersProcessed &&
-        successfulFilterCount === expectedFilterCount
-      ) {
+      if (successfulFilterCount === expectedFilterCount) {
         console.log(
-          "All filters succeeded! Setting filter options:",
+          "✅ All filters processed, setting options:",
           newFilterOptions
         );
-        console.log("Marking filters as loaded");
         setFilterOptions(newFilterOptions);
         setFiltersLoaded(true);
-      } else if (
-        allFiltersProcessed &&
-        successfulFilterCount < expectedFilterCount
-      ) {
-        console.log(
-          `Only ${successfulFilterCount}/${expectedFilterCount} filters succeeded. Waiting for all filters to succeed.`
-        );
-        // Reset processed filters to try again
-        processedFiltersRef.current.clear();
-        // Reset retry counts for failed filters
-        filterRetryCountRef.current = {};
       }
     }
-
-    // Cleanup timeout on unmount or when filters are loaded
-    return () => {
-      clearTimeout(timeoutId);
-    };
-  }, [config.lifecycleConfig?.filters, filterQueryResults, filtersLoaded]);
+  }, [filterQueryResults, config.lifecycleConfig?.filters, filtersLoaded]);
 
   // Combine results from all queries
   const allCubeData = cubeQueryResults.flatMap((result) => result.data);
