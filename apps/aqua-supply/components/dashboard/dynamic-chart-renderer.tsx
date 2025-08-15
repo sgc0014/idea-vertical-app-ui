@@ -203,6 +203,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
 
   // Handle filter value changes from lifecycle chart
   const handleFilterValueChange = (filterLabel: string, newValue: string) => {
+    console.log(`🔍 Filter value changed: ${filterLabel} = ${newValue}`);
     setSelectedFilterValues((prev) => ({
       ...prev,
       [filterLabel]: newValue,
@@ -362,15 +363,51 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                 }
               );
 
-              return {
+              // Replace placeholders in filters with actual filter values
+              const processedFilters =
+                ds.cubeQuery!.filters?.map((filter: any) => {
+                  if (filter.values && Array.isArray(filter.values)) {
+                    const processedValues = filter.values.map((value: any) => {
+                      // Replace {{lotNumber}} placeholder
+                      if (value === "{{lotNumber}}") {
+                        const lotNumber =
+                          filterValuesRef.current["Lot Number"] || "5P2-464";
+                        console.log(
+                          `🔍 Replacing {{lotNumber}} with: ${lotNumber}`
+                        );
+                        return lotNumber;
+                      }
+                      // Replace {{customerPO}} placeholder
+                      if (value === "{{customerPO}}") {
+                        const customerPO =
+                          filterValuesRef.current["Customer PO"] || "AZ22221";
+                        console.log(
+                          `🔍 Replacing {{customerPO}} with: ${customerPO}`
+                        );
+                        return customerPO;
+                      }
+                      return value;
+                    });
+                    return { ...filter, values: processedValues };
+                  }
+                  return filter;
+                }) || [];
+
+              const queryConfig = {
                 measures: ds.cubeQuery!.measures,
                 dimensions: ds.cubeQuery!.dimensions,
-                filters: appliedFilters,
+                filters: processedFilters,
                 timeDimensions: ds.cubeQuery!.timeDimensions,
                 order: ds.cubeQuery!.order,
                 limit: ds.cubeQuery!.limit,
                 dataElement: undefined, // Lifecycle cards don't use dataElement
               };
+
+              console.log(
+                `🔍 Generated cube query config for card ${card.id}:`,
+                queryConfig
+              );
+              return queryConfig;
             })
         );
     }
