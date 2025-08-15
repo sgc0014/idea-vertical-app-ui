@@ -440,27 +440,80 @@ export const DataTable: React.FC<DataTableProps> = ({
   if (config.loading) {
     return (
       <div
-        className={cn(
-          "rounded-lg overflow-hidden border border-border",
-          className
-        )}
+        className={cn("rounded-lg overflow-hidden shadow-sm", className)}
         style={style}
       >
-        <div className="px-4 py-3 border-b border-border">
-          <div className="animate-pulse">
-            <div className="h-4 bg-muted rounded w-1/4 mb-2"></div>
-            <div className="h-3 bg-muted rounded w-1/2"></div>
-          </div>
-        </div>
-        <div className="p-4">
-          <div className="space-y-3">
-            {[...Array(5)].map((_, i) => (
-              <div key={i} className="animate-pulse">
-                <div className="h-4 bg-muted rounded"></div>
+        {/* Header Skeleton */}
+        {(config.title || config.subtitle) && (
+          <div className="px-4 py-3 border-b border-border">
+            <div className="animate-pulse">
+              <div className="flex items-center gap-2">
+                <div className="w-5 h-5 bg-muted rounded" />
+                <div className="h-6 bg-muted rounded w-1/4" />
               </div>
-            ))}
+              {config.subtitle && (
+                <div className="h-4 bg-muted rounded w-1/2 mt-2" />
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Table Skeleton */}
+        <div className="mt-0">
+          <div className="rounded-md bg-background">
+            <table className="w-full bg-background">
+              <thead className="bg-muted/30">
+                <tr className="bg-muted/30">
+                  {config.columns.map((column, index) => (
+                    <th
+                      key={column.key}
+                      className={cn(
+                        "h-12 px-4 text-left align-middle font-medium text-muted-foreground bg-muted/30 [&:has([role=checkbox])]:pr-0",
+                        index === 0 && "rounded-tl-md",
+                        index === config.columns.length - 1 && "rounded-tr-md"
+                      )}
+                    >
+                      <div className="animate-pulse">
+                        <div className="h-4 bg-muted rounded w-3/4" />
+                      </div>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="bg-background divide-y divide-border/60">
+                {[...Array(5)].map((_, rowIndex) => (
+                  <tr key={rowIndex} className="bg-background animate-pulse">
+                    {config.columns.map((column, colIndex) => (
+                      <td
+                        key={colIndex}
+                        className="p-4 align-middle bg-background [&:has([role=checkbox])]:pr-0"
+                      >
+                        <div className="h-4 bg-muted rounded w-full" />
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
+
+        {/* Pagination Skeleton */}
+        {config.pagination?.enabled && (
+          <div className="flex items-center justify-end space-x-2 py-4">
+            <div className="flex items-center space-x-2 text-sm text-muted-foreground">
+              <div className="h-4 bg-muted rounded w-48" />
+              {config.pagination.pageSizeOptions && (
+                <div className="h-8 w-[70px] bg-muted rounded" />
+              )}
+            </div>
+            <div className="flex items-center space-x-2">
+              <div className="h-8 w-8 bg-muted rounded" />
+              <div className="h-8 w-12 bg-muted rounded" />
+              <div className="h-8 w-8 bg-muted rounded" />
+            </div>
+          </div>
+        )}
       </div>
     );
   }

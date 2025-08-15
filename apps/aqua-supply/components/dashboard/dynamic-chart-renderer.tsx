@@ -1068,6 +1068,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
             onValueClick={config.onNumberChartClick}
             className={className}
             style={style}
+            loading={cubeQueryResults.some((r) => r.loading)}
           />
         );
 
@@ -1095,6 +1096,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
             onClick={config.onAdvancedMetricsClick}
             className={className}
             style={style}
+            loading={cubeQueryResults.some((r) => r.loading)}
           />
         );
 
@@ -1115,7 +1117,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
           ...config.dataTableConfig,
           columns: config.dataTableConfig.columns || morphedResult.data.columns,
           data: config.dataTableConfig.data || morphedResult.data.rows,
-          loading: isLoading,
+          loading: cubeQueryResults.some((r) => r.loading),
           error: hasError ? "One or more queries failed" : null,
         };
 
@@ -1154,6 +1156,32 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         <div className="text-sm text-gray-500">
           <div className="mb-2">Unable to load data</div>
           <div className="text-xs">Using mock data for demonstration</div>
+        </div>
+      </div>
+    );
+  }
+
+  // Show main skeleton while any queries are loading
+  if (isLoading) {
+    return (
+      <div
+        ref={containerRef}
+        className="w-full h-full flex-1 flex flex-col"
+        style={{
+          backgroundColor:
+            theme === "dark" ? "hsl(var(--background))" : "#ffffff",
+          ...style,
+        }}
+      >
+        <div className="w-full h-full min-h-[200px] bg-background rounded-lg animate-pulse">
+          <div className="p-4">
+            <div className="h-6 bg-muted rounded w-1/3 mb-4" />
+            <div className="space-y-3">
+              <div className="h-4 bg-muted rounded w-full" />
+              <div className="h-4 bg-muted rounded w-5/6" />
+              <div className="h-4 bg-muted rounded w-2/3" />
+            </div>
+          </div>
         </div>
       </div>
     );

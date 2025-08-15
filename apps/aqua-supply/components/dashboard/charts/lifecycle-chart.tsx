@@ -459,6 +459,62 @@ const LifecycleRecommendations: React.FC<{
   );
 };
 
+// Lifecycle card skeleton component
+const LifecycleCardSkeleton: React.FC = () => {
+  return (
+    <div className="rounded-lg p-4 relative bg-background animate-pulse">
+      {/* Status Icon Skeleton */}
+      <div className="absolute top-3 right-3">
+        <div className="w-5 h-5 bg-muted rounded-full" />
+      </div>
+
+      {/* Header Skeleton */}
+      <div className="mb-3 pr-8">
+        <div className="h-4 w-2/3 bg-muted rounded mb-2" />
+        <div className="h-3 w-1/3 bg-muted rounded" />
+      </div>
+
+      {/* Dynamic Metrics Skeleton */}
+      <div className="space-y-2 mb-3">
+        <div className="h-3 w-full bg-muted rounded" />
+        <div className="h-3 w-5/6 bg-muted rounded" />
+        <div className="h-3 w-2/3 bg-muted rounded" />
+      </div>
+
+      {/* Status Values Skeleton */}
+      <div className="mb-3">
+        <div className="h-3 w-1/4 bg-muted rounded mb-1" />
+        <div className="h-6 w-1/2 bg-muted rounded" />
+      </div>
+
+      {/* Last Updated Skeleton */}
+      <div className="h-3 w-1/3 bg-muted rounded" />
+    </div>
+  );
+};
+
+// Filter skeleton component
+const FilterSkeleton: React.FC = () => {
+  return (
+    <div className="flex items-center gap-2">
+      <div className="h-4 w-20 bg-muted rounded" />
+      <div className="h-8 w-32 bg-muted rounded-lg animate-pulse" />
+    </div>
+  );
+};
+
+// Recommendations skeleton component
+const RecommendationsSkeleton: React.FC = () => {
+  return (
+    <div className="bg-muted/50 rounded-lg p-4">
+      <div className="flex items-center gap-2 text-sm text-muted-foreground">
+        <div className="w-4 h-4 border-2 border-border border-t-transparent rounded-full animate-spin"></div>
+        Loading recommendations...
+      </div>
+    </div>
+  );
+};
+
 export const LifecycleChart: React.FC<LifecycleChartProps> = ({
   config,
   className,
@@ -582,12 +638,7 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
               {config.filtersLoading
                 ? Array.from({
                     length: Math.min(3, config.filters.length),
-                  }).map((_, i) => (
-                    <div key={i} className="flex items-center gap-2">
-                      <div className="h-4 w-20 bg-muted rounded" />
-                      <div className="h-8 w-32 bg-muted rounded-lg animate-pulse" />
-                    </div>
-                  ))
+                  }).map((_, i) => <FilterSkeleton key={i} />)
                 : config.filters.slice(0, 3).map((filter, index) => (
                     <div key={index} className="flex items-center gap-2">
                       <span className="text-sm text-muted-foreground">
@@ -673,18 +724,7 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
                 : Array.from({ length: 3 })
               ).map((_: any, index: number) => (
                 <div key={index} className="flex-1 min-w-[280px] max-w-[400px]">
-                  <div className="rounded-lg border p-4 bg-background border-border animate-pulse">
-                    <div className="mb-3 pr-8">
-                      <div className="h-4 w-2/3 bg-muted rounded mb-2" />
-                      <div className="h-3 w-1/3 bg-muted rounded" />
-                    </div>
-                    <div className="space-y-2 mb-3">
-                      <div className="h-3 w-full bg-muted rounded" />
-                      <div className="h-3 w-5/6 bg-muted rounded" />
-                      <div className="h-3 w-2/3 bg-muted rounded" />
-                    </div>
-                    <div className="h-3 w-1/4 bg-muted rounded" />
-                  </div>
+                  <LifecycleCardSkeleton />
                 </div>
               ))
             : config.cards.map((card, index) => (
@@ -707,11 +747,15 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
         {/* Recommendations */}
         {config.recommendations && (
           <div className="w-full mt-6">
-            <LifecycleRecommendations
-              config={config.recommendations}
-              data={config.recommendationsData}
-              loading={config.recommendationsLoading}
-            />
+            {config.recommendationsLoading ? (
+              <RecommendationsSkeleton />
+            ) : (
+              <LifecycleRecommendations
+                config={config.recommendations}
+                data={config.recommendationsData}
+                loading={config.recommendationsLoading}
+              />
+            )}
           </div>
         )}
       </div>
