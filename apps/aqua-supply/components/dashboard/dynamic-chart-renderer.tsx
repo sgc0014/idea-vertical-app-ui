@@ -920,6 +920,9 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
           ...filter,
           value: selectedFilterValues[filter.label] || filter.value,
         })),
+        // Loading flags for skeletons
+        filtersLoading: !filtersLoaded,
+        cardsLoading: cubeQueryResults.some((r) => r.loading),
       };
 
       return (

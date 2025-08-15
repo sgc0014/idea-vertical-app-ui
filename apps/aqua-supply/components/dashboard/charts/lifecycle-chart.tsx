@@ -26,6 +26,9 @@ export interface LifecycleChartConfig {
   cards: LifecycleCardData[];
   className?: string;
   style?: React.CSSProperties;
+  // Loading flags
+  filtersLoading?: boolean;
+  cardsLoading?: boolean;
   // Filters configuration - maximum of 3 filters
   filters?: Array<{
     label: string;
@@ -576,97 +579,129 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
           {/* Filters */}
           {config.filters && config.filters.length > 0 && (
             <div className="flex items-center gap-4">
-              {config.filters.slice(0, 3).map((filter, index) => (
-                <div key={index} className="flex items-center gap-2">
-                  <span className="text-sm text-muted-foreground">
-                    {filter.label}:
-                  </span>
-                  <div
-                    className="relative overflow-visible"
-                    ref={(el) => {
-                      filterRefs.current[filter.label] = el;
-                    }}
-                  >
-                    <button
-                      onClick={() => toggleDropdown(filter.label)}
-                      className="flex items-center gap-2 px-3 py-1.5 bg-muted rounded-lg text-sm text-text cursor-pointer hover:bg-muted/80 transition-colors min-w-[120px] justify-between"
-                    >
-                      <span className="truncate">
-                        {filterValues[filter.label] || filter.value}
+              {config.filtersLoading
+                ? Array.from({
+                    length: Math.min(3, config.filters.length),
+                  }).map((_, i) => (
+                    <div key={i} className="flex items-center gap-2">
+                      <div className="h-4 w-20 bg-muted rounded" />
+                      <div className="h-8 w-32 bg-muted rounded-lg animate-pulse" />
+                    </div>
+                  ))
+                : config.filters.slice(0, 3).map((filter, index) => (
+                    <div key={index} className="flex items-center gap-2">
+                      <span className="text-sm text-muted-foreground">
+                        {filter.label}:
                       </span>
-                      {openDropdowns[filter.label] ? (
-                        <ChevronDown className="w-4 h-4 text-muted-foreground flex-shrink-0" />
-                      ) : (
-                        <ChevronRight className="w-4 h-4 text-muted-foreground rotate-90 flex-shrink-0" />
-                      )}
-                    </button>
-
-                    {/* Dropdown Menu */}
-                    {openDropdowns[filter.label] && (
                       <div
-                        className="fixed bg-background border border-border rounded-lg shadow-lg z-[9999] min-w-[200px] max-h-60 overflow-y-auto"
-                        style={{
-                          top:
-                            filterRefs.current[
-                              filter.label
-                            ]?.getBoundingClientRect().bottom! + 4,
-                          left: filterRefs.current[
-                            filter.label
-                          ]?.getBoundingClientRect().left!,
-                          transform: "translateX(-50%)",
+                        className="relative overflow-visible"
+                        ref={(el) => {
+                          filterRefs.current[filter.label] = el;
                         }}
                       >
-                        {config.filterOptions?.[filter.label] &&
-                        config.filterOptions[filter.label].length > 0 ? (
-                          config.filterOptions[filter.label].map(
-                            (option, optionIndex) => (
-                              <button
-                                key={optionIndex}
-                                onClick={() =>
-                                  handleFilterChange(filter.label, option.value)
-                                }
-                                className={`w-full text-left px-3 py-2 text-sm text-text hover:bg-muted transition-colors ${
-                                  (filterValues[filter.label] ||
-                                    filter.value) === option.value
-                                    ? "bg-muted font-medium"
-                                    : ""
-                                }`}
-                              >
-                                {option.label}
-                              </button>
-                            )
-                          )
-                        ) : (
-                          <div className="px-3 py-2 text-sm text-text">
-                            No options available
+                        <button
+                          onClick={() => toggleDropdown(filter.label)}
+                          className="flex items-center gap-2 px-3 py-1.5 bg-muted rounded-lg text-sm text-text cursor-pointer hover:bg-muted/80 transition-colors min-w-[120px] justify-between"
+                        >
+                          <span className="truncate">
+                            {filterValues[filter.label] || filter.value}
+                          </span>
+                          {openDropdowns[filter.label] ? (
+                            <ChevronDown className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+                          ) : (
+                            <ChevronRight className="w-4 h-4 text-muted-foreground rotate-90 flex-shrink-0" />
+                          )}
+                        </button>
+
+                        {/* Dropdown Menu */}
+                        {openDropdowns[filter.label] && (
+                          <div
+                            className="fixed bg-background border border-border rounded-lg shadow-lg z-[9999] min-w-[200px] max-h-60 overflow-y-auto"
+                            style={{
+                              top:
+                                filterRefs.current[
+                                  filter.label
+                                ]?.getBoundingClientRect().bottom! + 4,
+                              left: filterRefs.current[
+                                filter.label
+                              ]?.getBoundingClientRect().left!,
+                              transform: "translateX(-50%)",
+                            }}
+                          >
+                            {config.filterOptions?.[filter.label] &&
+                            config.filterOptions[filter.label].length > 0 ? (
+                              config.filterOptions[filter.label].map(
+                                (option, optionIndex) => (
+                                  <button
+                                    key={optionIndex}
+                                    onClick={() =>
+                                      handleFilterChange(
+                                        filter.label,
+                                        option.value
+                                      )
+                                    }
+                                    className={`w-full text-left px-3 py-2 text-sm text-text hover:bg-muted transition-colors ${
+                                      (filterValues[filter.label] ||
+                                        filter.value) === option.value
+                                        ? "bg-muted font-medium"
+                                        : ""
+                                    }`}
+                                  >
+                                    {option.label}
+                                  </button>
+                                )
+                              )
+                            ) : (
+                              <div className="px-3 py-2 text-sm text-text">
+                                No options available
+                              </div>
+                            )}
                           </div>
                         )}
                       </div>
-                    )}
-                  </div>
-                </div>
-              ))}
+                    </div>
+                  ))}
             </div>
           )}
         </div>
 
         {/* Cards */}
         <div className="flex flex-wrap items-center gap-4 w-full">
-          {config.cards.map((card, index) => (
-            <React.Fragment key={card.id}>
-              <div className="flex-1 min-w-[280px] max-w-[400px]">
-                <LifecycleCard
-                  key={`${card.id}-${filterValues["Lot Number"]}-${filterValues["Customer PO"]}`}
-                  card={card}
-                  displayConfig={config.displayConfig}
-                  selectedLotNumber={filterValues["Lot Number"]}
-                />
-              </div>
-              {index < config.cards.length - 1 && (
-                <ChevronRight className="w-6 h-6 text-muted-foreground flex-shrink-0" />
-              )}
-            </React.Fragment>
-          ))}
+          {config.cardsLoading
+            ? (config.cards?.length
+                ? config.cards
+                : Array.from({ length: 3 })
+              ).map((_: any, index: number) => (
+                <div key={index} className="flex-1 min-w-[280px] max-w-[400px]">
+                  <div className="rounded-lg border p-4 bg-background border-border animate-pulse">
+                    <div className="mb-3 pr-8">
+                      <div className="h-4 w-2/3 bg-muted rounded mb-2" />
+                      <div className="h-3 w-1/3 bg-muted rounded" />
+                    </div>
+                    <div className="space-y-2 mb-3">
+                      <div className="h-3 w-full bg-muted rounded" />
+                      <div className="h-3 w-5/6 bg-muted rounded" />
+                      <div className="h-3 w-2/3 bg-muted rounded" />
+                    </div>
+                    <div className="h-3 w-1/4 bg-muted rounded" />
+                  </div>
+                </div>
+              ))
+            : config.cards.map((card, index) => (
+                <React.Fragment key={card.id}>
+                  <div className="flex-1 min-w-[280px] max-w-[400px]">
+                    <LifecycleCard
+                      key={`${card.id}-${filterValues["Lot Number"]}-${filterValues["Customer PO"]}`}
+                      card={card}
+                      displayConfig={config.displayConfig}
+                      selectedLotNumber={filterValues["Lot Number"]}
+                    />
+                  </div>
+                  {index < config.cards.length - 1 && (
+                    <ChevronRight className="w-6 h-6 text-muted-foreground flex-shrink-0" />
+                  )}
+                </React.Fragment>
+              ))}
         </div>
 
         {/* Recommendations */}
