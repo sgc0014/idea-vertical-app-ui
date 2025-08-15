@@ -691,7 +691,10 @@ const mockDashboards: Dashboard[] = [
             {
               source: "cube",
               cubeQuery: {
-                measures: ["ACTIVE_LOT_IN_GRADING.unassigned_count"],
+                measures: [
+                  "ACTIVE_LOT_IN_GRADING.total_records",
+                  "ACTIVE_LOT_IN_GRADING.unassigned_count",
+                ],
                 dimensions: [],
                 filters: [],
                 timeDimensions: [],
