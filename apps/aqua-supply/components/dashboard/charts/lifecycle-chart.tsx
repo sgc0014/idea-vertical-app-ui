@@ -109,7 +109,8 @@ const LifecycleCard: React.FC<{
   card: LifecycleCardData;
   displayConfig?: LifecycleChartConfig["displayConfig"];
   selectedLotNumber?: string;
-}> = ({ card, displayConfig, selectedLotNumber }) => {
+  animationDelay?: number;
+}> = ({ card, displayConfig, selectedLotNumber, animationDelay }) => {
   const getStatusIcon = () => {
     // Get status from card.status or from values.value4 (status value)
     const status = (card.status || card.values?.value4 || "pending") as
@@ -198,6 +199,9 @@ const LifecycleCard: React.FC<{
       style={{
         borderColor,
         backgroundColor,
+        opacity: 0,
+        transform: "translateY(20px)",
+        animation: `fadeInUp 800ms ease-out ${animationDelay}ms forwards`,
       }}
     >
       {/* Status Icon */}
@@ -460,9 +464,18 @@ const LifecycleRecommendations: React.FC<{
 };
 
 // Lifecycle card skeleton component
-const LifecycleCardSkeleton: React.FC = () => {
+const LifecycleCardSkeleton: React.FC<{ animationDelay?: number }> = ({
+  animationDelay = 0,
+}) => {
   return (
-    <div className="rounded-lg p-4 relative bg-background animate-pulse">
+    <div
+      className="rounded-lg p-4 relative bg-background"
+      style={{
+        opacity: 0,
+        transform: "translateY(20px)",
+        animation: `fadeInUp 800ms ease-out ${animationDelay}ms forwards, pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite ${animationDelay}ms`,
+      }}
+    >
       {/* Status Icon Skeleton */}
       <div className="absolute top-3 right-3">
         <div className="w-5 h-5 bg-muted rounded-full" />
@@ -489,6 +502,20 @@ const LifecycleCardSkeleton: React.FC = () => {
 
       {/* Last Updated Skeleton */}
       <div className="h-3 w-1/3 bg-muted rounded" />
+
+      {/* Animation keyframes */}
+      <style jsx>{`
+        @keyframes fadeInUp {
+          from {
+            opacity: 0;
+            transform: translateY(20px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+      `}</style>
     </div>
   );
 };
@@ -724,7 +751,7 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
                 : Array.from({ length: 3 })
               ).map((_: any, index: number) => (
                 <div key={index} className="flex-1 min-w-[280px] max-w-[400px]">
-                  <LifecycleCardSkeleton />
+                  <LifecycleCardSkeleton animationDelay={index * 100} />
                 </div>
               ))
             : config.cards.map((card, index) => (
@@ -735,6 +762,7 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
                       card={card}
                       displayConfig={config.displayConfig}
                       selectedLotNumber={filterValues["Lot Number"]}
+                      animationDelay={index * 100}
                     />
                   </div>
                   {index < config.cards.length - 1 && (
@@ -759,6 +787,20 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
           </div>
         )}
       </div>
+
+      {/* Animation keyframes */}
+      <style jsx>{`
+        @keyframes fadeInUp {
+          from {
+            opacity: 0;
+            transform: translateY(20px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+      `}</style>
     </div>
   );
 };
