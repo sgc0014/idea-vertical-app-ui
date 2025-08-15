@@ -184,7 +184,7 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
   return (
     <div
       className={cn(
-        "relative rounded-lg border transition-all duration-200 hover:shadow-md overflow-hidden",
+        "relative rounded-lg border transition-all duration-200 hover:shadow-md overflow-hidden w-full h-full",
         sizeClasses[finalConfig.size || "md"].container,
         alignmentClasses[finalConfig.alignment || "center"],
         fontWeightClasses[finalConfig.fontWeight || "semibold"],
