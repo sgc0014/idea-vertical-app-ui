@@ -104,7 +104,8 @@ export interface LifecycleChartProps {
 const LifecycleCard: React.FC<{
   card: LifecycleCardData;
   displayConfig?: LifecycleChartConfig["displayConfig"];
-}> = ({ card, displayConfig }) => {
+  selectedLotNumber?: string;
+}> = ({ card, displayConfig, selectedLotNumber }) => {
   const getStatusIcon = () => {
     // Get status from card.status or from values.value4 (status value)
     const status = (card.status || card.values?.value4 || "pending") as
@@ -185,9 +186,9 @@ const LifecycleCard: React.FC<{
       {/* Header */}
       <div className="mb-3 pr-8">
         <h3 className="font-semibold text-black text-sm">{card.title}</h3>
-        {card.metadata?.lotId && (
+        {selectedLotNumber && (
           <div className="inline-flex items-center px-2 py-1 rounded-full bg-gray-100 text-text text-xs mt-1">
-            {card.metadata.lotId}
+            Lot: {selectedLotNumber}
           </div>
         )}
       </div>
@@ -554,7 +555,12 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
               </h2>
             )}
             {config.subtitle && (
-              <p className="text-sm text-text">{config.subtitle}</p>
+              <p className="text-sm text-text">
+                {config.subtitle.replace(
+                  "{{lotNumber}}",
+                  filterValues["Lot Number"] || "Select Lot"
+                )}
+              </p>
             )}
           </div>
 
@@ -641,8 +647,10 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
             <React.Fragment key={card.id}>
               <div className="flex-1 min-w-[280px] max-w-[400px]">
                 <LifecycleCard
+                  key={`${card.id}-${filterValues["Lot Number"]}-${filterValues["Customer PO"]}`}
                   card={card}
                   displayConfig={config.displayConfig}
+                  selectedLotNumber={filterValues["Lot Number"]}
                 />
               </div>
               {index < config.cards.length - 1 && (

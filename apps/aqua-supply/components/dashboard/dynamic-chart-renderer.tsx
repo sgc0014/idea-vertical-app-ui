@@ -218,6 +218,13 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
     }));
     // Also update the ref for immediate access
     filterValuesRef.current[filterLabel] = newValue;
+
+    // Force refetch of all cube queries to update with new filter values
+    if (filterLabel === "Lot Number" || filterLabel === "Customer PO") {
+      console.log(`🔍 Retriggering cube queries due to ${filterLabel} change`);
+      // The cubeQueryConfigs useMemo will automatically recalculate with new filter values
+      // and the useCubeQuery hooks will re-execute
+    }
   };
 
   // Fetch recommendations data
@@ -424,7 +431,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
     config.data,
     config.chartType,
     config.lifecycleConfig,
-    filterValuesRef.current,
+    selectedFilterValues, // Use state instead of ref to trigger re-renders
   ]);
 
   // Execute filter queries first (for lifecycle charts) - call hooks at top level
