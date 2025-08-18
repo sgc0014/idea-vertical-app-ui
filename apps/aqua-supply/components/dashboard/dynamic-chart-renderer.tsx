@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useTheme } from "next-themes";
-import { mergeWith } from "lodash";
 import {
   DynamicNumberChart,
   type NumberChartConfig,
@@ -13,7 +12,6 @@ import {
   processMeasureLabels,
   extractUnitFromMeasure,
 } from "../../lib/data-morphing-layer";
-import { smartFormat } from "../../lib/value-formatting-service";
 
 export type DynamicChartType =
   | "number"
@@ -950,7 +948,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
 
         // Use morphed data from DataMorphingLayer as the base
         let mainValue = morphedResult.data;
-        let descriptionValues: { [key: string]: any } = {};
+        const descriptionValues: { [key: string]: any } = {};
         let dynamicTrendValue: number | undefined =
           trendValue ?? config.numberConfig.trendValue;
         let dynamicTrendDirection: "up" | "down" | "neutral" | undefined =
