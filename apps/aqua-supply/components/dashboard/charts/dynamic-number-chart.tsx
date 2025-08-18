@@ -1,5 +1,4 @@
 import React, { useMemo } from "react";
-import { useTheme } from "next-themes";
 import { cn } from "@/lib/utils";
 import { getIconComponent, IconConfig } from "@/lib/icon-mapper";
 
@@ -115,18 +114,16 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
   onValueClick,
   loading = false,
 }) => {
-  const { theme } = useTheme();
-
-  // Show skeleton while loading
-  if (loading) {
-    return <NumberChartSkeleton config={config} />;
-  }
-
   // Default configuration
-  const defaultConfig: NumberChartConfig = {
+  const defaultConfig: Partial<NumberChartConfig> = {
     size: "md",
-    alignment: "center",
-    decimalPlaces: 0,
+    alignment: "left",
+    color: "text-foreground",
+    backgroundColor: "bg-background",
+    borderColor: "border-border",
+    titleFontSize: "text-sm",
+    valueFontSize: "text-6xl",
+    subtitleFontSize: "text-xs",
     showTrend: false,
     fontWeight: "semibold",
     animateOnLoad: true,
@@ -135,10 +132,13 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
     borderRadius: 8,
   };
 
-  // Merge config with defaults
-  const finalConfig = { ...defaultConfig, ...config };
+  // Merge config with defaults - wrapped in useMemo to fix dependency issue
+  const finalConfig = useMemo(
+    () => ({ ...defaultConfig, ...config }),
+    [config, defaultConfig]
+  );
 
-  // Format the number based on configuration
+  // Format the number based on configuration - moved before early return to fix conditional hook call
   const formattedValue = useMemo(() => {
     const {
       decimalPlaces = 0,
@@ -149,6 +149,11 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
     const formatted = Number(data).toFixed(decimalPlaces);
     return `${prefix}${formatted}${suffix}${unit}`;
   }, [data, finalConfig]);
+
+  // Show skeleton while loading
+  if (loading) {
+    return <NumberChartSkeleton config={config} />;
+  }
 
   // Size classes mapping
   const sizeClasses = {
@@ -252,20 +257,14 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
         className
       )}
       style={{
-        backgroundColor:
-          finalConfig.backgroundColor ||
-          (theme === "dark" ? "hsl(var(--background))" : "#ffffff"),
-        borderColor:
-          finalConfig.borderColor ||
-          (theme === "dark" ? "hsl(var(--border))" : "#e5e7eb"),
+        backgroundColor: finalConfig.backgroundColor || undefined,
+        borderColor: finalConfig.borderColor || undefined,
         borderRadius: `${finalConfig.borderRadius || 8}px`,
         padding: finalConfig.padding,
         margin: finalConfig.margin,
         width: finalConfig.width,
         height: finalConfig.height,
-        color:
-          finalConfig.color ||
-          (theme === "dark" ? "hsl(var(--foreground))" : "#111827"),
+        color: finalConfig.color || undefined,
         ...animationStyles,
         ...style,
       }}
