@@ -18,7 +18,7 @@ export default function DashboardLayout({
         <div className="bg-background">
           <div
             className={cn(
-              " max-h-[90vh] flex w-full ",
+              " min-h-[90vh] flex w-full ",
               centerChildren && "container mx-auto"
             )}
           >

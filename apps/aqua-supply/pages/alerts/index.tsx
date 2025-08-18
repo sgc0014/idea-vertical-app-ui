@@ -1,7 +1,17 @@
+import AlertsHistorySection from "@/components/alerts/alerts-history-section";
+import AlertSection from "@/components/alerts/alerts-section";
+import ThresholdConfiguration from "@/components/alerts/threshold-configuration";
 import DashboardLayout from "@/components/layouts/dashboard-layout";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select/select";
 import { Switch } from "@/components/ui/switch";
 import { H1 } from "@/components/ui/typography";
 import {
@@ -71,6 +81,67 @@ export default function AlertPage() {
       acknowledged: false,
     },
   ]);
+
+  // --- Add new state for grading thresholds ---
+  const [countSpeciesThresholds, setCountSpeciesThresholds] = useState([
+    {
+      count: 15,
+      species: "Black Tiger",
+      yieldLossThreshold: 4.5,
+      acceptableYield: 87,
+    },
+    {
+      count: 20,
+      species: "Vannamei",
+      yieldLossThreshold: 4.5,
+      acceptableYield: 86,
+    },
+    {
+      count: 20,
+      species: "Black Tiger",
+      yieldLossThreshold: 4,
+      acceptableYield: 88,
+    },
+  ]);
+  const [newCount, setNewCount] = useState("");
+  const [newSpecies, setNewSpecies] = useState("");
+  const [newYieldLoss, setNewYieldLoss] = useState("");
+  const [newAcceptableYield, setNewAcceptableYield] = useState("");
+  const speciesOptions = ["Black Tiger", "Vannamei"];
+
+  const addCountSpecies = () => {
+    if (
+      newCount &&
+      newSpecies &&
+      newYieldLoss &&
+      newAcceptableYield &&
+      !countSpeciesThresholds.some(
+        (t) => t.count === Number(newCount) && t.species === newSpecies
+      )
+    ) {
+      setCountSpeciesThresholds([
+        ...countSpeciesThresholds,
+        {
+          count: Number(newCount),
+          species: newSpecies,
+          yieldLossThreshold: Number(newYieldLoss),
+          acceptableYield: Number(newAcceptableYield),
+        },
+      ]);
+      setNewCount("");
+      setNewSpecies("");
+      setNewYieldLoss("");
+      setNewAcceptableYield("");
+    }
+  };
+
+  const removeThreshold = (count: number, species: string) => {
+    setCountSpeciesThresholds(
+      countSpeciesThresholds.filter(
+        (t) => !(t.count === count && t.species === species)
+      )
+    );
+  };
 
   const addEmail = () => {
     if (newEmail && !receiverEmails.includes(newEmail)) {
@@ -479,6 +550,129 @@ export default function AlertPage() {
           </div>
         </div>
       </div>
+      <div className="space-y-6 py-8">
+        {/* --- Grading Stage Threshold UI --- */}
+        <div className="bg-white dark:bg-background border border-gray-200  rounded-lg p-6 mb-6">
+          <h2 className="text-2xl font-bold mb-2">Grading Stage</h2>
+          <div className="flex items-center gap-2 mb-4">
+            <AlertTriangle className="h-5 w-5 text-blue-600" />
+            <span className="font-semibold text-lg">
+              Count & Species Based Yield Loss Thresholds (%)
+            </span>
+          </div>
+          <div className="flex gap-2 mb-4 flex-wrap">
+            <Input
+              type="number"
+              placeholder="Enter count number"
+              value={newCount}
+              onChange={(e) => setNewCount(e.target.value)}
+              className="w-40"
+            />
+
+            <Select
+              value={newSpecies}
+              onValueChange={(value) => {
+                setNewSpecies(value);
+              }}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Select" />
+              </SelectTrigger>
+              <SelectContent>
+                {speciesOptions.map((value) => (
+                  <SelectItem key={value} value={value}>
+                    {value}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Input
+              type="number"
+              placeholder="Yield Loss (%)"
+              value={newYieldLoss}
+              onChange={(e) => setNewYieldLoss(e.target.value)}
+              className="w-32"
+            />
+            <Input
+              type="number"
+              placeholder="Acceptable Yield (%)"
+              value={newAcceptableYield}
+              onChange={(e) => setNewAcceptableYield(e.target.value)}
+              className="w-32"
+            />
+            <Button
+              onClick={addCountSpecies}
+              className="flex items-center gap-2"
+            >
+              <Plus className="h-4 w-4" />
+              Add Count & Species
+            </Button>
+          </div>
+          {/* Render thresholds grouped by count */}
+          <div className="space-y-6">
+            {Array.from(
+              new Set(countSpeciesThresholds.map((t) => t.count))
+            ).map((count) => (
+              <div
+                key={count}
+                className="bg-blue-50 rounded-lg p-4 mb-2 relative"
+              >
+                <div className="font-bold text-lg mb-2">Count {count}</div>
+                {countSpeciesThresholds
+                  .filter((t) => t.count === count)
+                  .map((t) => (
+                    <div key={t.species} className="mb-4">
+                      <div className="flex items-center justify-between">
+                        <div className="font-semibold">{t.species}</div>
+                        <button
+                          onClick={() => removeThreshold(t.count, t.species)}
+                          className="text-gray-500 hover:text-red-600"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      </div>
+                      <div className="grid grid-cols-2 gap-4 mt-2">
+                        <div>
+                          <label className="text-sm font-medium">
+                            Yield Loss Threshold (%)
+                          </label>
+                          <Input
+                            type="number"
+                            value={t.yieldLossThreshold}
+                            readOnly
+                            className="mt-1"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-sm font-medium">
+                            Acceptable Yield (%)
+                          </label>
+                          <Input
+                            type="number"
+                            value={t.acceptableYield}
+                            readOnly
+                            className="mt-1"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+              </div>
+            ))}
+          </div>
+        </div>
+        {/* --- End Grading Stage UI --- */}
+
+        {/* ...existing code... */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Left Section: Alert Settings */}
+          {/* ...existing code... */}
+        </div>
+        {/* ...existing code... */}
+      </div>
+      <AlertSection />
+      <AlertsHistorySection />
+      <ThresholdConfiguration />
     </div>
   );
 }

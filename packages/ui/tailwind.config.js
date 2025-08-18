@@ -45,6 +45,7 @@ export default {
         ring: "hsl(var(--ring))",
         foreground: "hsl(var(--foreground))",
         text: "hsl(var(--text))",
+        warning: "hsl(var(--warning))",
         brand: {
           primary: "hsl(var(--brand-primary))",
           secondary: "hsl(var(--brand-secondary))",
