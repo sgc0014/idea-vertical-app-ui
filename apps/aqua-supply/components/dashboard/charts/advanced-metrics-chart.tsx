@@ -1,5 +1,4 @@
 import React, { useMemo } from "react";
-import { useTheme } from "next-themes";
 import { cn } from "@/lib/utils";
 import { CheckCircle, AlertTriangle, Clock, AlertCircle } from "lucide-react";
 
@@ -231,13 +230,6 @@ export const AdvancedMetricsChart: React.FC<AdvancedMetricsChartProps> = ({
   onClick,
   loading = false,
 }) => {
-  const { theme } = useTheme();
-
-  // Show skeleton while loading
-  if (loading) {
-    return <AdvancedMetricsSkeleton config={config} />;
-  }
-
   // Default configuration
   const defaultConfig: Partial<AdvancedMetricsConfig> = {
     size: "md",
@@ -254,7 +246,7 @@ export const AdvancedMetricsChart: React.FC<AdvancedMetricsChartProps> = ({
   // Merge config with defaults
   const finalConfig = { ...defaultConfig, ...config };
 
-  // Status configuration
+  // Status configuration - moved before early return to fix conditional hook call
   const statusConfig = useMemo(() => {
     const statusMap = {
       completed: {
@@ -303,6 +295,11 @@ export const AdvancedMetricsChart: React.FC<AdvancedMetricsChartProps> = ({
 
     return statusMap[finalConfig.status] || statusMap.pending;
   }, [finalConfig.status]);
+
+  // Show skeleton while loading
+  if (loading) {
+    return <AdvancedMetricsSkeleton config={config} />;
+  }
 
   // Size classes
   const sizeClasses = {

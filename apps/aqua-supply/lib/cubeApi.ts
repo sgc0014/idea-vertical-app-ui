@@ -304,10 +304,8 @@ export const buildCubeQuery = (
     segments,
     filters = [],
     timeDimension: timeDimensionName,
-    granularity,
     unitDimensions,
     orderBy,
-    order,
     limit,
     drilldownFilter,
   } = config.data || {};
@@ -378,10 +376,6 @@ export const buildCubeQuery = (
     const timeDimensionObj: any = {
       dimension: timeDimensionName,
     };
-
-    if (granularity && granularity !== "undefined") {
-      timeDimensionObj.granularity = granularity;
-    }
 
     if (dateRange) {
       if (Array.isArray(dateRange) && dateRange.length === 2) {
@@ -627,5 +621,3 @@ export const subscribeToCubeQuery = (
     isSubscribed = false;
   };
 };
-
-

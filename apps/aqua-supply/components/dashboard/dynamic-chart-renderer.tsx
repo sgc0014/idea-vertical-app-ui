@@ -322,7 +322,13 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       ? config.lifecycleConfig.filters
           .filter((filter) => filter.data && filter.data.length > 0)
           .flatMap((filter) => {
-            console.log(`Processing filter ${filter.label}:`, filter);
+            console.log(`🔍 Processing filter ${filter.label}:`, {
+              hasData: !!filter.data,
+              dataLength: filter.data?.length || 0,
+              hasCubeQuery: filter.data?.some(
+                (ds) => ds.source === "cube" && ds.cubeQuery
+              ),
+            });
             return filter
               .data!.filter(
                 (dataSource) =>
@@ -340,13 +346,22 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                   filterLabel: filter.label, // Store filter label for reference
                 };
                 console.log(
-                  `Generated filter query config for ${filter.label}:`,
+                  `🔍 Generated filter query config for ${filter.label}:`,
                   config
                 );
                 return config;
               });
           })
       : [];
+
+  console.log(`🔍 Final filterQueryConfigs:`, {
+    count: filterQueryConfigs.length,
+    configs: filterQueryConfigs.map((c) => ({
+      filterLabel: c.filterLabel,
+      measures: c.measures,
+      dimensions: c.dimensions,
+    })),
+  });
 
   // Extract main chart cube queries (excluding filter queries)
   const cubeQueryConfigs = React.useMemo(() => {
@@ -483,15 +498,38 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
   ]);
 
   // Execute filter queries first (for lifecycle charts) - call hooks at top level
-  console.log("🚀 Executing filter queries:", filterQueryConfigs);
+  console.log("🚀 Executing filter queries:", {
+    count: filterQueryConfigs.length,
+    configs: filterQueryConfigs,
+    chartType: config.chartType,
+    hasLifecycleConfig: !!config.lifecycleConfig,
+  });
 
   const filterQueryResults = filterQueryConfigs.map((queryConfig, index) => {
+    // Filter queries should always be enabled - they need to run to populate filter options
+    const shouldEnableFilterQuery = React.useMemo(() => {
+      const enabled = !!queryConfig;
+      console.log(
+        `🔍 Filter query ${index} (${queryConfig.filterLabel}) - enabled: ${enabled} to populate options`
+      );
+      return enabled; // Always enable filter queries
+    }, [queryConfig, index]);
+
+    console.log(
+      `🔍 Calling useCubeQuery for filter ${index} with enabled: ${shouldEnableFilterQuery}`
+    );
+
     const {
       data: filterData,
       loading: filterLoading,
       error: filterError,
       response: filterResponse,
-    } = useCubeQuery(queryConfig, config.chartType, !!queryConfig, []); // Remove selectedFilterValues dependency
+    } = useCubeQuery(
+      queryConfig,
+      config.chartType,
+      shouldEnableFilterQuery,
+      []
+    ); // Always enable filter queries to populate options
 
     console.log(`🔍 Filter query ${index} (${queryConfig.filterLabel}):`, {
       loading: filterLoading,
@@ -517,6 +555,35 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
 
   // Execute main chart Cube.js queries only after filters are loaded
   const cubeQueryResults = cubeQueryConfigs.map((queryConfig, index) => {
+    // Check if all required filters have valid values for lifecycle charts
+    const shouldEnableQuery = React.useMemo(() => {
+      if (config.chartType === "lifecycle" && config.lifecycleConfig?.filters) {
+        // Check if all filters have non-empty values
+        const allFiltersHaveValues = config.lifecycleConfig.filters.every(
+          (filter) => {
+            const filterValue =
+              selectedFilterValues[filter.label] || filter.value;
+            return Boolean(filterValue && filterValue.toString().trim() !== "");
+          }
+        );
+
+        console.log(`🔍 Card query ${index} filter validation:`, {
+          allFiltersHaveValues,
+          filterValues: selectedFilterValues,
+          shouldEnable: allFiltersHaveValues && !!queryConfig,
+        });
+
+        return allFiltersHaveValues && !!queryConfig;
+      }
+      return !!queryConfig; // For non-lifecycle charts, allow immediate loading
+    }, [
+      config.chartType,
+      config.lifecycleConfig?.filters,
+      selectedFilterValues,
+      queryConfig,
+      index,
+    ]);
+
     const {
       data: cubeData,
       previousPeriodData,
@@ -527,7 +594,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
     } = useCubeQuery(
       queryConfig,
       config.chartType,
-      !!queryConfig, // Allow immediate loading without waiting for filters
+      shouldEnableQuery, // Only enable when all filters have valid values
       [selectedFilterValues, JSON.stringify(selectedFilterValues), forceUpdate] // Add dependencies to force re-execution when filters change
     );
 
@@ -1211,6 +1278,85 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         </div>
       </div>
     );
+  }
+
+  // Show loading state for lifecycle charts when filters are not yet populated
+  if (config.chartType === "lifecycle" && config.lifecycleConfig?.filters) {
+    // Check if filter queries are still loading
+    const filterQueriesLoading = filterQueryResults.some(
+      (result) => result.loading
+    );
+
+    // Check if we have filter options available
+    const hasFilterOptions = Object.keys(filterOptions).length > 0;
+
+    // Check if all filters have values selected
+    const allFiltersHaveValues = config.lifecycleConfig.filters.every(
+      (filter) => {
+        const filterValue = selectedFilterValues[filter.label] || filter.value;
+        return Boolean(filterValue && filterValue.toString().trim() !== "");
+      }
+    );
+
+    // Show loading state if filters are still loading OR if we don't have filter options yet
+    if (filterQueriesLoading || !hasFilterOptions) {
+      return (
+        <div
+          ref={containerRef}
+          className="w-full h-full flex-1 flex flex-col"
+          style={{
+            backgroundColor:
+              theme === "dark" ? "hsl(var(--background))" : "#ffffff",
+            ...style,
+          }}
+        >
+          <div className="w-full h-full min-h-[200px] bg-background rounded-lg">
+            <div className="p-4">
+              <div className="h-6 bg-muted rounded w-1/3 mb-4" />
+              <div className="space-y-3">
+                <div className="h-4 bg-muted rounded w-full" />
+                <div className="h-4 bg-muted rounded w-5/6" />
+                <div className="h-4 bg-muted rounded w-2/3" />
+              </div>
+              <div className="mt-4 text-sm text-muted-foreground text-center">
+                {filterQueriesLoading
+                  ? "Loading filter options..."
+                  : "Waiting for filter options..."}
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // If we have filter options but no values selected, show a different message
+    if (!allFiltersHaveValues) {
+      return (
+        <div
+          ref={containerRef}
+          className="w-full h-full flex-1 flex flex-col"
+          style={{
+            backgroundColor:
+              theme === "dark" ? "hsl(var(--background))" : "#ffffff",
+            ...style,
+          }}
+        >
+          <div className="w-full h-full min-h-[200px] bg-background rounded-lg">
+            <div className="p-4">
+              <div className="h-6 bg-muted rounded w-1/3 mb-4" />
+              <div className="space-y-3">
+                <div className="h-4 bg-muted rounded w-full" />
+                <div className="h-4 bg-muted rounded w-5/6" />
+                <div className="h-4 bg-muted rounded w-2/3" />
+              </div>
+              <div className="mt-4 text-sm text-muted-foreground text-center">
+                Please select filter values to view chart data
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
   }
 
   // Show main skeleton while any queries are loading (but not for lifecycle charts)
