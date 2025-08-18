@@ -1,8 +1,16 @@
-import React, { useState, useCallback } from 'react';
-import { cn } from '@/lib/utils';
-import { DynamicChartRenderer, type DynamicChartConfig } from './dynamic-chart-renderer';
+import React, { useState, useCallback } from "react";
+import { cn } from "@/lib/utils";
+import {
+  DynamicChartRenderer,
+  type DynamicChartConfig,
+} from "./dynamic-chart-renderer";
 
-export type ChartType = 'number' | 'advanced-metrics' | 'data-table' | 'echarts' | 'lifecycle';
+export type ChartType =
+  | "number"
+  | "advanced-metrics"
+  | "data-table"
+  | "echarts"
+  | "lifecycle";
 
 export interface DashboardWidget {
   id: string;
@@ -25,23 +33,15 @@ export interface DashboardWidget {
 export interface DashboardGridProps {
   widgets: DashboardWidget[];
   className?: string;
-  onWidgetUpdate?: (widgetId: string, updates: Partial<DashboardWidget>) => void;
   onWidgetDelete?: (widgetId: string) => void;
-  onWidgetAdd?: (widget: DashboardWidget) => void;
   isEditable?: boolean;
-  gridCols?: number;
-  gap?: number;
 }
 
 export const DashboardGrid: React.FC<DashboardGridProps> = ({
   widgets,
   className,
-  onWidgetUpdate,
   onWidgetDelete,
-  onWidgetAdd,
   isEditable = false,
-  gridCols = 12,
-  gap = 4,
 }) => {
   const [selectedWidget, setSelectedWidget] = useState<string | null>(null);
 
@@ -54,13 +54,6 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
     [isEditable]
   );
 
-  const handleWidgetUpdate = useCallback(
-    (widgetId: string, updates: Partial<DashboardWidget>) => {
-      onWidgetUpdate?.(widgetId, updates);
-    },
-    [onWidgetUpdate]
-  );
-
   const handleWidgetDelete = useCallback(
     (widgetId: string) => {
       onWidgetDelete?.(widgetId);
@@ -70,13 +63,13 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
   );
 
   const renderWidget = (widget: DashboardWidget) => {
-    const { id, type, config, data, position } = widget;
+    const { id, type, config, position } = widget;
 
     const widgetClasses = cn(
-      'relative rounded-lg overflow-hidden',
-      'transition-all duration-200',
-      isEditable && 'hover:shadow-md cursor-pointer',
-      selectedWidget === id && 'ring-2 ring-primary ring-opacity-50',
+      "relative rounded-lg overflow-hidden",
+      "transition-all duration-200",
+      isEditable && "hover:shadow-md cursor-pointer",
+      selectedWidget === id && "ring-2 ring-primary ring-opacity-50",
       `col-span-${position.width} row-span-${position.height}`,
       `col-start-${position.x + 1} row-start-${position.y + 1}`
     );
@@ -89,12 +82,14 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
             chartType: type as any,
             ...config,
             // Add any additional callbacks if needed
-            onNumberChartClick: (value: number) => console.log(`Widget ${id} clicked:`, value),
-            onAdvancedMetricsClick: (config: any) => console.log(`Widget ${id} clicked:`, config),
+            onNumberChartClick: (value: number) =>
+              console.log(`Widget ${id} clicked:`, value),
+            onAdvancedMetricsClick: (config: any) =>
+              console.log(`Widget ${id} clicked:`, config),
             onDataTableRowClick: (row: any, index: number) =>
               console.log(`Widget ${id} row clicked:`, row, index),
           }}
-          style={{ width: '100%', height: '100%' }}
+          style={{ width: "100%", height: "100%" }}
         />
       );
     };
@@ -113,13 +108,18 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
         {isEditable && selectedWidget === id && (
           <div className="absolute top-2 right-2 flex items-center gap-2 z-10">
             <button
-              onClick={e => {
+              onClick={(e) => {
                 e.stopPropagation();
                 // Handle edit
               }}
               className="p-1 text-muted-foreground hover:text-text bg-background rounded shadow-sm"
             >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg
+                className="w-4 h-4"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
                 <path
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -129,13 +129,18 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
               </svg>
             </button>
             <button
-              onClick={e => {
+              onClick={(e) => {
                 e.stopPropagation();
                 handleWidgetDelete(id);
               }}
               className="p-1 text-red-400 hover:text-red-600 bg-background rounded shadow-sm"
             >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg
+                className="w-4 h-4"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
                 <path
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -152,8 +157,12 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
 
         {/* Resize Handle */}
         {isEditable && widget.isResizable && (
-                  <div className="absolute bottom-0 right-0 w-4 h-4 cursor-se-resize">
-          <svg className="w-4 h-4 text-muted-foreground" fill="currentColor" viewBox="0 0 24 24">
+          <div className="absolute bottom-0 right-0 w-4 h-4 cursor-se-resize">
+            <svg
+              className="w-4 h-4 text-muted-foreground"
+              fill="currentColor"
+              viewBox="0 0 24 24"
+            >
               <path d="M22 22H20V20H22V22ZM22 18H20V16H22V18ZM18 22H16V20H18V22ZM18 18H16V16H18V18ZM14 22H12V20H14V22ZM22 14H20V12H22V14Z" />
             </svg>
           </div>
@@ -163,13 +172,15 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
   };
 
   return (
-    <div className={cn('w-full', className)}>
+    <div className={cn("w-full", className)}>
       {/* Dashboard Header */}
       {isEditable && (
         <div className="flex items-center justify-between mb-6">
           <div>
             <h1 className="text-2xl font-bold text-text">Dashboard</h1>
-            <p className="text-sm text-muted-foreground">{widgets.length} widgets</p>
+            <p className="text-sm text-muted-foreground">
+              {widgets.length} widgets
+            </p>
           </div>
 
           <button
@@ -185,9 +196,9 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
 
       {/* Dashboard Grid */}
       <div
-        className={cn('grid gap-4', `grid-cols-${gridCols}`, 'auto-rows-min')}
+        className={cn("grid gap-4", "grid-cols-12", "auto-rows-min")}
         style={{
-          gap: `${gap * 0.25}rem`,
+          gap: "1rem",
         }}
       >
         {widgets.map(renderWidget)}
@@ -211,9 +222,7 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
               />
             </svg>
           </div>
-          <h3 className="text-lg font-medium text-text mb-2">
-            No widgets yet
-          </h3>
+          <h3 className="text-lg font-medium text-text mb-2">No widgets yet</h3>
           <p className="text-sm text-muted-foreground mb-4">
             Add your first widget to start building your dashboard
           </p>
