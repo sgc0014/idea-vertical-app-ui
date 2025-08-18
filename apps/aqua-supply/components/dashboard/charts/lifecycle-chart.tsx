@@ -697,12 +697,13 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
                             className="fixed bg-background border border-border rounded-lg shadow-lg z-[9999] min-w-[200px] max-h-60 overflow-y-auto"
                             style={{
                               top:
+                                (filterRefs.current[
+                                  filter.label
+                                ]?.getBoundingClientRect()?.bottom ?? 0) + 4,
+                              left:
                                 filterRefs.current[
                                   filter.label
-                                ]?.getBoundingClientRect().bottom! + 4,
-                              left: filterRefs.current[
-                                filter.label
-                              ]?.getBoundingClientRect().left!,
+                                ]?.getBoundingClientRect()?.left ?? 0,
                               transform: "translateX(-50%)",
                             }}
                           >
