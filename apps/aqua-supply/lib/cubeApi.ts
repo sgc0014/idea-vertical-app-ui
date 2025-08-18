@@ -402,8 +402,7 @@ export const buildCubeQuery = (
 // Helper function to calculate previous period based on filter
 const getPreviousPeriodFilter = (
   timeDimension: string,
-  filterValues: string[],
-  granularity?: string
+  filterValues: string[]
 ): string[] => {
   const dates = filterValues.map((date) => new Date(date));
   const diff = dates[1].getTime() - dates[0].getTime();
@@ -433,8 +432,7 @@ export const executeMultiQuery = async (
       // Get previous period filter values
       const previousFilterValues = getPreviousPeriodFilter(
         timeFilter.member,
-        timeFilter.values,
-        baseQuery.timeDimensions[0]?.granularity
+        timeFilter.values
       );
 
       // Update previous period query's filter

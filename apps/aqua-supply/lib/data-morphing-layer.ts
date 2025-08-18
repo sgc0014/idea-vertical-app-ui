@@ -111,8 +111,7 @@ export class DataMorphingLayer {
    * Morph Cube.js response into number chart format
    */
   static morphForNumberChart(
-    cubeResponse: CubeResponse,
-    config?: DataMorphingConfig
+    cubeResponse: CubeResponse
   ): NumberChartMorphedData {
     const { data, annotation } = cubeResponse;
 
@@ -151,8 +150,7 @@ export class DataMorphingLayer {
    * Morph Cube.js response into advanced metrics format
    */
   static morphForAdvancedMetrics(
-    cubeResponse: CubeResponse,
-    config?: DataMorphingConfig
+    cubeResponse: CubeResponse
   ): AdvancedMetricsMorphedData {
     const { data, annotation } = cubeResponse;
 
@@ -172,7 +170,7 @@ export class DataMorphingLayer {
     );
 
     // Transform each measure into a metric
-    const metrics = measures.map((measure, index) => {
+    const metrics = measures.map((measure) => {
       const value = data[0]?.[measure] || 0;
       const measureAnnotation = annotation?.measures?.[measure];
 
@@ -197,10 +195,7 @@ export class DataMorphingLayer {
   /**
    * Morph Cube.js response into data table format
    */
-  static morphForDataTable(
-    cubeResponse: CubeResponse,
-    config?: DataMorphingConfig
-  ): DataTableMorphedData {
+  static morphForDataTable(cubeResponse: CubeResponse): DataTableMorphedData {
     const { data, annotation } = cubeResponse;
 
     if (!data || data.length === 0) {
@@ -416,11 +411,11 @@ export class DataMorphingLayer {
     | ReturnType<typeof DataMorphingLayer.morphForLifecycleChart> {
     switch (config.chartType) {
       case "number":
-        return this.morphForNumberChart(cubeResponse, config);
+        return this.morphForNumberChart(cubeResponse);
       case "advanced-metrics":
-        return this.morphForAdvancedMetrics(cubeResponse, config);
+        return this.morphForAdvancedMetrics(cubeResponse);
       case "data-table":
-        return this.morphForDataTable(cubeResponse, config);
+        return this.morphForDataTable(cubeResponse);
       case "lifecycle":
         return this.morphForLifecycleChart(cubeResponse, config);
       default:
@@ -442,7 +437,7 @@ export class DataMorphingLayer {
   } {
     switch (config.chartType) {
       case "number": {
-        const morphedData = this.morphForNumberChart(cubeResponse, config);
+        const morphedData = this.morphForNumberChart(cubeResponse);
         return {
           chartType: "number",
           data: morphedData.value,
@@ -450,7 +445,7 @@ export class DataMorphingLayer {
         };
       }
       case "advanced-metrics": {
-        const morphedData = this.morphForAdvancedMetrics(cubeResponse, config);
+        const morphedData = this.morphForAdvancedMetrics(cubeResponse);
         return {
           chartType: "advanced-metrics",
           data: morphedData.metrics,
@@ -458,7 +453,7 @@ export class DataMorphingLayer {
         };
       }
       case "data-table": {
-        const morphedData = this.morphForDataTable(cubeResponse, config);
+        const morphedData = this.morphForDataTable(cubeResponse);
         return {
           chartType: "data-table",
           data: { columns: morphedData.columns, rows: morphedData.rows },
@@ -512,7 +507,7 @@ export class DataMorphingLayer {
     cubeResponse: CubeResponse,
     dimensionKey: string
   ): Array<{ label: string; value: string }> {
-    const { data, annotation } = cubeResponse;
+    const { data } = cubeResponse;
 
     if (!data || data.length === 0) {
       return [];
@@ -591,32 +586,40 @@ export class DataMorphingLayer {
    */
   static extractUnitFromMeasure(measure: string): string {
     const measureName = measure.toLowerCase();
-    
+
     // Check for common unit patterns in measure names
-    if (measureName.includes('quantity') || measureName.includes('weight') || measureName.includes('amount')) {
-      return 'kg';
+    if (
+      measureName.includes("quantity") ||
+      measureName.includes("weight") ||
+      measureName.includes("amount")
+    ) {
+      return "kg";
     }
-    if (measureName.includes('yield') || measureName.includes('percentage') || measureName.includes('rate')) {
-      return '%';
+    if (
+      measureName.includes("yield") ||
+      measureName.includes("percentage") ||
+      measureName.includes("rate")
+    ) {
+      return "%";
     }
-    if (measureName.includes('count') || measureName.includes('number')) {
-      return '';
+    if (measureName.includes("count") || measureName.includes("number")) {
+      return "";
     }
-    if (measureName.includes('time') || measureName.includes('duration')) {
-      return 'h';
+    if (measureName.includes("time") || measureName.includes("duration")) {
+      return "h";
     }
-    if (measureName.includes('price') || measureName.includes('cost')) {
-      return '$';
+    if (measureName.includes("price") || measureName.includes("cost")) {
+      return "$";
     }
-    if (measureName.includes('temperature')) {
-      return '°C';
+    if (measureName.includes("temperature")) {
+      return "°C";
     }
-    if (measureName.includes('volume')) {
-      return 'L';
+    if (measureName.includes("volume")) {
+      return "L";
     }
-    
+
     // Default unit
-    return '';
+    return "";
   }
 
   /**

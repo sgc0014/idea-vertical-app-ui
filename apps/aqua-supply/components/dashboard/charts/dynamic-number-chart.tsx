@@ -114,28 +114,26 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
   onValueClick,
   loading = false,
 }) => {
-  // Default configuration
-  const defaultConfig: Partial<NumberChartConfig> = {
-    size: "md",
-    alignment: "left",
-    color: "text-foreground",
-    backgroundColor: "bg-background",
-    borderColor: "border-border",
-    titleFontSize: "text-sm",
-    valueFontSize: "text-6xl",
-    subtitleFontSize: "text-xs",
-    showTrend: false,
-    fontWeight: "semibold",
-    animateOnLoad: true,
-    animationDuration: 1000,
-    padding: "1rem",
-    borderRadius: 8,
-  };
-
   // Merge config with defaults - wrapped in useMemo to fix dependency issue
   const finalConfig = useMemo(
-    () => ({ ...defaultConfig, ...config }),
-    [config, defaultConfig]
+    () => ({
+      size: "md",
+      alignment: "left",
+      color: "text-foreground",
+      backgroundColor: "bg-background",
+      borderColor: "border-border",
+      titleFontSize: "text-sm",
+      valueFontSize: "text-6xl",
+      subtitleFontSize: "text-xs",
+      showTrend: false,
+      fontWeight: "semibold",
+      animateOnLoad: true,
+      animationDuration: 1000,
+      padding: "1rem",
+      borderRadius: 8,
+      ...config,
+    }),
+    [config]
   );
 
   // Format the number based on configuration - moved before early return to fix conditional hook call
@@ -156,7 +154,10 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
   }
 
   // Size classes mapping
-  const sizeClasses = {
+  const sizeClasses: Record<
+    string,
+    { container: string; title: string; value: string; subtitle: string }
+  > = {
     sm: {
       container: "p-3",
       title: "text-xs font-medium",
@@ -184,14 +185,14 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
   };
 
   // Alignment classes
-  const alignmentClasses = {
+  const alignmentClasses: Record<string, string> = {
     left: "text-left",
     center: "text-center",
     right: "text-right",
   };
 
   // Font weight classes
-  const fontWeightClasses = {
+  const fontWeightClasses: Record<string, string> = {
     normal: "font-normal",
     medium: "font-medium",
     semibold: "font-semibold",
