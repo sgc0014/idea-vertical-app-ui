@@ -410,6 +410,11 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
               const baseFilters = ds.cubeQuery!.filters || [];
               const appliedFilters = [...baseFilters];
 
+              console.log(`🔍 Processing card ${card.id}:`, card.title, {
+                baseFilters,
+                appliedFilters,
+              });
+
               // Add selected filter values as additional filters
               Object.entries(filterValuesRef.current).forEach(
                 ([filterLabel, filterValue]) => {
@@ -423,14 +428,33 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                     const filterDimension =
                       filterConfig.data[0].cubeQuery!.dimensions[0];
 
+                    // Extract the field name without cube prefix (e.g., "grading_sale_order" from "GRADING_SOAKING.grading_sale_order")
+                    const fieldName = filterDimension.split(".")[1];
+
+                    // Get the cube name from the card's measures (e.g., "INDENT_GRN" from "INDENT_GRN.total_indent_quantity")
+                    const cardCubeName =
+                      ds.cubeQuery!.measures[0].split(".")[0];
+
+                    // Create the correct dimension for this card's cube
+                    const cardDimension = `${cardCubeName}.${fieldName}`;
+
+                    console.log(`🔍 Mapping filter dimension:`, {
+                      filterLabel,
+                      originalDimension: filterDimension,
+                      fieldName,
+                      cardCubeName,
+                      cardDimension,
+                      filterValue,
+                    });
+
                     // Add the filter if it's not already present
                     const existingFilter = appliedFilters.find(
-                      (f) => f.member === filterDimension
+                      (f) => f.member === cardDimension
                     );
 
                     if (!existingFilter) {
                       appliedFilters.push({
-                        member: filterDimension,
+                        member: cardDimension,
                         operator: "equals",
                         values: [filterValue],
                       });
@@ -443,32 +467,57 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
               );
 
               // Replace placeholders in filters with actual filter values
-              const processedFilters =
-                ds.cubeQuery!.filters?.map((filter: any) => {
-                  if (filter.values && Array.isArray(filter.values)) {
-                    const processedValues = filter.values.map((value: any) => {
-                      // Handle any filter placeholder dynamically
-                      if (
-                        typeof value === "string" &&
-                        value.startsWith("{{") &&
-                        value.endsWith("}}")
-                      ) {
-                        const filterKey = value.slice(2, -2); // Remove {{ and }}
-                        const filterValue =
-                          filterValuesRef.current[filterKey] ||
+              const processedFilters = appliedFilters.map((filter: any) => {
+                if (filter.values && Array.isArray(filter.values)) {
+                  console.log(
+                    `🔍 Processing filter ${filter.member} for card ${card.id}:`,
+                    filter.values
+                  );
+                  const processedValues = filter.values.map((value: any) => {
+                    // Handle any filter placeholder dynamically
+                    if (
+                      typeof value === "string" &&
+                      value.startsWith("{{") &&
+                      value.endsWith("}}")
+                    ) {
+                      const filterKey = value.slice(2, -2); // Remove {{ and }}
+                      // Map placeholder names to filter labels
+                      const filterLabelMap: Record<string, string> = {
+                        lotNumber: "Lot Number",
+                        customerPO: "Customer PO",
+                      };
+                      const mappedFilterLabel = filterLabelMap[filterKey];
+                      const filterValue = mappedFilterLabel
+                        ? filterValuesRef.current[mappedFilterLabel] ||
+                          selectedFilterValues[mappedFilterLabel] ||
+                          ""
+                        : filterValuesRef.current[filterKey] ||
                           selectedFilterValues[filterKey] ||
                           "";
-                        console.log(
-                          `🔍 Replacing ${value} with: ${filterValue}`
-                        );
-                        return filterValue;
-                      }
-                      return value;
-                    });
-                    return { ...filter, values: processedValues };
-                  }
-                  return filter;
-                }) || [];
+
+                      console.log(`🔍 Processing filter placeholder:`, {
+                        originalValue: value,
+                        filterKey,
+                        mappedFilterLabel,
+                        filterValue,
+                        filterValuesRef: filterValuesRef.current,
+                        selectedFilterValues,
+                        finalValue: filterValue,
+                      });
+
+                      return filterValue;
+                    }
+                    return value;
+                  });
+
+                  console.log(
+                    `🔍 Processed values for card ${card.id}:`,
+                    processedValues
+                  );
+                  return { ...filter, values: processedValues };
+                }
+                return filter;
+              });
 
               const queryConfig = {
                 measures: ds.cubeQuery!.measures,
