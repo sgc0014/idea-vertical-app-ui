@@ -1,0 +1,363 @@
+import React, { useMemo } from "react";
+import { cn } from "@/lib/utils";
+import { getIconComponent, IconConfig } from "@/lib/icon-mapper";
+
+export interface NumberChartConfig {
+  // Display configuration
+  title?: string;
+  subtitle?: string;
+  prefix?: string;
+  suffix?: string;
+  unit?: string;
+  decimalPlaces?: number;
+  showTrend?: boolean;
+  trendValue?: number;
+  trendDirection?: "up" | "down" | "neutral";
+  trendDescription?: string;
+
+  // Styling configuration
+  size?: "sm" | "md" | "lg" | "xl";
+  alignment?: "left" | "center" | "right";
+  color?: string;
+  backgroundColor?: string;
+  borderColor?: string;
+  borderRadius?: number;
+
+  // Typography configuration
+  titleFontSize?: string;
+  valueFontSize?: string;
+  subtitleFontSize?: string;
+  fontWeight?: "normal" | "medium" | "semibold" | "bold" | "extrabold";
+
+  // Icon configuration
+  icon?: IconConfig;
+
+  // Animation configuration
+  animateOnLoad?: boolean;
+  animationDuration?: number;
+
+  // Layout configuration
+  padding?: string;
+  margin?: string;
+  width?: string;
+  height?: string;
+}
+
+export interface DynamicNumberChartProps {
+  data: number;
+  config: NumberChartConfig;
+  className?: string;
+  style?: React.CSSProperties;
+  onValueClick?: (value: number) => void;
+  loading?: boolean;
+}
+
+// Skeleton loader component for number chart
+const NumberChartSkeleton: React.FC<{ config: NumberChartConfig }> = ({
+  config,
+}) => {
+  const size = config.size || "md";
+
+  const sizeClasses = {
+    sm: { container: "p-3", title: "h-3", value: "h-8", subtitle: "h-2" },
+    md: { container: "p-4", title: "h-4", value: "h-12", subtitle: "h-3" },
+    lg: { container: "p-6", title: "h-5", value: "h-16", subtitle: "h-4" },
+    xl: { container: "p-8", title: "h-6", value: "h-20", subtitle: "h-5" },
+  };
+
+  return (
+    <div
+      className={cn(
+        "relative rounded-lg transition-all duration-200 overflow-hidden w-full h-full",
+        sizeClasses[size].container,
+        "bg-background"
+      )}
+    >
+      {/* Title and Icon Row Skeleton */}
+      <div className="flex items-center justify-between mb-3">
+        <div
+          className={cn("bg-muted rounded", sizeClasses[size].title, "w-2/3")}
+        />
+        <div className={cn("bg-muted rounded", "w-5 h-5")} />
+      </div>
+
+      {/* Main Value Skeleton */}
+      <div
+        className={cn(
+          "bg-muted rounded mb-2",
+          sizeClasses[size].value,
+          "w-3/4"
+        )}
+      />
+
+      {/* Subtitle Skeleton */}
+      <div
+        className={cn("bg-muted rounded", sizeClasses[size].subtitle, "w-1/2")}
+      />
+
+      {/* Trend Indicator Skeleton */}
+      {config.showTrend && (
+        <div className="flex items-center gap-2 mt-2">
+          <div className="w-3 h-3 bg-muted rounded" />
+          <div className="w-12 h-3 bg-muted rounded" />
+        </div>
+      )}
+    </div>
+  );
+};
+
+export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
+  data,
+  config,
+  className,
+  style,
+  onValueClick,
+  loading = false,
+}) => {
+  // Merge config with defaults - wrapped in useMemo to fix dependency issue
+  const finalConfig = useMemo(
+    () => ({
+      size: "md",
+      alignment: "left",
+      color: "text-foreground",
+      backgroundColor: "bg-background",
+      borderColor: "border-border",
+      titleFontSize: "text-sm",
+      valueFontSize: "text-6xl",
+      subtitleFontSize: "text-xs",
+      showTrend: false,
+      fontWeight: "semibold",
+      animateOnLoad: true,
+      animationDuration: 1000,
+      padding: "1rem",
+      borderRadius: 8,
+      ...config,
+    }),
+    [config]
+  );
+
+  // Format the number based on configuration - moved before early return to fix conditional hook call
+  const formattedValue = useMemo(() => {
+    const {
+      decimalPlaces = 0,
+      prefix = "",
+      suffix = "",
+      unit = "",
+    } = finalConfig;
+    const formatted = Number(data).toFixed(decimalPlaces);
+    return `${prefix}${formatted}${suffix}${unit}`;
+  }, [data, finalConfig]);
+
+  // Show skeleton while loading
+  if (loading) {
+    return <NumberChartSkeleton config={config} />;
+  }
+
+  // Size classes mapping
+  const sizeClasses: Record<
+    string,
+    { container: string; title: string; value: string; subtitle: string }
+  > = {
+    sm: {
+      container: "p-3",
+      title: "text-xs font-medium",
+      value: "text-4xl font-bold",
+      subtitle: "text-xs",
+    },
+    md: {
+      container: "p-4",
+      title: "text-sm font-medium",
+      value: "text-6xl font-bold",
+      subtitle: "text-xs",
+    },
+    lg: {
+      container: "p-6",
+      title: "text-base font-medium",
+      value: "text-8xl font-bold",
+      subtitle: "text-sm",
+    },
+    xl: {
+      container: "p-8",
+      title: "text-lg font-medium",
+      value: "text-9xl font-bold",
+      subtitle: "text-base",
+    },
+  };
+
+  // Alignment classes
+  const alignmentClasses: Record<string, string> = {
+    left: "text-left",
+    center: "text-center",
+    right: "text-right",
+  };
+
+  // Font weight classes
+  const fontWeightClasses: Record<string, string> = {
+    normal: "font-normal",
+    medium: "font-medium",
+    semibold: "font-semibold",
+    bold: "font-bold",
+    extrabold: "font-extrabold",
+  };
+
+  // Trend indicator component
+  const TrendIndicator = () => {
+    if (!finalConfig.showTrend || finalConfig.trendValue === undefined)
+      return null;
+
+    const {
+      trendDirection = "neutral",
+      trendValue,
+      trendDescription,
+    } = finalConfig;
+
+    const getTrendColor = () => {
+      if (trendDirection === "up") return "text-green-600";
+      if (trendDirection === "down") return "text-red-600";
+      return "text-gray-600";
+    };
+
+    const getTrendIcon = () => {
+      if (trendDirection === "up") return "↗";
+      if (trendDirection === "down") return "↘";
+      return "→";
+    };
+
+    return (
+      <div className={cn("flex flex-col gap-1", getTrendColor())}>
+        <div className="flex items-center gap-1">
+          <span className="text-sm">{getTrendIcon()}</span>
+          <span className="text-sm font-medium">
+            {trendValue > 0 ? "+" : ""}
+            {trendValue}%
+          </span>
+        </div>
+        {trendDescription && (
+          <span className="text-xs text-gray-500 dark:text-gray-400">
+            {trendDescription}
+          </span>
+        )}
+      </div>
+    );
+  };
+
+  // Animation styles
+  const animationStyles = finalConfig.animateOnLoad
+    ? {
+        animation: `fadeInUp ${finalConfig.animationDuration}ms ease-out`,
+      }
+    : {};
+
+  return (
+    <div
+      className={cn(
+        "relative rounded-lg border transition-all duration-200 hover:shadow-md overflow-hidden w-full h-full",
+        sizeClasses[finalConfig.size || "md"].container,
+        alignmentClasses[finalConfig.alignment || "center"],
+        fontWeightClasses[finalConfig.fontWeight || "semibold"],
+        className
+      )}
+      style={{
+        backgroundColor: finalConfig.backgroundColor || undefined,
+        borderColor: finalConfig.borderColor || undefined,
+        borderRadius: `${finalConfig.borderRadius || 8}px`,
+        padding: finalConfig.padding,
+        margin: finalConfig.margin,
+        width: finalConfig.width,
+        height: finalConfig.height,
+        color: finalConfig.color || undefined,
+        ...animationStyles,
+        ...style,
+      }}
+      onClick={() => onValueClick?.(data)}
+    >
+      {/* Title and Icon Row */}
+      <div className="flex items-center justify-between mb-3">
+        {finalConfig.title && (
+          <div
+            className={cn(
+              "text-gray-900 dark:text-gray-100",
+              !finalConfig.titleFontSize &&
+                sizeClasses[finalConfig.size || "md"].title
+            )}
+            style={{
+              fontSize: finalConfig.titleFontSize || undefined,
+            }}
+          >
+            {finalConfig.title}
+          </div>
+        )}
+
+        {/* Icon aligned with title */}
+        {finalConfig.icon && finalConfig.icon.name && (
+          <div className="flex-shrink-0">
+            {(() => {
+              const IconComponent = getIconComponent(finalConfig.icon.name);
+              if (!IconComponent) return null;
+
+              return (
+                <IconComponent
+                  size={finalConfig.icon.size || 20}
+                  className={cn(
+                    "text-gray-400 dark:text-gray-500",
+                    finalConfig.icon.color && `text-[${finalConfig.icon.color}]`
+                  )}
+                />
+              );
+            })()}
+          </div>
+        )}
+      </div>
+
+      {/* Main Value */}
+      <div
+        className={cn(
+          "leading-tight text-gray-900 dark:text-gray-100 font-bold",
+          !finalConfig.valueFontSize &&
+            sizeClasses[finalConfig.size || "md"].value,
+          onValueClick && "cursor-pointer hover:opacity-80"
+        )}
+        style={{
+          fontSize: finalConfig.valueFontSize || undefined,
+        }}
+      >
+        {formattedValue}
+      </div>
+
+      {/* Subtitle */}
+      {finalConfig.subtitle && (
+        <div
+          className={cn(
+            "mt-2 text-gray-600 dark:text-gray-400 font-normal",
+            !finalConfig.subtitleFontSize &&
+              sizeClasses[finalConfig.size || "md"].subtitle
+          )}
+          style={{
+            fontSize: finalConfig.subtitleFontSize || undefined,
+          }}
+        >
+          {finalConfig.subtitle}
+        </div>
+      )}
+
+      {/* Trend Indicator */}
+      <TrendIndicator />
+
+      {/* Animation keyframes */}
+      <style jsx>{`
+        @keyframes fadeInUp {
+          from {
+            opacity: 0;
+            transform: translateY(20px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+      `}</style>
+    </div>
+  );
+};
+
+export default DynamicNumberChart;
