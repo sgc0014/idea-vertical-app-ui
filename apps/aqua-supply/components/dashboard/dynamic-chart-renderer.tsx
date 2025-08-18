@@ -5,10 +5,6 @@ import {
   DynamicNumberChart,
   type NumberChartConfig,
 } from "./charts/dynamic-number-chart";
-import {
-  AdvancedMetricsChart,
-  type AdvancedMetricsConfig,
-} from "./charts/advanced-metrics-chart";
 import { DataTable, type DataTableConfig } from "./charts/data-table";
 import { LifecycleChart } from "./charts/lifecycle-chart";
 import { useCubeQuery } from "../../hooks/data-fetching/useCubeQuery";
@@ -144,9 +140,6 @@ export interface DynamicChartConfig {
   // Number chart specific
   numberConfig?: NumberChartConfig;
 
-  // Advanced metrics specific
-  advancedMetricsConfig?: AdvancedMetricsConfig;
-
   // Data table specific
   dataTableConfig?: DataTableConfig;
 
@@ -181,7 +174,6 @@ export interface DynamicChartConfig {
 
   // Callbacks
   onNumberChartClick?: (value: number) => void;
-  onAdvancedMetricsClick?: (config: AdvancedMetricsConfig) => void;
   onDataTableRowClick?: (row: any, index: number) => void;
 }
 
@@ -1199,34 +1191,6 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
             data={mainValue}
             config={dynamicConfig}
             onValueClick={config.onNumberChartClick}
-            className={className}
-            style={style}
-            loading={cubeQueryResults.some((r) => r.loading)}
-          />
-        );
-
-      case "advanced-metrics":
-        if (!config.advancedMetricsConfig) {
-          console.warn(
-            "Advanced metrics chart type specified but no advancedMetricsConfig provided"
-          );
-          return (
-            <div className="flex items-center justify-center w-full h-full min-h-[200px] text-gray-500 bg-background  rounded-lg border border-gray-200 dark:border-gray-700">
-              Missing advanced metrics configuration
-            </div>
-          );
-        }
-
-        // Merge morphed data with existing config
-        const metricsConfig = {
-          ...config.advancedMetricsConfig,
-          metrics: morphedResult.data,
-        };
-
-        return (
-          <AdvancedMetricsChart
-            config={metricsConfig}
-            onClick={config.onAdvancedMetricsClick}
             className={className}
             style={style}
             loading={cubeQueryResults.some((r) => r.loading)}
