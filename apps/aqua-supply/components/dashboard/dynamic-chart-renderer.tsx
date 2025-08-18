@@ -804,27 +804,6 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
   // Use the first response for morphing (or combine them if needed)
   const primaryResponse = allResponses[0];
 
-  function mergeConfigs(base: any, override: any) {
-    return mergeWith({}, base, override, (objValue: any, srcValue: any) => {
-      if (Array.isArray(objValue) && Array.isArray(srcValue)) {
-        const mergedArray = [...objValue];
-        srcValue.forEach((item, idx) => {
-          if (
-            idx < mergedArray.length &&
-            typeof item === "object" &&
-            typeof objValue[idx] === "object"
-          ) {
-            mergedArray[idx] = mergeWith({}, objValue[idx], item); // deep merge individual items
-          } else {
-            mergedArray[idx] = item;
-          }
-        });
-        return mergedArray;
-      }
-      return undefined;
-    });
-  }
-
   // Effect for theme changes
   useEffect(() => {
     if (containerRef.current) {
@@ -893,20 +872,6 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                   });
 
                   if (cubeResult && cubeResult.data.length > 0) {
-                    // Use the field mappings from the configuration if available
-                    const fieldMappings = dataSource.fieldMappings || {
-                      value1: {
-                        measurePattern: /total_.*_quantity/,
-                        unit: "kg",
-                        displayName: "Weight",
-                      },
-                      value2: {
-                        measurePattern: /avg_.*_yield/,
-                        unit: "%",
-                        displayName: "Yield",
-                      },
-                    };
-
                     // Process cube data and extract measure names for labels
                     if (
                       cubeResult.response?.data &&
