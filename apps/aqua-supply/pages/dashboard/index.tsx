@@ -4,7 +4,7 @@ import { useDashboards } from "@/hooks/data-fetching/useDashboards";
 import DashboardLayout from "@/components/layouts/dashboard-layout";
 
 export default function DashboardsPage() {
-  const { dashboards, loading, error, refetch } = useDashboards();
+  const { dashboards, error } = useDashboards();
 
   if (error) {
     return (
@@ -31,8 +31,6 @@ export default function DashboardsPage() {
       <div className="w-full rounded-lg shadow-sm p-6">
         <DashboardGrid
           widgets={dashboard.items}
-          gridCols={12}
-          gap={4}
           isEditable={false}
           className="min-h-[600px] w-full"
         />
