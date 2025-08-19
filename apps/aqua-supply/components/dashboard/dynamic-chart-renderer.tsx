@@ -84,7 +84,7 @@ export interface LifecycleChartConfig {
     labelOverrides?: Record<string, string>;
     // Unit overrides for measure values
     unitOverrides?: Record<string, string>;
-    dataSources: Array<{
+    data: Array<{
       source: "cube" | "api" | "static";
       cubeQuery?: {
         measures: string[];
@@ -327,14 +327,11 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       return config.lifecycleConfig.cards
         .filter(
           (card) =>
-            card.dataSources &&
-            card.dataSources.some((ds: any) => ds.source === "cube")
+            card.data && card.data.some((ds: any) => ds.source === "cube")
         )
         .flatMap((card) => {
           return card
-            .dataSources!.filter(
-              (ds: any) => ds.source === "cube" && ds.cubeQuery
-            )
+            .data!.filter((ds: any) => ds.source === "cube" && ds.cubeQuery)
             .map((ds: any) => {
               // Apply selected filter values to the query
               const baseFilters = ds.cubeQuery!.filters || [];
@@ -662,8 +659,8 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         };
 
         // Process each data source for this card
-        if (cardConfig.dataSources) {
-          for (const dataSource of cardConfig.dataSources) {
+        if (cardConfig.data) {
+          for (const dataSource of cardConfig.data) {
             switch (dataSource.source) {
               case "cube":
                 if (dataSource.cubeQuery) {

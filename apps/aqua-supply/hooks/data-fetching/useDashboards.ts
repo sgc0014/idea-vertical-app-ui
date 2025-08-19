@@ -250,7 +250,7 @@ export interface DashboardItem {
         labelOverrides?: Record<string, string>;
         // Unit overrides for measure values
         unitOverrides?: Record<string, string>;
-        dataSources: Array<{
+        data: Array<{
           source: "cube" | "api" | "static";
           cubeQuery?: {
             measures: string[];
@@ -959,7 +959,7 @@ const mockDashboards: Dashboard[] = [
                   "INDENT_GRN.total_indent_quantity": "kg",
                   "INDENT_GRN.avg_indent_yield": "%",
                 },
-                dataSources: [
+                data: [
                   {
                     source: "cube",
                     cubeQuery: {
@@ -1010,7 +1010,7 @@ const mockDashboards: Dashboard[] = [
                   "INDENT_GRN.total_grn_quantity": "kg",
                   "INDENT_GRN.avg_grn_yield": "%",
                 },
-                dataSources: [
+                data: [
                   {
                     source: "cube",
                     cubeQuery: {
@@ -1062,7 +1062,7 @@ const mockDashboards: Dashboard[] = [
                   "GRADING_SOAKING.total_grading_weight": "kg",
                   "GRADING_SOAKING.avg_grading_yield": "%",
                 },
-                dataSources: [
+                data: [
                   {
                     source: "cube",
                     cubeQuery: {
@@ -1110,7 +1110,7 @@ const mockDashboards: Dashboard[] = [
                   "GRADING_SOAKING.total_soaking_weight": "kg",
                   "GRADING_SOAKING.avg_soaking_yield": "%",
                 },
-                dataSources: [
+                data: [
                   {
                     source: "cube",
                     cubeQuery: {
@@ -1159,7 +1159,7 @@ const mockDashboards: Dashboard[] = [
                   "GRADING_SOAKING.avg_cooking_temp": "°C",
                   "GRADING_SOAKING.avg_chilling_temp": "°C",
                 },
-                dataSources: [
+                data: [
                   {
                     source: "cube",
                     cubeQuery: {
