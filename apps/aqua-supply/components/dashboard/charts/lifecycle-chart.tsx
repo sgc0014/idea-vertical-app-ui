@@ -506,13 +506,13 @@ const LifecycleCardSkeleton: React.FC<{ animationDelay?: number }> = ({
 
       {/* Main Values Two-Column Layout Skeleton */}
       <div className="grid grid-cols-2 gap-4 mb-4">
-        <div className="text-center">
-          <div className="h-3 w-16 bg-muted rounded mx-auto mb-2" />
-          <div className="h-8 w-20 bg-muted rounded mx-auto" />
+        <div className="text-start">
+          <div className="h-3 w-16 bg-muted rounded mb-2" />
+          <div className="h-8 w-20 bg-muted rounded" />
         </div>
-        <div className="text-center">
-          <div className="h-3 w-16 bg-muted rounded mx-auto mb-2" />
-          <div className="h-8 w-20 bg-muted rounded mx-auto" />
+        <div className="text-start">
+          <div className="h-3 w-16 bg-muted rounded mb-2" />
+          <div className="h-8 w-20 bg-muted rounded" />
         </div>
       </div>
 
