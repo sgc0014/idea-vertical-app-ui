@@ -196,25 +196,25 @@ const LifecycleCard: React.FC<{
   const borderColor = cardStyle.borderColor || "hsl(var(--border))";
   const backgroundColor = cardStyle.backgroundColor || "hsl(var(--background))";
 
-  // Extract main values for the two-column layout
+  // Extract main values for the vertical stack layout
   const mainValues = Object.entries(card.values || {})
-    .filter(([key, value]) => {
+    .filter(([key]) => {
       // Skip status values and yield values as they're handled separately
       if (displayConfig?.statusValues?.includes(key)) return false;
       if (key.toLowerCase().includes("yield")) return false;
       return true;
     })
-    .slice(0, 2); // Only take first 2 values for the two-column layout
+    .slice(0, 2); // Only take first 2 values for the vertical stack layout
 
   // Extract yield value
-  const yieldValue = Object.entries(card.values || {}).find(([key, value]) =>
+  const yieldValue = Object.entries(card.values || {}).find(([key]) =>
     key.toLowerCase().includes("yield")
   );
 
   // Get yield direction for arrow icon
   const getYieldArrow = () => {
     if (!yieldValue) return null;
-    const [_, value] = yieldValue;
+    const [, value] = yieldValue;
     if (typeof value === "number") {
       if (value > 0) {
         return <TrendingUp className="w-5 h-5 text-green-600" />;
