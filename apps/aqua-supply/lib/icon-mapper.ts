@@ -17,6 +17,7 @@ import {
   TrendingDown,
   Users,
   Zap,
+  Scale,
   // Add more icons as needed
 } from "lucide-react";
 
@@ -51,6 +52,7 @@ export const iconMap: Record<string, React.ComponentType<any>> = {
   trendingDown: TrendingDown,
   users: Users,
   zap: Zap,
+  scale: Scale,
 };
 
 export const getIconComponent = (
