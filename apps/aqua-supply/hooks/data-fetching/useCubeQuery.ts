@@ -144,3 +144,144 @@ export const useCubeQuery = (
 };
 
 export default useCubeQuery;
+
+/**
+ * Hook for executing multiple Cube API queries in parallel.
+ * This hook follows React's Rules of Hooks by calling useCubeQuery for each query
+ * at the top level, then combining the results.
+ */
+export const useMultipleCubeQueries = (
+  queryConfigs: (CubeQueryConfig | null)[],
+  chartType?: string,
+  enabled: boolean = true,
+  dependencies?: any[]
+): {
+  results: Array<
+    UseCubeQueryReturn & { index: number; config: CubeQueryConfig | null }
+  >;
+  allLoading: boolean;
+  allError: boolean;
+  allData: any[];
+  allPreviousPeriodData: any[];
+  allResponses: any[];
+} => {
+  // Create individual hooks for each query config
+  const results = queryConfigs.map((config, index) => {
+    const result = useCubeQuery(config, chartType, enabled, dependencies);
+    return {
+      ...result,
+      index,
+      config,
+    };
+  });
+
+  // Combine results
+  const allLoading = results.some((result) => result.loading);
+  const allError = results.some((result) => result.error);
+  const allData = results.flatMap((result) => result.data || []);
+  const allPreviousPeriodData = results.flatMap(
+    (result) => result.previousPeriodData || []
+  );
+  const allResponses = results.map((result) => result.response).filter(Boolean);
+
+  return {
+    results,
+    allLoading,
+    allError,
+    allData,
+    allPreviousPeriodData,
+    allResponses,
+  };
+};
+
+/**
+ * Hook specifically for filter queries with additional metadata
+ */
+export const useFilterQueries = (
+  filterQueryConfigs: Array<{
+    config: CubeQueryConfig | null;
+    filterLabel: string;
+  }>,
+  chartType?: string,
+  enabled: boolean = true,
+  dependencies?: any[]
+): {
+  results: Array<
+    UseCubeQueryReturn & {
+      index: number;
+      filterLabel: string;
+      isFilterQuery: boolean;
+    }
+  >;
+  allLoading: boolean;
+  allError: boolean;
+} => {
+  const results = filterQueryConfigs.map(({ config, filterLabel }, index) => {
+    const result = useCubeQuery(config, chartType, enabled, dependencies);
+    return {
+      ...result,
+      index,
+      filterLabel,
+      isFilterQuery: true,
+    };
+  });
+
+  const allLoading = results.some((result) => result.loading);
+  const allError = results.some((result) => result.error);
+
+  return {
+    results,
+    allLoading,
+    allError,
+  };
+};
+
+/**
+ * Hook specifically for cube queries with additional metadata
+ */
+export const useCubeQueries = (
+  cubeQueryConfigs: Array<{
+    config: CubeQueryConfig | null;
+    shouldEnable: boolean;
+  }>,
+  chartType?: string,
+  dependencies?: any[]
+): {
+  results: Array<
+    UseCubeQueryReturn & {
+      index: number;
+      isCardQuery: boolean;
+    }
+  >;
+  allLoading: boolean;
+  allError: boolean;
+  allData: any[];
+  allPreviousPeriodData: any[];
+  allResponses: any[];
+} => {
+  const results = cubeQueryConfigs.map(({ config, shouldEnable }, index) => {
+    const result = useCubeQuery(config, chartType, shouldEnable, dependencies);
+    return {
+      ...result,
+      index,
+      isCardQuery: true,
+    };
+  });
+
+  const allLoading = results.some((result) => result.loading);
+  const allError = results.some((result) => result.error);
+  const allData = results.flatMap((result) => result.data || []);
+  const allPreviousPeriodData = results.flatMap(
+    (result) => result.previousPeriodData || []
+  );
+  const allResponses = results.map((result) => result.response).filter(Boolean);
+
+  return {
+    results,
+    allLoading,
+    allError,
+    allData,
+    allPreviousPeriodData,
+    allResponses,
+  };
+};
