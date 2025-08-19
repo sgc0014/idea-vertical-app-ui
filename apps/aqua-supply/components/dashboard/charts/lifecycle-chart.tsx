@@ -1,6 +1,72 @@
 import React, { useState, useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
 import { smartFormat } from "@/lib/value-formatting-service";
+
+/**
+ * LifecycleChart Component with Lazy Loading Filter Support
+ *
+ * This component now supports lazy loading for filter dropdowns using Cube.js pagination.
+ *
+ * To enable lazy loading, provide the following callbacks in the config:
+ *
+ * 1. onLoadMoreFilterOptions: Fetches more filter options with pagination
+ * 2. onFilterOptionsUpdate: Updates the filter options in the parent component
+ *
+ * Example usage with lazy loading and search:
+ *
+ * ```tsx
+ * const config: LifecycleChartConfig = {
+ *   // ... other config
+ *   onLoadMoreFilterOptions: async (filterLabel, page, limit, searchTerm) => {
+ *     // Use Cube.js with limit and offset for pagination
+ *     const offset = (page - 1) * limit;
+ *
+ *     // Build filters for search
+ *     const filters = [];
+ *     if (searchTerm) {
+ *       filters.push({
+ *         member: "GRADING_SOAKING.plant_lot_number",
+ *         operator: "contains",
+ *         values: [searchTerm]
+ *       });
+ *     }
+ *
+ *     const result = await executeCubeQuery({
+ *       measures: ["GRADING_SOAKING.total_records"],
+ *       dimensions: ["GRADING_SOAKING.plant_lot_number"],
+ *       filters: filters,
+ *       limit: limit,
+ *       offset: offset,
+ *       // ... other query params
+ *     });
+ *
+ *     return {
+ *       options: result.data.map(item => ({
+ *         label: item.plant_lot_number,
+ *         value: item.plant_lot_number
+ *       })),
+ *       hasMore: result.data.length === limit,
+ *       total: result.total // if available from Cube.js
+ *     };
+ *   },
+ *   onFilterOptionsUpdate: (filterLabel, newOptions) => {
+ *     // Update your filter options state
+ *     setFilterOptions(prev => ({
+ *       ...prev,
+ *       [filterLabel]: newOptions
+ *     }));
+ *   }
+ * };
+ * ```
+ *
+ * Features:
+ * - Lazy loading with pagination (limit/offset)
+ * - Search functionality with debouncing
+ * - Scroll-based loading trigger
+ * - Loading indicators and progress display
+ * - Automatic duplicate removal
+ * - Performance optimized with debounced search
+ */
 import {
   ChevronRight,
   ChevronDown,
@@ -64,6 +130,22 @@ export interface LifecycleChartConfig {
   filterOptions?: Record<string, Array<{ label: string; value: string }>>;
   // Callback for filter value changes
   onFilterChange?: (filterLabel: string, newValue: string) => void;
+  // Lazy loading callbacks for filter options
+  onLoadMoreFilterOptions?: (
+    filterLabel: string,
+    page: number,
+    limit: number,
+    searchTerm?: string
+  ) => Promise<{
+    options: Array<{ label: string; value: string }>;
+    hasMore: boolean;
+    total?: number;
+  }>;
+  // Callback to update filter options (for lazy loading)
+  onFilterOptionsUpdate?: (
+    filterLabel: string,
+    options: Array<{ label: string; value: string }>
+  ) => void;
   // Recommendations configuration
   recommendations?: {
     title?: string;
@@ -583,9 +665,35 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
       return initialValues;
     }
   );
+
+  // Lazy loading state for filter options
+  const [filterPagination, setFilterPagination] = useState<
+    Record<
+      string,
+      {
+        page: number;
+        hasMore: boolean;
+        loading: boolean;
+        total?: number;
+      }
+    >
+  >({});
+
+  // Search state for filters
+  const [filterSearchTerms, setFilterSearchTerms] = useState<
+    Record<string, string>
+  >({});
+
   const filterRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
   const toggleDropdown = (filterLabel: string) => {
+    const isOpening = !openDropdowns[filterLabel];
+
+    if (isOpening) {
+      // Initialize pagination when opening dropdown
+      initializeFilterPagination(filterLabel);
+    }
+
     setOpenDropdowns((prev) => ({
       ...prev,
       [filterLabel]: !prev[filterLabel],
@@ -615,6 +723,130 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
       ...prev,
       [filterLabel]: false,
     }));
+  };
+
+  // Initialize pagination for a filter when dropdown opens
+  const initializeFilterPagination = (filterLabel: string) => {
+    if (!filterPagination[filterLabel]) {
+      setFilterPagination((prev) => ({
+        ...prev,
+        [filterLabel]: {
+          page: 1,
+          hasMore: true,
+          loading: false,
+          total: undefined,
+        },
+      }));
+    }
+  };
+
+  // Load more filter options for lazy loading
+  const loadMoreFilterOptions = async (
+    filterLabel: string,
+    resetPagination: boolean = false
+  ) => {
+    if (!config.onLoadMoreFilterOptions) return;
+
+    const currentPagination = filterPagination[filterLabel];
+    if (!currentPagination || currentPagination.loading) return;
+
+    if (resetPagination) {
+      // Reset pagination for new search
+      setFilterPagination((prev) => ({
+        ...prev,
+        [filterLabel]: {
+          page: 1,
+          hasMore: true,
+          loading: false,
+          total: undefined,
+        },
+      }));
+    } else if (!currentPagination.hasMore) return;
+
+    setFilterPagination((prev) => ({
+      ...prev,
+      [filterLabel]: { ...prev[filterLabel], loading: true },
+    }));
+
+    try {
+      const limit = 50; // Default page size
+      const searchTerm = filterSearchTerms[filterLabel] || "";
+      const result = await config.onLoadMoreFilterOptions(
+        filterLabel,
+        resetPagination ? 1 : currentPagination.page,
+        limit,
+        searchTerm
+      );
+
+      setFilterPagination((prev) => ({
+        ...prev,
+        [filterLabel]: {
+          ...prev[filterLabel],
+          page: currentPagination.page + 1,
+          hasMore: result.hasMore,
+          loading: false,
+          total: result.total,
+        },
+      }));
+
+      // Update filter options with new data
+      if (config.filterOptions) {
+        const currentOptions = config.filterOptions[filterLabel] || [];
+        const newOptions = [...currentOptions, ...result.options];
+
+        // Remove duplicates based on value
+        const uniqueOptions = newOptions.filter(
+          (option, index, self) =>
+            index === self.findIndex((o) => o.value === option.value)
+        );
+
+        // Call the parent component to update filter options
+        // This would need to be implemented in the parent component
+        if (config.onFilterOptionsUpdate) {
+          config.onFilterOptionsUpdate(filterLabel, uniqueOptions);
+        }
+      }
+    } catch (error) {
+      console.error(`Failed to load more options for ${filterLabel}:`, error);
+      setFilterPagination((prev) => ({
+        ...prev,
+        [filterLabel]: { ...prev[filterLabel], loading: false },
+      }));
+    }
+  };
+
+  // Handle scroll in filter dropdown for lazy loading
+  const handleFilterDropdownScroll = (
+    filterLabel: string,
+    event: React.UIEvent<HTMLDivElement>
+  ) => {
+    const target = event.target as HTMLDivElement;
+    const { scrollTop, scrollHeight, clientHeight } = target;
+
+    // Load more when user scrolls to 80% of the dropdown
+    if (scrollTop + clientHeight >= scrollHeight * 0.8) {
+      loadMoreFilterOptions(filterLabel);
+    }
+  };
+
+  // Debounced search handler
+  const debouncedSearchRef = useRef<Record<string, NodeJS.Timeout>>({});
+
+  const handleFilterSearch = (filterLabel: string, searchTerm: string) => {
+    setFilterSearchTerms((prev) => ({
+      ...prev,
+      [filterLabel]: searchTerm,
+    }));
+
+    // Clear existing timeout
+    if (debouncedSearchRef.current[filterLabel]) {
+      clearTimeout(debouncedSearchRef.current[filterLabel]);
+    }
+
+    // Debounce search to avoid too many API calls
+    debouncedSearchRef.current[filterLabel] = setTimeout(() => {
+      loadMoreFilterOptions(filterLabel, true);
+    }, 300);
   };
 
   // Update filter values when config changes
@@ -658,6 +890,15 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
 
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  // Cleanup debounced search timeouts
+  useEffect(() => {
+    return () => {
+      Object.values(debouncedSearchRef.current).forEach((timeout) => {
+        if (timeout) clearTimeout(timeout);
+      });
+    };
   }, []);
 
   return (
@@ -729,30 +970,82 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
                                 ]?.getBoundingClientRect()?.left ?? 0,
                               transform: "translateX(-50%)",
                             }}
+                            onScroll={(e) =>
+                              handleFilterDropdownScroll(filter.label, e)
+                            }
                           >
+                            {/* Search Input */}
+                            <div className="p-3 border-b border-border">
+                              <input
+                                type="text"
+                                placeholder={`Search ${filter.label.toLowerCase()}...`}
+                                value={filterSearchTerms[filter.label] || ""}
+                                onChange={(e) =>
+                                  handleFilterSearch(
+                                    filter.label,
+                                    e.target.value
+                                  )
+                                }
+                                className="w-full px-2 py-1 text-sm border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                              />
+                            </div>
+
                             {config.filterOptions?.[filter.label] &&
                             config.filterOptions[filter.label].length > 0 ? (
-                              config.filterOptions[filter.label].map(
-                                (option, optionIndex) => (
-                                  <button
-                                    key={optionIndex}
-                                    onClick={() =>
-                                      handleFilterChange(
-                                        filter.label,
-                                        option.value
-                                      )
-                                    }
-                                    className={`w-full text-left px-3 py-2 text-sm text-text hover:bg-muted transition-colors ${
-                                      (filterValues[filter.label] ||
-                                        filter.value) === option.value
-                                        ? "bg-muted font-medium"
-                                        : ""
-                                    }`}
-                                  >
-                                    {option.label}
-                                  </button>
-                                )
-                              )
+                              <>
+                                {config.filterOptions[filter.label].map(
+                                  (option, optionIndex) => (
+                                    <button
+                                      key={`${filter.label}-${option.value}-${optionIndex}`}
+                                      onClick={() =>
+                                        handleFilterChange(
+                                          filter.label,
+                                          option.value
+                                        )
+                                      }
+                                      className={`w-full text-left px-3 py-2 text-sm text-text hover:bg-muted transition-colors ${
+                                        (filterValues[filter.label] ||
+                                          filter.value) === option.value
+                                          ? "bg-muted font-medium"
+                                          : ""
+                                      }`}
+                                    >
+                                      {option.label}
+                                    </button>
+                                  )
+                                )}
+
+                                {/* Loading indicator for lazy loading */}
+                                {filterPagination[filter.label]?.loading && (
+                                  <div className="flex items-center justify-center px-3 py-2 text-sm text-muted-foreground">
+                                    <div className="w-4 h-4 border-2 border-border border-t-transparent rounded-full animate-spin mr-2"></div>
+                                    Loading more...
+                                  </div>
+                                )}
+
+                                {/* Load more button (alternative to scroll-based loading) */}
+                                {filterPagination[filter.label]?.hasMore &&
+                                  !filterPagination[filter.label]?.loading && (
+                                    <button
+                                      onClick={() =>
+                                        loadMoreFilterOptions(filter.label)
+                                      }
+                                      className="w-full text-left px-3 py-2 text-sm text-blue-600 hover:bg-blue-50 transition-colors border-t border-border"
+                                    >
+                                      Load more options...
+                                    </button>
+                                  )}
+
+                                {/* Total count display */}
+                                {filterPagination[filter.label]?.total && (
+                                  <div className="px-3 py-2 text-xs text-muted-foreground border-t border-border">
+                                    Showing{" "}
+                                    {config.filterOptions[filter.label].length}{" "}
+                                    of {filterPagination[filter.label].total}{" "}
+                                    options
+                                  </div>
+                                )}
+                              </>
                             ) : (
                               <div className="px-3 py-2 text-sm text-text">
                                 No options available
