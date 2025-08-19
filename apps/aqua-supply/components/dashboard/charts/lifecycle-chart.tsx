@@ -249,9 +249,9 @@ const LifecycleCard: React.FC<{
         )}
       </div>
 
-      {/* Main Values - Two Column Layout */}
+      {/* Main Values - Vertical Stack Layout */}
       {mainValues.length > 0 && (
-        <div className="grid grid-cols-2 gap-4 mb-4">
+        <div className="space-y-4 mb-4">
           {mainValues.map(([key, value]) => {
             const label =
               card.metadata?.measureLabels?.[key] ||
@@ -504,8 +504,8 @@ const LifecycleCardSkeleton: React.FC<{ animationDelay?: number }> = ({
         <div className="h-3 w-1/3 bg-muted rounded" />
       </div>
 
-      {/* Main Values Two-Column Layout Skeleton */}
-      <div className="grid grid-cols-2 gap-4 mb-4">
+      {/* Main Values Vertical Stack Skeleton */}
+      <div className="space-y-4 mb-4">
         <div className="text-start">
           <div className="h-3 w-16 bg-muted rounded mb-2" />
           <div className="h-8 w-20 bg-muted rounded" />
