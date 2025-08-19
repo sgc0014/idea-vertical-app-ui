@@ -7,6 +7,9 @@ import {
   CheckCircle,
   Circle,
   AlertTriangle,
+  TrendingUp,
+  TrendingDown,
+  Minus,
 } from "lucide-react";
 
 // Generic card data structure that matches the data morphing layer output
@@ -193,6 +196,35 @@ const LifecycleCard: React.FC<{
   const borderColor = cardStyle.borderColor || "hsl(var(--border))";
   const backgroundColor = cardStyle.backgroundColor || "hsl(var(--background))";
 
+  // Extract main values for the two-column layout
+  const mainValues = Object.entries(card.values || {})
+    .filter(([key, value]) => {
+      // Skip status values and yield values as they're handled separately
+      if (displayConfig?.statusValues?.includes(key)) return false;
+      if (key.toLowerCase().includes("yield")) return false;
+      return true;
+    })
+    .slice(0, 2); // Only take first 2 values for the two-column layout
+
+  // Extract yield value
+  const yieldValue = Object.entries(card.values || {}).find(([key, value]) =>
+    key.toLowerCase().includes("yield")
+  );
+
+  // Get yield direction for arrow icon
+  const getYieldArrow = () => {
+    if (!yieldValue) return null;
+    const [_, value] = yieldValue;
+    if (typeof value === "number") {
+      if (value > 0) {
+        return <TrendingUp className="w-5 h-5 text-green-600" />;
+      } else if (value < 0) {
+        return <TrendingDown className="w-5 h-5 text-red-600" />;
+      }
+    }
+    return <Minus className="w-5 h-5 text-gray-600" />;
+  };
+
   return (
     <div
       className="rounded-lg border p-4 relative bg-background border-border"
@@ -208,7 +240,7 @@ const LifecycleCard: React.FC<{
       <div className="absolute top-3 right-3">{getStatusIcon()}</div>
 
       {/* Header */}
-      <div className="mb-3 pr-8">
+      <div className="mb-4 pr-8">
         <h3 className="font-semibold text-black text-sm">{card.title}</h3>
         {selectedLotNumber && (
           <div className="inline-flex items-center px-2 py-1 rounded-full bg-gray-100 text-text text-xs mt-1">
@@ -217,14 +249,10 @@ const LifecycleCard: React.FC<{
         )}
       </div>
 
-      {/* Dynamic Metrics */}
-      <div className="space-y-2 mb-3">
-        {card.values &&
-          Object.entries(card.values).map(([key, value]) => {
-            // Skip status values as they're handled separately
-            if (displayConfig?.statusValues?.includes(key)) return null;
-
-            // Use measure labels from metadata if available, otherwise fall back to other options
+      {/* Main Values - Two Column Layout */}
+      {mainValues.length > 0 && (
+        <div className="grid grid-cols-2 gap-4 mb-4">
+          {mainValues.map(([key, value]) => {
             const label =
               card.metadata?.measureLabels?.[key] ||
               displayConfig?.valueLabels?.[key] ||
@@ -233,43 +261,32 @@ const LifecycleCard: React.FC<{
             const formattedValue = formatValue(value, key);
 
             return (
-              <div
-                key={key}
-                className="flex justify-between text-xs text-black"
-              >
-                <span>{label}:</span>
-                <span
-                  className={cn("font-semibold", getValueColor(value, key))}
-                >
+              <div key={key} className="text-start">
+                <div className="text-xs text-gray-500 mb-1">{label}</div>
+                <div className="text-2xl font-bold text-black">
                   {formattedValue}
-                </span>
+                </div>
               </div>
             );
           })}
-      </div>
+        </div>
+      )}
 
-      {/* Status Values */}
-      {displayConfig?.statusValues?.map((key) => {
-        const value = card.values?.[key];
-        if (!value) return null;
-
-        const label =
-          card.metadata?.measureLabels?.[key] ||
-          displayConfig?.valueLabels?.[key] ||
-          card.metadata?.[`${key}_label`] ||
-          key;
-
-        return (
-          <div key={key} className="mb-3">
-            <div className="flex items-center gap-1 text-xs text-black mb-1">
-              <span>{label}:</span>
-            </div>
-            <div className={cn("font-bold text-lg", getValueColor(value, key))}>
-              {formatValue(value, key)}
-            </div>
-          </div>
-        );
-      })}
+      {/* Yield Value - Below main values, left-aligned */}
+      {yieldValue && (
+        <div className="flex items-center gap-2 mb-4">
+          {getYieldArrow()}
+          <span className="text-sm text-black">Yield:</span>
+          <span
+            className={cn(
+              "text-lg font-bold",
+              getValueColor(yieldValue[1], yieldValue[0])
+            )}
+          >
+            {formatValue(yieldValue[1], yieldValue[0])}
+          </span>
+        </div>
+      )}
 
       {/* Anomalies */}
       {card.anomalies && card.anomalies.length > 0 && (
@@ -482,22 +499,28 @@ const LifecycleCardSkeleton: React.FC<{ animationDelay?: number }> = ({
       </div>
 
       {/* Header Skeleton */}
-      <div className="mb-3 pr-8">
+      <div className="mb-4 pr-8">
         <div className="h-4 w-2/3 bg-muted rounded mb-2" />
         <div className="h-3 w-1/3 bg-muted rounded" />
       </div>
 
-      {/* Dynamic Metrics Skeleton */}
-      <div className="space-y-2 mb-3">
-        <div className="h-3 w-full bg-muted rounded" />
-        <div className="h-3 w-5/6 bg-muted rounded" />
-        <div className="h-3 w-2/3 bg-muted rounded" />
+      {/* Main Values Two-Column Layout Skeleton */}
+      <div className="grid grid-cols-2 gap-4 mb-4">
+        <div className="text-center">
+          <div className="h-3 w-16 bg-muted rounded mx-auto mb-2" />
+          <div className="h-8 w-20 bg-muted rounded mx-auto" />
+        </div>
+        <div className="text-center">
+          <div className="h-3 w-16 bg-muted rounded mx-auto mb-2" />
+          <div className="h-8 w-20 bg-muted rounded mx-auto" />
+        </div>
       </div>
 
-      {/* Status Values Skeleton */}
-      <div className="mb-3">
-        <div className="h-3 w-1/4 bg-muted rounded mb-1" />
-        <div className="h-6 w-1/2 bg-muted rounded" />
+      {/* Yield Value Skeleton */}
+      <div className="flex items-center gap-2 mb-4">
+        <div className="w-5 h-5 bg-muted rounded" />
+        <div className="h-4 w-16 bg-muted rounded" />
+        <div className="h-6 w-20 bg-muted rounded" />
       </div>
 
       {/* Last Updated Skeleton */}
