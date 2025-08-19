@@ -324,7 +324,6 @@ export interface DashboardItem {
       staticData?: any;
     }>;
   };
-  data?: any;
   position: {
     x: number;
     y: number;
@@ -428,7 +427,6 @@ const mockDashboards: Dashboard[] = [
             },
           ],
         },
-        data: null,
         position: { x: 0, y: 0, width: 2, height: 2 },
         isResizable: true,
         isDraggable: true,
@@ -506,7 +504,6 @@ const mockDashboards: Dashboard[] = [
             },
           ],
         },
-        data: null,
         position: { x: 2, y: 0, width: 2, height: 2 },
         isResizable: true,
         isDraggable: true,
@@ -595,7 +592,6 @@ const mockDashboards: Dashboard[] = [
             },
           ],
         },
-        data: null,
         position: { x: 4, y: 0, width: 2, height: 2 },
         isResizable: true,
         isDraggable: true,
@@ -662,7 +658,6 @@ const mockDashboards: Dashboard[] = [
             },
           ],
         },
-        data: null,
         position: { x: 6, y: 0, width: 2, height: 2 },
         isResizable: true,
         isDraggable: true,
@@ -728,7 +723,6 @@ const mockDashboards: Dashboard[] = [
             },
           ],
         },
-        data: null,
         position: { x: 8, y: 0, width: 2, height: 2 },
         isResizable: true,
         isDraggable: true,
@@ -853,7 +847,6 @@ const mockDashboards: Dashboard[] = [
             },
           ],
         },
-        data: null,
         position: { x: 0, y: 8, width: 12, height: 6 },
         isResizable: true,
         isDraggable: true,
@@ -1209,7 +1202,6 @@ const mockDashboards: Dashboard[] = [
             },
           },
         },
-        data: null,
         position: { x: 0, y: 2, width: 12, height: 4 },
         isResizable: true,
         isDraggable: true,
@@ -1277,7 +1269,6 @@ const mockDashboards: Dashboard[] = [
             },
           ],
         },
-        data: null,
         position: { x: 0, y: 6, width: 4, height: 2 },
         isResizable: true,
         isDraggable: true,
@@ -1343,7 +1334,6 @@ const mockDashboards: Dashboard[] = [
             },
           ],
         },
-        data: null,
         position: { x: 4, y: 6, width: 4, height: 2 },
         isResizable: true,
         isDraggable: true,
@@ -1409,7 +1399,6 @@ const mockDashboards: Dashboard[] = [
             },
           ],
         },
-        data: null,
         position: { x: 8, y: 6, width: 4, height: 2 },
         isResizable: true,
         isDraggable: true,
