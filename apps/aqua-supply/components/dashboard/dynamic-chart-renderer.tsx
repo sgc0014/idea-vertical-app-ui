@@ -440,7 +440,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
   ]);
 
   // Helper function to determine if a cube query should be enabled
-  const shouldEnableCubeQuery = (queryConfig: any, index: number) => {
+  const shouldEnableCubeQuery = (queryConfig: any) => {
     if (config.chartType === "lifecycle" && config.lifecycleConfig?.filters) {
       // Check if all filters have non-empty values
       const allFiltersHaveValues = config.lifecycleConfig.filters.every(
@@ -470,9 +470,9 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
 
   // Execute main chart Cube.js queries only after filters are loaded
   // Use the new useCubeQueries hook for dynamic cube queries
-  const cubeQueryConfigsWithEnable = cubeQueryConfigs.map((config, index) => ({
+  const cubeQueryConfigsWithEnable = cubeQueryConfigs.map((config) => ({
     config,
-    shouldEnable: shouldEnableCubeQuery(config, index),
+    shouldEnable: shouldEnableCubeQuery(config),
   }));
 
   const {
@@ -513,89 +513,93 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
   ]);
 
   // Process filter results when they change - simple approach
-  useEffect(() => {
-    if (filtersLoaded) {
-      return;
-    }
+  useEffect(
+    () => {
+      if (filtersLoaded) {
+        return;
+      }
 
-    if (config.chartType === "lifecycle" && config.lifecycleConfig?.filters) {
-      const newFilterOptions: Record<
-        string,
-        Array<{ label: string; value: string }>
-      > = {};
+      if (config.chartType === "lifecycle" && config.lifecycleConfig?.filters) {
+        const newFilterOptions: Record<
+          string,
+          Array<{ label: string; value: string }>
+        > = {};
 
-      // Process each filter query result
-      filterQueryResults.forEach((result) => {
-        if (!result || result.loading || result.error) {
-          return; // Skip if null, still loading or has error
-        }
+        // Process each filter query result
+        filterQueryResults.forEach((result) => {
+          if (!result || result.loading || result.error) {
+            return; // Skip if null, still loading or has error
+          }
 
-        if (result.data && result.data.length > 0) {
-          // Get the dimension from the filter configuration
-          const filter = config.lifecycleConfig!.filters!.find(
-            (f) => f.label === result.filterLabel
-          );
+          if (result.data && result.data.length > 0) {
+            // Get the dimension from the filter configuration
+            const filter = config.lifecycleConfig!.filters!.find(
+              (f) => f.label === result.filterLabel
+            );
 
-          if (filter?.data?.[0]?.cubeQuery?.dimensions?.[0]) {
-            const dimensionKey = filter.data[0].cubeQuery.dimensions[0];
+            if (filter?.data?.[0]?.cubeQuery?.dimensions?.[0]) {
+              const dimensionKey = filter.data[0].cubeQuery.dimensions[0];
 
-            // Extract unique values from the response data
-            const uniqueValues = new Set<string>();
-            const options: Array<{ label: string; value: string }> = [];
+              // Extract unique values from the response data
+              const uniqueValues = new Set<string>();
+              const options: Array<{ label: string; value: string }> = [];
 
-            result.data.forEach((row: any) => {
-              const value = row[dimensionKey];
-              if (value !== undefined && value !== null && value !== "") {
-                const stringValue = String(value);
-                if (!uniqueValues.has(stringValue)) {
-                  uniqueValues.add(stringValue);
-                  options.push({
-                    label: stringValue,
-                    value: stringValue,
-                  });
+              result.data.forEach((row: any) => {
+                const value = row[dimensionKey];
+                if (value !== undefined && value !== null && value !== "") {
+                  const stringValue = String(value);
+                  if (!uniqueValues.has(stringValue)) {
+                    uniqueValues.add(stringValue);
+                    options.push({
+                      label: stringValue,
+                      value: stringValue,
+                    });
+                  }
                 }
-              }
-            });
+              });
 
-            if (options.length > 0) {
-              newFilterOptions[result.filterLabel] = options.sort((a, b) =>
-                a.value.localeCompare(b.value)
-              );
+              if (options.length > 0) {
+                newFilterOptions[result.filterLabel] = options.sort((a, b) =>
+                  a.value.localeCompare(b.value)
+                );
+              }
             }
           }
+        });
+
+        // If we have options for all filters, mark as loaded
+        const expectedFilterCount = config.lifecycleConfig!.filters!.length;
+        const successfulFilterCount = Object.keys(newFilterOptions).length;
+
+        if (successfulFilterCount === expectedFilterCount) {
+          // Set the first option as selected for each filter
+          const initialFilterValues: Record<string, string> = {};
+          Object.entries(newFilterOptions).forEach(([filterLabel, options]) => {
+            if (options.length > 0) {
+              initialFilterValues[filterLabel] = options[0].value;
+            }
+          });
+
+          setFilterOptions(newFilterOptions);
+          setSelectedFilterValues(initialFilterValues);
+
+          // Also update the ref for immediate access
+          Object.entries(initialFilterValues).forEach(([key, value]) => {
+            filterValuesRef.current[key] = value;
+          });
+
+          setFiltersLoaded(true);
         }
-      });
-
-      // If we have options for all filters, mark as loaded
-      const expectedFilterCount = config.lifecycleConfig!.filters!.length;
-      const successfulFilterCount = Object.keys(newFilterOptions).length;
-
-      if (successfulFilterCount === expectedFilterCount) {
-        // Set the first option as selected for each filter
-        const initialFilterValues: Record<string, string> = {};
-        Object.entries(newFilterOptions).forEach(([filterLabel, options]) => {
-          if (options.length > 0) {
-            initialFilterValues[filterLabel] = options[0].value;
-          }
-        });
-
-        setFilterOptions(newFilterOptions);
-        setSelectedFilterValues(initialFilterValues);
-
-        // Also update the ref for immediate access
-        Object.entries(initialFilterValues).forEach(([key, value]) => {
-          filterValuesRef.current[key] = value;
-        });
-
-        setFiltersLoaded(true);
       }
-    }
-  }, [
-    filterQueryResults,
-    config.chartType,
-    config.lifecycleConfig?.filters,
-    filtersLoaded,
-  ]);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [
+      filterQueryResults,
+      config.chartType,
+      config.lifecycleConfig?.filters,
+      filtersLoaded,
+    ]
+  );
 
   // Results are now combined from the hooks above
   const isLoading = cubeQueriesLoading;

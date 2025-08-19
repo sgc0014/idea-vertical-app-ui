@@ -173,6 +173,7 @@ export const useMultipleCubeQueries = (
       index,
       config,
     };
+  });
 
   // Combine results
   const allLoading = results.some((result) => result.loading);
