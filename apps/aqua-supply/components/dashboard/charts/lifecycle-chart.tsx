@@ -684,6 +684,11 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
     Record<string, string>
   >({});
 
+  // Search loading state
+  const [filterSearchLoading, setFilterSearchLoading] = useState<
+    Record<string, boolean>
+  >({});
+
   const filterRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
   const toggleDropdown = (filterLabel: string) => {
@@ -782,7 +787,7 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
         ...prev,
         [filterLabel]: {
           ...prev[filterLabel],
-          page: currentPagination.page + 1,
+          page: resetPagination ? 1 : currentPagination.page + 1, // Reset to page 1 for new searches
           hasMore: result.hasMore,
           loading: false,
           total: result.total,
@@ -791,8 +796,18 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
 
       // Update filter options with new data
       if (config.filterOptions) {
-        const currentOptions = config.filterOptions[filterLabel] || [];
-        const newOptions = [...currentOptions, ...result.options];
+        let newOptions: Array<{ label: string; value: string }>;
+
+        if (resetPagination) {
+          // For search, replace all options with new results
+          newOptions = result.options;
+          console.log(`Search results for ${filterLabel}:`, result.options);
+        } else {
+          // For pagination, append new options to existing ones
+          const currentOptions = config.filterOptions[filterLabel] || [];
+          newOptions = [...currentOptions, ...result.options];
+          console.log(`Pagination results for ${filterLabel}:`, result.options);
+        }
 
         // Remove duplicates based on value
         const uniqueOptions = newOptions.filter(
@@ -800,8 +815,18 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
             index === self.findIndex((o) => o.value === option.value)
         );
 
+        console.log(
+          `Updating ${filterLabel} with ${uniqueOptions.length} options:`,
+          uniqueOptions
+        );
+
+        // Clear search loading state
+        setFilterSearchLoading((prev) => ({
+          ...prev,
+          [filterLabel]: false,
+        }));
+
         // Call the parent component to update filter options
-        // This would need to be implemented in the parent component
         if (config.onFilterOptionsUpdate) {
           config.onFilterOptionsUpdate(filterLabel, uniqueOptions);
         }
@@ -811,6 +836,12 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
       setFilterPagination((prev) => ({
         ...prev,
         [filterLabel]: { ...prev[filterLabel], loading: false },
+      }));
+
+      // Clear search loading state on error
+      setFilterSearchLoading((prev) => ({
+        ...prev,
+        [filterLabel]: false,
       }));
     }
   };
@@ -843,8 +874,26 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
       clearTimeout(debouncedSearchRef.current[filterLabel]);
     }
 
+    // If search term is empty, reset to initial options
+    if (!searchTerm.trim()) {
+      setFilterSearchLoading((prev) => ({
+        ...prev,
+        [filterLabel]: false,
+      }));
+      // Load initial options without search
+      loadMoreFilterOptions(filterLabel, true);
+      return;
+    }
+
+    // Set search loading state
+    setFilterSearchLoading((prev) => ({
+      ...prev,
+      [filterLabel]: true,
+    }));
+
     // Debounce search to avoid too many API calls
     debouncedSearchRef.current[filterLabel] = setTimeout(() => {
+      console.log(`Searching for "${searchTerm}" in ${filterLabel}`);
       loadMoreFilterOptions(filterLabel, true);
     }, 300);
   };
@@ -990,13 +1039,36 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
                               />
                             </div>
 
+                            {/* Debug: Show current filter options count */}
+                            <div className="px-3 py-1 text-xs text-gray-500 border-b border-border">
+                              {filterSearchLoading[filter.label] ? (
+                                <div className="flex items-center gap-2">
+                                  <div className="w-3 h-3 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+                                  Searching...
+                                </div>
+                              ) : (
+                                <>
+                                  Showing{" "}
+                                  {config.filterOptions?.[filter.label]
+                                    ?.length || 0}{" "}
+                                  options
+                                  {filterSearchTerms[filter.label] && (
+                                    <span>
+                                      {" "}
+                                      for "{filterSearchTerms[filter.label]}"
+                                    </span>
+                                  )}
+                                </>
+                              )}
+                            </div>
+
                             {config.filterOptions?.[filter.label] &&
                             config.filterOptions[filter.label].length > 0 ? (
                               <>
                                 {config.filterOptions[filter.label].map(
                                   (option, optionIndex) => (
                                     <button
-                                      key={`${filter.label}-${option.value}-${optionIndex}`}
+                                      key={`${filter.label}-${option.value}-${filterSearchTerms[filter.label] || "default"}-${optionIndex}`}
                                       onClick={() =>
                                         handleFilterChange(
                                           filter.label,

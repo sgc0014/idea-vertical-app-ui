@@ -368,10 +368,18 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       filterLabel: string,
       newOptions: Array<{ label: string; value: string }>
     ) => {
-      setFilterOptions((prev) => ({
-        ...prev,
-        [filterLabel]: newOptions,
-      }));
+      console.log(
+        `Parent: Updating ${filterLabel} with ${newOptions.length} options:`,
+        newOptions
+      );
+      setFilterOptions((prev) => {
+        const updated = {
+          ...prev,
+          [filterLabel]: newOptions,
+        };
+        console.log(`Parent: New filterOptions state:`, updated);
+        return updated;
+      });
     },
     []
   );
