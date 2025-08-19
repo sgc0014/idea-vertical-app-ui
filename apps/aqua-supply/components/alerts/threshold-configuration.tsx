@@ -287,7 +287,7 @@ export default function ThresholdConfiguration() {
   );
 
   return (
-    <div className="space-y-6 py-8 bg-white dark:bg-background border border-gray-200  rounded-lg p-6">
+    <div className="space-y-6 py-8">
       <h2 className="text-xl font-bold flex items-center gap-2 mb-6">
         <span className="text-brand-primary">📊</span>{" "}
         {stageThresholdConfig.label}
