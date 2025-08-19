@@ -340,12 +340,9 @@ export interface DashboardItem {
 export interface Dashboard {
   id: number;
   name: string;
-  section: string;
-  subsection: string;
   items: DashboardItem[];
   published: number;
   status: number;
-  perspective: "SUPPLIER" | "CORPORATE";
   createdBy: number;
   modifiedBy: number | null;
   CreatedOn: string;
@@ -373,8 +370,6 @@ const mockDashboards: Dashboard[] = [
   {
     id: 19,
     name: "Production Dashboard",
-    section: "production",
-    subsection: "overview",
     items: [
       {
         id: "chart-1753948142522",
@@ -1423,7 +1418,6 @@ const mockDashboards: Dashboard[] = [
     ],
     published: 1,
     status: 1,
-    perspective: "SUPPLIER",
     createdBy: 901,
     modifiedBy: 901,
     CreatedOn: "2025-07-31T07:37:15.000Z",
