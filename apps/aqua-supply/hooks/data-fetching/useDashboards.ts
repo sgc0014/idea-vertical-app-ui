@@ -497,6 +497,18 @@ const mockDashboards: Dashboard[] = [
                 dataElement: "mainValue",
               },
             },
+            {
+              source: "cube",
+              cubeQuery: {
+                measures: ["ACTIVE_LOT_IN_GRADING.unassigned_count"],
+                dimensions: [],
+                filters: [],
+                timeDimensions: [],
+                order: {},
+                limit: 5000,
+                dataElement: "descriptionValue",
+              },
+            },
           ],
         },
         data: null,
@@ -518,7 +530,7 @@ const mockDashboards: Dashboard[] = [
           },
           numberConfig: {
             title: "Avg Soaking Time",
-            subtitle: "Today vs yesterday. Deviation: {{value2}}%",
+            subtitle: "",
             prefix: "",
             suffix: "",
             unit: "h",
@@ -568,6 +580,22 @@ const mockDashboards: Dashboard[] = [
                 order: {},
                 limit: 5000,
                 dataElement: "mainValue",
+              },
+            },
+            {
+              source: "cube",
+              cubeQuery: {
+                measures: ["SOAKING_AVERAGE.soaking_time_percentage_change"],
+                dimensions: [],
+                filters: [],
+                timeDimensions: [
+                  {
+                    dimension: "SOAKING_AVERAGE.soaking_date",
+                  },
+                ],
+                order: {},
+                limit: 5000,
+                dataElement: "trendValue",
               },
             },
           ],
