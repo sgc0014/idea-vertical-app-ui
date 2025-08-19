@@ -712,9 +712,9 @@ const mockDashboards: Dashboard[] = [
         isEditable: true,
       },
       {
-        id: "chart-1753948142526",
+        id: "chart-1753948142590",
         type: "data-table",
-        title: "Lots with Abnormal Yield Performance",
+        title: "Abnormal Yield Analysis",
         description:
           "Production lots with significant deviations from target yield",
         config: {
@@ -725,32 +725,33 @@ const mockDashboards: Dashboard[] = [
           },
           dataTableConfig: {
             title: "Lots with Abnormal Yield Performance",
+
             subtitle:
               "Production lots with significant deviations from target yield",
             columns: [
               {
-                key: "lotNumber",
+                key: "ABNORMAL_YIELD.lot_number",
                 title: "Lot Number",
                 type: "text",
                 sortable: true,
                 width: "120px",
               },
               {
-                key: "manufacturingUnit",
+                key: "ABNORMAL_YIELD.manufacturing_unit",
                 title: "Manufacturing Unit",
                 type: "text",
                 sortable: true,
                 width: "180px",
               },
               {
-                key: "currentStage",
+                key: "ABNORMAL_YIELD.stage",
                 title: "Current Stage",
                 type: "text",
                 sortable: true,
                 width: "150px",
               },
               {
-                key: "yieldDeviation",
+                key: "ABNORMAL_YIELD.yield_deviation",
                 title: "Yield Deviation",
                 type: "badge",
                 sortable: true,
@@ -765,80 +766,23 @@ const mockDashboards: Dashboard[] = [
                 },
               },
               {
-                key: "targetYield",
+                key: "ABNORMAL_YIELD.target_yield",
                 title: "Target Yield",
-                type: "badge",
-                sortable: true,
+                type: "percentage",
+                // sortable: true,
                 width: "120px",
                 align: "left",
-                badgeConfig: {
-                  positiveColor: "bg-green-500 text-white",
-                  negativeColor: "bg-yellow-500 text-gray-800",
-                  neutralColor: "bg-gray-100 text-gray-700",
-                  threshold: 0,
-                  showPercentage: true,
-                  badgeStyle: "rounded",
-                },
               },
               {
-                key: "actualYield",
+                key: "ABNORMAL_YIELD.yield_value",
                 title: "Actual Yield",
-                type: "badge",
+                type: "percentage",
                 sortable: true,
                 width: "120px",
                 align: "left",
-                badgeConfig: {
-                  positiveColor: "bg-green-500 text-white",
-                  negativeColor: "bg-red-500 text-white",
-                  neutralColor: "bg-gray-100 text-gray-700",
-                  threshold: 0,
-                  showPercentage: true,
-                  badgeStyle: "pill",
-                },
               },
             ],
-            data: [
-              {
-                lotNumber: "5P2-464",
-                manufacturingUnit: "Unit A - Grading",
-                currentStage: "Grading & Sizing",
-                yieldDeviation: 32,
-                targetYield: -5,
-                actualYield: -6.6,
-              },
-              {
-                lotNumber: "5P2-465",
-                manufacturingUnit: "Unit B - Processing",
-                currentStage: "Processing",
-                yieldDeviation: 28,
-                targetYield: 8.5,
-                actualYield: 6.2,
-              },
-              {
-                lotNumber: "5P2-466",
-                manufacturingUnit: "Unit A - Packing",
-                currentStage: "Packing",
-                yieldDeviation: 45,
-                targetYield: 12,
-                actualYield: 10.8,
-              },
-              {
-                lotNumber: "5P2-467",
-                manufacturingUnit: "Unit C - Grading",
-                currentStage: "Grading & Sizing",
-                yieldDeviation: 15,
-                targetYield: -3,
-                actualYield: -4.3,
-              },
-              {
-                lotNumber: "5P2-468",
-                manufacturingUnit: "Unit B - Processing",
-                currentStage: "Processing",
-                yieldDeviation: 18,
-                targetYield: 6.5,
-                actualYield: 5.4,
-              },
-            ],
+            data: [],
             sortable: true,
             filterable: true,
             pagination: {
@@ -846,7 +790,7 @@ const mockDashboards: Dashboard[] = [
               pageSize: 10,
               pageSizeOptions: [5, 10, 25, 50],
             },
-            emptyMessage: "No lots with abnormal yield performance found",
+            emptyMessage: "No abnormal yield data found",
             tableStyle: {
               headerStyle: {
                 backgroundColor: "#f9fafb",
@@ -863,33 +807,26 @@ const mockDashboards: Dashboard[] = [
           },
           data: [
             {
-              source: "static",
-              staticData: [
-                {
-                  lotNumber: "5P2-464",
-                  manufacturingUnit: "Unit A - Grading",
-                  currentStage: "Grading & Sizing",
-                  yieldDeviation: 32,
-                  targetYield: -5.0,
-                  actualYield: -6.6,
+              source: "cube",
+              cubeQuery: {
+                measures: [],
+                dimensions: [
+                  "ABNORMAL_YIELD.lot_number",
+                  "ABNORMAL_YIELD.stage",
+                  "ABNORMAL_YIELD.product_sku",
+                  "ABNORMAL_YIELD.manufacturing_unit",
+                  "ABNORMAL_YIELD.yield_value",
+                  "ABNORMAL_YIELD.target_yield",
+                  "ABNORMAL_YIELD.yield_deviation",
+                ],
+                filters: [],
+                timeDimensions: [],
+                order: {
+                  "ABNORMAL_YIELD.lot_number": "asc",
                 },
-                {
-                  lotNumber: "5P2-462",
-                  manufacturingUnit: "Unit B - Soaking",
-                  currentStage: "Soaking",
-                  yieldDeviation: 28,
-                  targetYield: 8.5,
-                  actualYield: 6.2,
-                },
-                {
-                  lotNumber: "5P2-460",
-                  manufacturingUnit: "Unit C - Packing",
-                  currentStage: "Packing",
-                  yieldDeviation: 15,
-                  targetYield: 12.0,
-                  actualYield: 10.8,
-                },
-              ],
+                limit: 10,
+                dataElement: "tableData",
+              },
             },
           ],
         },
@@ -1258,7 +1195,7 @@ const mockDashboards: Dashboard[] = [
 
       // Three Cards
       {
-        id: "chart-175394814252123",
+        id: "chart-175394814252134",
         type: "number",
         title: "Unit 01 Forecast",
         description: "Number of lots ready for customer PO assignment",
@@ -1324,7 +1261,7 @@ const mockDashboards: Dashboard[] = [
         isEditable: true,
       },
       {
-        id: "chart-175394814252123",
+        id: "chart-17539481425231",
         type: "number",
         title: "Unit 01 Forecast",
         description: "Number of lots ready for customer PO assignment",

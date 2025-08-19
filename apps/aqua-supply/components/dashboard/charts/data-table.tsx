@@ -286,6 +286,8 @@ const TableCell: React.FC<{
       return column.render(value, row, index);
     }
 
+    console.log(column.type);
+
     // Type-based rendering
     switch (column.type) {
       case "percentage":
@@ -293,11 +295,11 @@ const TableCell: React.FC<{
           <span
             className={cn(
               "font-medium",
-              typeof value === "number" && value < 0
+              typeof value === "number" && value < -0.5
                 ? "text-red-600"
-                : typeof value === "number" && value > 0
-                  ? "text-green-600"
-                  : "text-text"
+                : typeof value === "number" && value > 1.0
+                  ? "text-text bg-blue-800"
+                  : "text-orange-600"
             )}
           >
             {typeof value === "number"
