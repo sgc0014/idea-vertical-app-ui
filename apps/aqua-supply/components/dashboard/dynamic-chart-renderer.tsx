@@ -15,6 +15,7 @@ import {
   processMeasureLabels,
   extractUnitFromMeasure,
 } from "../../lib/data-morphing-layer";
+import { executeCubeQuery, CubeQuery } from "../../lib/cubeApi";
 
 export type DynamicChartType =
   | "number"
@@ -60,6 +61,22 @@ export interface LifecycleChartConfig {
   filterOptions?: Record<string, Array<{ label: string; value: string }>>;
   // Callback for filter value changes
   onFilterChange?: (filterLabel: string, newValue: string) => void;
+  // Lazy loading callbacks for filter options
+  onLoadMoreFilterOptions?: (
+    filterLabel: string,
+    page: number,
+    limit: number,
+    searchTerm?: string
+  ) => Promise<{
+    options: Array<{ label: string; value: string }>;
+    hasMore: boolean;
+    total?: number;
+  }>;
+  // Callback to update filter options (for lazy loading)
+  onFilterOptionsUpdate?: (
+    filterLabel: string,
+    options: Array<{ label: string; value: string }>
+  ) => void;
   displayConfig?: {
     valueLabels?: Record<string, string>;
     percentageValues?: string[];
@@ -203,6 +220,19 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
   // Removed forceUpdate to prevent infinite loops
   const filterValuesRef = useRef<Record<string, string>>({});
 
+  // Lazy loading state for filter options
+  const [filterPagination, setFilterPagination] = useState<
+    Record<
+      string,
+      {
+        page: number;
+        hasMore: boolean;
+        loading: boolean;
+        total?: number;
+      }
+    >
+  >({});
+
   // Handle filter value changes from lifecycle chart
   const handleFilterValueChange = (filterLabel: string, newValue: string) => {
     setSelectedFilterValues((prev) => {
@@ -225,6 +255,165 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       // and the useCubeQueries hook will re-execute due to the selectedFilterValues dependency
     }
   };
+
+  // Lazy load filter options with pagination and search
+  const loadMoreFilterOptions = React.useCallback(
+    async (
+      filterLabel: string,
+      page: number,
+      limit: number,
+      searchTerm?: string
+    ) => {
+      try {
+        // Find the filter configuration
+        const filter = config.lifecycleConfig?.filters?.find(
+          (f) => f.label === filterLabel
+        );
+        if (!filter?.data?.[0]?.cubeQuery) {
+          return {
+            options: [],
+            hasMore: false,
+            total: 0,
+          };
+        }
+
+        const cubeQuery = filter.data[0].cubeQuery;
+
+        // Build search filters if search term is provided
+        const searchFilters = [...(cubeQuery.filters || [])];
+        if (searchTerm) {
+          // Add search filter to the first dimension
+          const dimension = cubeQuery.dimensions[0];
+          if (dimension) {
+            searchFilters.push({
+              member: dimension,
+              operator: "contains",
+              values: [searchTerm],
+            });
+          }
+        }
+
+        // Execute Cube.js query with pagination
+        const queryConfig = {
+          measures: cubeQuery.measures,
+          dimensions: cubeQuery.dimensions,
+          filters: searchFilters,
+          timeDimensions: cubeQuery.timeDimensions || [],
+          order: cubeQuery.order || {},
+          limit: limit,
+          offset: (page - 1) * limit, // Calculate offset for pagination
+        };
+
+        // Execute the actual Cube.js query
+        const cubeQueryObj: CubeQuery = {
+          measures: cubeQuery.measures,
+          dimensions: cubeQuery.dimensions,
+          segments: [],
+          filters: searchFilters,
+          timeDimensions: cubeQuery.timeDimensions || [],
+          order: cubeQuery.order || {},
+          limit: limit,
+          offset: (page - 1) * limit, // Calculate offset for pagination
+        };
+
+        const response = await executeCubeQuery(cubeQueryObj, "lifecycle");
+
+        if (!response.data || response.data.length === 0) {
+          return {
+            options: [],
+            hasMore: false,
+            total: 0,
+          };
+        }
+
+        // Extract options from the response
+        const options = response.data
+          .map((item) => ({
+            label: String(item[cubeQuery.dimensions[0]] || ""),
+            value: String(item[cubeQuery.dimensions[0]] || ""),
+          }))
+          .filter((option) => option.label && option.value);
+
+        // Determine if there are more results
+        const hasMore = response.data.length === limit;
+        const total =
+          response.total ||
+          (hasMore
+            ? page * limit + 1
+            : (page - 1) * limit + response.data.length);
+
+        return {
+          options,
+          hasMore,
+          total,
+        };
+      } catch (error) {
+        console.error(
+          `Failed to load filter options for ${filterLabel}:`,
+          error
+        );
+        return {
+          options: [],
+          hasMore: false,
+          total: 0,
+        };
+      }
+    },
+    [config.lifecycleConfig?.filters]
+  );
+
+  // Update filter options when new data is loaded
+  const handleFilterOptionsUpdate = React.useCallback(
+    (
+      filterLabel: string,
+      newOptions: Array<{ label: string; value: string }>
+    ) => {
+      setFilterOptions((prev) => ({
+        ...prev,
+        [filterLabel]: newOptions,
+      }));
+    },
+    []
+  );
+
+  // Load initial filter options for lifecycle charts
+  const loadInitialFilterOptions = React.useCallback(async () => {
+    if (config.chartType === "lifecycle" && config.lifecycleConfig?.filters) {
+      const initialOptions: Record<
+        string,
+        Array<{ label: string; value: string }>
+      > = {};
+
+      for (const filter of config.lifecycleConfig.filters) {
+        if (filter.data?.[0]?.cubeQuery) {
+          try {
+            const result = await loadMoreFilterOptions(filter.label, 1, 50);
+            initialOptions[filter.label] = result.options;
+          } catch (error) {
+            console.error(
+              `Failed to load initial options for ${filter.label}:`,
+              error
+            );
+            initialOptions[filter.label] = [];
+          }
+        }
+      }
+
+      setFilterOptions(initialOptions);
+      setFiltersLoaded(true);
+    }
+  }, [
+    config.chartType,
+    config.lifecycleConfig?.filters,
+    loadMoreFilterOptions,
+  ]);
+
+  // Load initial filter options when component mounts
+  React.useEffect(() => {
+    if (config.chartType === "lifecycle") {
+      loadInitialFilterOptions();
+    }
+  }, [config.chartType, loadInitialFilterOptions]);
 
   // Fetch recommendations data
   const fetchRecommendations = React.useCallback(async () => {
@@ -827,6 +1016,9 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         filterOptions: filterOptions,
         // Add callback for filter value changes
         onFilterChange: handleFilterValueChange,
+        // Add lazy loading callbacks
+        onLoadMoreFilterOptions: loadMoreFilterOptions,
+        onFilterOptionsUpdate: handleFilterOptionsUpdate,
         // Add recommendations data and loading state
         recommendationsData: recommendationsData,
         recommendationsLoading: recommendationsLoading,
