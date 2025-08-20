@@ -29,10 +29,6 @@ export interface CubeQueryConfig {
   limit?: number;
 }
 
-export interface FilterQueryConfig extends CubeQueryConfig {
-  filterLabel: string;
-}
-
 export interface UseCubeQueryReturn {
   data: any[];
   previousPeriodData?: any[];
@@ -41,37 +37,6 @@ export interface UseCubeQueryReturn {
   refetch: () => void;
   response?: any; // Full response including annotation
   resetQueryKey: () => void; // Add method to reset query key
-}
-
-export interface UseMultipleCubeQueriesReturn {
-  queries: Array<{
-    data: any[];
-    previousPeriodData: any[];
-    loading: boolean;
-    error: string | null;
-    response: any;
-    resetQueryKey: () => void;
-    index: number;
-  }>;
-  isLoading: boolean;
-  hasError: boolean;
-  refetchAll: () => void;
-  resetAllQueryKeys: () => void;
-}
-
-export interface UseMultipleFilterQueriesReturn {
-  queries: Array<{
-    data: any[];
-    loading: boolean;
-    error: string | null;
-    response: any;
-    index: number;
-    filterLabel: string;
-    isFilterQuery: boolean;
-  }>;
-  isLoading: boolean;
-  hasError: boolean;
-  refetchAll: () => void;
 }
 
 export const useCubeQuery = (
@@ -180,310 +145,143 @@ export const useCubeQuery = (
 
 export default useCubeQuery;
 
-// Multiple Cube Queries Hook
+/**
+ * Hook for executing multiple Cube API queries in parallel.
+ * This hook follows React's Rules of Hooks by calling useCubeQuery for each query
+ * at the top level, then combining the results.
+ */
 export const useMultipleCubeQueries = (
   queryConfigs: (CubeQueryConfig | null)[],
   chartType?: string,
   enabled: boolean = true,
-  dependencies?: any[],
-  lifecycleFilterCheck?: (index: number) => boolean
-): UseMultipleCubeQueriesReturn => {
-  const [queries, setQueries] = useState<
-    UseMultipleCubeQueriesReturn["queries"]
-  >([]);
-  const queryKeyRefs = useRef<string[]>([]);
-
-  // Initialize queries array
-  useEffect(() => {
-    const initialQueries = queryConfigs.map((_, index) => ({
-      data: [],
-      previousPeriodData: [],
-      loading: false,
-      error: null,
-      response: null,
-      resetQueryKey: () => {},
+  dependencies?: any[]
+): {
+  results: Array<
+    UseCubeQueryReturn & { index: number; config: CubeQueryConfig | null }
+  >;
+  allLoading: boolean;
+  allError: boolean;
+  allData: any[];
+  allPreviousPeriodData: any[];
+  allResponses: any[];
+} => {
+  // Create individual hooks for each query config
+  const results = queryConfigs.map((config, index) => {
+    const result = useCubeQuery(config, chartType, enabled, dependencies);
+    return {
+      ...result,
       index,
-    }));
-    setQueries(initialQueries);
-    queryKeyRefs.current = new Array(queryConfigs.length).fill("");
-  }, [queryConfigs.length]);
+      config,
+    };
+  });
 
-  const executeQuery = useCallback(
-    async (index: number) => {
-      const queryConfig = queryConfigs[index];
-      if (!queryConfig || !enabled) {
-        return;
-      }
-
-      // Check if this specific query should be enabled (for lifecycle charts)
-      if (lifecycleFilterCheck && !lifecycleFilterCheck(index)) {
-        return;
-      }
-
-      // Create a unique key for this query to prevent duplicate executions
-      const queryKey = JSON.stringify({
-        measures: queryConfig.measures,
-        dimensions: queryConfig.dimensions,
-        filters: queryConfig.filters,
-        timeDimensions: queryConfig.timeDimensions,
-        order: queryConfig.order,
-        limit: queryConfig.limit,
-        chartType,
-        dependencies,
-        index,
-      });
-
-      // If this is the same query, don't execute again
-      if (queryKeyRefs.current[index] === queryKey) {
-        return;
-      }
-
-      queryKeyRefs.current[index] = queryKey;
-
-      try {
-        // Update loading state for this specific query
-        setQueries((prev) =>
-          prev.map((q, i) =>
-            i === index ? { ...q, loading: true, error: null } : q
-          )
-        );
-
-        // Build the cube query from the config
-        const cubeQuery: CubeQuery = {
-          measures: queryConfig.measures,
-          dimensions: queryConfig.dimensions,
-          segments: [],
-          filters: queryConfig.filters,
-          timeDimensions: queryConfig.timeDimensions,
-          order: queryConfig.order || {},
-          limit: queryConfig.limit,
-        };
-
-        // Execute the query
-        const response = await executeCubeQuery(cubeQuery, chartType);
-
-        // Update the specific query with results
-        setQueries((prev) =>
-          prev.map((q, i) =>
-            i === index
-              ? {
-                  ...q,
-                  data: response.data || [],
-                  response,
-                  previousPeriodData: response.previousPeriodData || [],
-                  loading: false,
-                  error: null,
-                }
-              : q
-          )
-        );
-      } catch (err) {
-        console.error(`Cube query ${index} failed:`, err);
-        setQueries((prev) =>
-          prev.map((q, i) =>
-            i === index
-              ? {
-                  ...q,
-                  loading: false,
-                  error:
-                    err instanceof Error
-                      ? err.message
-                      : "Failed to execute query",
-                  data: [],
-                  previousPeriodData: [],
-                }
-              : q
-          )
-        );
-      }
-    },
-    [queryConfigs, chartType, enabled, dependencies, lifecycleFilterCheck]
+  // Combine results
+  const allLoading = results.some((result) => result.loading);
+  const allError = results.some((result) => result.error);
+  const allData = results.flatMap((result) => result.data || []);
+  const allPreviousPeriodData = results.flatMap(
+    (result) => result.previousPeriodData || []
   );
-
-  // Execute all queries when dependencies change
-  useEffect(() => {
-    if (enabled) {
-      queryConfigs.forEach((_, index) => {
-        executeQuery(index);
-      });
-    }
-  }, [enabled, executeQuery, queryConfigs]);
-
-  const resetQueryKey = useCallback(
-    (index: number) => {
-      queryKeyRefs.current[index] = "";
-      executeQuery(index);
-    },
-    [executeQuery]
-  );
-
-  const refetchAll = useCallback(() => {
-    queryKeyRefs.current.fill("");
-    queryConfigs.forEach((_, index) => {
-      executeQuery(index);
-    });
-  }, [executeQuery, queryConfigs]);
-
-  const resetAllQueryKeys = useCallback(() => {
-    queryKeyRefs.current.fill("");
-  }, []);
-
-  // Update resetQueryKey function for each query
-  useEffect(() => {
-    setQueries((prev) =>
-      prev.map((q, index) => ({
-        ...q,
-        resetQueryKey: () => resetQueryKey(index),
-      }))
-    );
-  }, [resetQueryKey]);
-
-  const isLoading = queries.some((q) => q.loading);
-  const hasError = queries.some((q) => q.error);
+  const allResponses = results.map((result) => result.response).filter(Boolean);
 
   return {
-    queries,
-    isLoading,
-    hasError,
-    refetchAll,
-    resetAllQueryKeys,
+    results,
+    allLoading,
+    allError,
+    allData,
+    allPreviousPeriodData,
+    allResponses,
   };
 };
 
-// Multiple Filter Queries Hook
-export const useMultipleFilterQueries = (
-  queryConfigs: (FilterQueryConfig | null)[],
+/**
+ * Hook specifically for filter queries with additional metadata
+ */
+export const useFilterQueries = (
+  filterQueryConfigs: Array<{
+    config: CubeQueryConfig | null;
+    filterLabel: string;
+  }>,
   chartType?: string,
-  enabled: boolean = true
-): UseMultipleFilterQueriesReturn => {
-  const [queries, setQueries] = useState<
-    UseMultipleFilterQueriesReturn["queries"]
-  >([]);
-  const queryKeyRefs = useRef<string[]>([]);
-
-  // Initialize queries array
-  useEffect(() => {
-    const initialQueries = queryConfigs.map((config, index) => ({
-      data: [],
-      loading: false,
-      error: null,
-      response: null,
-      index,
-      filterLabel: config?.filterLabel || "",
-      isFilterQuery: true,
-    }));
-    setQueries(initialQueries);
-    queryKeyRefs.current = new Array(queryConfigs.length).fill("");
-  }, [queryConfigs.length, queryConfigs]);
-
-  const executeQuery = useCallback(
-    async (index: number) => {
-      const queryConfig = queryConfigs[index];
-      if (!queryConfig || !enabled) {
-        return;
-      }
-
-      // Create a unique key for this query to prevent duplicate executions
-      const queryKey = JSON.stringify({
-        measures: queryConfig.measures,
-        dimensions: queryConfig.dimensions,
-        filters: queryConfig.filters,
-        timeDimensions: queryConfig.timeDimensions,
-        order: queryConfig.order,
-        limit: queryConfig.limit,
-        chartType,
-        filterLabel: queryConfig.filterLabel,
-        index,
-      });
-
-      // If this is the same query, don't execute again
-      if (queryKeyRefs.current[index] === queryKey) {
-        return;
-      }
-
-      queryKeyRefs.current[index] = queryKey;
-
-      try {
-        // Update loading state for this specific query
-        setQueries((prev) =>
-          prev.map((q, i) =>
-            i === index ? { ...q, loading: true, error: null } : q
-          )
-        );
-
-        // Build the cube query from the config
-        const cubeQuery: CubeQuery = {
-          measures: queryConfig.measures,
-          dimensions: queryConfig.dimensions,
-          segments: [],
-          filters: queryConfig.filters,
-          timeDimensions: queryConfig.timeDimensions,
-          order: queryConfig.order || {},
-          limit: queryConfig.limit,
-        };
-
-        // Execute the query
-        const response = await executeCubeQuery(cubeQuery, chartType);
-
-        // Update the specific query with results
-        setQueries((prev) =>
-          prev.map((q, i) =>
-            i === index
-              ? {
-                  ...q,
-                  data: response.data || [],
-                  response,
-                  loading: false,
-                  error: null,
-                }
-              : q
-          )
-        );
-      } catch (err) {
-        console.error(`Filter query ${index} failed:`, err);
-        setQueries((prev) =>
-          prev.map((q, i) =>
-            i === index
-              ? {
-                  ...q,
-                  loading: false,
-                  error:
-                    err instanceof Error
-                      ? err.message
-                      : "Failed to execute query",
-                  data: [],
-                }
-              : q
-          )
-        );
-      }
-    },
-    [queryConfigs, chartType, enabled]
-  );
-
-  // Execute all queries when dependencies change
-  useEffect(() => {
-    if (enabled) {
-      queryConfigs.forEach((_, index) => {
-        executeQuery(index);
-      });
+  enabled: boolean = true,
+  dependencies?: any[]
+): {
+  results: Array<
+    UseCubeQueryReturn & {
+      index: number;
+      filterLabel: string;
+      isFilterQuery: boolean;
     }
-  }, [enabled, executeQuery, queryConfigs]);
+  >;
+  allLoading: boolean;
+  allError: boolean;
+} => {
+  const results = filterQueryConfigs.map(({ config, filterLabel }, index) => {
+    const result = useCubeQuery(config, chartType, enabled, dependencies);
+    return {
+      ...result,
+      index,
+      filterLabel,
+      isFilterQuery: true,
+    };
+  });
 
-  const refetchAll = useCallback(() => {
-    queryKeyRefs.current.fill("");
-    queryConfigs.forEach((_, index) => {
-      executeQuery(index);
-    });
-  }, [executeQuery, queryConfigs]);
-
-  const isLoading = queries.some((q) => q.loading);
-  const hasError = queries.some((q) => q.error);
+  const allLoading = results.some((result) => result.loading);
+  const allError = results.some((result) => result.error);
 
   return {
-    queries,
-    isLoading,
-    hasError,
-    refetchAll,
+    results,
+    allLoading,
+    allError,
+  };
+};
+
+/**
+ * Hook specifically for cube queries with additional metadata
+ */
+export const useCubeQueries = (
+  cubeQueryConfigs: Array<{
+    config: CubeQueryConfig | null;
+    shouldEnable: boolean;
+  }>,
+  chartType?: string,
+  dependencies?: any[]
+): {
+  results: Array<
+    UseCubeQueryReturn & {
+      index: number;
+      isCardQuery: boolean;
+    }
+  >;
+  allLoading: boolean;
+  allError: boolean;
+  allData: any[];
+  allPreviousPeriodData: any[];
+  allResponses: any[];
+} => {
+  const results = cubeQueryConfigs.map(({ config, shouldEnable }, index) => {
+    const result = useCubeQuery(config, chartType, shouldEnable, dependencies);
+    return {
+      ...result,
+      index,
+      isCardQuery: true,
+    };
+  });
+
+  const allLoading = results.some((result) => result.loading);
+  const allError = results.some((result) => result.error);
+  const allData = results.flatMap((result) => result.data || []);
+  const allPreviousPeriodData = results.flatMap(
+    (result) => result.previousPeriodData || []
+  );
+  const allResponses = results.map((result) => result.response).filter(Boolean);
+
+  return {
+    results,
+    allLoading,
+    allError,
+    allData,
+    allPreviousPeriodData,
+    allResponses,
   };
 };

@@ -250,7 +250,7 @@ export interface DashboardItem {
         labelOverrides?: Record<string, string>;
         // Unit overrides for measure values
         unitOverrides?: Record<string, string>;
-        dataSources: Array<{
+        data: Array<{
           source: "cube" | "api" | "static";
           cubeQuery?: {
             measures: string[];
@@ -324,7 +324,6 @@ export interface DashboardItem {
       staticData?: any;
     }>;
   };
-  data?: any;
   position: {
     x: number;
     y: number;
@@ -340,12 +339,9 @@ export interface DashboardItem {
 export interface Dashboard {
   id: number;
   name: string;
-  section: string;
-  subsection: string;
   items: DashboardItem[];
   published: number;
   status: number;
-  perspective: "SUPPLIER" | "CORPORATE";
   createdBy: number;
   modifiedBy: number | null;
   CreatedOn: string;
@@ -373,8 +369,6 @@ const mockDashboards: Dashboard[] = [
   {
     id: 19,
     name: "Production Dashboard",
-    section: "production",
-    subsection: "overview",
     items: [
       {
         id: "chart-1753948142522",
@@ -433,7 +427,6 @@ const mockDashboards: Dashboard[] = [
             },
           ],
         },
-        data: null,
         position: { x: 0, y: 0, width: 2, height: 2 },
         isResizable: true,
         isDraggable: true,
@@ -497,9 +490,20 @@ const mockDashboards: Dashboard[] = [
                 dataElement: "mainValue",
               },
             },
+            {
+              source: "cube",
+              cubeQuery: {
+                measures: ["ACTIVE_LOT_IN_GRADING.unassigned_count"],
+                dimensions: [],
+                filters: [],
+                timeDimensions: [],
+                order: {},
+                limit: 5000,
+                dataElement: "descriptionValue",
+              },
+            },
           ],
         },
-        data: null,
         position: { x: 2, y: 0, width: 2, height: 2 },
         isResizable: true,
         isDraggable: true,
@@ -518,7 +522,7 @@ const mockDashboards: Dashboard[] = [
           },
           numberConfig: {
             title: "Avg Soaking Time",
-            subtitle: "Today vs yesterday. Deviation: {{value2}}%",
+            subtitle: "",
             prefix: "",
             suffix: "",
             unit: "h",
@@ -570,9 +574,24 @@ const mockDashboards: Dashboard[] = [
                 dataElement: "mainValue",
               },
             },
+            {
+              source: "cube",
+              cubeQuery: {
+                measures: ["SOAKING_AVERAGE.soaking_time_percentage_change"],
+                dimensions: [],
+                filters: [],
+                timeDimensions: [
+                  {
+                    dimension: "SOAKING_AVERAGE.soaking_date",
+                  },
+                ],
+                order: {},
+                limit: 5000,
+                dataElement: "trendValue",
+              },
+            },
           ],
         },
-        data: null,
         position: { x: 4, y: 0, width: 2, height: 2 },
         isResizable: true,
         isDraggable: true,
@@ -639,7 +658,6 @@ const mockDashboards: Dashboard[] = [
             },
           ],
         },
-        data: null,
         position: { x: 6, y: 0, width: 2, height: 2 },
         isResizable: true,
         isDraggable: true,
@@ -705,16 +723,15 @@ const mockDashboards: Dashboard[] = [
             },
           ],
         },
-        data: null,
         position: { x: 8, y: 0, width: 2, height: 2 },
         isResizable: true,
         isDraggable: true,
         isEditable: true,
       },
       {
-        id: "chart-1753948142526",
+        id: "chart-1753948142590",
         type: "data-table",
-        title: "Lots with Abnormal Yield Performance",
+        title: "Abnormal Yield Analysis",
         description:
           "Production lots with significant deviations from target yield",
         config: {
@@ -729,28 +746,28 @@ const mockDashboards: Dashboard[] = [
               "Production lots with significant deviations from target yield",
             columns: [
               {
-                key: "lotNumber",
+                key: "ABNORMAL_YIELD.lot_number",
                 title: "Lot Number",
                 type: "text",
                 sortable: true,
                 width: "120px",
               },
               {
-                key: "manufacturingUnit",
+                key: "ABNORMAL_YIELD.manufacturing_unit",
                 title: "Manufacturing Unit",
                 type: "text",
                 sortable: true,
                 width: "180px",
               },
               {
-                key: "currentStage",
+                key: "ABNORMAL_YIELD.stage",
                 title: "Current Stage",
                 type: "text",
                 sortable: true,
                 width: "150px",
               },
               {
-                key: "yieldDeviation",
+                key: "ABNORMAL_YIELD.yield_deviation",
                 title: "Yield Deviation",
                 type: "badge",
                 sortable: true,
@@ -765,80 +782,23 @@ const mockDashboards: Dashboard[] = [
                 },
               },
               {
-                key: "targetYield",
+                key: "ABNORMAL_YIELD.target_yield",
                 title: "Target Yield",
-                type: "badge",
-                sortable: true,
+                type: "percentage",
+                // sortable: true,
                 width: "120px",
                 align: "left",
-                badgeConfig: {
-                  positiveColor: "bg-green-500 text-white",
-                  negativeColor: "bg-yellow-500 text-gray-800",
-                  neutralColor: "bg-gray-100 text-gray-700",
-                  threshold: 0,
-                  showPercentage: true,
-                  badgeStyle: "rounded",
-                },
               },
               {
-                key: "actualYield",
+                key: "ABNORMAL_YIELD.yield_value",
                 title: "Actual Yield",
-                type: "badge",
+                type: "percentage",
                 sortable: true,
                 width: "120px",
                 align: "left",
-                badgeConfig: {
-                  positiveColor: "bg-green-500 text-white",
-                  negativeColor: "bg-red-500 text-white",
-                  neutralColor: "bg-gray-100 text-gray-700",
-                  threshold: 0,
-                  showPercentage: true,
-                  badgeStyle: "pill",
-                },
               },
             ],
-            data: [
-              {
-                lotNumber: "5P2-464",
-                manufacturingUnit: "Unit A - Grading",
-                currentStage: "Grading & Sizing",
-                yieldDeviation: 32,
-                targetYield: -5,
-                actualYield: -6.6,
-              },
-              {
-                lotNumber: "5P2-465",
-                manufacturingUnit: "Unit B - Processing",
-                currentStage: "Processing",
-                yieldDeviation: 28,
-                targetYield: 8.5,
-                actualYield: 6.2,
-              },
-              {
-                lotNumber: "5P2-466",
-                manufacturingUnit: "Unit A - Packing",
-                currentStage: "Packing",
-                yieldDeviation: 45,
-                targetYield: 12,
-                actualYield: 10.8,
-              },
-              {
-                lotNumber: "5P2-467",
-                manufacturingUnit: "Unit C - Grading",
-                currentStage: "Grading & Sizing",
-                yieldDeviation: 15,
-                targetYield: -3,
-                actualYield: -4.3,
-              },
-              {
-                lotNumber: "5P2-468",
-                manufacturingUnit: "Unit B - Processing",
-                currentStage: "Processing",
-                yieldDeviation: 18,
-                targetYield: 6.5,
-                actualYield: 5.4,
-              },
-            ],
+            data: [],
             sortable: true,
             filterable: true,
             pagination: {
@@ -846,7 +806,7 @@ const mockDashboards: Dashboard[] = [
               pageSize: 10,
               pageSizeOptions: [5, 10, 25, 50],
             },
-            emptyMessage: "No lots with abnormal yield performance found",
+            emptyMessage: "No abnormal yield data found",
             tableStyle: {
               headerStyle: {
                 backgroundColor: "#f9fafb",
@@ -863,37 +823,29 @@ const mockDashboards: Dashboard[] = [
           },
           data: [
             {
-              source: "static",
-              staticData: [
-                {
-                  lotNumber: "5P2-464",
-                  manufacturingUnit: "Unit A - Grading",
-                  currentStage: "Grading & Sizing",
-                  yieldDeviation: 32,
-                  targetYield: -5.0,
-                  actualYield: -6.6,
+              source: "cube",
+              cubeQuery: {
+                measures: [],
+                dimensions: [
+                  "ABNORMAL_YIELD.lot_number",
+                  "ABNORMAL_YIELD.stage",
+                  "ABNORMAL_YIELD.product_sku",
+                  "ABNORMAL_YIELD.manufacturing_unit",
+                  "ABNORMAL_YIELD.yield_value",
+                  "ABNORMAL_YIELD.target_yield",
+                  "ABNORMAL_YIELD.yield_deviation",
+                ],
+                filters: [],
+                timeDimensions: [],
+                order: {
+                  "ABNORMAL_YIELD.lot_number": "asc",
                 },
-                {
-                  lotNumber: "5P2-462",
-                  manufacturingUnit: "Unit B - Soaking",
-                  currentStage: "Soaking",
-                  yieldDeviation: 28,
-                  targetYield: 8.5,
-                  actualYield: 6.2,
-                },
-                {
-                  lotNumber: "5P2-460",
-                  manufacturingUnit: "Unit C - Packing",
-                  currentStage: "Packing",
-                  yieldDeviation: 15,
-                  targetYield: 12.0,
-                  actualYield: 10.8,
-                },
-              ],
+                limit: 10,
+                dataElement: "tableData",
+              },
             },
           ],
         },
-        data: null,
         position: { x: 0, y: 8, width: 12, height: 6 },
         isResizable: true,
         isDraggable: true,
@@ -1006,7 +958,7 @@ const mockDashboards: Dashboard[] = [
                   "INDENT_GRN.total_indent_quantity": "kg",
                   "INDENT_GRN.avg_indent_yield": "%",
                 },
-                dataSources: [
+                data: [
                   {
                     source: "cube",
                     cubeQuery: {
@@ -1057,7 +1009,7 @@ const mockDashboards: Dashboard[] = [
                   "INDENT_GRN.total_grn_quantity": "kg",
                   "INDENT_GRN.avg_grn_yield": "%",
                 },
-                dataSources: [
+                data: [
                   {
                     source: "cube",
                     cubeQuery: {
@@ -1109,7 +1061,7 @@ const mockDashboards: Dashboard[] = [
                   "GRADING_SOAKING.total_grading_weight": "kg",
                   "GRADING_SOAKING.avg_grading_yield": "%",
                 },
-                dataSources: [
+                data: [
                   {
                     source: "cube",
                     cubeQuery: {
@@ -1157,7 +1109,7 @@ const mockDashboards: Dashboard[] = [
                   "GRADING_SOAKING.total_soaking_weight": "kg",
                   "GRADING_SOAKING.avg_soaking_yield": "%",
                 },
-                dataSources: [
+                data: [
                   {
                     source: "cube",
                     cubeQuery: {
@@ -1206,7 +1158,7 @@ const mockDashboards: Dashboard[] = [
                   "GRADING_SOAKING.avg_cooking_temp": "°C",
                   "GRADING_SOAKING.avg_chilling_temp": "°C",
                 },
-                dataSources: [
+                data: [
                   {
                     source: "cube",
                     cubeQuery: {
@@ -1249,8 +1201,204 @@ const mockDashboards: Dashboard[] = [
             },
           },
         },
-        data: null,
         position: { x: 0, y: 2, width: 12, height: 4 },
+        isResizable: true,
+        isDraggable: true,
+        isEditable: true,
+      },
+
+      // Three Cards
+      {
+        id: "chart-175394814252134",
+        type: "number",
+        title: "Unit 01 Forecast",
+        description: "Number of lots ready for customer PO assignment",
+        config: {
+          hideTitle: false,
+          appearance: {
+            style: "seamless",
+            borderStyle: "curved",
+          },
+          numberConfig: {
+            title: "Unit 01 Forecast",
+            subtitle: "Expected this week",
+            prefix: "",
+            suffix: "",
+            unit: "kg",
+            decimalPlaces: 0,
+            showTrend: false,
+            size: "md",
+            alignment: "left",
+            color: "#dc2626",
+            backgroundColor: "#EAF4F0",
+            borderColor: "#28bd5a4d",
+            borderRadius: 8,
+            titleFontSize: "14px",
+            valueFontSize: "24px",
+            subtitleFontSize: "13px",
+            fontWeight: "medium",
+            icon: {
+              name: "scale",
+              position: "top-right",
+              size: 16,
+              color: "#28bd5a",
+            },
+            animateOnLoad: true,
+            animationDuration: 800,
+            padding: "1rem",
+            margin: "0",
+            width: "100%",
+            height: "100%",
+          },
+          data: [
+            {
+              source: "cube",
+              cubeQuery: {
+                measures: [
+                  "ACTIVE_LOT_IN_GRADING.total_records",
+                  "ACTIVE_LOT_IN_GRADING.unassigned_count",
+                ],
+                dimensions: [],
+                filters: [],
+                timeDimensions: [],
+                order: {},
+                limit: 5000,
+                dataElement: "mainValue",
+              },
+            },
+          ],
+        },
+        position: { x: 0, y: 6, width: 4, height: 2 },
+        isResizable: true,
+        isDraggable: true,
+        isEditable: true,
+      },
+      {
+        id: "chart-17539481425231",
+        type: "number",
+        title: "Unit 01 Forecast",
+        description: "Number of lots ready for customer PO assignment",
+        config: {
+          hideTitle: false,
+          appearance: {
+            style: "seamless",
+            borderStyle: "curved",
+          },
+          numberConfig: {
+            title: "Unit 01 Forecast",
+            subtitle: "Expected this week",
+            prefix: "",
+            suffix: "",
+            unit: " lots",
+            decimalPlaces: 0,
+            showTrend: false,
+            size: "md",
+            alignment: "left",
+            color: "#dc2626",
+            backgroundColor: "white",
+            borderColor: "#dae2e7",
+            borderRadius: 8,
+            titleFontSize: "14px",
+            valueFontSize: "24px",
+            subtitleFontSize: "13px",
+            fontWeight: "medium",
+            icon: {
+              name: "scale",
+              position: "top-right",
+              size: 16,
+              color: "#0476ae",
+            },
+            animateOnLoad: true,
+            animationDuration: 800,
+            padding: "1rem",
+            margin: "0",
+            width: "100%",
+            height: "100%",
+          },
+          data: [
+            {
+              source: "cube",
+              cubeQuery: {
+                measures: [
+                  "ACTIVE_LOT_IN_GRADING.total_records",
+                  "ACTIVE_LOT_IN_GRADING.unassigned_count",
+                ],
+                dimensions: [],
+                filters: [],
+                timeDimensions: [],
+                order: {},
+                limit: 5000,
+                dataElement: "mainValue",
+              },
+            },
+          ],
+        },
+        position: { x: 4, y: 6, width: 4, height: 2 },
+        isResizable: true,
+        isDraggable: true,
+        isEditable: true,
+      },
+      {
+        id: "chart-175394814252123",
+        type: "number",
+        title: "Unit 01 Forecast",
+        description: "Number of lots ready for customer PO assignment",
+        config: {
+          hideTitle: false,
+          appearance: {
+            style: "seamless",
+            borderStyle: "curved",
+          },
+          numberConfig: {
+            title: "Unit 01 Forecast",
+            subtitle: "Expected this week",
+            prefix: "",
+            suffix: "",
+            unit: " lots",
+            decimalPlaces: 0,
+            showTrend: false,
+            size: "md",
+            alignment: "left",
+            color: "#dc2626",
+            backgroundColor: "#ee9d2b0d",
+            borderColor: "#ee9d2b4d",
+            borderRadius: 8,
+            titleFontSize: "14px",
+            valueFontSize: "24px",
+            subtitleFontSize: "13px",
+            fontWeight: "medium",
+            icon: {
+              name: "scale",
+              position: "top-right",
+              size: 16,
+              color: "#ee9d2b",
+            },
+            animateOnLoad: true,
+            animationDuration: 800,
+            padding: "1rem",
+            margin: "0",
+            width: "100%",
+            height: "100%",
+          },
+          data: [
+            {
+              source: "cube",
+              cubeQuery: {
+                measures: [
+                  "ACTIVE_LOT_IN_GRADING.total_records",
+                  "ACTIVE_LOT_IN_GRADING.unassigned_count",
+                ],
+                dimensions: [],
+                filters: [],
+                timeDimensions: [],
+                order: {},
+                limit: 5000,
+                dataElement: "mainValue",
+              },
+            },
+          ],
+        },
+        position: { x: 8, y: 6, width: 4, height: 2 },
         isResizable: true,
         isDraggable: true,
         isEditable: true,
@@ -1258,7 +1406,6 @@ const mockDashboards: Dashboard[] = [
     ],
     published: 1,
     status: 1,
-    perspective: "SUPPLIER",
     createdBy: 901,
     modifiedBy: 901,
     CreatedOn: "2025-07-31T07:37:15.000Z",
