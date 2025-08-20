@@ -1332,9 +1332,6 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                 <div className="h-4 bg-muted rounded w-5/6" />
                 <div className="h-4 bg-muted rounded w-2/3" />
               </div>
-              <div className="mt-4 text-sm text-muted-foreground text-center">
-                Please select filter values to view chart data
-              </div>
             </div>
           </div>
         </div>
