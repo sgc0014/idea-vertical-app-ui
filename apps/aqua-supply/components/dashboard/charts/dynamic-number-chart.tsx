@@ -1,6 +1,7 @@
 import React, { useMemo } from "react";
 import { cn } from "@/lib/utils";
 import { getIconComponent, IconConfig } from "@/lib/icon-mapper";
+import { FilterPanel, type FilterConfig } from "@/components/ui/filter-panel";
 
 export interface NumberChartConfig {
   // Display configuration
@@ -41,6 +42,31 @@ export interface NumberChartConfig {
   margin?: string;
   width?: string;
   height?: string;
+
+  // Filter configuration - maximum of 3 filters
+  filters?: FilterConfig[];
+  // Filter options populated from dynamic-chart-renderer
+  filterOptions?: Record<string, Array<{ label: string; value: string }>>;
+  // Callback for filter value changes
+  onFilterChange?: (filterLabel: string, newValue: string) => void;
+  // Lazy loading callbacks for filter options
+  onLoadMoreFilterOptions?: (
+    filterLabel: string,
+    page: number,
+    limit: number,
+    searchTerm?: string
+  ) => Promise<{
+    options: Array<{ label: string; value: string }>;
+    hasMore: boolean;
+    total?: number;
+  }>;
+  // Callback to update filter options (for lazy loading)
+  onFilterOptionsUpdate?: (
+    filterLabel: string,
+    options: Array<{ label: string; value: string }>
+  ) => void;
+  // Loading flags
+  filtersLoading?: boolean;
 }
 
 export interface DynamicNumberChartProps {
@@ -50,6 +76,23 @@ export interface DynamicNumberChartProps {
   style?: React.CSSProperties;
   onValueClick?: (value: number) => void;
   loading?: boolean;
+  // Filter-related props
+  filterOptions?: Record<string, Array<{ label: string; value: string }>>;
+  onFilterChange?: (filterLabel: string, newValue: string) => void;
+  onLoadMoreFilterOptions?: (
+    filterLabel: string,
+    page: number,
+    limit: number,
+    searchTerm?: string
+  ) => Promise<{
+    options: Array<{ label: string; value: string }>;
+    hasMore: boolean;
+    total?: number;
+  }>;
+  onFilterOptionsUpdate?: (
+    filterLabel: string,
+    options: Array<{ label: string; value: string }>
+  ) => void;
 }
 
 // Skeleton loader component for number chart
@@ -113,6 +156,10 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
   style,
   onValueClick,
   loading = false,
+  filterOptions,
+  onFilterChange,
+  onLoadMoreFilterOptions,
+  onFilterOptionsUpdate,
 }) => {
   // Merge config with defaults - wrapped in useMemo to fix dependency issue
   const finalConfig = useMemo(
@@ -271,6 +318,28 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
       }}
       onClick={() => onValueClick?.(data)}
     >
+      {/* Filters */}
+      {config.filters && config.filters.length > 0 && (
+        <div className="mb-4">
+          <FilterPanel
+            filters={config.filters}
+            filterOptions={filterOptions || {}}
+            filterValues={config.filters.reduce(
+              (acc, filter) => {
+                acc[filter.label] = filter.value;
+                return acc;
+              },
+              {} as Record<string, string>
+            )}
+            onFilterChange={onFilterChange || (() => {})}
+            onLoadMoreFilterOptions={onLoadMoreFilterOptions}
+            onFilterOptionsUpdate={onFilterOptionsUpdate}
+            loading={config.filtersLoading}
+            maxFilters={3}
+          />
+        </div>
+      )}
+
       {/* Title and Icon Row */}
       <div className="flex items-center justify-between mb-3">
         {finalConfig.title && (

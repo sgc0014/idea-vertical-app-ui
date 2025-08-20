@@ -168,6 +168,31 @@ export interface DynamicChartConfig {
   // Callbacks
   onNumberChartClick?: (value: number) => void;
   onDataTableRowClick?: (row: any, index: number) => void;
+
+  // Common filter configuration for all chart types
+  filters?: FilterConfig[];
+  // Filter options populated from dynamic-chart-renderer
+  filterOptions?: Record<string, Array<{ label: string; value: string }>>;
+  // Callback for filter value changes
+  onFilterChange?: (filterLabel: string, newValue: string) => void;
+  // Lazy loading callbacks for filter options
+  onLoadMoreFilterOptions?: (
+    filterLabel: string,
+    page: number,
+    limit: number,
+    searchTerm?: string
+  ) => Promise<{
+    options: Array<{ label: string; value: string }>;
+    hasMore: boolean;
+    total?: number;
+  }>;
+  // Callback to update filter options (for lazy loading)
+  onFilterOptionsUpdate?: (
+    filterLabel: string,
+    options: Array<{ label: string; value: string }>
+  ) => void;
+  // Loading flags
+  filtersLoading?: boolean;
 }
 
 export interface DynamicChartRendererProps {
@@ -335,15 +360,25 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
     []
   );
 
-  // Load initial filter options for lifecycle charts
+  // Load initial filter options for charts with filters
   const loadInitialFilterOptions = React.useCallback(async () => {
-    if (config.chartType === "lifecycle" && config.lifecycleConfig?.filters) {
+    if (
+      (config.chartType === "lifecycle" && config.lifecycleConfig?.filters) ||
+      (config.chartType === "number" && config.filters)
+    ) {
       const initialOptions: Record<
         string,
         Array<{ label: string; value: string }>
       > = {};
 
-      for (const filter of config.lifecycleConfig.filters) {
+      const currentFilters =
+        config.chartType === "lifecycle"
+          ? config.lifecycleConfig?.filters
+          : config.filters;
+
+      if (!currentFilters) return;
+
+      for (const filter of currentFilters) {
         if (filter.data?.[0]?.cubeQuery) {
           try {
             const result = await loadMoreFilterOptions(filter.label, 1, 50);
@@ -369,7 +404,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
 
   // Load initial filter options when component mounts
   React.useEffect(() => {
-    if (config.chartType === "lifecycle") {
+    if (config.chartType === "lifecycle" || config.chartType === "number") {
       loadInitialFilterOptions();
     }
   }, [config.chartType, loadInitialFilterOptions]);
@@ -428,11 +463,15 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
     }
   }, [config.lifecycleConfig?.recommendations]);
 
-  // Extract filter queries first (for lifecycle charts)
+  // Extract filter queries first (for charts with filters)
   const filterQueryConfigs =
-    config.chartType === "lifecycle" && config.lifecycleConfig?.filters
-      ? config.lifecycleConfig.filters
-          .filter((filter) => filter.data && filter.data.length > 0)
+    (config.chartType === "lifecycle" && config.lifecycleConfig?.filters) ||
+    (config.chartType === "number" && config.filters)
+      ? (config.chartType === "lifecycle"
+          ? config.lifecycleConfig?.filters
+          : config.filters
+        )
+          ?.filter((filter) => filter.data && filter.data.length > 0)
           .flatMap((filter) => {
             return filter
               .data!.filter(
@@ -462,15 +501,103 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         .filter(
           (dataSource) => dataSource.source === "cube" && dataSource.cubeQuery
         )
-        .map((dataSource) => ({
-          measures: dataSource.cubeQuery!.measures,
-          dimensions: dataSource.cubeQuery!.dimensions,
-          filters: dataSource.cubeQuery!.filters,
-          timeDimensions: dataSource.cubeQuery!.timeDimensions,
-          order: dataSource.cubeQuery!.order,
-          limit: dataSource.cubeQuery!.limit,
-          dataElement: dataSource.cubeQuery!.dataElement,
-        }));
+        .map((dataSource) => {
+          // Apply selected filter values to the query for number charts
+          const baseFilters = dataSource.cubeQuery!.filters || [];
+          const appliedFilters = [...baseFilters];
+
+          // Add selected filter values as additional filters for number charts
+          if (config.chartType === "number" && config.filters) {
+            Object.entries(filterValuesRef.current).forEach(
+              ([filterLabel, filterValue]) => {
+                // Find the corresponding filter configuration to get the dimension
+                const filterConfig = config.filters!.find(
+                  (f) => f.label === filterLabel
+                );
+
+                if (filterConfig?.data?.[0]?.cubeQuery?.dimensions) {
+                  // Get the dimension from the filter query
+                  const filterDimension =
+                    filterConfig.data[0].cubeQuery!.dimensions[0];
+
+                  // Extract the field name without cube prefix (e.g., "unit_name" from "PRODUCTION_UNITS.unit_name")
+                  const fieldName = filterDimension.split(".")[1];
+
+                  // Get the cube name from the card's measures (e.g., "FILTERED_PRODUCTION" from "FILTERED_PRODUCTION.total_count")
+                  const cardCubeName =
+                    dataSource.cubeQuery!.measures[0].split(".")[0];
+
+                  // Create the correct dimension for this card's cube
+                  const cardDimension = `${cardCubeName}.${fieldName}`;
+
+                  // Add the filter if it's not already present
+                  const existingFilter = appliedFilters.find(
+                    (f) => f.member === cardDimension
+                  );
+
+                  if (!existingFilter) {
+                    appliedFilters.push({
+                      member: cardDimension,
+                      operator: "equals",
+                      values: [filterValue],
+                    });
+                  } else {
+                    // Update existing filter value
+                    existingFilter.values = [filterValue];
+                  }
+                }
+              }
+            );
+
+            // Replace placeholders in filters with actual filter values
+            const processedFilters = appliedFilters.map((filter: any) => {
+              if (filter.values && Array.isArray(filter.values)) {
+                const processedValues = filter.values.map((value: any) => {
+                  // Handle any filter placeholder dynamically
+                  if (
+                    typeof value === "string" &&
+                    value.startsWith("{{") &&
+                    value.endsWith("}}")
+                  ) {
+                    const filterKey = value.slice(2, -2); // Remove {{ and }}
+                    // Map placeholder names to filter labels
+                    const filterLabelMap: Record<string, string> = {
+                      productionUnit: "Production Unit",
+                      productType: "Product Type",
+                    };
+                    const mappedFilterLabel = filterLabelMap[filterKey];
+                    const filterValue = mappedFilterLabel
+                      ? filterValuesRef.current[mappedFilterLabel] ||
+                        selectedFilterValues[mappedFilterLabel] ||
+                        ""
+                      : filterValuesRef.current[filterKey] ||
+                        selectedFilterValues[filterKey] ||
+                        "";
+
+                    return filterValue;
+                  }
+                  return value;
+                });
+
+                return { ...filter, values: processedValues };
+              }
+              return filter;
+            });
+
+            appliedFilters.length = 0;
+            appliedFilters.push(...processedFilters);
+          }
+
+          return {
+            measures: dataSource.cubeQuery!.measures,
+            dimensions: dataSource.cubeQuery!.dimensions,
+            filters: appliedFilters,
+            timeDimensions: dataSource.cubeQuery!.timeDimensions,
+            order: dataSource.cubeQuery!.order,
+            limit: dataSource.cubeQuery!.limit,
+            dataElement: dataSource.cubeQuery!.dataElement,
+          };
+        });
     } else if (config.chartType === "lifecycle" && config.lifecycleConfig) {
       return config.lifecycleConfig.cards
         .filter(
@@ -586,29 +713,35 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
 
   // Helper function to determine if a cube query should be enabled
   const shouldEnableCubeQuery = (queryConfig: any) => {
-    if (config.chartType === "lifecycle" && config.lifecycleConfig?.filters) {
+    if (
+      (config.chartType === "lifecycle" && config.lifecycleConfig?.filters) ||
+      (config.chartType === "number" && config.filters)
+    ) {
       // Check if all filters have non-empty values
-      const allFiltersHaveValues = config.lifecycleConfig.filters.every(
-        (filter) => {
-          const filterValue =
-            selectedFilterValues[filter.label] || filter.value;
-          return Boolean(filterValue && filterValue.toString().trim() !== "");
-        }
-      );
+      const currentFilters =
+        config.chartType === "lifecycle"
+          ? config.lifecycleConfig?.filters
+          : config.filters;
+
+      if (!currentFilters) return !!queryConfig;
+
+      const allFiltersHaveValues = currentFilters.every((filter) => {
+        const filterValue = selectedFilterValues[filter.label] || filter.value;
+        return Boolean(filterValue && filterValue.toString().trim() !== "");
+      });
 
       return allFiltersHaveValues && !!queryConfig;
     }
-    return !!queryConfig; // For non-lifecycle charts, allow immediate loading
+    return !!queryConfig; // For charts without filters, allow immediate loading
   };
 
-  // Execute filter queries first (for lifecycle charts) - call hooks at top level
+  // Execute filter queries first (for charts with filters) - call hooks at top level
   // Use the new useFilterQueries hook for dynamic filter queries
-  const filterQueryConfigsWithLabels = filterQueryConfigs.map(
-    (config, index) => ({
+  const filterQueryConfigsWithLabels =
+    filterQueryConfigs?.map((config, index) => ({
       config,
       filterLabel: config?.filterLabel || `Filter ${index}`,
-    })
-  );
+    })) || [];
 
   const { results: filterQueryResults, allLoading: filterQueriesLoading } =
     useFilterQueries(filterQueryConfigsWithLabels, config.chartType, true, []);
@@ -633,15 +766,18 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
 
   // Reset filter state when chart type or config changes
   useEffect(() => {
-    if (config.chartType === "lifecycle" && config.lifecycleConfig?.filters) {
+    if (
+      (config.chartType === "lifecycle" && config.lifecycleConfig?.filters) ||
+      (config.chartType === "number" && config.filters)
+    ) {
       setFilterOptions({});
       setFiltersLoaded(false);
       setSelectedFilterValues({});
     } else {
-      // For non-lifecycle charts, mark filters as loaded immediately
+      // For charts without filters, mark filters as loaded immediately
       setFiltersLoaded(true);
     }
-  }, [config.chartType, config.lifecycleConfig]);
+  }, [config.chartType, config.lifecycleConfig, config.filters]);
 
   // Fetch recommendations when lifecycle chart config changes
   useEffect(() => {
@@ -664,11 +800,22 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         return;
       }
 
-      if (config.chartType === "lifecycle" && config.lifecycleConfig?.filters) {
+      if (
+        (config.chartType === "lifecycle" && config.lifecycleConfig?.filters) ||
+        (config.chartType === "number" && config.filters)
+      ) {
         const newFilterOptions: Record<
           string,
           Array<{ label: string; value: string }>
         > = {};
+
+        // Get the current filters for the chart type
+        const currentFilters =
+          config.chartType === "lifecycle"
+            ? config.lifecycleConfig?.filters
+            : config.filters;
+
+        if (!currentFilters) return;
 
         // Process each filter query result
         filterQueryResults.forEach((result) => {
@@ -678,7 +825,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
 
           if (result.data && result.data.length > 0) {
             // Get the dimension from the filter configuration
-            const filter = config.lifecycleConfig!.filters!.find(
+            const filter = currentFilters.find(
               (f) => f.label === result.filterLabel
             );
 
@@ -713,7 +860,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         });
 
         // If we have options for all filters, mark as loaded
-        const expectedFilterCount = config.lifecycleConfig!.filters!.length;
+        const expectedFilterCount = currentFilters.length;
         const successfulFilterCount = Object.keys(newFilterOptions).length;
 
         if (successfulFilterCount === expectedFilterCount) {
@@ -742,6 +889,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       filterQueryResults,
       config.chartType,
       config.lifecycleConfig?.filters,
+      config.filters,
       filtersLoaded,
     ]
   );
@@ -1205,6 +1353,10 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
             className={className}
             style={style}
             loading={cubeQueryResults.some((r) => r?.loading)}
+            filterOptions={config.filterOptions}
+            onFilterChange={config.onFilterChange}
+            onLoadMoreFilterOptions={config.onLoadMoreFilterOptions}
+            onFilterOptionsUpdate={config.onFilterOptionsUpdate}
           />
         );
 
@@ -1245,21 +1397,29 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
     );
   }
 
-  // Show loading state for lifecycle charts when filters are not yet populated
-  if (config.chartType === "lifecycle" && config.lifecycleConfig?.filters) {
+  // Show loading state for charts with filters when filters are not yet populated
+  if (
+    (config.chartType === "lifecycle" && config.lifecycleConfig?.filters) ||
+    (config.chartType === "number" && config.filters)
+  ) {
     // Check if filter queries are still loading
     // Use the variable from the hook
 
     // Check if we have filter options available
     const hasFilterOptions = Object.keys(filterOptions).length > 0;
 
+    // Get the filters for the current chart type
+    const currentFilters =
+      config.chartType === "lifecycle"
+        ? config.lifecycleConfig?.filters
+        : config.filters;
+
     // Check if all filters have values selected
-    const allFiltersHaveValues = config.lifecycleConfig.filters.every(
-      (filter) => {
+    const allFiltersHaveValues =
+      currentFilters?.every((filter) => {
         const filterValue = selectedFilterValues[filter.label] || filter.value;
         return Boolean(filterValue && filterValue.toString().trim() !== "");
-      }
-    );
+      }) ?? true;
 
     // Show loading state if filters are still loading OR if we don't have filter options yet
     if (filterQueriesLoading || !hasFilterOptions) {
@@ -1314,8 +1474,12 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
     }
   }
 
-  // Show main skeleton while any queries are loading (but not for lifecycle charts)
-  if (isLoading && config.chartType !== "lifecycle") {
+  // Show main skeleton while any queries are loading (but not for charts with filters)
+  if (
+    isLoading &&
+    config.chartType !== "lifecycle" &&
+    config.chartType !== "number"
+  ) {
     return (
       <div
         ref={containerRef}
