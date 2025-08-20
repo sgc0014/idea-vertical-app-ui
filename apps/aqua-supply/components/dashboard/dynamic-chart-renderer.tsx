@@ -252,10 +252,13 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       searchTerm?: string
     ) => {
       try {
-        // Find the filter configuration
-        const filter = config.lifecycleConfig?.filters?.find(
-          (f) => f.label === filterLabel
-        );
+        // Find the filter configuration - check both lifecycle and number chart filters
+        const currentFilters =
+          config.chartType === "lifecycle"
+            ? config.lifecycleConfig?.filters
+            : config.filters;
+
+        const filter = currentFilters?.find((f) => f.label === filterLabel);
         if (!filter?.data?.[0]?.cubeQuery) {
           return {
             options: [],
@@ -335,7 +338,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         };
       }
     },
-    [config.lifecycleConfig?.filters]
+    [config.chartType, config.lifecycleConfig?.filters, config.filters]
   );
 
   // Update filter options when new data is loaded
@@ -486,7 +489,9 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                   timeDimensions: dataSource.cubeQuery!.timeDimensions,
                   order: dataSource.cubeQuery!.order,
                   limit: dataSource.cubeQuery!.limit,
-                  dataElement: dataSource.cubeQuery!.dimensions[0], // Use the first dimension as dataElement
+                  dataElement:
+                    dataSource.cubeQuery!.dataElement ||
+                    dataSource.cubeQuery!.dimensions[0], // Use dataElement if provided, otherwise first dimension
                   filterLabel: filter.label, // Store filter label for reference
                 };
                 return config;
@@ -564,6 +569,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                     const filterLabelMap: Record<string, string> = {
                       productionUnit: "Production Unit",
                       productType: "Product Type",
+                      sku: "SKU",
                     };
                     const mappedFilterLabel = filterLabelMap[filterKey];
                     const filterValue = mappedFilterLabel
@@ -669,6 +675,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                       const filterLabelMap: Record<string, string> = {
                         lotNumber: "Lot Number",
                         customerPO: "Customer PO",
+                        sku: "SKU",
                       };
                       const mappedFilterLabel = filterLabelMap[filterKey];
                       const filterValue = mappedFilterLabel
@@ -744,7 +751,12 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
     })) || [];
 
   const { results: filterQueryResults, allLoading: filterQueriesLoading } =
-    useFilterQueries(filterQueryConfigsWithLabels, config.chartType, true, []);
+    useFilterQueries(
+      filterQueryConfigsWithLabels,
+      config.chartType,
+      filterQueryConfigsWithLabels.length > 0,
+      []
+    );
 
   // Execute main chart Cube.js queries only after filters are loaded
   // Use the new useCubeQueries hook for dynamic cube queries

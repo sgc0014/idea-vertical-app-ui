@@ -295,6 +295,9 @@ export interface DashboardItem {
       apiEndpoint?: string;
       staticData?: any;
     }>;
+
+    // Common filter configuration for all chart types
+    filters?: FilterConfig[];
   };
   position: {
     x: number;
@@ -1189,6 +1192,31 @@ const mockDashboards: Dashboard[] = [
             style: "seamless",
             borderStyle: "curved",
           },
+          // Filter configuration for the number chart
+          filters: [
+            {
+              label: "SKU",
+              value: "",
+              onChange: (value: string) => console.log("SKU changed:", value),
+              options: [],
+              data: [
+                {
+                  source: "cube",
+                  cubeQuery: {
+                    measures: ["PACKING_FILTERS.total_records"],
+                    dimensions: ["PACKING_FILTERS.sku"],
+                    filters: [],
+                    timeDimensions: [],
+                    order: {
+                      "PACKING_FILTERS.total_records": "desc",
+                    },
+                    limit: 5000,
+                    dataElement: "PACKING_FILTERS.sku",
+                  },
+                },
+              ],
+            },
+          ],
           numberConfig: {
             title: "Packing Yield",
             subtitle: "Total weight and average yield",
@@ -1233,7 +1261,7 @@ const mockDashboards: Dashboard[] = [
                   {
                     member: "PACKING_YIELD.sku",
                     operator: "contains",
-                    values: ["13-15/VRPDTONI"],
+                    values: ["{{sku}}"],
                   },
                   {
                     member: "PACKING_YIELD.unit_id",
