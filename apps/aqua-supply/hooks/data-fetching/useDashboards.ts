@@ -785,7 +785,7 @@ const mockDashboards: Dashboard[] = [
                 key: "ABNORMAL_YIELD.target_yield",
                 title: "Target Yield",
                 type: "percentage",
-                // sortable: true,
+                sortable: true,
                 width: "120px",
                 align: "left",
               },
