@@ -297,8 +297,8 @@ const TableCell: React.FC<{
               isNumberValue && value < -0.5
                 ? "text-red-600"
                 : isNumberValue && value > 20
-                  ? "text-green-500"
-                  : "text-orange-600"
+                  ? "text-green-600"
+                  : "text-text"
             )}
           >
             {isNumber(value) ? `${value > 0 ? "+" : ""}${value}%` : value}

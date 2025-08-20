@@ -1,6 +1,6 @@
 import { Slot } from "@radix-ui/react-slot";
 import { VariantProps, cva } from "class-variance-authority";
-import { PanelRightClose, PanelRightOpen} from "lucide-react";
+import { PanelRightClose, PanelRightOpen } from "lucide-react";
 import * as React from "react";
 
 import { Button } from "@/components/ui/button";
@@ -278,11 +278,7 @@ const SidebarTrigger = React.forwardRef<
       }}
       {...props}
     >
-      {state === 'collapsed' ? (
-        <PanelRightClose />
-      ) : (
-        <PanelRightOpen />
-      )}
+      {state === "collapsed" ? <PanelRightClose /> : <PanelRightOpen />}
       <span className="sr-only">Toggle Sidebar</span>
       <span className="sr-only">Toggle Sidebar</span>
     </Button>
@@ -293,8 +289,8 @@ SidebarTrigger.displayName = "SidebarTrigger";
 const SidebarRail = React.forwardRef<
   HTMLButtonElement,
   React.ComponentProps<"button">
->(({className, ...props}, ref) => {
-  const {toggleSidebar} = useSidebar();
+>(({ className, ...props }, ref) => {
+  const { toggleSidebar } = useSidebar();
 
   return (
     <button
@@ -410,7 +406,8 @@ const SidebarContent = React.forwardRef<
       data-sidebar="content"
       className={cn(
         "flex min-h-0 flex-1 flex-col gap-2 overflow-auto group-data-[collapsible=icon]:overflow-hidden",
-        className, scrollbarStyles.scrollbarStyle
+        className,
+        scrollbarStyles.scrollbarStyle
       )}
       {...props}
     />

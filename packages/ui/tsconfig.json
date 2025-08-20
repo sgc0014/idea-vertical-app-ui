@@ -6,7 +6,11 @@
     "paths": {
       "@workspace/ui/*": ["./src/*"],
       "@/*": ["./src/*"]
-    }
+    },
+    "noEmit": false,
+    "emitDeclarationOnly": false,
+    "outDir": "./dist",
+    "allowImportingTsExtensions": false
   },
   "include": ["."],
   "exclude": ["node_modules", "dist"]

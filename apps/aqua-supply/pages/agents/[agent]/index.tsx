@@ -10,7 +10,7 @@ import { ReactElement, useEffect } from "react";
 
 const ChatSkeleton = () => {
   return (
-    <div className="flex flex-col h-full overflow-hidden pb-6 w-full justify-center ">
+    <div className="flex flex-col h-full overflow-hidden pb-6 w-full ml-4 justify-center bg-white dark:bg-background">
       <div className={"flex-1 overflow-y-auto mb-4 scroll-contain"}>
         <div className="max-w-3xl xl:max-w-[800px] 2xl:max-w-6xl mx-auto p-5 px-0">
           <div className="flex flex-col gap-7">
@@ -40,9 +40,6 @@ const ChatSkeleton = () => {
             ))}
           </div>
         </div>
-      </div>
-      <div className="">
-        <div className="max-w-3xl w-[90%] xl:max-w-[800px] 2xl:max-w-6xl mx-auto"></div>
       </div>
     </div>
   );
@@ -75,7 +72,7 @@ export default function AgentPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionId, isLoading]);
   return (
-    <div>
+    <div className="h-[90vh]">
       <ChatSkeleton />
     </div>
   );
@@ -89,7 +86,7 @@ AgentPage.getLayout = function getLayout(page: ReactElement) {
           <AIHubSidebar />
         </div>
       </div>
-      <div className="w-full">{page}</div>
+      <div className="w-full bg-white">{page}</div>
     </DashboardLayout>
   );
 };
