@@ -1,12 +1,10 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-@import "tailwindcss";
-
-@source "../../../apps/**/*.{ts,tsx}";
-@source "../../../components/**/*.{ts,tsx}";
-@source "../**/*.{ts,tsx}";
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
 body {
-  font-family: 'Inter', Arial, Helvetica, sans-serif;
+  font-family: "Inter", Arial, Helvetica, sans-serif;
 }
 ::-ms-reveal {
   display: none;
@@ -70,9 +68,12 @@ body {
     --minimap-node-color: 236 77% 57%;
     --minimap-mask-color: 236 92% 90%;
 
-      /* Gradient Color */
-    --gradient-ocean: linear-gradient(135deg, hsl(200 95% 35%), hsl(180 85% 45%));
-
+    /* Gradient Color */
+    --gradient-ocean: linear-gradient(
+      135deg,
+      hsl(200 95% 35%),
+      hsl(180 85% 45%)
+    );
 
     --sidebar-background: 210 20% 98%;
     --sidebar-foreground: 240 5.3% 26.1%;
@@ -226,7 +227,6 @@ body {
 }
 
 @layer base {
- 
 }
 
 /* Custom MiniMap Styling */
@@ -237,43 +237,4 @@ body {
 
 .custom-minimap .react-flow__minimap-mask {
   filter: drop-shadow(0px 1px 3px rgba(0, 0, 0, 0.1));
-}
-
-/*Custom resize handle styling */
-.Resizer.horizontal {
-  height: 3px;
-  background: 'rgba(229, 231, 235, 1)';
-}
-
-.Resizer.horizontal:hover {
-  cursor: pointer;
-  position: relative;
-}
-
-.Resizer.horizontal:hover::after {
-  content: '';
-  position: absolute;
-  right: 50%;
-  top: -9px;
-  transform: translateY(-45%, -45%);
-  width: 20px;
-  height: 20px;
-  background-image: url('/images/draggableIcon.svg');
-  background-size: contain;
-  background-repeat: no-repeat;
-  pointer-events: none; /* So the icon doesn't block the hover */
-}
-
-.Resizer.horizontal.darkMode:hover::after {
-  content: '';
-  position: absolute;
-  right: 50%;
-  top: -9px;
-  transform: translateY(-45%, -45%);
-  width: 20px;
-  height: 20px;
-  background-image: url('/images/draggableIconWhite.svg');
-  background-size: contain;
-  background-repeat: no-repeat;
-  pointer-events: none; /* So the icon doesn't block the hover */
 }

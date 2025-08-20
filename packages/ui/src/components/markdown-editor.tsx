@@ -1,12 +1,13 @@
 "use client";
 
 import { marked } from "marked";
-import dynamic from "next/dynamic";
 import React, { forwardRef, useImperativeHandle } from "react";
+
+import ReactMde from "react-mde";
 import "react-mde/lib/styles/css/react-mde-all.css";
 
-const ReactMde = dynamic(() => import("react-mde"), { ssr: false });
-
+// const ReactMde = () => import("react-mde"), { ssr: false });
+//
 export interface EditorRef {
   setContent: (content: string) => void;
   getContent: () => string;
@@ -21,13 +22,23 @@ interface MarkdownEditorProps {
 
 marked.setOptions({
   breaks: true,
-  gfm: true
+  gfm: true,
 });
 
 export const MarkdownEditor = forwardRef<EditorRef, MarkdownEditorProps>(
-  ({ initialValue = "", height = 400, onChange, placeholder = "Write something..." }, ref) => {
+  (
+    {
+      initialValue = "",
+      height = 400,
+      onChange,
+      placeholder = "Write something...",
+    },
+    ref
+  ) => {
     const [value, setValue] = React.useState(initialValue);
-    const [selectedTab, setSelectedTab] = React.useState<"write" | "preview">("write");
+    const [selectedTab, setSelectedTab] = React.useState<"write" | "preview">(
+      "write"
+    );
 
     useImperativeHandle(ref, () => ({
       setContent: (content: string) => {
@@ -35,7 +46,7 @@ export const MarkdownEditor = forwardRef<EditorRef, MarkdownEditorProps>(
       },
       getContent: () => {
         return value || "";
-      }
+      },
     }));
 
     const generatePreview = async (text: string) => {
@@ -57,14 +68,14 @@ export const MarkdownEditor = forwardRef<EditorRef, MarkdownEditorProps>(
           heightUnits="px"
           childProps={{
             writeButton: {
-              tabIndex: -1
+              tabIndex: -1,
             },
             textArea: {
-              placeholder
-            }
+              placeholder,
+            },
           }}
         />
-        <style jsx global>{`
+        <style>{`
           .mde-header {
             background: hsl(var(--background));
             border-color: hsl(var(--border));

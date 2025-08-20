@@ -1,8 +1,66 @@
 import { Skeleton } from "@/components/ui/skeleton";
-import { useGetAgents } from "@/hooks/data-fetching/useAgent";
+import { Agent, useGetAgents } from "@/hooks/data-fetching/useAgent";
 import { cn } from "@/lib/utils";
+import {
+  Provider,
+  Root,
+  Trigger,
+  Portal,
+  Content,
+  Arrow,
+} from "@radix-ui/react-tooltip";
 import Link from "next/link";
 import { useRouter } from "next/router";
+
+const ListItem = ({ agent }: { agent: Agent }) => {
+  const router = useRouter();
+
+  const { agent: agentId } = router.query;
+  return (
+    <Provider>
+      <Root>
+        <Trigger asChild>
+          <div className="min-w-xs px-3">
+            <div className="space-y-1">
+              <Link href={`/agents/${agent.id}`}>
+                <div
+                  className={cn(
+                    `p-3 rounded-lg ${
+                      agentId === agent.id
+                        ? "bg-primary/5 border-primary/30"
+                        : "bg-white dark:bg-background border-gray-400"
+                    } border cursor-pointer`
+                  )}
+                >
+                  <h3
+                    className={cn(
+                      `font-medium text-sm ${agentId === agent.id ? "text-primary" : ""} truncate`
+                    )}
+                  >
+                    {agent.name}
+                  </h3>
+                  <p className="text-xs text-muted-foreground mt-1 truncate">
+                    {agent.description}
+                  </p>
+                </div>
+              </Link>
+            </div>
+          </div>
+        </Trigger>
+
+        <Portal>
+          <Content side="right" className="content max-w-xs" sideOffset={-5}>
+            <Arrow />
+            <div className="left-0 p-2 bg-gray-50 text-gray-700 text-xs shadow-[0_0_10px_rgba(0,0,0,0.15)] rounded-md z-40">
+              <p className="font-semibold">{agent.name}</p>
+              <p>{agent.description}</p>
+            </div>
+          </Content>
+        </Portal>
+      </Root>
+    </Provider>
+  );
+};
 
 export function ChatList() {
   const { data: agentResponse, isLoading } = useGetAgents({
@@ -14,13 +72,9 @@ export function ChatList() {
 
   const agents = agentResponse?.data?.agents;
 
-  const router = useRouter();
-
-  const { agent: agentId } = router.query;
-
   if (isLoading) {
     return (
-      <div className="space-y-2 min-w-96 h-[90vh] overflow-clip">
+      <div className="space-y-2 min-w-96 h-[90vh] overflow-clip ml-2">
         <div className="space-y-2">
           <Skeleton className="h-8 w-1/4 bg-gray-300" />
           <Skeleton className="h-8 w-7/12 bg-gray-300" />
@@ -35,54 +89,10 @@ export function ChatList() {
   }
 
   return (
-    <div className="space-y-3 overflow-auto">
+    <div className="space-y-3 group-data-[collapsible=icon]:hidden">
       {agents?.map((item) => (
-        <div key={item.id} className="min-w-xs">
-          <div className="space-y-1">
-            <Link href={`/agents/${item.id}`}>
-              <div
-                className={cn(
-                  `p-3 rounded-lg ${
-                    agentId === item.id ? "bg-primary/5" : "bg-white"
-                  } border border-primary/20 cursor-pointer`
-                )}
-              >
-                <h3
-                  className={cn(
-                    `font-medium text-sm ${agentId === item.id ? "text-primary" : ""} truncate`
-                  )}
-                >
-                  {item.name}
-                </h3>
-                <p className="text-xs text-muted-foreground mt-1 truncate">
-                  {item.description}
-                </p>
-              </div>
-            </Link>
-          </div>
-        </div>
+        <ListItem key={item.id} agent={item} />
       ))}
-
-      {/* {hasMore && (
-        <div className="px-3 pt-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            className="w-full"
-            onClick={onLoadMore}
-            disabled={isLoadingMore}
-          >
-            {isLoadingMore ? (
-              <div className="flex items-center gap-2">
-                <div className="animate-spin h-4 w-4 border-2 border-primary border-t-transparent rounded-full" />
-                Loading...
-              </div>
-            ) : (
-              'Load More'
-            )}
-          </Button>
-        </div>
-      )} */}
     </div>
   );
 }

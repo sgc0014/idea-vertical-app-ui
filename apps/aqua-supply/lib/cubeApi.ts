@@ -554,12 +554,12 @@ export const executeCubeQuery = async (
   try {
     // Build query parameters including offset for pagination
     const queryParams: Record<string, string> = { query: queryString };
-    
+
     // Add offset parameter if specified
     if (query.offset !== undefined) {
       queryParams.offset = query.offset.toString();
     }
-    
+
     const response = await cubeGet<CubeApiResponse>(CUBE_API_ENDPOINT, {
       params: queryParams,
     });

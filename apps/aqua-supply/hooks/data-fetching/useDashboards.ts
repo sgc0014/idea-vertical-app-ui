@@ -742,7 +742,6 @@ const mockDashboards: Dashboard[] = [
           },
           dataTableConfig: {
             title: "Lots with Abnormal Yield Performance",
-
             subtitle:
               "Production lots with significant deviations from target yield",
             columns: [

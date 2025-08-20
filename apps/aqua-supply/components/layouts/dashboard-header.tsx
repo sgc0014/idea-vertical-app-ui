@@ -8,6 +8,7 @@ import {
   LogOut,
   Monitor,
   Moon,
+  Settings,
   Sun,
 } from "lucide-react";
 import { useTheme } from "next-themes";
@@ -190,6 +191,18 @@ const UserDropdown: React.FC = () => {
         )}
 
         <DropdownMenuItem
+          className="flex justify-between w-56"
+          onClick={() => {
+            router.push("/settings/account");
+          }}
+        >
+          <div className="flex items-center gap-2">
+            <Settings width={16} height={16} />
+            Settings
+          </div>
+        </DropdownMenuItem>
+
+        <DropdownMenuItem
           onClick={() => {
             document.cookie =
               "auth_token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
@@ -232,8 +245,8 @@ export default function DashboardHeader() {
   };
 
   return (
-    <header className="bg-background shadow-sm border-b border-gray-200 px-6 py-4">
-      <div className="flex items-center justify-between max-w-7xl mx-auto">
+    <header className="bg-background shadow-sm relative border-b border-gray-200 px-6 py-4 z-20">
+      <div className="flex items-center justify-between container mx-auto">
         <BrandingSection />
         <NavigationSection
           activePath={activePath}
