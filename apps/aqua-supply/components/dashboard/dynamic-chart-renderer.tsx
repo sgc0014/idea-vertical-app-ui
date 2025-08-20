@@ -6,6 +6,7 @@ import {
 } from "./charts/dynamic-number-chart";
 import { DataTable, type DataTableConfig } from "./charts/data-table";
 import { LifecycleChart } from "./charts/lifecycle-chart";
+import { FilterConfig } from "../ui/filter-panel";
 import {
   useFilterQueries,
   useCubeQueries,
@@ -30,33 +31,7 @@ export interface LifecycleChartConfig {
   subtitle?: string;
   lotNumber?: string;
   // Filters configuration - maximum of 3 filters
-  filters?: Array<{
-    label: string;
-    value: string;
-    onChange?: (value: string) => void;
-    options?: Array<{ label: string; value: string }>;
-    data?: Array<{
-      source: "cube" | "api" | "static";
-      cubeQuery?: {
-        measures: string[];
-        dimensions: string[];
-        filters: Array<{
-          member: string;
-          operator: string;
-          values?: string[];
-        }>;
-        timeDimensions: Array<{
-          dimension: string;
-          dateRange?: [string, string];
-          granularity?: string;
-        }>;
-        order?: Record<string, "asc" | "desc">;
-        limit?: number;
-      };
-      apiEndpoint?: string;
-      staticData?: Array<{ label: string; value: string }>;
-    }>;
-  }>;
+  filters?: FilterConfig[];
   // Filter options populated from dynamic-chart-renderer
   filterOptions?: Record<string, Array<{ label: string; value: string }>>;
   // Callback for filter value changes

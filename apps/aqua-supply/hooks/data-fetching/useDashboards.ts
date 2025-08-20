@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { FilterConfig } from "../../components/ui/filter-panel";
 
 /**
  * Hook for managing dashboard configurations and metadata.
@@ -196,36 +197,7 @@ export interface DashboardItem {
       subtitle?: string;
       lotNumber?: string;
       // Filters configuration - maximum of 3 filters
-      filters?: Array<{
-        label: string;
-        value: string;
-        onChange?: (value: string) => void;
-        options?: Array<{ label: string; value: string }>;
-        data?: Array<{
-          source: "cube" | "api" | "static";
-          cubeQuery?: {
-            measures: string[];
-            dimensions: string[];
-            filters: Array<{
-              member: string;
-              operator: string;
-              values?: string[];
-            }>;
-            timeDimensions: Array<{
-              dimension: string;
-              dateRange?: [string, string];
-              granularity?: string;
-            }>;
-            order?:
-              | Array<{ id: string; desc: boolean }>
-              | Record<string, "asc" | "desc">;
-            limit?: number;
-            dataElement?: string;
-          };
-          apiEndpoint?: string;
-          staticData?: Array<{ label: string; value: string }>;
-        }>;
-      }>;
+      filters?: FilterConfig[];
       displayConfig?: {
         valueLabels?: Record<string, string>;
         percentageValues?: string[];
