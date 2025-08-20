@@ -424,8 +424,30 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                                 ...prev,
                                 [filter.label]: false,
                               }));
-                              // Directly call the API to load initial options
-                              loadMoreFilterOptions(filter.label, true);
+
+                              // Clear the current filter options first to show loading state
+                              if (onFilterOptionsUpdate) {
+                                onFilterOptionsUpdate(filter.label, []);
+                              }
+
+                              // Directly call the API to load initial options with empty search
+                              if (onLoadMoreFilterOptions) {
+                                onLoadMoreFilterOptions(filter.label, 1, 50, "")
+                                  .then((result) => {
+                                    if (onFilterOptionsUpdate) {
+                                      onFilterOptionsUpdate(
+                                        filter.label,
+                                        result.options
+                                      );
+                                    }
+                                  })
+                                  .catch((error) => {
+                                    console.error(
+                                      `Failed to load initial options for ${filter.label}:`,
+                                      error
+                                    );
+                                  });
+                              }
                             }}
                             className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
                             type="button"
