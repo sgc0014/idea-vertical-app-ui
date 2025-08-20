@@ -16,3 +16,6 @@ export function capitalizeFirstOnly(str: string): string {
   return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
 }
 
+export function isNumber(value: string | number): boolean {
+  return !isNaN(Number(value)) && String(value).trim() !== "";
+}

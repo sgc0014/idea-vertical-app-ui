@@ -1158,11 +1158,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
           if (!result) return; // Skip if result is null
 
           const queryConfig = cubeQueryConfigs[index];
-          if (
-            queryConfig?.dataElement &&
-            result.data &&
-            result.data.length > 0
-          ) {
+          if (queryConfig?.dataElement && result.data.length > 0) {
             // Use the morphed data from DataMorphingLayer, not raw cube data
             const morphedData = DataMorphingLayer.morphUnified(
               result.response,
