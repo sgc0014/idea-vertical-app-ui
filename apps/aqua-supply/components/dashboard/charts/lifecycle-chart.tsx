@@ -893,7 +893,7 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
 
     // Debounce search to avoid too many API calls
     debouncedSearchRef.current[filterLabel] = setTimeout(() => {
-      console.log(`Searching for "${searchTerm}" in ${filterLabel}`);
+      console.log(`Searching for &quot;${searchTerm}&quot; in ${filterLabel}`);
       loadMoreFilterOptions(filterLabel, true);
     }, 300);
   };
@@ -943,8 +943,9 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
 
   // Cleanup debounced search timeouts
   useEffect(() => {
+    const currentTimeouts = debouncedSearchRef.current;
     return () => {
-      Object.values(debouncedSearchRef.current).forEach((timeout) => {
+      Object.values(currentTimeouts).forEach((timeout) => {
         if (timeout) clearTimeout(timeout);
       });
     };
@@ -965,7 +966,7 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
             {config.subtitle && (
               <p className="text-sm text-text">
                 {config.subtitle.replace(
-                  "{{lotNumber}}",
+                  "{lotNumber}",
                   filterValues["Lot Number"] || "Select Lot"
                 )}
               </p>
@@ -1055,7 +1056,8 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
                                   {filterSearchTerms[filter.label] && (
                                     <span>
                                       {" "}
-                                      for "{filterSearchTerms[filter.label]}"
+                                      for &quot;
+                                      {filterSearchTerms[filter.label]}&quot;
                                     </span>
                                   )}
                                 </>

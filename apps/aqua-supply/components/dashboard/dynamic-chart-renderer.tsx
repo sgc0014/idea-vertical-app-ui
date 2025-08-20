@@ -220,19 +220,6 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
   // Removed forceUpdate to prevent infinite loops
   const filterValuesRef = useRef<Record<string, string>>({});
 
-  // Lazy loading state for filter options
-  const [filterPagination, setFilterPagination] = useState<
-    Record<
-      string,
-      {
-        page: number;
-        hasMore: boolean;
-        loading: boolean;
-        total?: number;
-      }
-    >
-  >({});
-
   // Handle filter value changes from lifecycle chart
   const handleFilterValueChange = (filterLabel: string, newValue: string) => {
     setSelectedFilterValues((prev) => {
@@ -292,17 +279,6 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
             });
           }
         }
-
-        // Execute Cube.js query with pagination
-        const queryConfig = {
-          measures: cubeQuery.measures,
-          dimensions: cubeQuery.dimensions,
-          filters: searchFilters,
-          timeDimensions: cubeQuery.timeDimensions || [],
-          order: cubeQuery.order || {},
-          limit: limit,
-          offset: (page - 1) * limit, // Calculate offset for pagination
-        };
 
         // Execute the actual Cube.js query
         const cubeQueryObj: CubeQuery = {
