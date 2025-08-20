@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from "react";
 import { cn } from "@/lib/utils";
+import { isNumber } from "@/utilities/string";
 
 // Types for data table
 export interface DataTableColumn {
@@ -103,28 +104,27 @@ const StatusBadge: React.FC<{
   value: string | number;
   config?: DataTableColumn["badgeConfig"];
   colorMapping?: DataTableColumn["colorMapping"];
-  showPercentage?: boolean;
-}> = ({ value, config, colorMapping, showPercentage = true }) => {
+}> = ({ value, config, colorMapping }) => {
   const getBadgeColor = () => {
-    if (colorMapping && typeof value === "string") {
-      return colorMapping[value] || "bg-gray-100 text-gray-800";
+    if (colorMapping && !isNumber(value)) {
+      return colorMapping[value] || "bg-gray-100 text-text";
     }
 
-    if (config && typeof value === "number") {
+    if (config && isNumber(value)) {
       const {
-        positiveColor = "bg-red-500 text-white",
-        negativeColor = "bg-orange-500 text-white",
-        neutralColor = "bg-gray-100 text-gray-800",
+        positiveColor,
+        negativeColor,
+        neutralColor,
         threshold = 15,
       } = config;
 
-      // For yield deviation: red for high values (>15), orange for medium (10-15)
-      if (value > threshold) return positiveColor;
-      if (value >= 10) return negativeColor;
+      // For yield deviation: red for high values (>15), orange for medium (10-15) and neutral for low values (<10)
+      if (Number(value) > threshold) return positiveColor;
+      if (Number(value) >= 10) return negativeColor;
       return neutralColor;
     }
 
-    return "bg-gray-100 text-gray-800";
+    return "bg-gray-100 text-text";
   };
 
   const getBadgeStyle = () => {
@@ -142,13 +142,12 @@ const StatusBadge: React.FC<{
   };
 
   const formatValue = () => {
-    if (typeof value === "number") {
-      const prefix = value > 0 ? "+" : "";
-      const shouldShowPercentage =
-        config?.showPercentage !== undefined
-          ? config.showPercentage
-          : showPercentage;
+    if (isNumber(value)) {
+      const numberValue = Number(value);
+      const prefix = numberValue > 0 ? "+" : "";
+      const shouldShowPercentage = !!config?.showPercentage;
       const suffix = shouldShowPercentage ? "%" : "";
+
       return `${prefix}${value}${suffix}`;
     }
     return value;
@@ -238,6 +237,8 @@ const TableCell: React.FC<{
   row: any;
   index: number;
 }> = ({ column, value, row, index }) => {
+  const isNumberValue = isNumber(value);
+
   // Helper function to evaluate conditional styles
   const getConditionalStyle = (value: any, conditionalStyle?: any) => {
     if (!conditionalStyle?.conditions) return {};
@@ -253,10 +254,10 @@ const TableCell: React.FC<{
           matches = value !== condition.value;
           break;
         case "greaterThan":
-          matches = typeof value === "number" && value > condition.value;
+          matches = isNumberValue && value > condition.value;
           break;
         case "lessThan":
-          matches = typeof value === "number" && value < condition.value;
+          matches = isNumberValue && value < condition.value;
           break;
         case "contains":
           matches =
@@ -286,8 +287,6 @@ const TableCell: React.FC<{
       return column.render(value, row, index);
     }
 
-    console.log(column.type);
-
     // Type-based rendering
     switch (column.type) {
       case "percentage":
@@ -295,16 +294,14 @@ const TableCell: React.FC<{
           <span
             className={cn(
               "font-medium",
-              typeof value === "number" && value < -0.5
+              isNumberValue && value < -0.5
                 ? "text-red-600"
-                : typeof value === "number" && value > 1.0
-                  ? "text-text bg-blue-800"
+                : isNumberValue && value > 20
+                  ? "text-green-500"
                   : "text-orange-600"
             )}
           >
-            {typeof value === "number"
-              ? `${value > 0 ? "+" : ""}${value}%`
-              : value}
+            {isNumber(value) ? `${value > 0 ? "+" : ""}${value}%` : value}
           </span>
         );
 
@@ -314,7 +311,6 @@ const TableCell: React.FC<{
             value={value}
             config={column.badgeConfig}
             colorMapping={column.colorMapping}
-            showPercentage={column.badgeConfig?.showPercentage}
           />
         );
 
@@ -333,7 +329,7 @@ const TableCell: React.FC<{
       case "number":
         return (
           <span className="font-mono text-sm text-text">
-            {typeof value === "number" ? value.toLocaleString() : value}
+            {isNumberValue ? value.toLocaleString() : value}
           </span>
         );
 
@@ -681,7 +677,7 @@ export const DataTable: React.FC<DataTableProps> = ({
 
       {/* Pagination */}
       {config.pagination?.enabled && totalPages > 1 && (
-        <div className="flex items-center justify-end space-x-2 py-4">
+        <div className="flex items-center justify-end space-x-2 py-4 bg-background">
           <div className="flex items-center space-x-2 text-sm text-muted-foreground">
             <span>
               Showing {(currentPage - 1) * pageSize + 1} to{" "}
