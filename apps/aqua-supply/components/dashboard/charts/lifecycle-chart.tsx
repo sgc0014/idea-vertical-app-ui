@@ -562,14 +562,21 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
   );
 
   const handleFilterChange = (filterLabel: string, newValue: string) => {
+    console.log(`Lifecycle chart: filter changed ${filterLabel} = ${newValue}`);
+
     // Update local state
-    setFilterValues((prev) => ({
-      ...prev,
-      [filterLabel]: newValue,
-    }));
+    setFilterValues((prev) => {
+      const newValues = {
+        ...prev,
+        [filterLabel]: newValue,
+      };
+      console.log("Lifecycle chart: new filter values:", newValues);
+      return newValues;
+    });
 
     // Call the onFilterChange callback from the renderer to update queries
     if (config.onFilterChange) {
+      console.log("Lifecycle chart: calling onFilterChange callback");
       config.onFilterChange(filterLabel, newValue);
     }
   };
@@ -586,12 +593,20 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
   // Update filter values when filter options are populated (set first option as default)
   useEffect(() => {
     if (config.filterOptions) {
+      console.log(
+        "Lifecycle chart: filter options updated:",
+        config.filterOptions
+      );
       const newFilterValues: Record<string, string> = {};
       Object.entries(config.filterOptions).forEach(([filterLabel, options]) => {
         if (options.length > 0) {
           newFilterValues[filterLabel] = options[0].value;
         }
       });
+      console.log(
+        "Lifecycle chart: setting new filter values:",
+        newFilterValues
+      );
       setFilterValues(newFilterValues);
     }
   }, [config.filterOptions]);
@@ -635,11 +650,8 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
 
         {/* Cards */}
         <div className="flex flex-wrap items-center gap-4 w-full">
-          {config.cardsLoading
-            ? (config.cards?.length
-                ? config.cards
-                : Array.from({ length: 3 })
-              ).map((_: any, index: number) => (
+          {config.cardsLoading || !config.cards || config.cards.length === 0
+            ? Array.from({ length: 3 }).map((_, index: number) => (
                 <div key={index} className="flex-1 min-w-[280px] max-w-[400px]">
                   <LifecycleCardSkeleton animationDelay={index * 100} />
                 </div>

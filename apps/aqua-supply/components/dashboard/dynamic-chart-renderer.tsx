@@ -222,11 +222,14 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
 
   // Handle filter value changes from lifecycle chart
   const handleFilterValueChange = (filterLabel: string, newValue: string) => {
+    console.log(`Filter value changed: ${filterLabel} = ${newValue}`);
+
     setSelectedFilterValues((prev) => {
       const newValues = {
         ...prev,
         [filterLabel]: newValue,
       };
+      console.log("New selectedFilterValues:", newValues);
       return newValues;
     });
 
@@ -236,6 +239,9 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
     // Always trigger refresh of all card queries when any filter changes
     // This ensures all lifecycle chart cards are updated with new filter values
     if (config.chartType === "lifecycle" && config.lifecycleConfig?.cards) {
+      console.log(
+        "Lifecycle chart filter changed, triggering card query refresh"
+      );
       // Force re-calculation of cubeQueryConfigs by updating selectedFilterValues
       // This will trigger the useCubeQueries hook to re-execute
       // The cubeQueryConfigs useMemo will automatically recalculate with new filter values
@@ -732,11 +738,28 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
 
       if (!currentFilters) return !!queryConfig;
 
+      // Check if filters are loaded and have options
+      const filtersLoaded = Object.keys(filterOptions).length > 0;
+      if (!filtersLoaded) {
+        console.log("Filters not loaded yet, disabling card queries");
+        return false;
+      }
+
+      // Check if all filters have selected values
       const allFiltersHaveValues = currentFilters.every((filter) => {
-        const filterValue = selectedFilterValues[filter.label] || filter.value;
-        return Boolean(filterValue && filterValue.toString().trim() !== "");
+        const filterValue = selectedFilterValues[filter.label];
+        const hasValue = Boolean(
+          filterValue && filterValue.toString().trim() !== ""
+        );
+        console.log(
+          `Filter ${filter.label}: ${filterValue} (hasValue: ${hasValue})`
+        );
+        return hasValue;
       });
 
+      console.log(
+        `All filters have values: ${allFiltersHaveValues}, enabling card queries`
+      );
       return allFiltersHaveValues && !!queryConfig;
     }
     return !!queryConfig; // For charts without filters, allow immediate loading
@@ -755,15 +778,23 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       filterQueryConfigsWithLabels,
       config.chartType,
       filterQueryConfigsWithLabels.length > 0,
-      []
+      [config.chartType, config.lifecycleConfig?.filters, config.filters]
     );
 
   // Execute main chart Cube.js queries only after filters are loaded
   // Use the new useCubeQueries hook for dynamic cube queries
-  const cubeQueryConfigsWithEnable = cubeQueryConfigs.map((config) => ({
-    config,
-    shouldEnable: shouldEnableCubeQuery(config),
-  }));
+  const cubeQueryConfigsWithEnable = cubeQueryConfigs.map((config) => {
+    const shouldEnable = shouldEnableCubeQuery(config);
+    console.log(
+      `Card query config:`,
+      config?.measures,
+      `shouldEnable: ${shouldEnable}`
+    );
+    return {
+      config,
+      shouldEnable,
+    };
+  });
 
   const {
     results: cubeQueryResults,
@@ -774,6 +805,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
     allResponses: allResponses,
   } = useCubeQueries(cubeQueryConfigsWithEnable, config.chartType, [
     selectedFilterValues,
+    filtersLoaded,
   ]);
 
   // Reset filter state when chart type or config changes
@@ -875,6 +907,10 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         const expectedFilterCount = currentFilters.length;
         const successfulFilterCount = Object.keys(newFilterOptions).length;
 
+        console.log(
+          `Filter options processing: ${successfulFilterCount}/${expectedFilterCount} filters have options`
+        );
+
         if (successfulFilterCount === expectedFilterCount) {
           // Set the first option as selected for each filter
           const initialFilterValues: Record<string, string> = {};
@@ -883,6 +919,9 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
               initialFilterValues[filterLabel] = options[0].value;
             }
           });
+
+          console.log("Setting initial filter values:", initialFilterValues);
+          console.log("Setting filter options:", newFilterOptions);
 
           setFilterOptions(newFilterOptions);
           setSelectedFilterValues(initialFilterValues);
@@ -893,6 +932,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
           });
 
           setFiltersLoaded(true);
+          console.log("Filters marked as loaded");
         }
       }
     },
@@ -909,6 +949,17 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
   // Results are now combined from the hooks above
   const isLoading = cubeQueriesLoading;
   const hasError = cubeQueriesError;
+
+  console.log("Loading states:", {
+    filtersLoaded,
+    filterQueriesLoading,
+    cubeQueriesLoading,
+    selectedFilterValues,
+    filterOptions: Object.keys(filterOptions),
+    cardQueriesEnabled: cubeQueryConfigsWithEnable.filter((c) => c.shouldEnable)
+      .length,
+    totalCardQueries: cubeQueryConfigsWithEnable.length,
+  });
 
   // Use the first response for morphing (or combine them if needed)
   const primaryResponse = allResponses[0];
@@ -1149,9 +1200,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         })),
         // Loading flags for skeletons
         filtersLoading: !filtersLoaded,
-        cardsLoading: cubeQueryResults.some(
-          (r) => r?.loading && r?.isCardQuery
-        ),
+        cardsLoading: cubeQueriesLoading || !filtersLoaded,
       };
 
       return (
