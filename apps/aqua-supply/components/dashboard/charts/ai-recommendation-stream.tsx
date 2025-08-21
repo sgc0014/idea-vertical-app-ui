@@ -34,10 +34,13 @@ export const AiRecommendationStream = () => {
   }, []);
 
   return (
-    <div className="space-y-4 my-4">
+    <div
+      className="space-y-4 my-4"
+      style={{ WebkitUserSelect: "text", userSelect: "text" }}
+    >
       {" "}
       {initialChunkLoaded ? (
-        <StreamingMarkdownRenderer content={content} />
+        <StreamingMarkdownRenderer content={content} showCopyButton={true} />
       ) : (
         <RecommendationsSkeleton />
       )}
