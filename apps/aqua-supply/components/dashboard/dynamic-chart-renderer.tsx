@@ -1355,6 +1355,13 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
           subtitle: processedSubtitle,
           trendValue: dynamicTrendValue,
           trendDirection: dynamicTrendDirection,
+          // Pass filter configuration to the number chart
+          filters: config.filters,
+          filterOptions: config.filterOptions,
+          onFilterChange: config.onFilterChange,
+          onLoadMoreFilterOptions: config.onLoadMoreFilterOptions,
+          onFilterOptionsUpdate: config.onFilterOptionsUpdate,
+          filtersLoading: config.filtersLoading,
         };
 
         return (
