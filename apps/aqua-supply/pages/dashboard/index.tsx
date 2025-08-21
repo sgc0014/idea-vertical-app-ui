@@ -2,9 +2,11 @@ import React, { ReactElement } from "react";
 import { DashboardGrid } from "@/components/dashboard/dashboard-grid";
 import { useDashboards } from "@/hooks/data-fetching/useDashboards";
 import DashboardLayout from "@/components/layouts/dashboard-layout";
+import { useStreamingResponse } from "@/hooks/use-streaming";
 
 export default function DashboardsPage() {
   const { dashboards, error } = useDashboards();
+  const { startStream } = useStreamingResponse();
 
   if (error) {
     return (

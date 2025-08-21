@@ -4,7 +4,7 @@ import { Box } from "./ui/box";
 import { Textarea } from "./ui/textarea";
 import { Badge } from "./ui/badge";
 import { Loader2, Play, Square, Send } from "lucide-react";
-import { useStreaming } from "../hooks/use-streaming";
+import { useStreaming } from "../hooks/use-st";
 
 interface StreamingDemoProps {
   className?: string;
