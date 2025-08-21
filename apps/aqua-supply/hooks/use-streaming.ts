@@ -30,114 +30,21 @@ export const useStreamingResponse = (handlers: UseStreamingOptions = {}) => {
       const controller = new AbortController();
       abortControllerRef.current = controller;
 
-      let reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
       const decoder = new TextDecoder();
+      let reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
       let aborted = false;
+      let sawFirstChunk = false;
 
-      // helper: fire first-chunk once
-      const handleFirstChunk = (chunk: string) => {
-        if (!initialChunkLoaded && chunk) {
-          setInitialChunkLoaded(true);
-          onFirstChunk?.(chunk);
-        }
-      };
-
-      // helper: append a delivered piece (already parsed/framed)
+      // deliver raw decoded text directly
       const deliver = (piece: string) => {
         if (!piece) return;
-        handleFirstChunk(piece);
+        if (!sawFirstChunk) {
+          sawFirstChunk = true;
+          setInitialChunkLoaded(true);
+          onFirstChunk?.(piece);
+        }
         setContent((prev) => prev + piece);
         onLoad?.(piece);
-      };
-
-      // --- tolerant streaming parser ---
-      // Works with:
-      //  - Proper SSE (data: ... lines separated by blank lines)
-      //  - "SSE-like" where lines come without 'data:' and events are blank-line separated
-      //  - Plain line/NDJSON streams (we'll emit on newlines too)
-      let textBuffer = ""; // carries partial text across chunks
-      let messageLines: string[] = []; // accumulates current message lines
-
-      const flushMessage = () => {
-        if (!messageLines.length) return;
-        // Join with '\n' to preserve multi-line messages
-        const msg = messageLines.join("\n");
-        if (msg) deliver(msg);
-        messageLines = [];
-      };
-
-      const processText = (text: string, isEventStream: boolean) => {
-        textBuffer += text;
-
-        let nl: number;
-        while ((nl = textBuffer.indexOf("\n")) >= 0) {
-          // extract one line; normalize CRLF -> LF
-          let line = textBuffer.slice(0, nl);
-          textBuffer = textBuffer.slice(nl + 1);
-          if (line.endsWith("\r")) line = line.slice(0, -1);
-
-          if (line === "") {
-            // blank line usually signals end of an event in SSE
-            // also serves as delimiter for non-'data:' servers that still separate events by blank lines
-            flushMessage();
-            continue;
-          }
-
-          if (isEventStream) {
-            // Proper SSE comment line — ignore
-            if (line.startsWith(":")) continue;
-
-            if (line.startsWith("data:")) {
-              // Strip the 'data:' prefix and optional leading space
-              let data = line.slice(5);
-              if (data.startsWith(" ")) data = data.slice(1);
-              messageLines.push(data);
-              continue;
-            }
-
-            // Ignore other SSE fields (id:, event:, retry:) for now
-            // If a server sends SSE without 'data:', accept the raw line
-            messageLines.push(line);
-          } else {
-            // Non-SSE: treat each line as a complete message line.
-            // If the sender is NDJSON (one JSON object per line), you may
-            // want to deliver line-by-line. We'll deliver line + '\n' so
-            // the consumer gets a continuous stream just like raw mode.
-            deliver(line + "\n");
-          }
-        }
-      };
-
-      // Finalize on stream end
-      const finish = (isEventStream: boolean) => {
-        // Final flush of decoder remainder
-        const remainder = decoder.decode();
-        if (remainder) processText(remainder, isEventStream);
-
-        if (isEventStream) {
-          // If server ended without trailing blank line, emit what we have.
-          // For non-SSE we already delivered line-by-line.
-          if (textBuffer) {
-            let line = textBuffer;
-            if (line.endsWith("\r")) line = line.slice(0, -1);
-            // Try 'data:' if present, otherwise accept raw
-            if (line.startsWith("data:")) {
-              let data = line.slice(5);
-              if (data.startsWith(" ")) data = data.slice(1);
-              messageLines.push(data);
-            } else if (line !== "") {
-              messageLines.push(line);
-            }
-            textBuffer = "";
-          }
-          flushMessage();
-        } else {
-          // Non-SSE: any leftover partial line—emit as-is
-          if (textBuffer) {
-            deliver(textBuffer);
-            textBuffer = "";
-          }
-        }
       };
 
       try {
@@ -145,23 +52,26 @@ export const useStreamingResponse = (handlers: UseStreamingOptions = {}) => {
           ...init,
           signal: controller.signal,
         });
-        if (!response.ok)
+        if (!response.ok) {
           throw new Error(`HTTP ${response.status} ${response.statusText}`);
-        if (!response.body) throw new Error("No Response Body");
-
-        const contentType = response.headers.get("content-type") || "";
-        const isEventStream = /text\/event-stream/i.test(contentType);
+        }
+        if (!response.body) {
+          throw new Error("No Response Body");
+        }
 
         reader = response.body.getReader();
 
+        // stream raw bytes -> text
         while (true) {
           const { done, value } = await reader.read();
           if (done) break;
           const decoded = decoder.decode(value, { stream: true });
-          processText(decoded, isEventStream);
+          deliver(decoded);
         }
 
-        finish(isEventStream);
+        // final flush
+        const flush = decoder.decode();
+        if (flush) deliver(flush);
       } catch (e: any) {
         if (e?.name === "AbortError") {
           aborted = true; // silent cancel
@@ -179,7 +89,7 @@ export const useStreamingResponse = (handlers: UseStreamingOptions = {}) => {
         if (!aborted) onComplete?.();
       }
     },
-    [onLoad, onComplete, onError, onFirstChunk, initialChunkLoaded]
+    [onLoad, onComplete, onError, onFirstChunk]
   );
 
   const stopStream = useCallback(() => {

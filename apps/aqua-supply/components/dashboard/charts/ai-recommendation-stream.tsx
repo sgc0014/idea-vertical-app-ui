@@ -1,3 +1,4 @@
+import { StreamingMarkdownRenderer } from "@/components/ui/markdown-renderer";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useStreamingResponse } from "@/hooks/use-streaming";
 import React, { useEffect } from "react";
@@ -5,7 +6,7 @@ import React, { useEffect } from "react";
 const RecommendationsSkeleton = () => {
   return (
     <div className="space-y-2">
-      <Skeleton className="h-8 w-full bg-gray-300" />
+      <Skeleton className="h-8 w-3/4 bg-gray-300" />
       <Skeleton className="h-8 w-full bg-gray-300" />
     </div>
   );
@@ -14,6 +15,8 @@ const RecommendationsSkeleton = () => {
 export const AiRecommendationStream = () => {
   const { startStream, content, stopStream, initialChunkLoaded } =
     useStreamingResponse();
+
+  console.log("content", content);
 
   useEffect(() => {
     startStream(
@@ -33,7 +36,11 @@ export const AiRecommendationStream = () => {
   return (
     <div className="space-y-4 my-4">
       {" "}
-      {initialChunkLoaded ? content : <RecommendationsSkeleton />}
+      {initialChunkLoaded ? (
+        <StreamingMarkdownRenderer content={content} />
+      ) : (
+        <RecommendationsSkeleton />
+      )}
     </div>
   );
 };
