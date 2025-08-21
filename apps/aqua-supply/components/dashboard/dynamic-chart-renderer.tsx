@@ -927,11 +927,12 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
   }, [theme]);
 
   const renderChart = () => {
-    // If no responses available, show empty state (except for lifecycle charts and data tables which handle their own data)
+    // If no responses available, show empty state (except for lifecycle charts, data tables, and number charts which handle their own data)
     if (
       !primaryResponse &&
       config.chartType !== "lifecycle" &&
-      config.chartType !== "data-table"
+      config.chartType !== "data-table" &&
+      config.chartType !== "number"
     ) {
       return (
         <div className="flex items-center justify-center w-full h-full min-h-[200px] text-gray-500 bg-background  rounded-lg border border-gray-200 dark:border-gray-700">
@@ -1162,9 +1163,148 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       );
     }
 
-    // Use unified data morphing layer to transform Cube.js response (only for non-data-table charts)
+    // For number charts, process data through their own logic (similar to lifecycle charts)
+    if (config.chartType === "number") {
+      if (!config.numberConfig) {
+        console.warn(
+          "Number chart type specified but no numberConfig provided"
+        );
+        return (
+          <div className="flex items-center justify-center w-full h-full min-h-[200px] text-gray-500 bg-background rounded-lg border border-gray-200 dark:border-gray-700">
+            Missing number chart configuration
+          </div>
+        );
+      }
+
+      // Use morphed data from DataMorphingLayer as the base if we have a response
+      let mainValue = 0; // Default value
+      const descriptionValues: { [key: string]: any } = {};
+      let dynamicTrendValue: number | undefined =
+        config.numberConfig.trendValue;
+      let dynamicTrendDirection: "up" | "down" | "neutral" | undefined =
+        config.numberConfig.trendDirection;
+
+      // If we have a primary response, try to morph it
+      if (primaryResponse) {
+        try {
+          const morphedData = DataMorphingLayer.morphUnified(primaryResponse, {
+            chartType: "number" as any,
+            chartConfig: {
+              fieldMappings: {
+                value: {
+                  measurePattern: /.*/,
+                  unit: "",
+                  displayName: "Value",
+                },
+              },
+            },
+          });
+          mainValue = morphedData.data;
+        } catch (error) {
+          console.warn("Failed to morph number chart data:", error);
+          // Continue with default values
+        }
+      }
+
+      // Process each cube query result based on its dataElement
+      cubeQueryResults.forEach((result, index) => {
+        if (!result) return; // Skip if result is null
+
+        const queryConfig = cubeQueryConfigs[index];
+        if (queryConfig?.dataElement && result.data && result.data.length > 0) {
+          try {
+            // Use the morphed data from DataMorphingLayer, not raw cube data
+            const morphedData = DataMorphingLayer.morphUnified(
+              result.response,
+              {
+                chartType: "number" as any,
+                chartConfig: {
+                  fieldMappings: {
+                    value: {
+                      measurePattern: /.*/,
+                      unit: "",
+                      displayName: "Value",
+                    },
+                  },
+                },
+              }
+            );
+            const value = morphedData.data;
+
+            switch (queryConfig.dataElement) {
+              case "mainValue":
+                mainValue = value;
+                break;
+              case "descriptionValue":
+                // Extract placeholder key from description
+                const placeholderKey = `value${index + 1}`;
+                descriptionValues[placeholderKey] = value;
+                break;
+              case "trendValue":
+                dynamicTrendValue = value;
+                // Determine trend direction based on value
+                if (typeof value === "number") {
+                  dynamicTrendDirection =
+                    value > 0 ? "up" : value < 0 ? "down" : "neutral";
+                }
+                break;
+            }
+          } catch (error) {
+            console.warn(
+              `Failed to process cube query result ${index}:`,
+              error
+            );
+            // Continue with other results
+          }
+        }
+      });
+
+      // Replace placeholders in description
+      let processedSubtitle = config.numberConfig.subtitle;
+      if (processedSubtitle && Object.keys(descriptionValues).length > 0) {
+        Object.entries(descriptionValues).forEach(([key, value]) => {
+          const placeholder = `{{${key}}}`;
+          processedSubtitle = processedSubtitle?.replace(
+            placeholder,
+            String(value)
+          );
+        });
+      }
+
+      // Merge dynamic data with config
+      const dynamicConfig = {
+        ...config.numberConfig,
+        subtitle: processedSubtitle,
+        trendValue: dynamicTrendValue,
+        trendDirection: dynamicTrendDirection,
+        // Pass filter configuration to the number chart
+        filters: config.filters,
+        filterOptions: filterOptions,
+        onFilterChange: handleFilterValueChange,
+        onLoadMoreFilterOptions: loadMoreFilterOptions,
+        onFilterOptionsUpdate: handleFilterOptionsUpdate,
+        filtersLoading: !filtersLoaded,
+      };
+
+      return (
+        <DynamicNumberChart
+          data={mainValue}
+          config={dynamicConfig}
+          onValueClick={config.onNumberChartClick}
+          className={className}
+          style={style}
+          loading={cubeQueryResults.some((r) => r?.loading)}
+          filterOptions={filterOptions}
+          onFilterChange={handleFilterValueChange}
+          onLoadMoreFilterOptions={loadMoreFilterOptions}
+          onFilterOptionsUpdate={handleFilterOptionsUpdate}
+        />
+      );
+    }
+
+    // Use unified data morphing layer to transform Cube.js response (only for non-data-table charts and when we have a response)
     const morphedResult =
-      config.chartType !== "data-table"
+      config.chartType !== "data-table" && primaryResponse
         ? DataMorphingLayer.morphUnified(primaryResponse, {
             chartType: config.chartType as any,
             chartConfig: {
@@ -1269,115 +1409,8 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
 
     switch (morphedResult.chartType) {
       case "number":
-        if (!config.numberConfig) {
-          console.warn(
-            "Number chart type specified but no numberConfig provided"
-          );
-          return (
-            <div className="flex items-center justify-center w-full h-full min-h-[200px] text-gray-500 bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
-              Missing number chart configuration
-            </div>
-          );
-        }
-
-        // Use morphed data from DataMorphingLayer as the base
-        let mainValue = morphedResult.data;
-        const descriptionValues: { [key: string]: any } = {};
-        let dynamicTrendValue: number | undefined =
-          trendValue ?? config.numberConfig.trendValue;
-        let dynamicTrendDirection: "up" | "down" | "neutral" | undefined =
-          trendDirection ?? config.numberConfig.trendDirection;
-
-        // Process each cube query result based on its dataElement
-        cubeQueryResults.forEach((result, index) => {
-          if (!result) return; // Skip if result is null
-
-          const queryConfig = cubeQueryConfigs[index];
-          if (
-            queryConfig?.dataElement &&
-            result.data &&
-            result.data.length > 0
-          ) {
-            // Use the morphed data from DataMorphingLayer, not raw cube data
-            const morphedData = DataMorphingLayer.morphUnified(
-              result.response,
-              {
-                chartType: "number" as any,
-                chartConfig: {
-                  fieldMappings: {
-                    value: {
-                      measurePattern: /.*/,
-                      unit: "",
-                      displayName: "Value",
-                    },
-                  },
-                },
-              }
-            );
-            const value = morphedData.data;
-
-            switch (queryConfig.dataElement) {
-              case "mainValue":
-                mainValue = value;
-                break;
-              case "descriptionValue":
-                // Extract placeholder key from description
-                const placeholderKey = `value${index + 1}`;
-                descriptionValues[placeholderKey] = value;
-                break;
-              case "trendValue":
-                dynamicTrendValue = value;
-                // Determine trend direction based on value
-                if (typeof value === "number") {
-                  dynamicTrendDirection =
-                    value > 0 ? "up" : value < 0 ? "down" : "neutral";
-                }
-                break;
-            }
-          }
-        });
-
-        // Replace placeholders in description
-        let processedSubtitle = config.numberConfig.subtitle;
-        if (processedSubtitle && Object.keys(descriptionValues).length > 0) {
-          Object.entries(descriptionValues).forEach(([key, value]) => {
-            const placeholder = `{{${key}}}`;
-            processedSubtitle = processedSubtitle?.replace(
-              placeholder,
-              String(value)
-            );
-          });
-        }
-
-        // Merge dynamic data with config
-        const dynamicConfig = {
-          ...config.numberConfig,
-          subtitle: processedSubtitle,
-          trendValue: dynamicTrendValue,
-          trendDirection: dynamicTrendDirection,
-          // Pass filter configuration to the number chart
-          filters: config.filters,
-          filterOptions: config.filterOptions,
-          onFilterChange: config.onFilterChange,
-          onLoadMoreFilterOptions: config.onLoadMoreFilterOptions,
-          onFilterOptionsUpdate: config.onFilterOptionsUpdate,
-          filtersLoading: config.filtersLoading,
-        };
-
-        return (
-          <DynamicNumberChart
-            data={mainValue}
-            config={dynamicConfig}
-            onValueClick={config.onNumberChartClick}
-            className={className}
-            style={style}
-            loading={cubeQueryResults.some((r) => r?.loading)}
-            filterOptions={config.filterOptions}
-            onFilterChange={config.onFilterChange}
-            onLoadMoreFilterOptions={config.onLoadMoreFilterOptions}
-            onFilterOptionsUpdate={config.onFilterOptionsUpdate}
-          />
-        );
+        // Number charts are now handled earlier in the function
+        return null;
 
       case "echarts" as any:
         return (

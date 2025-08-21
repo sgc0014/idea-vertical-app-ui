@@ -296,7 +296,7 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
     : {};
 
   return (
-    <div className="w-full h-full bg-background p-4 rounded-lg">
+    <div className="w-full h-full bg-background rounded-lg">
       {/* Filters positioned above the card (like lifecycle chart) */}
       {config.filters && config.filters.length > 0 && (
         <div className="mb-4 flex justify-end">
