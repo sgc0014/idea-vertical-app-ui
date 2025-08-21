@@ -931,7 +931,6 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
     if (
       !primaryResponse &&
       config.chartType !== "lifecycle" &&
-      config.chartType !== "number" &&
       config.chartType !== "data-table"
     ) {
       return (
