@@ -1302,43 +1302,6 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       );
     }
 
-    // Use unified data morphing layer to transform Cube.js response (only for non-data-table charts and when we have a response)
-    const morphedResult =
-      config.chartType !== "data-table" && primaryResponse
-        ? DataMorphingLayer.morphUnified(primaryResponse, {
-            chartType: config.chartType as any,
-            chartConfig: {
-              fieldMappings: {
-                weight: {
-                  measurePattern: /Weight/i,
-                  unit: "kg",
-                  displayName: "Weight",
-                },
-                count: {
-                  measurePattern: /Count/i,
-                  unit: "",
-                  displayName: "Count",
-                },
-                yield: {
-                  measurePattern: /Yield/i,
-                  unit: "%",
-                  displayName: "Yield",
-                },
-                status: {
-                  measurePattern: /Status/i,
-                  unit: "",
-                  displayName: "Status",
-                },
-                lastUpdated: {
-                  measurePattern: /LastUpdated/i,
-                  unit: "",
-                  displayName: "Last Updated",
-                },
-              },
-            },
-          })
-        : null;
-
     // Calculate trend if we have previous period data
     let trendValue: number | undefined;
     let trendDirection: "up" | "down" | "neutral" | undefined;
@@ -1396,35 +1359,6 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       return (
         <DataTable config={tableConfig} className={className} style={style} />
       );
-    }
-
-    // For other chart types, use morphedResult
-    if (!morphedResult) {
-      return (
-        <div className="flex items-center justify-center w-full h-full min-h-[200px] text-gray-500 bg-background rounded-lg border border-gray-200 dark:border-gray-700">
-          Unable to process chart data
-        </div>
-      );
-    }
-
-    switch (morphedResult.chartType) {
-      case "number":
-        // Number charts are now handled earlier in the function
-        return null;
-
-      case "echarts" as any:
-        return (
-          <div className="flex items-center justify-center w-full h-full min-h-[200px] text-gray-500 bg-background  rounded-lg border border-gray-200 dark:border-gray-700">
-            ECharts support coming soon
-          </div>
-        );
-
-      default:
-        return (
-          <div className="flex items-center justify-center w-full h-full min-h-[200px] text-gray-500 bg-background  rounded-lg border border-gray-200 dark:border-gray-700">
-            Unknown chart type: {config.chartType}
-          </div>
-        );
     }
   };
 
