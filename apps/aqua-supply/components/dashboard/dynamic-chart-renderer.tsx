@@ -1301,7 +1301,6 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         />
       );
     }
-
     // Calculate trend if we have previous period data
     let trendValue: number | undefined;
     let trendDirection: "up" | "down" | "neutral" | undefined;
