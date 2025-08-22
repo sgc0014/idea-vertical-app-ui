@@ -628,8 +628,8 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
             {config.subtitle && (
               <p className="text-sm text-text">
                 {config.subtitle.replace(
-                  "{lotNumber}",
-                  filterValues["Lot Number"] || "No Lot Selected"
+                  "{{lotNumber}}",
+                  filterValues["Lot Number"] || "(No Lot Selected)"
                 )}
               </p>
             )}
