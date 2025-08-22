@@ -217,6 +217,10 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
   >({});
   const [recommendationsData, setRecommendationsData] = useState<any>(null);
   const [recommendationsLoading, setRecommendationsLoading] = useState(false);
+  // Individual filter loading states
+  const [filterLoadingStates, setFilterLoadingStates] = useState<
+    Record<string, boolean>
+  >({});
   // Removed forceUpdate to prevent infinite loops
   const filterValuesRef = useRef<Record<string, string>>({});
 
@@ -238,6 +242,85 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
 
     // Also update the ref for immediate access
     filterValuesRef.current[filterLabel] = newValue;
+
+    // Check if this filter change affects any dependent filters
+    if (config.chartType === "lifecycle" && config.lifecycleConfig?.filters) {
+      const dependentFilters = config.lifecycleConfig.filters.filter(
+        (f) => f.dependsOn?.filterLabel === filterLabel
+      );
+
+      if (dependentFilters.length > 0) {
+        console.log(
+          `Filter ${filterLabel} changed, affecting dependent filters:`,
+          dependentFilters.map((f) => f.label)
+        );
+
+        // If the dependent filter was cleared, clear the dependent filter options and values
+        if (isClearing) {
+          dependentFilters.forEach((dependentFilter) => {
+            setFilterOptions((prev) => ({
+              ...prev,
+              [dependentFilter.label]: [],
+            }));
+            // Also clear the dependent filter value
+            setSelectedFilterValues((prev) => ({
+              ...prev,
+              [dependentFilter.label]: "",
+            }));
+            filterValuesRef.current[dependentFilter.label] = "";
+            // Clear loading state for dependent filter
+            setFilterLoadingStates((prev) => ({
+              ...prev,
+              [dependentFilter.label]: false,
+            }));
+          });
+        } else {
+          // If the dependent filter was set, load options for dependent filters
+          dependentFilters.forEach(async (dependentFilter) => {
+            if (dependentFilter.data?.[0]?.cubeQuery) {
+              try {
+                console.log(
+                  `Loading options for dependent filter ${dependentFilter.label}`
+                );
+
+                // Set loading state for this dependent filter
+                setFilterLoadingStates((prev) => ({
+                  ...prev,
+                  [dependentFilter.label]: true,
+                }));
+
+                const result = await loadMoreFilterOptions(
+                  dependentFilter.label,
+                  1,
+                  50
+                );
+                setFilterOptions((prev) => ({
+                  ...prev,
+                  [dependentFilter.label]: result.options,
+                }));
+
+                // Clear loading state
+                setFilterLoadingStates((prev) => ({
+                  ...prev,
+                  [dependentFilter.label]: false,
+                }));
+              } catch (error) {
+                console.error(
+                  `Failed to load options for dependent filter ${dependentFilter.label}:`,
+                  error
+                );
+
+                // Clear loading state on error
+                setFilterLoadingStates((prev) => ({
+                  ...prev,
+                  [dependentFilter.label]: false,
+                }));
+              }
+            }
+          });
+        }
+      }
+    }
 
     // Always trigger refresh of all card queries when any filter changes
     // This ensures all lifecycle chart cards are updated with new filter values
@@ -286,6 +369,44 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
 
         // Build search filters if search term is provided
         const searchFilters = [...(cubeQuery.filters || [])];
+
+        // Apply dependency filters if this filter depends on another filter
+        if (filter.dependsOn?.applyAsFilter) {
+          const dependentFilterValue =
+            filterValuesRef.current[filter.dependsOn.filterLabel];
+          console.log(
+            `Processing dependency filter for ${filter.label}, depends on ${filter.dependsOn.filterLabel}, value: ${dependentFilterValue}`
+          );
+
+          if (dependentFilterValue && dependentFilterValue.trim() !== "") {
+            // Replace placeholder values in the filter with actual dependent filter values
+            searchFilters.forEach((searchFilter) => {
+              if (searchFilter.values && Array.isArray(searchFilter.values)) {
+                searchFilter.values = searchFilter.values.map((value) => {
+                  if (
+                    typeof value === "string" &&
+                    value.includes("{{customerPO}}")
+                  ) {
+                    const replacedValue = value.replace(
+                      "{{customerPO}}",
+                      dependentFilterValue
+                    );
+                    console.log(
+                      `Replaced placeholder ${value} with ${replacedValue}`
+                    );
+                    return replacedValue;
+                  }
+                  return value;
+                });
+              }
+            });
+          } else {
+            console.log(
+              `Dependency filter ${filter.dependsOn.filterLabel} has no value, skipping ${filter.label}`
+            );
+          }
+        }
+
         if (searchTerm) {
           // Add search filter to the first dimension
           const dimension = cubeQuery.dimensions[0];
@@ -396,7 +517,17 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
 
       if (!currentFilters) return;
 
-      for (const filter of currentFilters) {
+      // Only load independent filters initially (filters without dependencies)
+      const independentFilters = currentFilters.filter(
+        (filter) => !filter.dependsOn
+      );
+
+      console.log(
+        "Loading initial options for independent filters:",
+        independentFilters.map((f) => f.label)
+      );
+
+      for (const filter of independentFilters) {
         if (filter.data?.[0]?.cubeQuery) {
           try {
             const result = await loadMoreFilterOptions(filter.label, 1, 50);
@@ -411,6 +542,15 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         }
       }
 
+      // Initialize dependent filters with empty options
+      const dependentFilters = currentFilters.filter(
+        (filter) => filter.dependsOn
+      );
+
+      for (const filter of dependentFilters) {
+        initialOptions[filter.label] = [];
+      }
+
       console.log("Initial options:", initialOptions);
       setFilterOptions(initialOptions);
       setFiltersLoaded(true);
@@ -418,6 +558,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
   }, [
     config.chartType,
     config.lifecycleConfig?.filters,
+    config.filters,
     loadMoreFilterOptions,
   ]);
 
@@ -1307,6 +1448,8 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         // Loading flags for skeletons
         filtersLoading: !filtersLoaded,
         cardsLoading: cubeQueriesLoading || !filtersLoaded,
+        // Individual filter loading states
+        filterLoadingStates: filterLoadingStates,
       };
 
       return (
@@ -1440,6 +1583,8 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         onLoadMoreFilterOptions: loadMoreFilterOptions,
         onFilterOptionsUpdate: handleFilterOptionsUpdate,
         filtersLoading: false, // Don't show filter loading once filters are loaded
+        // Individual filter loading states
+        filterLoadingStates: filterLoadingStates,
       };
 
       // Check if any card queries are loading

@@ -7,6 +7,11 @@ export interface FilterConfig {
   value: string;
   onChange?: (value: string) => void;
   options?: Array<{ label: string; value: string }>;
+  // Filter dependency configuration
+  dependsOn?: {
+    filterLabel: string; // The filter this filter depends on
+    applyAsFilter?: boolean; // Whether to apply the dependent filter value as a filter in this filter's query
+  };
   data?: Array<{
     source: "cube" | "api" | "static";
     cubeQuery?: {
@@ -52,6 +57,8 @@ export interface FilterPanelProps {
     options: Array<{ label: string; value: string }>
   ) => void;
   loading?: boolean;
+  // Individual filter loading states
+  filterLoadingStates?: Record<string, boolean>;
   maxFilters?: number;
   className?: string;
   style?: React.CSSProperties;
@@ -75,6 +82,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
   onLoadMoreFilterOptions,
   onFilterOptionsUpdate,
   loading = false,
+  filterLoadingStates = {},
   maxFilters = 3,
   className = "",
   style,
@@ -109,6 +117,12 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
   const filterRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
   const toggleDropdown = (filterLabel: string) => {
+    // Check if filter is disabled due to dependency
+    const filter = filters.find((f) => f.label === filterLabel);
+    if (filter?.dependsOn && !filterValues[filter.dependsOn.filterLabel]) {
+      return; // Don't allow opening disabled filters
+    }
+
     const isOpening = !openDropdowns[filterLabel];
 
     if (isOpening) {
@@ -356,220 +370,272 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
         ? Array.from({
             length: Math.min(maxFilters, filters.length),
           }).map((_, i) => <FilterSkeleton key={i} />)
-        : filters.slice(0, maxFilters).map((filter, index) => (
-            <div key={index} className="flex items-center gap-2">
-              <span className="text-sm text-muted-foreground">
-                {filter.label}:
-              </span>
-              <div
-                className="relative overflow-visible"
-                ref={(el) => {
-                  filterRefs.current[filter.label] = el;
-                }}
-              >
-                <button
-                  onClick={() => toggleDropdown(filter.label)}
-                  className="flex items-center gap-2 px-3 py-1.5 bg-muted rounded-lg text-sm text-text cursor-pointer hover:bg-muted/80 transition-colors min-w-[120px] justify-between"
+        : filters.slice(0, maxFilters).map((filter, index) => {
+            // Check if this filter is loading
+            const isFilterLoading = filterLoadingStates[filter.label];
+            const isDisabled =
+              filter.dependsOn && !filterValues[filter.dependsOn.filterLabel];
+
+            return (
+              <div key={index} className="flex items-center gap-2">
+                <span
+                  className={`text-sm ${isDisabled ? "text-muted-foreground/60" : "text-muted-foreground"}`}
                 >
-                  <span className="truncate">
-                    {filterValues[filter.label] || filter.value}
-                  </span>
-                  <div className="flex items-center gap-1">
-                    {/* Clear icon when there's a selected value */}
-                    {(filterValues[filter.label] || filter.value) && (
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          // Clear this specific filter - this will trigger the same logic as onFilterChange
-                          // The empty string value will cause the component to re-run queries without this filter
-                          onFilterChange(filter.label, "");
-                        }}
-                        className="p-0.5 hover:bg-muted/60 rounded transition-colors"
-                        title="Clear filter (will refresh data without this filter)"
-                      >
-                        <X className="w-3 h-3 text-muted-foreground hover:text-foreground" />
-                      </button>
-                    )}
-                    {openDropdowns[filter.label] ? (
-                      <ChevronDown className="w-4 h-4 text-muted-foreground flex-shrink-0" />
-                    ) : (
-                      <ChevronRight className="w-4 h-4 text-muted-foreground rotate-90 flex-shrink-0" />
-                    )}
-                  </div>
-                </button>
-
-                {/* Dropdown Menu */}
-                {openDropdowns[filter.label] && (
-                  <div
-                    className="fixed bg-background border border-border rounded-lg shadow-lg z-[9999] min-w-[200px] max-h-60 overflow-y-auto"
-                    style={{
-                      top:
-                        (filterRefs.current[
-                          filter.label
-                        ]?.getBoundingClientRect()?.bottom ?? 0) + 4,
-                      left:
-                        filterRefs.current[
-                          filter.label
-                        ]?.getBoundingClientRect()?.left ?? 0,
-                      transform: "translateX(-50%)",
-                    }}
-                    onScroll={(e) =>
-                      handleFilterDropdownScroll(filter.label, e)
-                    }
-                  >
-                    {/* Search Input */}
-                    <div className="p-3 border-b border-border">
-                      <div className="relative">
-                        <input
-                          type="text"
-                          placeholder={`Search ${filter.label.toLowerCase()}...`}
-                          value={filterSearchTerms[filter.label] || ""}
-                          onChange={(e) =>
-                            handleFilterSearch(filter.label, e.target.value)
-                          }
-                          className="w-full pr-8 px-2 py-1 text-sm border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                        />
-                        {filterSearchTerms[filter.label] && (
-                          <button
-                            onClick={() => {
-                              // Clear search term and immediately trigger API
-                              setFilterSearchTerms((prev) => ({
-                                ...prev,
-                                [filter.label]: "",
-                              }));
-                              setFilterSearchLoading((prev) => ({
-                                ...prev,
-                                [filter.label]: false,
-                              }));
-
-                              // Clear the current filter options first to show loading state
-                              if (onFilterOptionsUpdate) {
-                                onFilterOptionsUpdate(filter.label, []);
-                              }
-
-                              // Directly call the API to load initial options with empty search
-                              if (onLoadMoreFilterOptions) {
-                                onLoadMoreFilterOptions(filter.label, 1, 50, "")
-                                  .then((result) => {
-                                    if (onFilterOptionsUpdate) {
-                                      onFilterOptionsUpdate(
-                                        filter.label,
-                                        result.options
-                                      );
-                                    }
-                                  })
-                                  .catch((error) => {
-                                    console.error(
-                                      `Failed to load initial options for ${filter.label}:`,
-                                      error
-                                    );
-                                  });
-                              }
-                            }}
-                            className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
-                            type="button"
-                          >
-                            <svg
-                              className="w-4 h-4"
-                              fill="none"
-                              stroke="currentColor"
-                              viewBox="0 0 24 24"
+                  {filter.label}:
+                  {isDisabled && filter.dependsOn && (
+                    <span className="ml-1 text-xs text-muted-foreground/60">
+                      (requires {filter.dependsOn.filterLabel})
+                    </span>
+                  )}
+                </span>
+                <div
+                  className="relative overflow-visible"
+                  ref={(el) => {
+                    filterRefs.current[filter.label] = el;
+                  }}
+                >
+                  {/* Show skeleton loader if filter is loading */}
+                  {isFilterLoading ? (
+                    <div className="flex items-center gap-2 px-3 py-1.5 bg-muted rounded-lg min-w-[120px]">
+                      <div className="h-4 w-20 bg-muted/60 rounded animate-pulse" />
+                      <div className="w-4 h-4 bg-muted/60 rounded animate-pulse" />
+                    </div>
+                  ) : (
+                    <button
+                      onClick={() => toggleDropdown(filter.label)}
+                      disabled={isDisabled}
+                      className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm min-w-[120px] justify-between transition-colors ${
+                        isDisabled
+                          ? "bg-muted/50 text-muted-foreground cursor-not-allowed"
+                          : "bg-muted text-text cursor-pointer hover:bg-muted/80"
+                      }`}
+                    >
+                      <span className="truncate">
+                        {isDisabled
+                          ? "Select Customer PO first"
+                          : filterValues[filter.label] || filter.value}
+                      </span>
+                      <div className="flex items-center gap-1">
+                        {/* Clear icon when there's a selected value */}
+                        {(filterValues[filter.label] || filter.value) &&
+                          !filter.dependsOn?.filterLabel && (
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                // Clear this specific filter - this will trigger the same logic as onFilterChange
+                                // The empty string value will cause the component to re-run queries without this filter
+                                onFilterChange(filter.label, "");
+                              }}
+                              className="p-0.5 hover:bg-muted/60 rounded transition-colors"
+                              title="Clear filter (will refresh data without this filter)"
                             >
-                              <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={2}
-                                d="M6 18L18 6M6 6l12 12"
-                              />
-                            </svg>
-                          </button>
+                              <X className="w-3 h-3 text-muted-foreground hover:text-foreground" />
+                            </button>
+                          )}
+                        {/* Clear icon for dependent filters - only show when parent filter is selected */}
+                        {(filterValues[filter.label] || filter.value) &&
+                          filter.dependsOn?.filterLabel &&
+                          filterValues[filter.dependsOn.filterLabel] && (
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                // Clear this specific filter - this will trigger the same logic as onFilterChange
+                                // The empty string value will cause the component to re-run queries without this filter
+                                onFilterChange(filter.label, "");
+                              }}
+                              className="p-0.5 hover:bg-muted/60 rounded transition-colors"
+                              title="Clear filter (will refresh data without this filter)"
+                            >
+                              <X className="w-3 h-3 text-muted-foreground hover:text-foreground" />
+                            </button>
+                          )}
+                        {openDropdowns[filter.label] ? (
+                          <ChevronDown className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+                        ) : (
+                          <ChevronRight className="w-4 h-4 text-muted-foreground rotate-90 flex-shrink-0" />
                         )}
                       </div>
-                    </div>
+                    </button>
+                  )}
 
-                    {/* Debug: Show current filter options count */}
-                    <div className="px-3 py-1 text-xs text-gray-500 border-b border-border">
-                      {filterSearchLoading[filter.label] ? (
-                        <div className="flex items-center gap-2">
-                          <div className="w-3 h-3 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
-                          Searching...
-                        </div>
-                      ) : (
-                        <>
-                          Showing {filterOptions[filter.label]?.length || 0}{" "}
-                          options
+                  {/* Dropdown Menu */}
+                  {openDropdowns[filter.label] && (
+                    <div
+                      className="fixed bg-background border border-border rounded-lg shadow-lg z-[9999] min-w-[200px] max-h-60 overflow-y-auto"
+                      style={{
+                        top:
+                          (filterRefs.current[
+                            filter.label
+                          ]?.getBoundingClientRect()?.bottom ?? 0) + 4,
+                        left:
+                          filterRefs.current[
+                            filter.label
+                          ]?.getBoundingClientRect()?.left ?? 0,
+                        transform: "translateX(-50%)",
+                      }}
+                      onScroll={(e) =>
+                        handleFilterDropdownScroll(filter.label, e)
+                      }
+                    >
+                      {/* Search Input */}
+                      <div className="p-3 border-b border-border">
+                        <div className="relative">
+                          <input
+                            type="text"
+                            placeholder={`Search ${filter.label.toLowerCase()}...`}
+                            value={filterSearchTerms[filter.label] || ""}
+                            onChange={(e) =>
+                              handleFilterSearch(filter.label, e.target.value)
+                            }
+                            className="w-full pr-8 px-2 py-1 text-sm border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                          />
                           {filterSearchTerms[filter.label] && (
-                            <span>
-                              {" "}
-                              for &quot;
-                              {filterSearchTerms[filter.label]}&quot;
-                            </span>
+                            <button
+                              onClick={() => {
+                                // Clear search term and immediately trigger API
+                                setFilterSearchTerms((prev) => ({
+                                  ...prev,
+                                  [filter.label]: "",
+                                }));
+                                setFilterSearchLoading((prev) => ({
+                                  ...prev,
+                                  [filter.label]: false,
+                                }));
+
+                                // Clear the current filter options first to show loading state
+                                if (onFilterOptionsUpdate) {
+                                  onFilterOptionsUpdate(filter.label, []);
+                                }
+
+                                // Directly call the API to load initial options with empty search
+                                if (onLoadMoreFilterOptions) {
+                                  onLoadMoreFilterOptions(
+                                    filter.label,
+                                    1,
+                                    50,
+                                    ""
+                                  )
+                                    .then((result) => {
+                                      if (onFilterOptionsUpdate) {
+                                        onFilterOptionsUpdate(
+                                          filter.label,
+                                          result.options
+                                        );
+                                      }
+                                    })
+                                    .catch((error) => {
+                                      console.error(
+                                        `Failed to load initial options for ${filter.label}:`,
+                                        error
+                                      );
+                                    });
+                                }
+                              }}
+                              className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
+                              type="button"
+                            >
+                              <svg
+                                className="w-4 h-4"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                              >
+                                <path
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  strokeWidth={2}
+                                  d="M6 18L18 6M6 6l12 12"
+                                />
+                              </svg>
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Debug: Show current filter options count */}
+                      <div className="px-3 py-1 text-xs text-gray-500 border-b border-border">
+                        {filterSearchLoading[filter.label] ? (
+                          <div className="flex items-center gap-2">
+                            <div className="w-3 h-3 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+                            Searching...
+                          </div>
+                        ) : (
+                          <>
+                            Showing {filterOptions[filter.label]?.length || 0}{" "}
+                            options
+                            {filterSearchTerms[filter.label] && (
+                              <span>
+                                {" "}
+                                for &quot;
+                                {filterSearchTerms[filter.label]}&quot;
+                              </span>
+                            )}
+                          </>
+                        )}
+                      </div>
+
+                      {filterOptions[filter.label] &&
+                      filterOptions[filter.label].length > 0 ? (
+                        <>
+                          {filterOptions[filter.label].map(
+                            (option, optionIndex) => (
+                              <button
+                                key={`${filter.label}-${option.value}-${filterSearchTerms[filter.label] || "default"}-${optionIndex}`}
+                                onClick={() =>
+                                  handleFilterChange(filter.label, option.value)
+                                }
+                                className={`w-full text-left px-3 py-2 text-sm text-text hover:bg-muted transition-colors ${
+                                  (filterValues[filter.label] ||
+                                    filter.value) === option.value
+                                    ? "bg-muted font-medium"
+                                    : ""
+                                }`}
+                              >
+                                {option.label}
+                              </button>
+                            )
+                          )}
+
+                          {/* Loading indicator for lazy loading */}
+                          {filterPagination[filter.label]?.loading && (
+                            <div className="flex items-center justify-center px-3 py-2 text-sm text-muted-foreground">
+                              <div className="w-4 h-4 border-2 border-border border-t-transparent rounded-full animate-spin mr-2"></div>
+                              Loading more...
+                            </div>
+                          )}
+
+                          {/* Load more button (alternative to scroll-based loading) */}
+                          {filterPagination[filter.label]?.hasMore &&
+                            !filterPagination[filter.label]?.loading && (
+                              <button
+                                onClick={() =>
+                                  loadMoreFilterOptions(filter.label)
+                                }
+                                className="w-full text-left px-3 py-2 text-sm text-blue-600 hover:bg-blue-50 transition-colors border-t border-border"
+                              >
+                                Load more options...
+                              </button>
+                            )}
+
+                          {/* Total count display */}
+                          {filterPagination[filter.label]?.total && (
+                            <div className="px-3 py-2 text-xs text-muted-foreground border-t border-border">
+                              Showing {filterOptions[filter.label].length} of{" "}
+                              {filterPagination[filter.label].total} options
+                            </div>
                           )}
                         </>
+                      ) : (
+                        <div className="px-3 py-2 text-sm text-text">
+                          No options available
+                        </div>
                       )}
                     </div>
-
-                    {filterOptions[filter.label] &&
-                    filterOptions[filter.label].length > 0 ? (
-                      <>
-                        {filterOptions[filter.label].map(
-                          (option, optionIndex) => (
-                            <button
-                              key={`${filter.label}-${option.value}-${filterSearchTerms[filter.label] || "default"}-${optionIndex}`}
-                              onClick={() =>
-                                handleFilterChange(filter.label, option.value)
-                              }
-                              className={`w-full text-left px-3 py-2 text-sm text-text hover:bg-muted transition-colors ${
-                                (filterValues[filter.label] || filter.value) ===
-                                option.value
-                                  ? "bg-muted font-medium"
-                                  : ""
-                              }`}
-                            >
-                              {option.label}
-                            </button>
-                          )
-                        )}
-
-                        {/* Loading indicator for lazy loading */}
-                        {filterPagination[filter.label]?.loading && (
-                          <div className="flex items-center justify-center px-3 py-2 text-sm text-muted-foreground">
-                            <div className="w-4 h-4 border-2 border-border border-t-transparent rounded-full animate-spin mr-2"></div>
-                            Loading more...
-                          </div>
-                        )}
-
-                        {/* Load more button (alternative to scroll-based loading) */}
-                        {filterPagination[filter.label]?.hasMore &&
-                          !filterPagination[filter.label]?.loading && (
-                            <button
-                              onClick={() =>
-                                loadMoreFilterOptions(filter.label)
-                              }
-                              className="w-full text-left px-3 py-2 text-sm text-blue-600 hover:bg-blue-50 transition-colors border-t border-border"
-                            >
-                              Load more options...
-                            </button>
-                          )}
-
-                        {/* Total count display */}
-                        {filterPagination[filter.label]?.total && (
-                          <div className="px-3 py-2 text-xs text-muted-foreground border-t border-border">
-                            Showing {filterOptions[filter.label].length} of{" "}
-                            {filterPagination[filter.label].total} options
-                          </div>
-                        )}
-                      </>
-                    ) : (
-                      <div className="px-3 py-2 text-sm text-text">
-                        No options available
-                      </div>
-                    )}
-                  </div>
-                )}
+                  )}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
     </div>
   );
 };

@@ -67,6 +67,8 @@ export interface NumberChartConfig {
   ) => void;
   // Loading flags
   filtersLoading?: boolean;
+  // Individual filter loading states
+  filterLoadingStates?: Record<string, boolean>;
 }
 
 export interface DynamicNumberChartProps {
@@ -353,6 +355,7 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
             onLoadMoreFilterOptions={onLoadMoreFilterOptions}
             onFilterOptionsUpdate={onFilterOptionsUpdate}
             loading={false} // Don't show filter loading when card queries are loading
+            filterLoadingStates={config.filterLoadingStates}
             maxFilters={3}
           />
         </div>

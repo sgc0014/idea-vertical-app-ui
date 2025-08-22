@@ -32,6 +32,8 @@ export interface LifecycleChartConfig {
   // Loading flags
   filtersLoading?: boolean;
   cardsLoading?: boolean;
+  // Individual filter loading states
+  filterLoadingStates?: Record<string, boolean>;
   // Filters configuration - maximum of 3 filters
   filters?: FilterConfig[];
   // Filter options populated from dynamic-chart-renderer
@@ -643,6 +645,7 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
               onLoadMoreFilterOptions={config.onLoadMoreFilterOptions}
               onFilterOptionsUpdate={config.onFilterOptionsUpdate}
               loading={config.filtersLoading}
+              filterLoadingStates={config.filterLoadingStates}
               maxFilters={3}
             />
           )}
