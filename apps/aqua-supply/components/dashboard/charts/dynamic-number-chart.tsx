@@ -78,6 +78,7 @@ export interface DynamicNumberChartProps {
   loading?: boolean;
   // Filter-related props
   filterOptions?: Record<string, Array<{ label: string; value: string }>>;
+  filterValues?: Record<string, string>; // Add this prop to receive current filter values
   onFilterChange?: (filterLabel: string, newValue: string) => void;
   onLoadMoreFilterOptions?: (
     filterLabel: string,
@@ -157,10 +158,31 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
   onValueClick,
   loading = false,
   filterOptions,
+  filterValues,
   onFilterChange,
   onLoadMoreFilterOptions,
   onFilterOptionsUpdate,
 }) => {
+  // Debug filter props
+  React.useEffect(() => {
+    console.log("DynamicNumberChart filter props:", {
+      filters: config.filters,
+      filterOptions: Object.keys(filterOptions || {}),
+      filterValues,
+      selectedFilterValues:
+        filterValues ||
+        (config.filters
+          ? config.filters.reduce(
+              (acc, filter) => {
+                acc[filter.label] = filter.value;
+                return acc;
+              },
+              {} as Record<string, string>
+            )
+          : {}),
+    });
+  }, [config.filters, filterOptions, filterValues]);
+
   // Merge config with defaults - wrapped in useMemo to fix dependency issue
   const finalConfig = useMemo(
     () => ({
@@ -303,13 +325,16 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
           <FilterPanel
             filters={config.filters}
             filterOptions={filterOptions || {}}
-            filterValues={config.filters.reduce(
-              (acc, filter) => {
-                acc[filter.label] = filter.value;
-                return acc;
-              },
-              {} as Record<string, string>
-            )}
+            filterValues={
+              filterValues ||
+              config.filters.reduce(
+                (acc, filter) => {
+                  acc[filter.label] = filter.value;
+                  return acc;
+                },
+                {} as Record<string, string>
+              )
+            }
             onFilterChange={onFilterChange || (() => {})}
             onLoadMoreFilterOptions={onLoadMoreFilterOptions}
             onFilterOptionsUpdate={onFilterOptionsUpdate}

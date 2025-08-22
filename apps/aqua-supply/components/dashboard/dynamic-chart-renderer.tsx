@@ -402,6 +402,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         }
       }
 
+      console.log("Initial options:", initialOptions);
       setFilterOptions(initialOptions);
       setFiltersLoaded(true);
     }
@@ -760,6 +761,24 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       console.log(
         `All filters have values: ${allFiltersHaveValues}, enabling card queries`
       );
+
+      // For number charts, also check if this is a card query (not a filter query)
+      if (config.chartType === "number") {
+        const isCardQuery =
+          queryConfig?.measures && queryConfig.measures.length > 0;
+        console.log(`Number chart query - isCardQuery: ${isCardQuery}`);
+        console.log(
+          `Number chart filter labels:`,
+          currentFilters.map((f) => f.label)
+        );
+        console.log(
+          `Number chart selected filter values:`,
+          selectedFilterValues
+        );
+        console.log(`Number chart filter options:`, Object.keys(filterOptions));
+        return allFiltersHaveValues && isCardQuery;
+      }
+
       return allFiltersHaveValues && !!queryConfig;
     }
     return !!queryConfig; // For charts without filters, allow immediate loading
@@ -1332,8 +1351,31 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         onFilterChange: handleFilterValueChange,
         onLoadMoreFilterOptions: loadMoreFilterOptions,
         onFilterOptionsUpdate: handleFilterOptionsUpdate,
-        filtersLoading: !filtersLoaded,
+        filtersLoading: false, // Don't show filter loading once filters are loaded
       };
+
+      const cardQueriesLoading = cubeQueryResults.some(
+        (r) => r?.loading && r?.isCardQuery
+      );
+      console.log("Number chart loading state:", {
+        cardQueriesLoading,
+        filtersLoaded,
+        selectedFilterValues,
+        filterOptions: Object.keys(filterOptions),
+        cubeQueryResults: cubeQueryResults.map((r) => ({
+          loading: r?.loading,
+          isCardQuery: r?.isCardQuery,
+        })),
+      });
+
+      console.log("Passing to DynamicNumberChart:", {
+        selectedFilterValues,
+        filterOptions: Object.keys(filterOptions),
+        configFilters: config.filters?.map((f) => ({
+          label: f.label,
+          value: f.value,
+        })),
+      });
 
       return (
         <DynamicNumberChart
@@ -1342,8 +1384,9 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
           onValueClick={config.onNumberChartClick}
           className={className}
           style={style}
-          loading={cubeQueryResults.some((r) => r?.loading)}
+          loading={cardQueriesLoading}
           filterOptions={filterOptions}
+          filterValues={selectedFilterValues}
           onFilterChange={handleFilterValueChange}
           onLoadMoreFilterOptions={loadMoreFilterOptions}
           onFilterOptionsUpdate={handleFilterOptionsUpdate}
