@@ -163,9 +163,11 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
   onLoadMoreFilterOptions,
   onFilterOptionsUpdate,
 }) => {
-  // Debug filter props
+  // Debug filter props and component re-renders
   React.useEffect(() => {
-    console.log("DynamicNumberChart filter props:", {
+    console.log("DynamicNumberChart render/update:", {
+      data,
+      loading,
       filters: config.filters,
       filterOptions: Object.keys(filterOptions || {}),
       filterValues,
@@ -181,7 +183,16 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
             )
           : {}),
     });
-  }, [config.filters, filterOptions, filterValues]);
+  }, [data, loading, config.filters, filterOptions, filterValues]);
+
+  // Debug when loading state changes
+  React.useEffect(() => {
+    console.log("DynamicNumberChart loading state changed:", {
+      loading,
+      data,
+      hasFilters: config.filters && config.filters.length > 0,
+    });
+  }, [loading, data, config.filters]);
 
   // Merge config with defaults - wrapped in useMemo to fix dependency issue
   const finalConfig = useMemo(
@@ -217,10 +228,8 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
     return `${prefix}${formatted}${suffix}${unit}`;
   }, [data, finalConfig]);
 
-  // Show skeleton while loading
-  if (loading) {
-    return <NumberChartSkeleton config={config} />;
-  }
+  // Don't show skeleton for entire component - only show loading state for the number value
+  // This keeps the filter panel and card structure stable while data loads
 
   // Size classes mapping
   const sizeClasses: Record<
@@ -318,10 +327,10 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
     : {};
 
   return (
-    <div className="w-full h-full bg-background rounded-lg">
+    <div className="w-full h-full bg-background rounded-lg p-6">
       {/* Filters positioned above the card (like lifecycle chart) */}
       {config.filters && config.filters.length > 0 && (
-        <div className="mb-4 flex justify-end">
+        <div className="mb-8 flex justify-end">
           <FilterPanel
             filters={config.filters}
             filterOptions={filterOptions || {}}
@@ -338,7 +347,7 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
             onFilterChange={onFilterChange || (() => {})}
             onLoadMoreFilterOptions={onLoadMoreFilterOptions}
             onFilterOptionsUpdate={onFilterOptionsUpdate}
-            loading={config.filtersLoading}
+            loading={false} // Don't show filter loading when card queries are loading
             maxFilters={3}
           />
         </div>
@@ -347,7 +356,7 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
       {/* Number card container */}
       <div
         className={cn(
-          "relative rounded-lg border transition-all duration-200 hover:shadow-md overflow-hidden w-full h-full",
+          "relative rounded-lg border transition-all duration-200 hover:shadow-md overflow-hidden w-full h-full p-4",
           sizeClasses[finalConfig.size || "md"].container,
           alignmentClasses[finalConfig.alignment || "center"],
           fontWeightClasses[finalConfig.fontWeight || "semibold"],
@@ -418,7 +427,13 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
             fontSize: finalConfig.valueFontSize || undefined,
           }}
         >
-          {formattedValue}
+          {loading ? (
+            <div className="flex items-center justify-center">
+              <div className="animate-pulse bg-muted rounded h-16 w-32"></div>
+            </div>
+          ) : (
+            formattedValue
+          )}
         </div>
 
         {/* Subtitle */}
@@ -433,12 +448,22 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
               fontSize: finalConfig.subtitleFontSize || undefined,
             }}
           >
-            {finalConfig.subtitle}
+            {loading ? (
+              <div className="animate-pulse bg-muted rounded h-3 w-24"></div>
+            ) : (
+              finalConfig.subtitle
+            )}
           </div>
         )}
 
         {/* Trend Indicator */}
-        <TrendIndicator />
+        {loading ? (
+          <div className="mt-2">
+            <div className="animate-pulse bg-muted rounded h-3 w-16"></div>
+          </div>
+        ) : (
+          <TrendIndicator />
+        )}
 
         {/* Animation keyframes */}
         <style jsx>{`

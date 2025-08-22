@@ -246,6 +246,10 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       // This will trigger the useCubeQueries hook to re-execute
       // The cubeQueryConfigs useMemo will automatically recalculate with new filter values
       // and the useCubeQueries hook will re-execute due to the selectedFilterValues dependency
+    } else if (config.chartType === "number") {
+      console.log("Number chart filter changed, triggering card query refresh");
+      // For number charts, this will trigger the useCubeQueries hook to re-execute
+      // with new filter values, but the chart structure itself should not reload
     }
   };
 
@@ -508,6 +512,12 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
 
   // Extract main chart cube queries (excluding filter queries)
   const cubeQueryConfigs = React.useMemo(() => {
+    console.log("cubeQueryConfigs recalculating:", {
+      configData: config.data,
+      selectedFilterValues,
+      chartType: config.chartType,
+    });
+
     if (config.data && Array.isArray(config.data)) {
       return config.data
         .filter(
@@ -815,6 +825,18 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
     };
   });
 
+  // Debug when cubeQueryConfigsWithEnable changes
+  React.useEffect(() => {
+    console.log("cubeQueryConfigsWithEnable updated:", {
+      configs: cubeQueryConfigsWithEnable.map((c) => ({
+        measures: c.config?.measures,
+        shouldEnable: c.shouldEnable,
+      })),
+      selectedFilterValues,
+      filtersLoaded,
+    });
+  }, [cubeQueryConfigsWithEnable, selectedFilterValues, filtersLoaded]);
+
   const {
     results: cubeQueryResults,
     allLoading: cubeQueriesLoading,
@@ -826,6 +848,18 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
     selectedFilterValues,
     filtersLoaded,
   ]);
+
+  // Debug when useCubeQueries is triggered
+  React.useEffect(() => {
+    console.log("useCubeQueries hook triggered:", {
+      selectedFilterValues,
+      filtersLoaded,
+      cubeQueryConfigsWithEnable: cubeQueryConfigsWithEnable.map((c) => ({
+        measures: c.config?.measures,
+        shouldEnable: c.shouldEnable,
+      })),
+    });
+  }, [selectedFilterValues, filtersLoaded, cubeQueryConfigsWithEnable]);
 
   // Reset filter state when chart type or config changes
   useEffect(() => {
@@ -997,6 +1031,13 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
   }, [theme]);
 
   const renderChart = () => {
+    console.log("renderChart called:", {
+      chartType: config.chartType,
+      primaryResponse: !!primaryResponse,
+      filtersLoaded,
+      selectedFilterValues,
+    });
+
     // If no responses available, show empty state (except for lifecycle charts, data tables, and number charts which handle their own data)
     if (
       !primaryResponse &&
@@ -1354,9 +1395,17 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         filtersLoading: false, // Don't show filter loading once filters are loaded
       };
 
-      const cardQueriesLoading = cubeQueryResults.some(
-        (r) => r?.loading && r?.isCardQuery
-      );
+      // Check if any card queries are loading (this should be the only loading state for number charts)
+      const cardQueriesLoading = cubeQueryResults.some((r) => r?.loading);
+
+      console.log("Rendering number chart:", {
+        hasNumberConfig: !!config.numberConfig,
+        filtersLoaded,
+        selectedFilterValues,
+        cardQueriesLoading,
+        filterQueriesLoading,
+      });
+
       console.log("Number chart loading state:", {
         cardQueriesLoading,
         filtersLoaded,
@@ -1366,6 +1415,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
           loading: r?.loading,
           isCardQuery: r?.isCardQuery,
         })),
+        filterQueriesLoading, // Add this to see if filter queries are loading
       });
 
       console.log("Passing to DynamicNumberChart:", {
@@ -1375,6 +1425,11 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
           label: f.label,
           value: f.value,
         })),
+        cardQueriesLoading,
+        filtersLoaded,
+        filterQueriesLoading,
+        mainValue,
+        dataSource: config.data,
       });
 
       return (
@@ -1498,7 +1553,8 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         return Boolean(filterValue && filterValue.toString().trim() !== "");
       }) ?? true;
 
-    // Show loading state if filters are still loading OR if we don't have filter options yet
+    // Show loading state ONLY if filters are still loading OR if we don't have filter options yet
+    // DO NOT show loading state for card queries - let the individual chart components handle that
     if (filterQueriesLoading || !hasFilterOptions) {
       return (
         <div
