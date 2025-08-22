@@ -737,23 +737,16 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
         if (resetPagination) {
           // For search, replace all options with new results
           newOptions = result.options;
-          console.log(`Search results for ${filterLabel}:`, result.options);
         } else {
           // For pagination, append new options to existing ones
           const currentOptions = config.filterOptions[filterLabel] || [];
           newOptions = [...currentOptions, ...result.options];
-          console.log(`Pagination results for ${filterLabel}:`, result.options);
         }
 
         // Remove duplicates based on value
         const uniqueOptions = newOptions.filter(
           (option, index, self) =>
             index === self.findIndex((o) => o.value === option.value)
-        );
-
-        console.log(
-          `Updating ${filterLabel} with ${uniqueOptions.length} options:`,
-          uniqueOptions
         );
 
         // Clear search loading state
@@ -829,7 +822,6 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
 
     // Debounce search to avoid too many API calls
     debouncedSearchRef.current[filterLabel] = setTimeout(() => {
-      console.log(`Searching for &quot;${searchTerm}&quot; in ${filterLabel}`);
       loadMoreFilterOptions(filterLabel, true);
     }, 300);
   };
@@ -859,6 +851,12 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
   // Close dropdowns when clicking outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
+      // Only handle clicks if there are open dropdowns
+      const hasOpenDropdowns = Object.values(openDropdowns).some(
+        (isOpen) => isOpen
+      );
+      if (!hasOpenDropdowns) return;
+
       const target = event.target as Node;
       let shouldClose = true;
 
@@ -875,7 +873,7 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
 
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
+  }, [openDropdowns]);
 
   // Cleanup debounced search timeouts
   useEffect(() => {

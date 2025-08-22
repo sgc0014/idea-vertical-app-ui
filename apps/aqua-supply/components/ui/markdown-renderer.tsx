@@ -1,7 +1,6 @@
-"use client";
-
 import { marked } from "marked";
 import React, { useEffect, useState, useCallback } from "react";
+import "react-mde/lib/styles/css/react-mde-all.css";
 
 // Configure marked for safe rendering
 marked.setOptions({

@@ -16,8 +16,6 @@ export const AiRecommendationStream = () => {
   const { startStream, content, stopStream, initialChunkLoaded } =
     useStreamingResponse();
 
-  console.log("content", content);
-
   useEffect(() => {
     startStream(
       "http://34.207.68.98:8000/api/v1/sandhya/recommendation/recommend",
@@ -34,13 +32,10 @@ export const AiRecommendationStream = () => {
   }, []);
 
   return (
-    <div
-      className="space-y-4 my-4"
-      style={{ WebkitUserSelect: "text", userSelect: "text" }}
-    >
+    <div className="space-y-4 my-4">
       {" "}
       {initialChunkLoaded ? (
-        <StreamingMarkdownRenderer content={content} showCopyButton={true} />
+        <StreamingMarkdownRenderer content={content} showCopyButton={false} />
       ) : (
         <RecommendationsSkeleton />
       )}
