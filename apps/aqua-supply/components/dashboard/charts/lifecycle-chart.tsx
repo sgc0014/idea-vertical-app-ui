@@ -552,10 +552,10 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
 }) => {
   const [filterValues, setFilterValues] = useState<Record<string, string>>(
     () => {
-      // Initialize with config values
+      // Initialize with empty values - let user choose
       const initialValues: Record<string, string> = {};
       config.filters?.forEach((filter) => {
-        initialValues[filter.label] = filter.value;
+        initialValues[filter.label] = ""; // Start with empty values
       });
       return initialValues;
     }
@@ -590,26 +590,26 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
     setFilterValues(newFilterValues);
   }, [config.filters]);
 
-  // Update filter values when filter options are populated (set first option as default)
-  useEffect(() => {
-    if (config.filterOptions) {
-      console.log(
-        "Lifecycle chart: filter options updated:",
-        config.filterOptions
-      );
-      const newFilterValues: Record<string, string> = {};
-      Object.entries(config.filterOptions).forEach(([filterLabel, options]) => {
-        if (options.length > 0) {
-          newFilterValues[filterLabel] = options[0].value;
-        }
-      });
-      console.log(
-        "Lifecycle chart: setting new filter values:",
-        newFilterValues
-      );
-      setFilterValues(newFilterValues);
-    }
-  }, [config.filterOptions]);
+  // Don't set default filter values - let user choose
+  // useEffect(() => {
+  //   if (config.filterOptions) {
+  //     console.log(
+  //       "Lifecycle chart: filter options updated:",
+  //       config.filterOptions
+  //     );
+  //     const newFilterValues: Record<string, string> = {};
+  //     Object.entries(config.filterOptions).forEach(([filterLabel, options]) => {
+  //       if (options.length > 0) {
+  //         newFilterValues[filterLabel] = options[0].value;
+  //       }
+  //     });
+  //     console.log(
+  //       "Lifecycle chart: setting new filter values:",
+  //       newFilterValues
+  //     );
+  //     setFilterValues(newFilterValues);
+  //   }
+  // }, [config.filterOptions]);
 
   return (
     <div className={cn("w-full overflow-visible", className)} style={style}>
@@ -627,7 +627,7 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
               <p className="text-sm text-text">
                 {config.subtitle.replace(
                   "{lotNumber}",
-                  filterValues["Lot Number"] || "Select Lot"
+                  filterValues["Lot Number"] || "No Lot Selected"
                 )}
               </p>
             )}
@@ -660,7 +660,7 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
                 <React.Fragment key={card.id}>
                   <div className="flex-1 min-w-[280px] max-w-[400px]">
                     <LifecycleCard
-                      key={`${card.id}-${filterValues["Lot Number"]}-${filterValues["Customer PO"]}`}
+                      key={`${card.id}-${filterValues["Lot Number"] || "no-lot"}-${filterValues["Customer PO"] || "no-po"}`}
                       card={card}
                       displayConfig={config.displayConfig}
                       selectedLotNumber={filterValues["Lot Number"]}

@@ -529,9 +529,15 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
           const appliedFilters = [...baseFilters];
 
           // Add selected filter values as additional filters for number charts
+          // Only apply filters when user has explicitly selected values
           if (config.chartType === "number" && config.filters) {
             Object.entries(filterValuesRef.current).forEach(
               ([filterLabel, filterValue]) => {
+                // Only apply filter if user has explicitly selected a value
+                if (!filterValue || filterValue.toString().trim() === "") {
+                  return; // Skip this filter - no selection made
+                }
+
                 // Find the corresponding filter configuration to get the dimension
                 const filterConfig = config.filters!.find(
                   (f) => f.label === filterLabel
@@ -597,7 +603,10 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                         selectedFilterValues[filterKey] ||
                         "";
 
-                    return filterValue;
+                    // Only return filter value if it's not empty
+                    return filterValue && filterValue.toString().trim() !== ""
+                      ? filterValue
+                      : "";
                   }
                   return value;
                 });
@@ -636,8 +645,14 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
               const appliedFilters = [...baseFilters];
 
               // Add selected filter values as additional filters
+              // Only apply filters when user has explicitly selected values
               Object.entries(filterValuesRef.current).forEach(
                 ([filterLabel, filterValue]) => {
+                  // Only apply filter if user has explicitly selected a value
+                  if (!filterValue || filterValue.toString().trim() === "") {
+                    return; // Skip this filter - no selection made
+                  }
+
                   // Find the corresponding filter configuration to get the dimension
                   const filterConfig = config.lifecycleConfig!.filters!.find(
                     (f) => f.label === filterLabel
@@ -703,7 +718,10 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                           selectedFilterValues[filterKey] ||
                           "";
 
-                      return filterValue;
+                      // Only return filter value if it's not empty
+                      return filterValue && filterValue.toString().trim() !== ""
+                        ? filterValue
+                        : "";
                     }
                     return value;
                   });
@@ -741,7 +759,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       (config.chartType === "lifecycle" && config.lifecycleConfig?.filters) ||
       (config.chartType === "number" && config.filters)
     ) {
-      // Check if all filters have non-empty values
+      // Check if filters are loaded and have options
       const currentFilters =
         config.chartType === "lifecycle"
           ? config.lifecycleConfig?.filters
@@ -749,27 +767,16 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
 
       if (!currentFilters) return !!queryConfig;
 
-      // Check if filters are loaded and have options
       const filtersLoaded = Object.keys(filterOptions).length > 0;
       if (!filtersLoaded) {
         console.log("Filters not loaded yet, disabling card queries");
         return false;
       }
 
-      // Check if all filters have selected values
-      const allFiltersHaveValues = currentFilters.every((filter) => {
-        const filterValue = selectedFilterValues[filter.label];
-        const hasValue = Boolean(
-          filterValue && filterValue.toString().trim() !== ""
-        );
-        console.log(
-          `Filter ${filter.label}: ${filterValue} (hasValue: ${hasValue})`
-        );
-        return hasValue;
-      });
-
+      // Allow card queries to run even without filter selections
+      // Only apply filters when user explicitly selects values
       console.log(
-        `All filters have values: ${allFiltersHaveValues}, enabling card queries`
+        `Filters loaded, allowing card queries to run (no filter selection required)`
       );
 
       // For number charts, also check if this is a card query (not a filter query)
@@ -777,19 +784,10 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         const isCardQuery =
           queryConfig?.measures && queryConfig.measures.length > 0;
         console.log(`Number chart query - isCardQuery: ${isCardQuery}`);
-        console.log(
-          `Number chart filter labels:`,
-          currentFilters.map((f) => f.label)
-        );
-        console.log(
-          `Number chart selected filter values:`,
-          selectedFilterValues
-        );
-        console.log(`Number chart filter options:`, Object.keys(filterOptions));
-        return allFiltersHaveValues && isCardQuery;
+        return isCardQuery; // Allow card queries regardless of filter selection
       }
 
-      return allFiltersHaveValues && !!queryConfig;
+      return !!queryConfig; // Allow all queries when filters are loaded
     }
     return !!queryConfig; // For charts without filters, allow immediate loading
   };
@@ -965,27 +963,21 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         );
 
         if (successfulFilterCount === expectedFilterCount) {
-          // Set the first option as selected for each filter
-          const initialFilterValues: Record<string, string> = {};
-          Object.entries(newFilterOptions).forEach(([filterLabel, options]) => {
-            if (options.length > 0) {
-              initialFilterValues[filterLabel] = options[0].value;
-            }
-          });
-
-          console.log("Setting initial filter values:", initialFilterValues);
-          console.log("Setting filter options:", newFilterOptions);
+          // Don't set any default filter values - let user choose
+          console.log(
+            "Setting filter options (no default selection):",
+            newFilterOptions
+          );
 
           setFilterOptions(newFilterOptions);
-          setSelectedFilterValues(initialFilterValues);
+          // Don't set selectedFilterValues - start with empty selection
+          // setSelectedFilterValues({});
 
-          // Also update the ref for immediate access
-          Object.entries(initialFilterValues).forEach(([key, value]) => {
-            filterValuesRef.current[key] = value;
-          });
+          // Don't update the ref - start with empty filter values
+          // filterValuesRef.current = {};
 
           setFiltersLoaded(true);
-          console.log("Filters marked as loaded");
+          console.log("Filters marked as loaded (no default selection)");
         }
       }
     },
@@ -1253,10 +1245,10 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         // Add recommendations data and loading state
         recommendationsData: recommendationsData,
         recommendationsLoading: recommendationsLoading,
-        // Update filter values with the selected initial values
+        // Don't set default filter values - let user choose
         filters: config.lifecycleConfig?.filters?.map((filter) => ({
           ...filter,
-          value: selectedFilterValues[filter.label] || filter.value,
+          value: selectedFilterValues[filter.label] || "", // Start with empty value
         })),
         // Loading flags for skeletons
         filtersLoading: !filtersLoaded,
@@ -1546,13 +1538,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         ? config.lifecycleConfig?.filters
         : config.filters;
 
-    // Check if all filters have values selected
-    const allFiltersHaveValues =
-      currentFilters?.every((filter) => {
-        const filterValue = selectedFilterValues[filter.label] || filter.value;
-        return Boolean(filterValue && filterValue.toString().trim() !== "");
-      }) ?? true;
-
+    // Don't require filter selections - allow charts to load without filter values
     // Show loading state ONLY if filters are still loading OR if we don't have filter options yet
     // DO NOT show loading state for card queries - let the individual chart components handle that
     if (filterQueriesLoading || !hasFilterOptions) {
@@ -1580,31 +1566,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       );
     }
 
-    // If we have filter options but no values selected, show a different message
-    if (!allFiltersHaveValues) {
-      return (
-        <div
-          ref={containerRef}
-          className="w-full h-full flex-1 flex flex-col"
-          style={{
-            backgroundColor:
-              theme === "dark" ? "hsl(var(--background))" : "#ffffff",
-            ...style,
-          }}
-        >
-          <div className="w-full h-full min-h-[200px] bg-background rounded-lg">
-            <div className="p-4">
-              <div className="h-6 bg-muted rounded w-1/3 mb-4" />
-              <div className="space-y-3">
-                <div className="h-4 bg-muted rounded w-full" />
-                <div className="h-4 bg-muted rounded w-5/6" />
-                <div className="h-4 bg-muted rounded w-2/3" />
-              </div>
-            </div>
-          </div>
-        </div>
-      );
-    }
+    // No need to check for filter values - charts can load without filter selections
   }
 
   // Show main skeleton while any queries are loading (but not for charts with filters)
