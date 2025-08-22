@@ -382,11 +382,6 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                   className={`text-sm ${isDisabled ? "text-muted-foreground/60" : "text-muted-foreground"}`}
                 >
                   {filter.label}:
-                  {isDisabled && filter.dependsOn && (
-                    <span className="ml-1 text-xs text-muted-foreground/60">
-                      (requires {filter.dependsOn.filterLabel})
-                    </span>
-                  )}
                 </span>
                 <div
                   className="relative overflow-visible"
