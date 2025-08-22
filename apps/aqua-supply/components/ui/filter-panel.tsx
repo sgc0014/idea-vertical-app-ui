@@ -380,11 +380,12 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
-                          // Clear this specific filter
+                          // Clear this specific filter - this will trigger the same logic as onFilterChange
+                          // The empty string value will cause the component to re-run queries without this filter
                           onFilterChange(filter.label, "");
                         }}
                         className="p-0.5 hover:bg-muted/60 rounded transition-colors"
-                        title="Clear filter"
+                        title="Clear filter (will refresh data without this filter)"
                       >
                         <X className="w-3 h-3 text-muted-foreground hover:text-foreground" />
                       </button>

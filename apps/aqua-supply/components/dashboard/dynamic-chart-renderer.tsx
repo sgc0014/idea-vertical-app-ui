@@ -222,7 +222,10 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
 
   // Handle filter value changes from lifecycle chart
   const handleFilterValueChange = (filterLabel: string, newValue: string) => {
-    console.log(`Filter value changed: ${filterLabel} = ${newValue}`);
+    const isClearing = !newValue || newValue.toString().trim() === "";
+    console.log(
+      `Filter value changed: ${filterLabel} = ${newValue} ${isClearing ? "(CLEARED)" : ""}`
+    );
 
     setSelectedFilterValues((prev) => {
       const newValues = {
@@ -240,14 +243,16 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
     // This ensures all lifecycle chart cards are updated with new filter values
     if (config.chartType === "lifecycle" && config.lifecycleConfig?.cards) {
       console.log(
-        "Lifecycle chart filter changed, triggering card query refresh"
+        `Lifecycle chart filter ${isClearing ? "cleared" : "changed"}, triggering card query refresh`
       );
       // Force re-calculation of cubeQueryConfigs by updating selectedFilterValues
       // This will trigger the useCubeQueries hook to re-execute
       // The cubeQueryConfigs useMemo will automatically recalculate with new filter values
       // and the useCubeQueries hook will re-execute due to the selectedFilterValues dependency
     } else if (config.chartType === "number") {
-      console.log("Number chart filter changed, triggering card query refresh");
+      console.log(
+        `Number chart filter ${isClearing ? "cleared" : "changed"}, triggering card query refresh`
+      );
       // For number charts, this will trigger the useCubeQueries hook to re-execute
       // with new filter values, but the chart structure itself should not reload
     }
@@ -531,6 +536,30 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
           // Add selected filter values as additional filters for number charts
           // Only apply filters when user has explicitly selected values
           if (config.chartType === "number" && config.filters) {
+            // First, remove any existing dynamic filters that might have been applied previously
+            // This ensures that when a filter is cleared, it's properly removed
+            const dynamicFilterDimensions = new Set<string>();
+
+            config.filters.forEach((filterConfig) => {
+              if (filterConfig.data?.[0]?.cubeQuery?.dimensions) {
+                const filterDimension =
+                  filterConfig.data[0].cubeQuery!.dimensions[0];
+                const fieldName = filterDimension.split(".")[1];
+                const cardCubeName =
+                  dataSource.cubeQuery!.measures[0].split(".")[0];
+                const cardDimension = `${cardCubeName}.${fieldName}`;
+                dynamicFilterDimensions.add(cardDimension);
+              }
+            });
+
+            // Remove any existing dynamic filters
+            const filteredAppliedFilters = appliedFilters.filter(
+              (filter) => !dynamicFilterDimensions.has(filter.member)
+            );
+            appliedFilters.length = 0;
+            appliedFilters.push(...filteredAppliedFilters);
+
+            // Now apply only the filters that have actual values
             Object.entries(filterValuesRef.current).forEach(
               ([filterLabel, filterValue]) => {
                 // Only apply filter if user has explicitly selected a value
@@ -646,6 +675,30 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
 
               // Add selected filter values as additional filters
               // Only apply filters when user has explicitly selected values
+
+              // First, remove any existing dynamic filters that might have been applied previously
+              // This ensures that when a filter is cleared, it's properly removed
+              const dynamicFilterDimensions = new Set<string>();
+
+              config.lifecycleConfig!.filters!.forEach((filterConfig) => {
+                if (filterConfig.data?.[0]?.cubeQuery?.dimensions) {
+                  const filterDimension =
+                    filterConfig.data[0].cubeQuery!.dimensions[0];
+                  const fieldName = filterDimension.split(".")[1];
+                  const cardCubeName = ds.cubeQuery!.measures[0].split(".")[0];
+                  const cardDimension = `${cardCubeName}.${fieldName}`;
+                  dynamicFilterDimensions.add(cardDimension);
+                }
+              });
+
+              // Remove any existing dynamic filters
+              const filteredAppliedFilters = appliedFilters.filter(
+                (filter) => !dynamicFilterDimensions.has(filter.member)
+              );
+              appliedFilters.length = 0;
+              appliedFilters.push(...filteredAppliedFilters);
+
+              // Now apply only the filters that have actual values
               Object.entries(filterValuesRef.current).forEach(
                 ([filterLabel, filterValue]) => {
                   // Only apply filter if user has explicitly selected a value
