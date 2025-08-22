@@ -1239,6 +1239,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         filterOptions: filterOptions,
         // Add callback for filter value changes
         onFilterChange: handleFilterValueChange,
+
         // Add lazy loading callbacks
         onLoadMoreFilterOptions: loadMoreFilterOptions,
         onFilterOptionsUpdate: handleFilterOptionsUpdate,
@@ -1382,6 +1383,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         filters: config.filters,
         filterOptions: filterOptions,
         onFilterChange: handleFilterValueChange,
+
         onLoadMoreFilterOptions: loadMoreFilterOptions,
         onFilterOptionsUpdate: handleFilterOptionsUpdate,
         filtersLoading: false, // Don't show filter loading once filters are loaded
