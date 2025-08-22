@@ -637,17 +637,19 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
 
           {/* Filters */}
           {config.filters && config.filters.length > 0 && (
-            <FilterPanel
-              filters={config.filters}
-              filterOptions={config.filterOptions}
-              filterValues={filterValues}
-              onFilterChange={handleFilterChange}
-              onLoadMoreFilterOptions={config.onLoadMoreFilterOptions}
-              onFilterOptionsUpdate={config.onFilterOptionsUpdate}
-              loading={config.filtersLoading}
-              filterLoadingStates={config.filterLoadingStates}
-              maxFilters={3}
-            />
+            <div className="max-w-full overflow-hidden">
+              <FilterPanel
+                filters={config.filters}
+                filterOptions={config.filterOptions}
+                filterValues={filterValues}
+                onFilterChange={handleFilterChange}
+                onLoadMoreFilterOptions={config.onLoadMoreFilterOptions}
+                onFilterOptionsUpdate={config.onFilterOptionsUpdate}
+                loading={config.filtersLoading}
+                filterLoadingStates={config.filterLoadingStates}
+                maxFilters={3}
+              />
+            </div>
           )}
         </div>
 

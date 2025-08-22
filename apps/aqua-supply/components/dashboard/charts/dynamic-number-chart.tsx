@@ -336,27 +336,29 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
           {/* Container with background */}
           <div className="bg-background rounded-lg p-4 relative overflow-visible">
             {/* Filters positioned above the card */}
-            <div className="mb-4 flex justify-end">
-              <FilterPanel
-                filters={config.filters}
-                filterOptions={filterOptions || {}}
-                filterValues={
-                  filterValues ||
-                  config.filters.reduce(
-                    (acc, filter) => {
-                      acc[filter.label] = filter.value;
-                      return acc;
-                    },
-                    {} as Record<string, string>
-                  )
-                }
-                onFilterChange={onFilterChange || (() => {})}
-                onLoadMoreFilterOptions={onLoadMoreFilterOptions}
-                onFilterOptionsUpdate={onFilterOptionsUpdate}
-                loading={false}
-                filterLoadingStates={config.filterLoadingStates}
-                maxFilters={3}
-              />
+            <div className="mb-4 flex justify-end w-full">
+              <div className="max-w-full overflow-hidden">
+                <FilterPanel
+                  filters={config.filters}
+                  filterOptions={filterOptions || {}}
+                  filterValues={
+                    filterValues ||
+                    config.filters.reduce(
+                      (acc, filter) => {
+                        acc[filter.label] = filter.value;
+                        return acc;
+                      },
+                      {} as Record<string, string>
+                    )
+                  }
+                  onFilterChange={onFilterChange || (() => {})}
+                  onLoadMoreFilterOptions={onLoadMoreFilterOptions}
+                  onFilterOptionsUpdate={onFilterOptionsUpdate}
+                  loading={false}
+                  filterLoadingStates={config.filterLoadingStates}
+                  maxFilters={3}
+                />
+              </div>
             </div>
 
             {/* Number card container */}
@@ -401,7 +403,9 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
                 {finalConfig.icon && finalConfig.icon.name && (
                   <div className="flex-shrink-0">
                     {(() => {
-                      const IconComponent = getIconComponent(finalConfig.icon.name);
+                      const IconComponent = getIconComponent(
+                        finalConfig.icon.name
+                      );
                       if (!IconComponent) return null;
 
                       return (

@@ -381,7 +381,10 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
   }
 
   return (
-    <div className={`flex items-center gap-4 ${className}`} style={style}>
+    <div
+      className={`flex items-center gap-4 max-w-full overflow-hidden ${className}`}
+      style={style}
+    >
       {loading
         ? Array.from({
             length: Math.min(maxFilters, filters.length),
@@ -393,35 +396,38 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
               filter.dependsOn && !filterValues[filter.dependsOn.filterLabel];
 
             return (
-              <div key={index} className="flex items-center gap-2">
+              <div
+                key={index}
+                className="flex items-center gap-2 min-w-0 flex-shrink-0"
+              >
                 <span
-                  className={`text-sm ${isDisabled ? "text-muted-foreground/60" : "text-muted-foreground"}`}
+                  className={`text-sm flex-shrink-0 ${isDisabled ? "text-muted-foreground/60" : "text-muted-foreground"}`}
                 >
                   {filter.label}:
                 </span>
                 <div
-                  className="relative overflow-visible"
+                  className="relative overflow-visible min-w-0 flex-shrink-0"
                   ref={(el) => {
                     filterRefs.current[filter.label] = el;
                   }}
                 >
                   {/* Show skeleton loader if filter is loading */}
                   {isFilterLoading ? (
-                    <div className="flex items-center gap-2 px-3 py-1.5 bg-muted rounded-lg min-w-[120px]">
-                      <div className="h-4 w-20 bg-muted/60 rounded animate-pulse" />
-                      <div className="w-4 h-4 bg-muted/60 rounded animate-pulse" />
+                    <div className="flex items-center gap-2 px-3 py-1.5 bg-muted rounded-lg min-w-[120px] max-w-[200px]">
+                      <div className="h-4 w-20 bg-muted/60 rounded animate-pulse flex-shrink-0" />
+                      <div className="w-4 h-4 bg-muted/60 rounded animate-pulse flex-shrink-0" />
                     </div>
                   ) : (
                     <button
                       onClick={() => toggleDropdown(filter.label)}
                       disabled={isDisabled}
-                      className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm min-w-[120px] justify-between transition-colors ${
+                      className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm min-w-[120px] max-w-[200px] justify-between transition-colors ${
                         isDisabled
                           ? "bg-muted/50 text-muted-foreground cursor-not-allowed"
                           : "bg-muted text-text cursor-pointer hover:bg-muted/80"
                       }`}
                     >
-                      <span className="truncate">
+                      <span className="truncate min-w-0 flex-1">
                         {isDisabled
                           ? "Select Customer PO first"
                           : filterValues[filter.label] || filter.value}
@@ -472,17 +478,41 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                   {/* Dropdown Menu */}
                   {openDropdowns[filter.label] && (
                     <div
-                      className="fixed bg-background border border-border rounded-lg shadow-lg z-[9999] min-w-[200px] max-h-60 overflow-y-auto"
+                      className="fixed bg-background border border-border rounded-lg shadow-lg z-[9999] min-w-[200px] max-w-[300px] max-h-60 overflow-y-auto"
                       style={{
                         top:
                           (filterRefs.current[
                             filter.label
                           ]?.getBoundingClientRect()?.bottom ?? 0) + 4,
-                        left:
-                          filterRefs.current[
-                            filter.label
-                          ]?.getBoundingClientRect()?.left ?? 0,
-                        transform: "translateX(-50%)",
+                        left: (() => {
+                          const rect =
+                            filterRefs.current[
+                              filter.label
+                            ]?.getBoundingClientRect();
+                          if (!rect) return 0;
+
+                          // Calculate available space on left and right
+                          const viewportWidth = window.innerWidth;
+                          const dropdownWidth = 300; // max-w-[300px]
+                          const filterLeft = rect.left;
+                          const filterWidth = rect.width;
+
+                          // Try to center the dropdown on the filter button
+                          let left =
+                            filterLeft + filterWidth / 2 - dropdownWidth / 2;
+
+                          // Ensure dropdown doesn't go off the left edge
+                          if (left < 8) {
+                            left = 8;
+                          }
+
+                          // Ensure dropdown doesn't go off the right edge
+                          if (left + dropdownWidth > viewportWidth - 8) {
+                            left = viewportWidth - dropdownWidth - 8;
+                          }
+
+                          return left;
+                        })(),
                       }}
                       onScroll={(e) =>
                         handleFilterDropdownScroll(filter.label, e)
