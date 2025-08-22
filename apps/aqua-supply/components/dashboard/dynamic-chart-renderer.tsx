@@ -1749,10 +1749,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
     (config.chartType === "lifecycle" && config.lifecycleConfig?.filters) ||
     (config.chartType === "number" && config.filters)
   ) {
-    // Check if filter queries are still loading
-    // Use the variable from the hook
-
-    // Check if we have filter options available
+    // Check if we have filter options available for independent filters
     const hasFilterOptions = Object.keys(filterOptions).length > 0;
 
     // Get the filters for the current chart type
@@ -1761,10 +1758,10 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         ? config.lifecycleConfig?.filters
         : config.filters;
 
-    // Don't require filter selections - allow charts to load without filter values
-    // Show loading state ONLY if filters are still loading OR if we don't have filter options yet
-    // DO NOT show loading state for card queries - let the individual chart components handle that
-    if (filterQueriesLoading || !hasFilterOptions) {
+    // Only show main skeleton if we don't have ANY filter options yet
+    // This means the initial independent filters haven't loaded
+    // Once we have some filter options, let the chart handle individual loading states
+    if (!hasFilterOptions) {
       return (
         <div
           ref={containerRef}
@@ -1789,7 +1786,8 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       );
     }
 
-    // No need to check for filter values - charts can load without filter selections
+    // Once we have filter options, don't show main skeleton
+    // Let the chart handle individual filter loading states
   }
 
   // Show main skeleton while any queries are loading
