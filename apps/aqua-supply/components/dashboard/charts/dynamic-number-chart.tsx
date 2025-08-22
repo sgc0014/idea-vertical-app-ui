@@ -326,11 +326,14 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
       }
     : {};
 
-  return (
-    <div className="w-full h-full bg-background rounded-lg p-6">
-      {/* Filters positioned above the card (like lifecycle chart) */}
-      {config.filters && config.filters.length > 0 && (
-        <div className="mb-8 flex justify-end">
+     return (
+     <div className={cn(
+       "w-full h-full bg-background rounded-lg",
+       config.filters && config.filters.length > 0 ? "p-6" : ""
+     )}>
+       {/* Filters positioned above the card (like lifecycle chart) */}
+       {config.filters && config.filters.length > 0 && (
+         <div className="mb-8 flex justify-end">
           <FilterPanel
             filters={config.filters}
             filterOptions={filterOptions || {}}
