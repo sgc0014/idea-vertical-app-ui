@@ -1442,8 +1442,28 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         filtersLoading: false, // Don't show filter loading once filters are loaded
       };
 
-      // Check if any card queries are loading (this should be the only loading state for number charts)
+      // Check if any card queries are loading
+      // For charts with filters, show data element-wise loading
+      // For charts without filters, show entire component skeleton
       const cardQueriesLoading = cubeQueryResults.some((r) => r?.loading);
+      const hasFilters = config.filters && config.filters.length > 0;
+
+      // If no filters and queries are loading, show skeleton in parent component
+      // If has filters, let the chart handle individual loading states
+      if (!hasFilters && cardQueriesLoading) {
+        return (
+          <div className="w-full h-full min-h-[200px] bg-background rounded-lg">
+            <div className="p-4">
+              <div className="h-6 bg-muted rounded w-1/3 mb-4" />
+              <div className="space-y-3">
+                <div className="h-4 bg-muted rounded w-full" />
+                <div className="h-4 bg-muted rounded w-5/6" />
+                <div className="h-4 bg-muted rounded w-2/3" />
+              </div>
+            </div>
+          </div>
+        );
+      }
 
       console.log("Rendering number chart:", {
         hasNumberConfig: !!config.numberConfig,
@@ -1455,6 +1475,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
 
       console.log("Number chart loading state:", {
         cardQueriesLoading,
+        hasFilters,
         filtersLoaded,
         selectedFilterValues,
         filterOptions: Object.keys(filterOptions),
@@ -1473,6 +1494,8 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
           value: f.value,
         })),
         cardQueriesLoading,
+        hasFilters,
+        loadingProp: hasFilters ? cardQueriesLoading : false,
         filtersLoaded,
         filterQueriesLoading,
         mainValue,
@@ -1486,7 +1509,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
           onValueClick={config.onNumberChartClick}
           className={className}
           style={style}
-          loading={cardQueriesLoading}
+          loading={hasFilters ? cardQueriesLoading : false}
           filterOptions={filterOptions}
           filterValues={selectedFilterValues}
           onFilterChange={handleFilterValueChange}
@@ -1624,34 +1647,43 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
     // No need to check for filter values - charts can load without filter selections
   }
 
-  // Show main skeleton while any queries are loading (but not for charts with filters)
-  if (
-    isLoading &&
-    config.chartType !== "lifecycle" &&
-    config.chartType !== "number"
-  ) {
-    return (
-      <div
-        ref={containerRef}
-        className="w-full h-full flex-1 flex flex-col"
-        style={{
-          backgroundColor:
-            theme === "dark" ? "hsl(var(--background))" : "#ffffff",
-          ...style,
-        }}
-      >
-        <div className="w-full h-full min-h-[200px] bg-background rounded-lg">
-          <div className="p-4">
-            <div className="h-6 bg-muted rounded w-1/3 mb-4" />
-            <div className="space-y-3">
-              <div className="h-4 bg-muted rounded w-full" />
-              <div className="h-4 bg-muted rounded w-5/6" />
-              <div className="h-4 bg-muted rounded w-2/3" />
+  // Show main skeleton while any queries are loading
+  // For charts with filters, let them handle their own loading states
+  // For charts without filters, show the main skeleton
+  if (isLoading) {
+    // Check if this chart has filters
+    const hasFilters =
+      (config.chartType === "lifecycle" && config.lifecycleConfig?.filters) ||
+      (config.chartType === "number" && config.filters);
+
+    // If chart has filters, don't show main skeleton - let chart handle loading
+    if (hasFilters) {
+      // Continue to renderChart() which will handle data element-wise loading
+    } else {
+      // For charts without filters, show the main skeleton
+      return (
+        <div
+          ref={containerRef}
+          className="w-full h-full flex-1 flex flex-col"
+          style={{
+            backgroundColor:
+              theme === "dark" ? "hsl(var(--background))" : "#ffffff",
+            ...style,
+          }}
+        >
+          <div className="w-full h-full min-h-[200px] bg-background rounded-lg">
+            <div className="p-4">
+              <div className="h-6 bg-muted rounded w-1/3 mb-4" />
+              <div className="space-y-3">
+                <div className="h-4 bg-muted rounded w-full" />
+                <div className="h-4 bg-muted rounded w-5/6" />
+                <div className="h-4 bg-muted rounded w-2/3" />
+              </div>
             </div>
           </div>
         </div>
-      </div>
-    );
+      );
+    }
   }
 
   return (
