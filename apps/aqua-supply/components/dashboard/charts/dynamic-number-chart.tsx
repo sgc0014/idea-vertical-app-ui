@@ -329,165 +329,277 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
     : {};
 
   return (
-    <div
-      className={cn(
-        "w-full h-full bg-background rounded-lg",
-        config.filters && config.filters.length > 0 ? "p-6" : ""
-      )}
-    >
-      {/* Filters positioned above the card (like lifecycle chart) */}
-      {config.filters && config.filters.length > 0 && (
-        <div className="mb-8 flex justify-end">
-          <FilterPanel
-            filters={config.filters}
-            filterOptions={filterOptions || {}}
-            filterValues={
-              filterValues ||
-              config.filters.reduce(
-                (acc, filter) => {
-                  acc[filter.label] = filter.value;
-                  return acc;
-                },
-                {} as Record<string, string>
-              )
-            }
-            onFilterChange={onFilterChange || (() => {})}
-            onLoadMoreFilterOptions={onLoadMoreFilterOptions}
-            onFilterOptionsUpdate={onFilterOptionsUpdate}
-            loading={false} // Don't show filter loading when card queries are loading
-            filterLoadingStates={config.filterLoadingStates}
-            maxFilters={3}
-          />
-        </div>
-      )}
+    <>
+      {config.filters && config.filters.length > 0 ? (
+        // With filters - use container structure like lifecycle chart
+        <div className={cn("w-full overflow-visible", className)} style={style}>
+          {/* Container with background */}
+          <div className="bg-background rounded-lg p-4 relative overflow-visible">
+            {/* Filters positioned above the card */}
+            <div className="mb-4 flex justify-end">
+              <FilterPanel
+                filters={config.filters}
+                filterOptions={filterOptions || {}}
+                filterValues={
+                  filterValues ||
+                  config.filters.reduce(
+                    (acc, filter) => {
+                      acc[filter.label] = filter.value;
+                      return acc;
+                    },
+                    {} as Record<string, string>
+                  )
+                }
+                onFilterChange={onFilterChange || (() => {})}
+                onLoadMoreFilterOptions={onLoadMoreFilterOptions}
+                onFilterOptionsUpdate={onFilterOptionsUpdate}
+                loading={false}
+                filterLoadingStates={config.filterLoadingStates}
+                maxFilters={3}
+              />
+            </div>
 
-      {/* Number card container */}
-      <div
-        className={cn(
-          "relative rounded-lg border transition-all duration-200 hover:shadow-md overflow-hidden w-full h-full p-4",
-          sizeClasses[finalConfig.size || "md"].container,
-          alignmentClasses[finalConfig.alignment || "center"],
-          fontWeightClasses[finalConfig.fontWeight || "semibold"],
-          className
-        )}
-        style={{
-          backgroundColor: finalConfig.backgroundColor || undefined,
-          borderColor: finalConfig.borderColor || undefined,
-          borderRadius: `${finalConfig.borderRadius || 8}px`,
-          padding: finalConfig.padding,
-          margin: finalConfig.margin,
-          width: finalConfig.width,
-          height: finalConfig.height,
-          color: finalConfig.color || undefined,
-          ...animationStyles,
-          ...style,
-        }}
-        onClick={() => onValueClick?.(data)}
-      >
-        {/* Title and Icon Row */}
-        <div className="flex items-center justify-between mb-3">
-          {finalConfig.title && (
+            {/* Number card container */}
             <div
               className={cn(
-                "text-gray-900 dark:text-gray-100",
-                !finalConfig.titleFontSize &&
-                  sizeClasses[finalConfig.size || "md"].title
+                "relative rounded-lg border transition-all duration-200 hover:shadow-md overflow-hidden w-full p-4",
+                sizeClasses[finalConfig.size || "md"].container,
+                alignmentClasses[finalConfig.alignment || "center"],
+                fontWeightClasses[finalConfig.fontWeight || "semibold"]
               )}
               style={{
-                fontSize: finalConfig.titleFontSize || undefined,
+                backgroundColor: finalConfig.backgroundColor || undefined,
+                borderColor: finalConfig.borderColor || undefined,
+                borderRadius: `${finalConfig.borderRadius || 8}px`,
+                padding: finalConfig.padding,
+                margin: finalConfig.margin,
+                width: finalConfig.width,
+                height: finalConfig.height,
+                color: finalConfig.color || undefined,
+                ...animationStyles,
               }}
+              onClick={() => onValueClick?.(data)}
             >
-              {finalConfig.title}
-            </div>
-          )}
-
-          {/* Icon aligned with title */}
-          {finalConfig.icon && finalConfig.icon.name && (
-            <div className="flex-shrink-0">
-              {(() => {
-                const IconComponent = getIconComponent(finalConfig.icon.name);
-                if (!IconComponent) return null;
-
-                return (
-                  <IconComponent
-                    size={finalConfig.icon.size || 20}
+              {/* Title and Icon Row */}
+              <div className="flex items-center justify-between mb-3">
+                {finalConfig.title && (
+                  <div
                     className={cn(
-                      "text-gray-400 dark:text-gray-500",
-                      finalConfig.icon.color &&
-                        `text-[${finalConfig.icon.color}]`
+                      "text-gray-900 dark:text-gray-100",
+                      !finalConfig.titleFontSize &&
+                        sizeClasses[finalConfig.size || "md"].title
                     )}
-                  />
-                );
-              })()}
-            </div>
-          )}
-        </div>
+                    style={{
+                      fontSize: finalConfig.titleFontSize || undefined,
+                    }}
+                  >
+                    {finalConfig.title}
+                  </div>
+                )}
 
-        {/* Main Value */}
+                {/* Icon aligned with title */}
+                {finalConfig.icon && finalConfig.icon.name && (
+                  <div className="flex-shrink-0">
+                    {(() => {
+                      const IconComponent = getIconComponent(finalConfig.icon.name);
+                      if (!IconComponent) return null;
+
+                      return (
+                        <IconComponent
+                          size={finalConfig.icon.size || 20}
+                          className={cn(
+                            "text-gray-400 dark:text-gray-500",
+                            finalConfig.icon.color &&
+                              `text-[${finalConfig.icon.color}]`
+                          )}
+                        />
+                      );
+                    })()}
+                  </div>
+                )}
+              </div>
+
+              {/* Main Value */}
+              <div
+                className={cn(
+                  "leading-tight text-gray-900 dark:text-gray-100 font-bold",
+                  !finalConfig.valueFontSize &&
+                    sizeClasses[finalConfig.size || "md"].value,
+                  onValueClick && "cursor-pointer hover:opacity-80"
+                )}
+                style={{
+                  fontSize: finalConfig.valueFontSize || undefined,
+                }}
+              >
+                {loading ? (
+                  <div className="flex items-center justify-center">
+                    <div className="animate-pulse bg-muted rounded h-16 w-32"></div>
+                  </div>
+                ) : (
+                  formattedValue
+                )}
+              </div>
+
+              {/* Subtitle */}
+              {finalConfig.subtitle && (
+                <div
+                  className={cn(
+                    "mt-2 text-gray-600 dark:text-gray-400 font-normal",
+                    !finalConfig.subtitleFontSize &&
+                      sizeClasses[finalConfig.size || "md"].subtitle
+                  )}
+                  style={{
+                    fontSize: finalConfig.subtitleFontSize || undefined,
+                  }}
+                >
+                  {loading ? (
+                    <div className="animate-pulse bg-muted rounded h-3 w-24"></div>
+                  ) : (
+                    finalConfig.subtitle
+                  )}
+                </div>
+              )}
+
+              {/* Trend Indicator */}
+              {loading ? (
+                <div className="mt-2">
+                  <div className="animate-pulse bg-muted rounded h-3 w-16"></div>
+                </div>
+              ) : (
+                <TrendIndicator />
+              )}
+            </div>
+          </div>
+        </div>
+      ) : (
+        // Without filters - render number card directly
         <div
           className={cn(
-            "leading-tight text-gray-900 dark:text-gray-100 font-bold",
-            !finalConfig.valueFontSize &&
-              sizeClasses[finalConfig.size || "md"].value,
-            onValueClick && "cursor-pointer hover:opacity-80"
+            "w-full h-full bg-background rounded-lg relative rounded-lg border transition-all duration-200 hover:shadow-md overflow-hidden p-4",
+            sizeClasses[finalConfig.size || "md"].container,
+            alignmentClasses[finalConfig.alignment || "center"],
+            fontWeightClasses[finalConfig.fontWeight || "semibold"],
+            className
           )}
           style={{
-            fontSize: finalConfig.valueFontSize || undefined,
+            backgroundColor: finalConfig.backgroundColor || undefined,
+            borderColor: finalConfig.borderColor || undefined,
+            borderRadius: `${finalConfig.borderRadius || 8}px`,
+            padding: finalConfig.padding,
+            margin: finalConfig.margin,
+            width: finalConfig.width,
+            height: finalConfig.height,
+            color: finalConfig.color || undefined,
+            ...animationStyles,
+            ...style,
           }}
+          onClick={() => onValueClick?.(data)}
         >
-          {loading ? (
-            <div className="flex items-center justify-center">
-              <div className="animate-pulse bg-muted rounded h-16 w-32"></div>
-            </div>
-          ) : (
-            formattedValue
-          )}
-        </div>
+          {/* Title and Icon Row */}
+          <div className="flex items-center justify-between mb-3">
+            {finalConfig.title && (
+              <div
+                className={cn(
+                  "text-gray-900 dark:text-gray-100",
+                  !finalConfig.titleFontSize &&
+                    sizeClasses[finalConfig.size || "md"].title
+                )}
+                style={{
+                  fontSize: finalConfig.titleFontSize || undefined,
+                }}
+              >
+                {finalConfig.title}
+              </div>
+            )}
 
-        {/* Subtitle */}
-        {finalConfig.subtitle && (
+            {/* Icon aligned with title */}
+            {finalConfig.icon && finalConfig.icon.name && (
+              <div className="flex-shrink-0">
+                {(() => {
+                  const IconComponent = getIconComponent(finalConfig.icon.name);
+                  if (!IconComponent) return null;
+
+                  return (
+                    <IconComponent
+                      size={finalConfig.icon.size || 20}
+                      className={cn(
+                        "text-gray-400 dark:text-gray-500",
+                        finalConfig.icon.color &&
+                          `text-[${finalConfig.icon.color}]`
+                      )}
+                    />
+                  );
+                })()}
+              </div>
+            )}
+          </div>
+
+          {/* Main Value */}
           <div
             className={cn(
-              "mt-2 text-gray-600 dark:text-gray-400 font-normal",
-              !finalConfig.subtitleFontSize &&
-                sizeClasses[finalConfig.size || "md"].subtitle
+              "leading-tight text-gray-900 dark:text-gray-100 font-bold",
+              !finalConfig.valueFontSize &&
+                sizeClasses[finalConfig.size || "md"].value,
+              onValueClick && "cursor-pointer hover:opacity-80"
             )}
             style={{
-              fontSize: finalConfig.subtitleFontSize || undefined,
+              fontSize: finalConfig.valueFontSize || undefined,
             }}
           >
             {loading ? (
-              <div className="animate-pulse bg-muted rounded h-3 w-24"></div>
+              <div className="flex items-center justify-center">
+                <div className="animate-pulse bg-muted rounded h-16 w-32"></div>
+              </div>
             ) : (
-              finalConfig.subtitle
+              formattedValue
             )}
           </div>
-        )}
 
-        {/* Trend Indicator */}
-        {loading ? (
-          <div className="mt-2">
-            <div className="animate-pulse bg-muted rounded h-3 w-16"></div>
-          </div>
-        ) : (
-          <TrendIndicator />
-        )}
+          {/* Subtitle */}
+          {finalConfig.subtitle && (
+            <div
+              className={cn(
+                "mt-2 text-gray-600 dark:text-gray-400 font-normal",
+                !finalConfig.subtitleFontSize &&
+                  sizeClasses[finalConfig.size || "md"].subtitle
+              )}
+              style={{
+                fontSize: finalConfig.subtitleFontSize || undefined,
+              }}
+            >
+              {loading ? (
+                <div className="animate-pulse bg-muted rounded h-3 w-24"></div>
+              ) : (
+                finalConfig.subtitle
+              )}
+            </div>
+          )}
 
-        {/* Animation keyframes */}
-        <style jsx>{`
-          @keyframes fadeInUp {
-            from {
-              opacity: 0;
-              transform: translateY(20px);
-            }
-            to {
-              opacity: 1;
-              transform: translateY(0);
-            }
+          {/* Trend Indicator */}
+          {loading ? (
+            <div className="mt-2">
+              <div className="animate-pulse bg-muted rounded h-3 w-16"></div>
+            </div>
+          ) : (
+            <TrendIndicator />
+          )}
+        </div>
+      )}
+
+      {/* Animation keyframes */}
+      <style jsx>{`
+        @keyframes fadeInUp {
+          from {
+            opacity: 0;
+            transform: translateY(20px);
           }
-        `}</style>
-      </div>
-    </div>
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+      `}</style>
+    </>
   );
 };
 
