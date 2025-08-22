@@ -329,6 +329,22 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
     }, 300);
   };
 
+  // Prevent body scroll when dropdown is open
+  useEffect(() => {
+    const isAnyDropdownOpen = Object.values(openDropdowns).some(Boolean);
+
+    if (isAnyDropdownOpen) {
+      // Prevent body scroll
+      const originalStyle = window.getComputedStyle(document.body).overflow;
+      document.body.style.overflow = "hidden";
+
+      return () => {
+        // Restore body scroll when dropdown closes
+        document.body.style.overflow = originalStyle;
+      };
+    }
+  }, [openDropdowns]);
+
   // Close dropdowns when clicking outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
