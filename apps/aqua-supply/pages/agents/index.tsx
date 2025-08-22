@@ -1,16 +1,24 @@
+import { ChatSkeleton } from "@/components/agent/chat-skeleton";
 import { AIHubSidebar } from "@/components/agent/sidebar/ai-hub-sidebar";
 import DashboardLayout from "@/components/layouts/dashboard-layout";
+import { useGetAgents } from "@/hooks/data-fetching/useAgent";
+import { useAgentSessionRedirect } from "@/hooks/use-agent-session-redirect";
 import { ReactElement } from "react";
 
 const AIHub = () => {
-  return (
-    <div className="flex flex-col gap-7 items-center justify-center h-full bg-white dark:bg-background">
-      <div className="text-center space-y-4">
-        <h2 className="text-2xl font-semibold">Start a conversation</h2>
-        <p className="text-gray-500">Select a agent to begin chatting.</p>
-      </div>
-    </div>
-  );
+  const { data: agentResponse, isLoading } = useGetAgents({
+    page: 1,
+    pageSize: 20,
+    // Static ID for demo purpose
+    project_id: "586c18d2-9684-4c0c-9055-6fe3a93991c5",
+  });
+
+  const agentId = agentResponse?.data.agents?.[0]?.id ?? "";
+
+  // Use the common hook for session handling and redirect
+  useAgentSessionRedirect({ agentId, isLoading });
+
+  return <ChatSkeleton />;
 };
 
 AIHub.getLayout = function getLayout(page: ReactElement) {
