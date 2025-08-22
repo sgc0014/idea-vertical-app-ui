@@ -208,9 +208,9 @@ const LifecycleCard: React.FC<{
     if (!yieldValue) return null;
     const [, value] = yieldValue;
     if (typeof value === "number") {
-      if (value > 0) {
+      if (value >= 100) {
         return <TrendingUp className="w-5 h-5 text-green-600" />;
-      } else if (value < 0) {
+      } else if (value < 100) {
         return <TrendingDown className="w-5 h-5 text-red-600" />;
       }
     }
