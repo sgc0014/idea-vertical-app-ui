@@ -1363,9 +1363,9 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                       ) {
                         const yieldValue = firstRecord[yieldMeasure];
                         cardData.yieldDirection =
-                          yieldValue > 0
+                          yieldValue >= 100
                             ? "up"
-                            : yieldValue < 0
+                            : yieldValue < 100
                               ? "down"
                               : "neutral";
                       }
@@ -1418,7 +1418,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         const yieldValue = cardData.values.value2;
         if (yieldValue !== undefined) {
           cardData.yieldDirection =
-            yieldValue > 0 ? "up" : yieldValue < 0 ? "down" : "neutral";
+            yieldValue >= 100 ? "up" : yieldValue < 100 ? "down" : "neutral";
         }
 
         return cardData;
