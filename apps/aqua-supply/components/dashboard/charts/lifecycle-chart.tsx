@@ -1,6 +1,9 @@
 import React, { useState, useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
-import { smartFormat } from "@/lib/value-formatting-service";
+import {
+  smartFormat,
+  extractValueAndUnit,
+} from "@/lib/value-formatting-service";
 import {
   CheckCircle,
   Circle,
@@ -160,7 +163,7 @@ const LifecycleCard: React.FC<{
   const formatValue = (value: any, key: string) => {
     // Handle null, undefined, or empty values - show 0 instead of N/A
     if (value === null || value === undefined || value === "") {
-      return "0";
+      return { value: "0", unit: "" };
     }
 
     // Use smart formatting service for consistent decimal handling
@@ -173,14 +176,16 @@ const LifecycleCard: React.FC<{
 
       // For percentage values, use percentage formatting
       if (displayConfig?.percentageValues?.includes(key)) {
-        return `${getValuePrefix(value, key)}${smartFormat(value, key, unit)}`;
+        const formattedValue = `${getValuePrefix(value, key)}${smartFormat(value, key, unit)}`;
+        return extractValueAndUnit(formattedValue);
       }
 
       // For other values, use smart formatting based on key and context with the unit
-      return smartFormat(value, key, unit);
+      const formattedValue = smartFormat(value, key, unit);
+      return extractValueAndUnit(formattedValue);
     }
 
-    return value;
+    return { value: String(value), unit: "" };
   };
 
   // Get card styling from metadata
@@ -250,13 +255,14 @@ const LifecycleCard: React.FC<{
               displayConfig?.valueLabels?.[key] ||
               card.metadata?.[`${key}_label`] ||
               key;
-            const formattedValue = formatValue(value, key);
+            const { value: formattedValue, unit } = formatValue(value, key);
 
             return (
               <div key={key} className="text-start">
                 <div className="text-xs text-gray-500 mb-1">{label}</div>
                 <div className="text-2xl font-bold text-black">
                   {formattedValue}
+                  {unit && <span className="text-gray-600 ml-1">{unit}</span>}
                 </div>
               </div>
             );
@@ -275,7 +281,15 @@ const LifecycleCard: React.FC<{
               getValueColor(yieldValue[1], yieldValue[0])
             )}
           >
-            {formatValue(yieldValue[1], yieldValue[0])}
+            {(() => {
+              const { value, unit } = formatValue(yieldValue[1], yieldValue[0]);
+              return (
+                <>
+                  {value}
+                  {unit && <span className="text-gray-600 ml-1">{unit}</span>}
+                </>
+              );
+            })()}
           </span>
         </div>
       )}

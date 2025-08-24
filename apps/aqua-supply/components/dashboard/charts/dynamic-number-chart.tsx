@@ -227,7 +227,7 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
       unit = "",
     } = finalConfig;
     const formatted = Number(data).toFixed(decimalPlaces);
-    return `${prefix}${formatted}${suffix}${unit}`;
+    return { value: `${prefix}${formatted}${suffix}`, unit };
   }, [data, finalConfig]);
 
   // Don't show skeleton for entire component - only show loading state for the number value
@@ -440,7 +440,14 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
                     <div className="animate-pulse bg-muted rounded h-16 w-32"></div>
                   </div>
                 ) : (
-                  formattedValue
+                  <>
+                    {formattedValue.value}
+                    {formattedValue.unit && (
+                      <span className="text-gray-600 ml-1">
+                        {formattedValue.unit}
+                      </span>
+                    )}
+                  </>
                 )}
               </div>
 
@@ -555,7 +562,14 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
                 <div className="animate-pulse bg-muted rounded h-16 w-32"></div>
               </div>
             ) : (
-              formattedValue
+              <>
+                {formattedValue.value}
+                {formattedValue.unit && (
+                  <span className="text-gray-600 ml-1">
+                    {formattedValue.unit}
+                  </span>
+                )}
+              </>
             )}
           </div>
 
