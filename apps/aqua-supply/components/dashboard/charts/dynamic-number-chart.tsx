@@ -98,60 +98,6 @@ export interface DynamicNumberChartProps {
   ) => void;
 }
 
-// Skeleton loader component for number chart
-const NumberChartSkeleton: React.FC<{ config: NumberChartConfig }> = ({
-  config,
-}) => {
-  const size = config.size || "md";
-
-  const sizeClasses = {
-    sm: { container: "p-3", title: "h-3", value: "h-8", subtitle: "h-2" },
-    md: { container: "p-4", title: "h-4", value: "h-12", subtitle: "h-3" },
-    lg: { container: "p-6", title: "h-5", value: "h-16", subtitle: "h-4" },
-    xl: { container: "p-8", title: "h-6", value: "h-20", subtitle: "h-5" },
-  };
-
-  return (
-    <div
-      className={cn(
-        "relative rounded-lg transition-all duration-200 overflow-hidden w-full h-full",
-        sizeClasses[size].container,
-        "bg-background"
-      )}
-    >
-      {/* Title and Icon Row Skeleton */}
-      <div className="flex items-center justify-between mb-3">
-        <div
-          className={cn("bg-muted rounded", sizeClasses[size].title, "w-2/3")}
-        />
-        <div className={cn("bg-muted rounded", "w-5 h-5")} />
-      </div>
-
-      {/* Main Value Skeleton */}
-      <div
-        className={cn(
-          "bg-muted rounded mb-2",
-          sizeClasses[size].value,
-          "w-3/4"
-        )}
-      />
-
-      {/* Subtitle Skeleton */}
-      <div
-        className={cn("bg-muted rounded", sizeClasses[size].subtitle, "w-1/2")}
-      />
-
-      {/* Trend Indicator Skeleton */}
-      {config.showTrend && (
-        <div className="flex items-center gap-2 mt-2">
-          <div className="w-3 h-3 bg-muted rounded" />
-          <div className="w-12 h-3 bg-muted rounded" />
-        </div>
-      )}
-    </div>
-  );
-};
-
 export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
   data,
   config,
