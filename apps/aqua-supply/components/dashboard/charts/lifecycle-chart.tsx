@@ -196,27 +196,17 @@ const LifecycleCard: React.FC<{
   // Extract main values for the vertical stack layout
   const mainValues = Object.entries(card.values || {})
     .filter(([key]) => {
-      // Skip status values and yield values as they're handled separately
+      // Skip status values only
       if (displayConfig?.statusValues?.includes(key)) return false;
-      // Check if the measure name (after the last dot) contains "yield", not the cube name
-      const measureName = key.split(".").pop() || "";
-      if (measureName.toLowerCase().includes("yield")) return false;
       return true;
     })
     .slice(0, 2); // Only take first 2 values for the vertical stack layout
-
-  // Extract yield value - check the measure name, not the cube name
-  const yieldValue = Object.entries(card.values || {}).find(([key]) => {
-    const measureName = key.split(".").pop() || "";
-    return measureName.toLowerCase().includes("yield");
-  });
 
   // Debug logging for packing card
   if (card.title === "Packing & Pouches") {
     console.log("Packing card debug:", {
       cardValues: card.values,
       mainValues,
-      yieldValue,
       metadata: card.metadata,
       measureLabels: card.metadata?.measureLabels,
       measureUnits: card.metadata?.measureUnits,
@@ -225,16 +215,7 @@ const LifecycleCard: React.FC<{
 
   // Get yield direction for arrow icon
   const getYieldArrow = () => {
-    if (!yieldValue) return null;
-    const [, value] = yieldValue;
-    if (typeof value === "number") {
-      if (value >= 100) {
-        return <TrendingUp className="w-5 h-5 text-green-600" />;
-      } else if (value < 100) {
-        return <TrendingDown className="w-5 h-5 text-red-600" />;
-      }
-    }
-    return <Minus className="w-5 h-5 text-gray-600" />;
+    return null; // No longer needed since we don't separate yield values
   };
 
   return (
@@ -282,30 +263,6 @@ const LifecycleCard: React.FC<{
               </div>
             );
           })}
-        </div>
-      )}
-
-      {/* Yield Value - Below main values, left-aligned */}
-      {yieldValue && (
-        <div className="flex items-center gap-2 mb-4">
-          {getYieldArrow()}
-          <span className="text-sm text-black">Yield:</span>
-          <span
-            className={cn(
-              "text-lg font-bold",
-              getValueColor(yieldValue[1], yieldValue[0])
-            )}
-          >
-            {(() => {
-              const { value, unit } = formatValue(yieldValue[1], yieldValue[0]);
-              return (
-                <>
-                  {value}
-                  {unit && <span className="text-gray-600 ml-1">{unit}</span>}
-                </>
-              );
-            })()}
-          </span>
         </div>
       )}
 
