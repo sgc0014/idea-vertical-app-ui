@@ -268,9 +268,7 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
         )}
 
         {/* Widget Content */}
-        <div className="w-full h-full p-0 overflow-visible">
-          {renderChart()}
-        </div>
+        <div className="w-full p-0 overflow-visible">{renderChart()}</div>
       </div>
     );
   };
