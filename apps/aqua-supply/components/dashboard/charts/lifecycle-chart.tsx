@@ -675,7 +675,7 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
   return (
     <div className={cn("w-full overflow-visible", className)} style={style}>
       {/* Container with background */}
-      <div className="bg-background rounded-lg p-4 relative overflow-visible">
+      <div className="bg-background-second rounded-xl border-2 border-border/30 p-4 relative overflow-visible">
         {/* Header */}
         <div className="mb-4 flex items-center justify-between">
           <div>
