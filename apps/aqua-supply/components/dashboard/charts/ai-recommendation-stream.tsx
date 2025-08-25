@@ -19,9 +19,13 @@ export const AiRecommendationStream = () => {
   useEffect(() => {
     startStream(
       "http://34.207.68.98:8000/api/v1/sandhya/recommendation/recommend",
+
       {
         method: "POST",
-        body: `{"lot_number":"string"}`,
+        body: `{
+  "lot_number": "string",
+  "sale_order": "string"
+}`,
 
         headers: {
           "Content-Type": "application/json",
