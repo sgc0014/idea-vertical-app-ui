@@ -555,7 +555,7 @@ const LifecycleCardSkeleton: React.FC<{ animationDelay?: number }> = ({
       }}
     >
       {/* Header Section Skeleton */}
-      <div className="p-3 bg-blue-200 relative">
+      <div className="p-3 bg-blue-200 relative rounded-lg mb-3">
         <div className="flex items-center">
           <div className="w-6 h-6 bg-gray-400 rounded-full mr-3" />
           <div className="h-4 w-24 bg-gray-400 rounded" />
@@ -566,30 +566,30 @@ const LifecycleCardSkeleton: React.FC<{ animationDelay?: number }> = ({
       {/* Body Section Skeleton */}
       <div className="p-4">
         {/* Main Values Vertical Stack Skeleton */}
-        <div className="space-y-4 mb-4">
+        <div className="space-y-3 mb-3">
           <div className="flex items-end justify-between">
             <div className="text-start">
-              <div className="h-3 w-16 bg-gray-300 rounded mb-2" />
-              <div className="h-8 w-20 bg-gray-300 rounded" />
+              <div className="h-3 w-16 bg-gray-300 rounded mb-1" />
+              <div className="h-6 w-20 bg-gray-300 rounded" />
             </div>
             {/* Only show trend icon placeholder for percentage-like values */}
-            <div className="w-7 h-7 bg-gray-300 rounded flex-shrink-0" />
+            <div className="w-6 h-6 bg-gray-300 rounded flex-shrink-0" />
           </div>
           <div className="flex items-end justify-between">
             <div className="text-start">
-              <div className="h-3 w-16 bg-gray-300 rounded mb-2" />
-              <div className="h-8 w-20 bg-gray-300 rounded" />
+              <div className="h-3 w-16 bg-gray-300 rounded mb-1" />
+              <div className="h-6 w-20 bg-gray-300 rounded" />
             </div>
             {/* Only show trend icon placeholder for percentage-like values */}
-            <div className="w-7 h-7 bg-gray-300 rounded flex-shrink-0" />
+            <div className="w-6 h-6 bg-gray-300 rounded flex-shrink-0" />
           </div>
           <div className="flex items-end justify-between">
             <div className="text-start">
-              <div className="h-3 w-16 bg-gray-300 rounded mb-2" />
-              <div className="h-8 w-20 bg-gray-300 rounded" />
+              <div className="h-3 w-16 bg-gray-300 rounded mb-1" />
+              <div className="h-6 w-20 bg-gray-300 rounded" />
             </div>
             {/* Only show trend icon placeholder for percentage-like values */}
-            <div className="w-7 h-7 bg-gray-300 rounded flex-shrink-0" />
+            <div className="w-6 h-6 bg-gray-300 rounded flex-shrink-0" />
           </div>
         </div>
       </div>
@@ -763,7 +763,7 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
         {/* Cards */}
         <div className="flex overflow-x-auto gap-4 w-full pb-2 mb-4 scrollbar-hide hover:scrollbar-default">
           {config.cardsLoading || !config.cards || config.cards.length === 0
-            ? Array.from({ length: 3 }).map((_, index: number) => (
+            ? Array.from({ length: 6 }).map((_, index: number) => (
                 <div key={index} className="flex-shrink-0 w-[260px]">
                   <LifecycleCardSkeleton animationDelay={index * 100} />
                 </div>
