@@ -8,6 +8,8 @@ import {
 
 // Import CSS for react-grid-layout
 import "react-grid-layout/css/styles.css";
+// Import custom dashboard grid styles
+import styles from "../../styles/components/dashboard-grid.module.css";
 
 const ResponsiveGridLayout = WidthProvider(Responsive);
 
@@ -107,6 +109,12 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
     cssImported: true,
     zIndexStrategy: "Using high z-index values for dropdowns",
     overflowStrategy: "Setting overflow: visible on grid items",
+    positioningStrategy:
+      "Allowing grid transforms while preventing dropdown interference",
+    dropdownFix:
+      "Using translateZ(0) for stacking context, overriding top/left positioning",
+    layoutStrategy: "Using original widget positions as provided",
+    stylingStrategy: "Removed all borders and shadows for clean appearance",
   });
 
   // Early return if no widgets
@@ -174,7 +182,7 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
     const { id, type, config } = widget;
 
     const widgetClasses = cn(
-      "relative rounded-lg overflow-visible bg-background border border-border",
+      "relative rounded-lg overflow-visible bg-background",
       "transition-all duration-200",
       isEditable && "hover:shadow-md cursor-pointer",
       selectedWidget === id && "ring-2 ring-primary ring-opacity-50"
@@ -329,187 +337,6 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
 
         {/* Portal container for dropdowns to ensure proper z-index */}
         <div id="dashboard-dropdown-portal" className="relative z-[9999]" />
-
-        {/* Custom CSS for react-grid-layout */}
-        <style jsx global>{`
-          /* Grid layout container fixes */
-          .react-grid-layout {
-            position: relative;
-            transition: height 200ms ease;
-            /* Ensure proper stacking context */
-            z-index: 1;
-          }
-
-          /* Ensure grid items don't clip content */
-          .react-grid-layout .react-grid-item {
-            transition: all 200ms ease;
-            transition-property: left, top, width, height;
-            /* Allow dropdowns to overflow */
-            overflow: visible !important;
-            /* Create proper stacking context */
-            transform: translateZ(0);
-          }
-
-          .react-grid-item {
-            transition: all 200ms ease;
-            transition-property: left, top, width, height;
-            /* Ensure dropdowns can overflow */
-            overflow: visible !important;
-          }
-
-          .react-grid-item.react-grid-placeholder {
-            background: rgba(0, 0, 0, 0.1);
-            border: 2px dashed #ccc;
-            border-radius: 8px;
-          }
-
-          .react-grid-item.react-draggable-dragging {
-            transition: none;
-            z-index: 3;
-          }
-
-          .react-grid-item.react-grid-item.resizing {
-            z-index: 1;
-            transition: none;
-          }
-
-          .react-grid-item.react-grid-item.static {
-            cursor: default;
-          }
-
-          .react-grid-item.react-grid-item.selected {
-            z-index: 2;
-          }
-
-          .react-grid-item .react-resizable-handle {
-            position: absolute;
-            width: 20px;
-            height: 20px;
-            bottom: 0;
-            right: 0;
-            cursor: se-resize;
-            z-index: 10;
-          }
-
-          .react-grid-layout .react-grid-item.cssTransforms {
-            transition-property: transform, width, height;
-          }
-
-          .react-grid-layout .react-grid-item.resizing {
-            z-index: 1;
-            will-change: width, height;
-          }
-
-          .react-grid-layout .react-grid-item.react-draggable-dragging {
-            transition: none;
-            z-index: 3;
-            will-change: transform;
-          }
-
-          .react-grid-layout .react-grid-item.react-grid-placeholder {
-            background: rgba(0, 0, 0, 0.1);
-            border: 2px dashed #ccc;
-            border-radius: 8px;
-            transition-duration: 100ms;
-            z-index: -1;
-            -webkit-user-select: none;
-            -moz-user-select: none;
-            -ms-user-select: none;
-            -o-user-select: none;
-            user-select: none;
-          }
-
-          .react-grid-layout .react-grid-item > .react-resizable-handle {
-            position: absolute;
-            width: 20px;
-            height: 20px;
-            bottom: 0;
-            right: 0;
-            cursor: se-resize;
-            z-index: 10;
-          }
-
-          .react-grid-layout .react-grid-item > .react-resizable-handle::after {
-            content: "";
-            position: absolute;
-            right: 3px;
-            bottom: 3px;
-            width: 5px;
-            height: 5px;
-            border-right: 2px solid rgba(0, 0, 0, 0.4);
-            border-bottom: 2px solid rgba(0, 0, 0, 0.4);
-          }
-
-          /* Ensure proper widget sizing */
-          .react-grid-item > div {
-            width: 100%;
-            height: 100%;
-          }
-
-          /* Fix dropdown z-index issues */
-          .react-grid-item .filter-panel,
-          .react-grid-item .filter-popover,
-          .react-grid-item .dropdown-menu,
-          .react-grid-item .popover,
-          .react-grid-item .tooltip {
-            z-index: 9999 !important;
-          }
-
-          /* Ensure dropdowns are not clipped by grid layout */
-          .react-grid-item {
-            overflow: visible !important;
-          }
-
-          /* Fix for any nested dropdowns or popovers */
-          .react-grid-item [data-radix-popper-content-wrapper],
-          .react-grid-item [data-radix-tooltip-content],
-          .react-grid-item [data-radix-popover-content],
-          .react-grid-item [data-radix-dropdown-menu-content] {
-            z-index: 9999 !important;
-          }
-
-          /* Ensure filter panels have proper stacking context */
-          .react-grid-item .filter-panel {
-            position: relative;
-            z-index: 1000;
-          }
-
-          /* Fix for any floating elements inside widgets */
-          .react-grid-item .floating-element,
-          .react-grid-item .dropdown,
-          .react-grid-item .popover-content {
-            z-index: 9999 !important;
-            position: relative;
-          }
-
-          /* Additional fixes for Radix UI components */
-          .react-grid-item [data-radix-popper-content-wrapper] {
-            z-index: 9999 !important;
-            position: relative;
-          }
-
-          /* Ensure dropdowns render above grid items */
-          .react-grid-item .filter-panel .dropdown-menu,
-          .react-grid-item .filter-panel .popover,
-          .react-grid-item .filter-panel .tooltip {
-            z-index: 10000 !important;
-            position: relative;
-          }
-
-          /* Fix for any portal-rendered dropdowns */
-          body > [data-radix-popper-content-wrapper],
-          body > [data-radix-tooltip-content],
-          body > [data-radix-popover-content],
-          body > [data-radix-dropdown-menu-content] {
-            z-index: 9999 !important;
-          }
-
-          /* Ensure the portal container is above everything */
-          #dashboard-dropdown-portal {
-            z-index: 9999 !important;
-            position: relative;
-          }
-        `}</style>
       </div>
     </div>
   );
