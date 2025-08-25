@@ -1158,50 +1158,148 @@ const mockDashboards: Dashboard[] = [
                 ],
               },
               {
-                id: "card-packing",
-                title: "Packing & Pouches",
+                id: "card-soaking2323",
+                title: "Soaking Process",
                 metadata: {
-                  stage: "packing",
+                  stage: "soaking",
                   cardStyle: {
-                    borderColor: "#059669",
-                    backgroundColor: "#ecfdf5",
+                    borderColor: "#3b82f6",
+                    backgroundColor: "#dbeafe",
                   },
                 },
                 // Label overrides for measure names
                 labelOverrides: {
-                  "PACKING_YIELD.total_packing_weight": "Total Packing Weight",
-                  "PACKING_YIELD.avg_packing_yield": "Average Packing Yield",
+                  "GRADING_SOAKING.total_soaking_weight":
+                    "Total Soaking Weight",
+                  "GRADING_SOAKING.avg_soaking_yield": "Average Soaking Yield",
                 },
                 // Unit overrides for measure values
                 unitOverrides: {
-                  "PACKING_YIELD.total_packing_weight": "kg",
-                  "PACKING_YIELD.avg_packing_yield": "%",
+                  "GRADING_SOAKING.total_soaking_weight": "kg",
+                  "GRADING_SOAKING.avg_soaking_yield": "%",
                 },
                 data: [
                   {
                     source: "cube",
                     cubeQuery: {
                       limit: 5000,
-                      measures: ["PACKING_YIELD.total_packing_weight"],
+                      measures: [
+                        "GRADING_SOAKING.total_soaking_weight",
+                        "GRADING_SOAKING.avg_soaking_yield",
+                      ],
                       dimensions: [],
-                      filters: [],
                       timeDimensions: [],
-                      order: {},
+                      filters: [
+                        {
+                          member: "GRADING_SOAKING.plant_lot_number",
+                          operator: "contains",
+                          values: ["{{lotNumber}}"],
+                        },
+                        {
+                          member: "GRADING_SOAKING.grading_sale_order",
+                          operator: "contains",
+                          values: ["{{customerPO}}"],
+                        },
+                      ],
                     },
                   },
+                ],
+              },
+              {
+                id: "card-packing",
+                title: "Packing & Pouches",
+                metadata: {
+                  stage: "packing",
+                  cardStyle: {
+                    borderColor: "#3b82f6",
+                    backgroundColor: "#dbeafe",
+                  },
+                },
+                // Label overrides for measure names
+                // labelOverrides: {
+                //   "PACKING_YIELD.total_packing_weight": "Total Packing Weight",
+                //   "PACKING_YIELD.avg_packing_yield": "Average Packing Yield",
+                // },
+                // // Unit overrides for measure values
+                // unitOverrides: {
+                //   "PACKING_YIELD.total_packing_weight": "kg",
+                //   "PACKING_YIELD.avg_packing_yield": "%",
+                // },
+                data: [
                   {
                     source: "cube",
                     cubeQuery: {
                       limit: 5000,
-                      measures: ["PACKING_YIELD.avg_packing_yield"],
+                      measures: [
+                        "PACKING_YIELD.total_packing_weight",
+                        "PACKING_YIELD.avg_packing_yield",
+                      ],
                       dimensions: [],
-                      filters: [],
                       timeDimensions: [],
+                      filters: [
+                        {
+                          member: "PACKING_YIELD.plant_lot_number",
+                          operator: "contains",
+                          values: ["{{lotNumber}}"],
+                        },
+                        {
+                          member: "PACKING_YIELD.grading_sale_order",
+                          operator: "contains",
+                          values: ["{{customerPO}}"],
+                        },
+                      ],
                       order: {},
                     },
                   },
                 ],
               },
+              // {
+              //   id: "card-packing",
+              //   title: "Packing & Pouches",
+              //   metadata: {
+              //     stage: "packing",
+              //     cardStyle: {
+              //       borderColor: "#059669",
+              //       backgroundColor: "#ecfdf5",
+              //     },
+              //   },
+              //   // Label overrides for measure names
+              //   labelOverrides: {
+              //     "PACKING_YIELD.total_packing_weight": "Total Packing Weight",
+              //     "PACKING_YIELD.avg_packing_yield": "Average Packing Yield",
+              //   },
+              //   // Unit overrides for measure values
+              //   unitOverrides: {
+              //     "PACKING_YIELD.total_packing_weight": "kg",
+              //     "PACKING_YIELD.avg_packing_yield": "%",
+              //   },
+              //   data: [
+              //     {
+              //       source: "cube",
+              //       cubeQuery: {
+              //         limit: 5000,
+              //         measures: ["PACKING_YIELD.total_packing_weight"],
+              //         dimensions: [],
+              //         filters: [],
+              //         timeDimensions: [],
+              //         order: {},
+              //         dataElement: "mainValue",
+              //       },
+              //     },
+              //     {
+              //       source: "cube",
+              //       cubeQuery: {
+              //         limit: 5000,
+              //         measures: ["PACKING_YIELD.avg_packing_yield"],
+              //         dimensions: [],
+              //         filters: [],
+              //         timeDimensions: [],
+              //         order: {},
+              //         dataElement: "descriptionValue",
+              //       },
+              //     },
+              //   ],
+              // },
             ],
             // Recommendations configuration
             recommendations: {
