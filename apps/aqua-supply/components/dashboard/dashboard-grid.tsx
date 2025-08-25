@@ -318,7 +318,7 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
           margin={[16, 16]}
           // Additional styling props
           containerPadding={[0, 0]}
-          useCSSTransforms={true}
+          useCSSTransforms={false}
           // Additional configuration for better performance
           transformScale={1}
           // Ensure proper widget positioning
