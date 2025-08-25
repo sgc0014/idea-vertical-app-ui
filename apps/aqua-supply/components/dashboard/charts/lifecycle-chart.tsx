@@ -135,7 +135,7 @@ const LifecycleCard: React.FC<{
           <AlertTriangle className="w-5 h-5" style={{ color: iconColor }} />
         );
       default:
-        return <Circle className="w-5 h-5" style={{ color: iconColor }} />;
+        return <></>;
     }
   };
 
