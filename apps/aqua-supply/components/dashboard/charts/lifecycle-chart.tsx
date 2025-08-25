@@ -732,12 +732,12 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
         <div className="flex overflow-x-auto gap-4 w-full pb-2 mb-4 scrollbar-hide hover:scrollbar-default">
           {config.cardsLoading || !config.cards || config.cards.length === 0
             ? Array.from({ length: 3 }).map((_, index: number) => (
-                <div key={index} className="flex-shrink-0 w-[240px]">
+                <div key={index} className="flex-shrink-0 w-[280px]">
                   <LifecycleCardSkeleton animationDelay={index * 100} />
                 </div>
               ))
             : config.cards.map((card, index) => (
-                <div key={card.id} className="flex-shrink-0 w-[240px]">
+                <div key={card.id} className="flex-shrink-0 w-[280px]">
                   <LifecycleCard
                     key={`${card.id}-${filterValues["Lot Number"] || "no-lot"}-${filterValues["Customer PO"] || "no-po"}`}
                     card={card}
