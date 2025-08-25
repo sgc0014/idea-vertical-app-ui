@@ -1248,6 +1248,7 @@ const mockDashboards: Dashboard[] = [
                           values: ["{{customerPO}}"],
                         },
                       ],
+                      order: {},
                     },
                   },
                 ],

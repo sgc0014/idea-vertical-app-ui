@@ -1277,6 +1277,28 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                     );
                   });
 
+                  // Debug logging for packing card
+                  if (cardConfig.title === "Packing & Pouches") {
+                    console.log("Packing card cube query debug:", {
+                      cardConfig,
+                      dataSource,
+                      cubeQueryConfigs,
+                      cubeQueryResults,
+                      foundCubeResult: cubeResult,
+                      matchingIndex: cubeQueryConfigs.findIndex((config, index) => {
+                        const result = cubeQueryResults[index];
+                        return (
+                          config &&
+                          result &&
+                          config.measures.join(",") ===
+                            dataSource.cubeQuery!.measures.join(",") &&
+                          config.dimensions.join(",") ===
+                            dataSource.cubeQuery!.dimensions.join(",")
+                        );
+                      })
+                    });
+                  }
+
                   if (
                     cubeResult &&
                     cubeResult?.data &&

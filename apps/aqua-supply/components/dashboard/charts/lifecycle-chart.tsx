@@ -198,15 +198,30 @@ const LifecycleCard: React.FC<{
     .filter(([key]) => {
       // Skip status values and yield values as they're handled separately
       if (displayConfig?.statusValues?.includes(key)) return false;
-      if (key.toLowerCase().includes("yield")) return false;
+      // Check if the measure name (after the last dot) contains "yield", not the cube name
+      const measureName = key.split(".").pop() || "";
+      if (measureName.toLowerCase().includes("yield")) return false;
       return true;
     })
     .slice(0, 2); // Only take first 2 values for the vertical stack layout
 
-  // Extract yield value
-  const yieldValue = Object.entries(card.values || {}).find(([key]) =>
-    key.toLowerCase().includes("yield")
-  );
+  // Extract yield value - check the measure name, not the cube name
+  const yieldValue = Object.entries(card.values || {}).find(([key]) => {
+    const measureName = key.split(".").pop() || "";
+    return measureName.toLowerCase().includes("yield");
+  });
+
+  // Debug logging for packing card
+  if (card.title === "Packing & Pouches") {
+    console.log("Packing card debug:", {
+      cardValues: card.values,
+      mainValues,
+      yieldValue,
+      metadata: card.metadata,
+      measureLabels: card.metadata?.measureLabels,
+      measureUnits: card.metadata?.measureUnits,
+    });
+  }
 
   // Get yield direction for arrow icon
   const getYieldArrow = () => {
