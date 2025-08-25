@@ -209,26 +209,11 @@ const LifecycleCard: React.FC<{
       if (displayConfig?.statusValues?.includes(key)) return false;
       return true;
     })
-    .slice(0, 2); // Only take first 2 values for the side-by-side layout
-
-  // Find yield value for trend icon
-  const yieldValue = Object.entries(card.values || {}).find(([key]) => {
-    const measureName = key.split(".").pop() || "";
-    return measureName.toLowerCase().includes("yield");
-  });
+    .slice(0, 3); // Take first 3 values to include yield values
 
   // Get yield direction for arrow icon
   const getYieldArrow = () => {
-    if (!yieldValue) return null;
-    const [, value] = yieldValue;
-    if (typeof value === "number") {
-      if (value > 0) {
-        return <TrendingUp className="w-5 h-5 text-green-600" />;
-      } else if (value < 0) {
-        return <TrendingDown className="w-5 h-5 text-red-600" />;
-      }
-    }
-    return <Minus className="w-5 h-5 text-gray-600" />;
+    return null; // No longer needed since we don't separate yield values
   };
 
   return (
@@ -286,42 +271,7 @@ const LifecycleCard: React.FC<{
         )}
 
         {/* Yield Value - Below main values with trend icon */}
-        {yieldValue && (
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <span className="text-sm text-black">Yield:</span>
-              <span
-                className={cn(
-                  "text-lg font-bold",
-                  getValueColor(yieldValue[1], yieldValue[0])
-                )}
-              >
-                {(() => {
-                  const { value, unit } = formatValue(
-                    yieldValue[1],
-                    yieldValue[0]
-                  );
-                  return (
-                    <>
-                      {value}
-                      {unit && (
-                        <span className="text-gray-600 ml-1">{unit}</span>
-                      )}
-                    </>
-                  );
-                })()}
-              </span>
-            </div>
-            {/* Show trend icon for all percentage values */}
-            {(() => {
-              const [, value] = yieldValue;
-              if (typeof value === "number") {
-                return getYieldArrow();
-              }
-              return null;
-            })()}
-          </div>
-        )}
+        {/* Removed yield value and trend icon section */}
       </div>
     </div>
   );
@@ -526,15 +476,10 @@ const LifecycleCardSkeleton: React.FC<{ animationDelay?: number }> = ({
             <div className="h-3 w-16 bg-gray-300 rounded mb-2" />
             <div className="h-8 w-20 bg-gray-300 rounded" />
           </div>
-        </div>
-
-        {/* Yield Value Skeleton */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="h-4 w-16 bg-gray-300 rounded" />
-            <div className="h-6 w-20 bg-gray-300 rounded" />
+          <div className="text-start">
+            <div className="h-3 w-16 bg-gray-300 rounded mb-2" />
+            <div className="h-8 w-20 bg-gray-300 rounded" />
           </div>
-          <div className="w-5 h-5 bg-gray-300 rounded" />
         </div>
       </div>
     </div>
