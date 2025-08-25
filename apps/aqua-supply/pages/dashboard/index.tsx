@@ -26,9 +26,9 @@ export default function DashboardsPage() {
   const dashboard = dashboards[0];
 
   return (
-    <div className="w-full px-6 py-6">
+    <div className="h-screen flex w-full px-6 py-6 overflow-hidden">
       {/* Dashboard Grid */}
-      <div className="w-full rounded-lg shadow-sm p-6">
+      <div className="w-full rounded-lg shadow-sm p-6 overflow-y-auto">
         <DashboardGrid
           widgets={dashboard.items}
           isEditable={false}
