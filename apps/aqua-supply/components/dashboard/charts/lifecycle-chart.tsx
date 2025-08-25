@@ -184,6 +184,18 @@ const LifecycleCard: React.FC<{
       return extractValueAndUnit(formattedValue);
     }
 
+    // For temperature values, handle specially to avoid double units
+    if (
+      key.toLowerCase().includes("temperature") ||
+      key.toLowerCase().includes("temp") ||
+      unit.includes("°")
+    ) {
+      // For temperature, just format the number and use the configured unit
+      const formattedValue =
+        typeof value === "number" ? value.toFixed(2) : String(value);
+      return { value: formattedValue, unit };
+    }
+
     // For other values, use smart formatting for the value but keep the configured unit
     if (typeof value === "number" || typeof value === "string") {
       // Use smart formatting for consistent decimal handling
@@ -230,6 +242,16 @@ const LifecycleCard: React.FC<{
   // Check if a value is a percentage
   const isPercentageValue = (key: string, value: any) => {
     const unit = card.metadata?.measureUnits?.[key] || "";
+
+    // Exclude temperature values (they have degree symbols and shouldn't show trend icons)
+    if (
+      key.toLowerCase().includes("temperature") ||
+      key.toLowerCase().includes("temp") ||
+      unit.includes("°")
+    ) {
+      return false;
+    }
+
     return (
       (unit === "%" && typeof value === "number") ||
       (typeof value === "number" &&
