@@ -555,7 +555,7 @@ export const DataTable: React.FC<DataTableProps> = ({
     >
       {/* Header */}
       {(config.title || config.subtitle) && (
-        <div className="px-4 py-3 border-b border-border bg-background">
+        <div className="px-4 py-3 border-b border-border bg-background-second">
           <div className="flex items-center gap-2">
             <svg
               className="w-5 h-5 text-muted-foreground"
@@ -586,7 +586,7 @@ export const DataTable: React.FC<DataTableProps> = ({
 
       {/* Table */}
       <div className="mt-0">
-        <div className="rounded-md border border-border bg-background">
+        <div className="rounded-md border border-border bg-background-second">
           <table className="w-full bg-background">
             <thead className="bg-muted/30">
               <tr className="bg-muted/30">
