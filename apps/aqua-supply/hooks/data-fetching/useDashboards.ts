@@ -1216,15 +1216,15 @@ const mockDashboards: Dashboard[] = [
                   },
                 },
                 // Label overrides for measure names
-                // labelOverrides: {
-                //   "PACKING_YIELD.total_packing_weight": "Total Packing Weight",
-                //   "PACKING_YIELD.avg_packing_yield": "Average Packing Yield",
-                // },
-                // // Unit overrides for measure values
-                // unitOverrides: {
-                //   "PACKING_YIELD.total_packing_weight": "kg",
-                //   "PACKING_YIELD.avg_packing_yield": "%",
-                // },
+                labelOverrides: {
+                  "PACKING_YIELD.total_packing_weight": "Total Packing Weight",
+                  "PACKING_YIELD.avg_packing_yield": "Average Packing Yield",
+                },
+                // Unit overrides for measure values
+                unitOverrides: {
+                  "PACKING_YIELD.total_packing_weight": "kg",
+                  "PACKING_YIELD.avg_packing_yield": "%",
+                },
                 data: [
                   {
                     source: "cube",
@@ -1248,7 +1248,6 @@ const mockDashboards: Dashboard[] = [
                           values: ["{{customerPO}}"],
                         },
                       ],
-                      order: {},
                     },
                   },
                 ],
