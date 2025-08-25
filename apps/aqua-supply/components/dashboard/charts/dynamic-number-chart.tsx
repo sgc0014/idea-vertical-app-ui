@@ -328,7 +328,35 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
               }}
               onClick={() => onValueClick?.(data)}
             >
-              {/* Title and Icon Row */}
+              {/* Main Value - Now First */}
+              <div
+                className={cn(
+                  "leading-tight text-gray-900 dark:text-gray-100 font-bold mb-3",
+                  !finalConfig.valueFontSize &&
+                    sizeClasses[finalConfig.size || "md"].value,
+                  onValueClick && "cursor-pointer hover:opacity-80"
+                )}
+                style={{
+                  fontSize: finalConfig.valueFontSize || undefined,
+                }}
+              >
+                {loading ? (
+                  <div className="flex items-center justify-center">
+                    <div className="animate-pulse bg-muted rounded h-16 w-32"></div>
+                  </div>
+                ) : (
+                  <>
+                    {formattedValue.value}
+                    {formattedValue.unit && (
+                      <span className="text-gray-600 ml-1">
+                        {formattedValue.unit}
+                      </span>
+                    )}
+                  </>
+                )}
+              </div>
+
+              {/* Title and Icon Row - Now Second */}
               <div className="flex items-center justify-between mb-3">
                 {finalConfig.title && (
                   <div
@@ -366,34 +394,6 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
                       );
                     })()}
                   </div>
-                )}
-              </div>
-
-              {/* Main Value */}
-              <div
-                className={cn(
-                  "leading-tight text-gray-900 dark:text-gray-100 font-bold",
-                  !finalConfig.valueFontSize &&
-                    sizeClasses[finalConfig.size || "md"].value,
-                  onValueClick && "cursor-pointer hover:opacity-80"
-                )}
-                style={{
-                  fontSize: finalConfig.valueFontSize || undefined,
-                }}
-              >
-                {loading ? (
-                  <div className="flex items-center justify-center">
-                    <div className="animate-pulse bg-muted rounded h-16 w-32"></div>
-                  </div>
-                ) : (
-                  <>
-                    {formattedValue.value}
-                    {formattedValue.unit && (
-                      <span className="text-gray-600 ml-1">
-                        {formattedValue.unit}
-                      </span>
-                    )}
-                  </>
                 )}
               </div>
 
@@ -452,7 +452,35 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
           }}
           onClick={() => onValueClick?.(data)}
         >
-          {/* Title and Icon Row */}
+          {/* Main Value - Now First */}
+          <div
+            className={cn(
+              "leading-tight text-gray-900 dark:text-gray-100 font-bold mb-3",
+              !finalConfig.valueFontSize &&
+                sizeClasses[finalConfig.size || "md"].value,
+              onValueClick && "cursor-pointer hover:opacity-80"
+            )}
+            style={{
+              fontSize: finalConfig.valueFontSize || undefined,
+            }}
+          >
+            {loading ? (
+              <div className="flex items-center justify-center">
+                <div className="animate-pulse bg-muted rounded h-16 w-32"></div>
+              </div>
+            ) : (
+              <>
+                {formattedValue.value}
+                {formattedValue.unit && (
+                  <span className="text-gray-600 ml-1">
+                    {formattedValue.unit}
+                  </span>
+                )}
+              </>
+            )}
+          </div>
+
+          {/* Title and Icon Row - Now Second */}
           <div className="flex items-center justify-between mb-3">
             {finalConfig.title && (
               <div
@@ -488,34 +516,6 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
                   );
                 })()}
               </div>
-            )}
-          </div>
-
-          {/* Main Value */}
-          <div
-            className={cn(
-              "leading-tight text-gray-900 dark:text-gray-100 font-bold",
-              !finalConfig.valueFontSize &&
-                sizeClasses[finalConfig.size || "md"].value,
-              onValueClick && "cursor-pointer hover:opacity-80"
-            )}
-            style={{
-              fontSize: finalConfig.valueFontSize || undefined,
-            }}
-          >
-            {loading ? (
-              <div className="flex items-center justify-center">
-                <div className="animate-pulse bg-muted rounded h-16 w-32"></div>
-              </div>
-            ) : (
-              <>
-                {formattedValue.value}
-                {formattedValue.unit && (
-                  <span className="text-gray-600 ml-1">
-                    {formattedValue.unit}
-                  </span>
-                )}
-              </>
             )}
           </div>
 
