@@ -264,7 +264,7 @@ const LifecycleCard: React.FC<{
 
   return (
     <div
-      className="rounded-lg border border-border relative bg-background overflow-hidden"
+      className="rounded-lg p-1 border border-border relative bg-background overflow-hidden"
       style={{
         opacity: 0,
         transform: "translateY(20px)",
@@ -273,7 +273,7 @@ const LifecycleCard: React.FC<{
     >
       {/* Header Section with Colored Background */}
       <div
-        className="p-3 text-white relative"
+        className="p-3 text-white relative rounded-lg mb-4"
         style={{ backgroundColor: backgroundColor }}
       >
         {/* Process Step Number */}
