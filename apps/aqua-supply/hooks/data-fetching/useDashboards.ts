@@ -376,7 +376,7 @@ const mockDashboards: Dashboard[] = [
             subtitleFontSize: "13px",
             fontWeight: "bold",
             icon: {
-              name: "clock",
+              name: "hourglass",
               position: "top-right",
               size: 20,
               color: "#dc2626",
@@ -438,7 +438,7 @@ const mockDashboards: Dashboard[] = [
             subtitleFontSize: "13px",
             fontWeight: "bold",
             icon: {
-              name: "file",
+              name: "packageSearch",
               position: "top-right",
               size: 20,
               color: "#3b82f6",
@@ -580,7 +580,7 @@ const mockDashboards: Dashboard[] = [
             subtitleFontSize: "13px",
             fontWeight: "bold",
             icon: {
-              name: "clock",
+              name: "timer",
               position: "top-right",
               size: 20,
               color: "#dc2626",
@@ -665,7 +665,7 @@ const mockDashboards: Dashboard[] = [
             subtitleFontSize: "13px",
             fontWeight: "bold",
             icon: {
-              name: "timer",
+              name: "clock",
               position: "top-right",
               size: 20,
               color: "#8b5cf6",

@@ -18,6 +18,9 @@ import {
   Users,
   Zap,
   Scale,
+  PackageSearch,
+  Timer,
+  Hourglass,
   // Add more icons as needed
 } from "lucide-react";
 
@@ -53,6 +56,9 @@ export const iconMap: Record<string, React.ComponentType<any>> = {
   users: Users,
   zap: Zap,
   scale: Scale,
+  packageSearch: PackageSearch,
+  timer: Timer,
+  hourglass: Hourglass,
 };
 
 export const getIconComponent = (
