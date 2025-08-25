@@ -222,7 +222,7 @@ const LifecycleCard: React.FC<{
       }
       return <TrendingDown className="w-7 h-7 text-red-600" />;
     }
-    
+
     // For other percentage values, always show red downward trend
     return <TrendingDown className="w-7 h-7 text-red-600" />;
   };
@@ -286,21 +286,21 @@ const LifecycleCard: React.FC<{
                 <div key={key} className="flex items-end justify-between">
                   <div className="text-start">
                     <div className="text-xs text-gray-500 mb-1">{label}</div>
-                    <div 
+                    <div
                       className={cn(
                         "text-2xl font-bold",
-                        isPercentage && typeof value === "number" 
+                        isPercentage && typeof value === "number"
                           ? (() => {
-                                // For yield-related values, green only if above 100%
-                                if (key.toLowerCase().includes("yield")) {
-                                  if (value > 100) return "text-green-600";
-                                  if (value < 0) return "text-red-600";
-                                  return "text-red-600";
-                                }
-                                // For other percentage values, always use red
+                              // For yield-related values, green only if above 100%
+                              if (key.toLowerCase().includes("yield")) {
+                                if (value > 100) return "text-green-600";
+                                if (value < 0) return "text-red-600";
                                 return "text-red-600";
-                              })()
-                            : "text-black"
+                              }
+                              // For other percentage values, always use red
+                              return "text-red-600";
+                            })()
+                          : "text-black"
                       )}
                     >
                       {isPercentage &&
@@ -310,13 +310,33 @@ const LifecycleCard: React.FC<{
                         "+"}
                       {formattedValue}
                       {unit && (
-                        <span className="text-gray-600 ml-1">{unit}</span>
+                        <span
+                          className={cn(
+                            "ml-1",
+                            isPercentage && typeof value === "number"
+                              ? (() => {
+                                  // For yield-related values, green only if above 100%
+                                  if (key.toLowerCase().includes("yield")) {
+                                    if (value > 100) return "text-green-600";
+                                    if (value < 0) return "text-red-600";
+                                    return "text-red-600";
+                                  }
+                                  // For other percentage values, always use red
+                                  return "text-red-600";
+                                })()
+                              : "text-gray-600"
+                          )}
+                        >
+                          {unit}
+                        </span>
                       )}
                     </div>
                   </div>
                   {/* Show trend icon for percentage values */}
                   {isPercentage && typeof value === "number" && (
-                    <div className="flex-shrink-0">{getYieldArrow(value, key)}</div>
+                    <div className="flex-shrink-0">
+                      {getYieldArrow(value, key)}
+                    </div>
                   )}
                 </div>
               );
