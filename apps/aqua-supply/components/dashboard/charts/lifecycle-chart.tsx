@@ -212,8 +212,26 @@ const LifecycleCard: React.FC<{
     .slice(0, 3); // Take first 3 values to include yield values
 
   // Get yield direction for arrow icon
-  const getYieldArrow = () => {
-    return null; // No longer needed since we don't separate yield values
+  const getYieldArrow = (value: number) => {
+    if (value > 0) {
+      return <TrendingUp className="w-7 h-7 text-green-600" />;
+    } else if (value < 0) {
+      return <TrendingDown className="w-7 h-7 text-red-600" />;
+    }
+    return <Minus className="w-7 h-7 text-gray-600" />;
+  };
+
+  // Check if a value is a percentage
+  const isPercentageValue = (key: string, value: any) => {
+    const unit = card.metadata?.measureUnits?.[key] || "";
+    return (
+      (unit === "%" && typeof value === "number") ||
+      (typeof value === "number" &&
+        value >= 0 &&
+        value <= 100 &&
+        (key.toLowerCase().includes("yield") ||
+          key.toLowerCase().includes("percentage")))
+    );
   };
 
   return (
@@ -256,14 +274,38 @@ const LifecycleCard: React.FC<{
                 card.metadata?.[`${key}_label`] ||
                 key;
               const { value: formattedValue, unit } = formatValue(value, key);
+              const isPercentage = isPercentageValue(key, value);
 
               return (
-                <div key={key} className="text-start">
-                  <div className="text-xs text-gray-500 mb-1">{label}</div>
-                  <div className="text-2xl font-bold text-black">
-                    {formattedValue}
-                    {unit && <span className="text-gray-600 ml-1">{unit}</span>}
+                <div key={key} className="flex items-end justify-between">
+                  <div className="text-start">
+                    <div className="text-xs text-gray-500 mb-1">{label}</div>
+                    <div
+                      className={cn(
+                        "text-2xl font-bold",
+                        isPercentage && typeof value === "number"
+                          ? value > 0
+                            ? "text-green-600"
+                            : value < 0
+                              ? "text-red-600"
+                              : "text-gray-600"
+                          : "text-black"
+                      )}
+                    >
+                      {isPercentage &&
+                        typeof value === "number" &&
+                        value > 0 &&
+                        "+"}
+                      {formattedValue}
+                      {unit && (
+                        <span className="text-gray-600 ml-1">{unit}</span>
+                      )}
+                    </div>
                   </div>
+                  {/* Show trend icon for percentage values */}
+                  {isPercentage && typeof value === "number" && (
+                    <div className="flex-shrink-0">{getYieldArrow(value)}</div>
+                  )}
                 </div>
               );
             })}
@@ -468,17 +510,29 @@ const LifecycleCardSkeleton: React.FC<{ animationDelay?: number }> = ({
       <div className="p-4">
         {/* Main Values Vertical Stack Skeleton */}
         <div className="space-y-4 mb-4">
-          <div className="text-start">
-            <div className="h-3 w-16 bg-gray-300 rounded mb-2" />
-            <div className="h-8 w-20 bg-gray-300 rounded" />
+          <div className="flex items-end justify-between">
+            <div className="text-start">
+              <div className="h-3 w-16 bg-gray-300 rounded mb-2" />
+              <div className="h-8 w-20 bg-gray-300 rounded" />
+            </div>
+            {/* Only show trend icon placeholder for percentage-like values */}
+            <div className="w-7 h-7 bg-gray-300 rounded flex-shrink-0" />
           </div>
-          <div className="text-start">
-            <div className="h-3 w-16 bg-gray-300 rounded mb-2" />
-            <div className="h-8 w-20 bg-gray-300 rounded" />
+          <div className="flex items-end justify-between">
+            <div className="text-start">
+              <div className="h-3 w-16 bg-gray-300 rounded mb-2" />
+              <div className="h-8 w-20 bg-gray-300 rounded" />
+            </div>
+            {/* Only show trend icon placeholder for percentage-like values */}
+            <div className="w-7 h-7 bg-gray-300 rounded flex-shrink-0" />
           </div>
-          <div className="text-start">
-            <div className="h-3 w-16 bg-gray-300 rounded mb-2" />
-            <div className="h-8 w-20 bg-gray-300 rounded" />
+          <div className="flex items-end justify-between">
+            <div className="text-start">
+              <div className="h-3 w-16 bg-gray-300 rounded mb-2" />
+              <div className="h-8 w-20 bg-gray-300 rounded" />
+            </div>
+            {/* Only show trend icon placeholder for percentage-like values */}
+            <div className="w-7 h-7 bg-gray-300 rounded flex-shrink-0" />
           </div>
         </div>
       </div>
