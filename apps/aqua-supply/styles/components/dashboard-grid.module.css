@@ -4,6 +4,11 @@
   transition: height 200ms ease;
   /* Ensure proper stacking context */
   z-index: 1;
+  /* Remove any default padding/margins */
+  padding: 0 !important;
+  margin: 0 !important;
+  /* Remove any default spacing */
+  gap: 0 !important;
 }
 
 /* Ensure grid items don't clip content */
@@ -17,6 +22,11 @@
   /* Remove any borders */
   border: none !important;
   box-shadow: none !important;
+  /* Remove any default padding/margins */
+  padding: 0 !important;
+  margin: 0 !important;
+  /* Remove any default spacing */
+  gap: 0 !important;
 }
 
 :global(.react-grid-item) {
@@ -29,6 +39,11 @@
   /* Remove any borders */
   border: none !important;
   box-shadow: none !important;
+  /* Remove any default padding/margins */
+  padding: 0 !important;
+  margin: 0 !important;
+  /* Remove any default spacing */
+  gap: 0 !important;
 }
 
 :global(.react-grid-item.react-grid-placeholder) {
@@ -118,6 +133,11 @@
 :global(.react-grid-item > div) {
   width: 100%;
   height: 100%;
+  /* Remove any default padding/margins */
+  padding: 0 !important;
+  margin: 0 !important;
+  /* Remove any default spacing */
+  gap: 0 !important;
 }
 
 /* Fix dropdown z-index issues */
@@ -333,6 +353,24 @@
 /* Grid container */
 :global(.layout) {
   background: transparent;
+  /* Remove any default padding/margins */
+  padding: 0 !important;
+  margin: 0 !important;
+  /* Remove any default spacing */
+  gap: 0 !important;
+}
+
+/* Remove any default spacing from react-grid-layout */
+:global(.react-grid-layout > *) {
+  margin: 0 !important;
+  padding: 0 !important;
+  gap: 0 !important;
+}
+
+/* Ensure no spacing between grid items */
+:global(.react-grid-item + .react-grid-item) {
+  margin-top: 0 !important;
+  margin-left: 0 !important;
 }
 
 /* Grid items (widgets) */
@@ -372,17 +410,17 @@
 /* Responsive breakpoints */
 @media (max-width: 1200px) {
   :global(.layout) {
-    margin: 0 8px;
+    margin: 0 !important;
   }
 }
 
 @media (max-width: 768px) {
   :global(.layout) {
-    margin: 0 4px;
+    margin: 0 !important;
   }
 
   :global(.react-grid-item) {
-    margin-bottom: 8px;
+    margin-bottom: 0 !important;
   }
 }
 

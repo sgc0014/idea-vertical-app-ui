@@ -224,7 +224,7 @@ const LifecycleCard: React.FC<{
 
   return (
     <div
-      className="rounded-lg border p-4 relative bg-background border-border"
+      className="rounded-lg border p-2 relative bg-background border-border"
       style={{
         borderColor,
         backgroundColor,
@@ -237,7 +237,7 @@ const LifecycleCard: React.FC<{
       <div className="absolute top-3 right-3">{getStatusIcon()}</div>
 
       {/* Header */}
-      <div className="mb-4 pr-8">
+      <div className="mb-2 pr-8">
         <h3 className="font-semibold text-black text-sm">{card.title}</h3>
         {selectedLotNumber && (
           <div className="inline-flex items-center px-2 py-1 rounded-full bg-gray-100 text-text text-xs mt-1">
@@ -248,7 +248,7 @@ const LifecycleCard: React.FC<{
 
       {/* Main Values - Vertical Stack Layout */}
       {mainValues.length > 0 && (
-        <div className="space-y-4 mb-4">
+        <div className="space-y-2 mb-2">
           {mainValues.map(([key, value]) => {
             const label =
               card.metadata?.measureLabels?.[key] ||
@@ -272,7 +272,7 @@ const LifecycleCard: React.FC<{
 
       {/* Yield Value - Below main values, left-aligned */}
       {yieldValue && (
-        <div className="flex items-center gap-2 mb-4">
+        <div className="flex items-center gap-2 mb-2">
           {getYieldArrow()}
           <span className="text-sm text-black">Yield:</span>
           <span
@@ -332,7 +332,7 @@ const LifecycleRecommendations: React.FC<{
   if (!config) return null;
 
   return (
-    <div className="bg-muted/50 rounded-lg p-4 border border-border">
+    <div className="bg-muted/50 rounded-lg p-2 border border-border">
       {loading ? (
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <div className="w-4 h-4 border-2 border-border border-t-transparent rounded-full animate-spin"></div>
@@ -364,7 +364,7 @@ const LifecycleRecommendations: React.FC<{
 
           {/* Expandable Recommendations Section */}
           {isExpanded && data && (
-            <div className="mt-4 bg-background-first rounded-lg p-6 shadow-sm border border-border">
+            <div className="mt-4 bg-background-first rounded-lg p-3 shadow-sm border border-border">
               {/* Header */}
               <div className="flex items-center gap-2 mb-4 pb-3 border-b border-border">
                 <div className="w-5 h-5 bg-blue-500 rounded-full flex items-center justify-center">
@@ -630,7 +630,7 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
   return (
     <div className={cn("w-full overflow-visible", className)} style={style}>
       {/* Container with background */}
-      <div className="bg-background rounded-lg p-4 relative overflow-visible">
+      <div className="bg-background rounded-lg p-2 relative overflow-visible">
         {/* Header */}
         <div className="mb-4 flex items-center justify-between">
           <div>

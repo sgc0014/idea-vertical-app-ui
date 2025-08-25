@@ -280,9 +280,9 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
         // With filters - use container structure like lifecycle chart
         <div className={cn("w-full overflow-visible", className)} style={style}>
           {/* Container with background */}
-          <div className="bg-background rounded-lg p-4 relative overflow-visible">
+          <div className="bg-background rounded-lg p-2 relative overflow-visible">
             {/* Filters positioned above the card */}
-            <div className="mb-4 flex justify-end w-full">
+            <div className="mb-2 flex justify-end w-full">
               <div className="max-w-full overflow-hidden">
                 <FilterPanel
                   filters={config.filters}
@@ -310,7 +310,7 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
             {/* Number card container */}
             <div
               className={cn(
-                "relative rounded-lg border transition-all duration-200 hover:shadow-md overflow-hidden w-full p-4",
+                "relative rounded-lg border transition-all duration-200 hover:shadow-md overflow-hidden w-full p-2",
                 sizeClasses[finalConfig.size || "md"].container,
                 alignmentClasses[finalConfig.alignment || "center"],
                 fontWeightClasses[finalConfig.fontWeight || "semibold"]
@@ -329,7 +329,7 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
               onClick={() => onValueClick?.(data)}
             >
               {/* Title and Icon Row */}
-              <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center justify-between mb-2">
                 {finalConfig.title && (
                   <div
                     className={cn(
