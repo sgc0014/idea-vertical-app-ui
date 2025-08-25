@@ -378,7 +378,7 @@ const mockDashboards: Dashboard[] = [
             icon: {
               name: "hourglass",
               position: "top-right",
-              size: 20,
+              size: 28,
               color: "#dc2626",
             },
             animateOnLoad: true,
@@ -440,7 +440,7 @@ const mockDashboards: Dashboard[] = [
             icon: {
               name: "packageSearch",
               position: "top-right",
-              size: 20,
+              size: 28,
               color: "#3b82f6",
             },
             animateOnLoad: true,
@@ -502,7 +502,7 @@ const mockDashboards: Dashboard[] = [
             icon: {
               name: "package",
               position: "top-right",
-              size: 20,
+              size: 28,
               color: "#f97316",
             },
             animateOnLoad: true,
@@ -582,7 +582,7 @@ const mockDashboards: Dashboard[] = [
             icon: {
               name: "timer",
               position: "top-right",
-              size: 20,
+              size: 28,
               color: "#dc2626",
             },
             animateOnLoad: true,
@@ -667,7 +667,7 @@ const mockDashboards: Dashboard[] = [
             icon: {
               name: "clock",
               position: "top-right",
-              size: 20,
+              size: 28,
               color: "#8b5cf6",
             },
             animateOnLoad: true,
