@@ -203,7 +203,7 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
             onDataTableRowClick: (row: any, index: number) =>
               console.log(`Widget ${id} row clicked:`, row, index),
           }}
-          style={{ width: "100%", height: "100%" }}
+          style={{ width: "100%" }}
         />
       );
     };
@@ -268,9 +268,7 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
         )}
 
         {/* Widget Content */}
-        <div className="w-full h-full p-4 overflow-visible">
-          {renderChart()}
-        </div>
+        <div className="w-full p-4 overflow-visible">{renderChart()}</div>
       </div>
     );
   };
@@ -298,7 +296,7 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
         </div>
       )}
 
-      {/* Dashboard Grid */}
+      {/* Dashboard Grid with Scroll Container */}
       <div className="w-full relative">
         <ResponsiveGridLayout
           className="layout"
