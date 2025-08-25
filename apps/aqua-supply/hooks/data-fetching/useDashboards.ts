@@ -197,6 +197,7 @@ export interface DashboardItem {
       titleIcon?: string; // Icon name to display beside the title
       subtitle?: string;
       lotNumber?: string;
+      borderColor?: string; // Border color for the chart container
       // Filters configuration - maximum of 3 filters
       filters?: FilterConfig[];
       displayConfig?: {
@@ -841,6 +842,7 @@ const mockDashboards: Dashboard[] = [
             titleIcon: "Package", // Icon to display beside the title
             subtitle: "Real-time metrics for Lot: {{lotNumber}}",
             lotNumber: "5P2-464",
+            borderColor: "#e5e7eb", // Very thin border color matching number charts
             filters: [
               {
                 label: "Customer PO",
