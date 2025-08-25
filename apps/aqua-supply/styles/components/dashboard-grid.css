@@ -1,0 +1,99 @@
+/* Dashboard Grid Custom Styles */
+
+/* Grid container */
+.layout {
+  background: transparent;
+}
+
+/* Grid items (widgets) */
+.react-grid-item {
+  transition: all 200ms ease;
+  transition-property: left, top, width, height;
+}
+
+.react-grid-item.cssTransforms {
+  transition-property: transform, width, height;
+}
+
+.react-grid-item.resizing {
+  z-index: 1;
+  will-change: width, height;
+}
+
+.react-grid-item.react-draggable-dragging {
+  transition: none;
+  z-index: 3;
+  will-change: transform;
+}
+
+.react-grid-item.react-grid-placeholder {
+  background: hsl(var(--primary) / 0.1);
+  border: 2px dashed hsl(var(--primary));
+  border-radius: 8px;
+  transition-duration: 100ms;
+  z-index: 2;
+  user-select: none;
+  opacity: 0.8;
+}
+
+/* Resize handles */
+.react-resizable-handle {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  background-repeat: no-repeat;
+  background-origin: content-box;
+  box-sizing: border-box;
+  cursor: se-resize;
+  padding: 0 3px 3px 0;
+}
+
+.react-resizable-handle-se {
+  bottom: 0;
+  right: 0;
+  cursor: se-resize;
+  background-image: url("data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAiIGhlaWdodD0iMjAiIHZpZXdCb3g9IjAgMCAyMCAyMCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTE4IDE4SDE2VjE2SDE4VjE4Wk0xOCAxNEgxNlYxMkgxOFYxNFpNMTQgMThIMTJWMThIMTRaTTE4IDEwSDE2VjhIMThWMThaIiBmaWxsPSJjdXJyZW50Q29sb3IiLz4KPC9zdmc+");
+}
+
+/* Widget styling */
+.widget-drag-handle {
+  cursor: move;
+  user-select: none;
+}
+
+.widget-drag-handle:hover {
+  background-color: hsl(var(--muted) / 0.5);
+}
+
+/* Responsive breakpoints */
+@media (max-width: 1200px) {
+  .layout {
+    margin: 0 8px;
+  }
+}
+
+@media (max-width: 768px) {
+  .layout {
+    margin: 0 4px;
+  }
+
+  .react-grid-item {
+    margin-bottom: 8px;
+  }
+}
+
+/* Animation for widget selection */
+.react-grid-item.selected {
+  box-shadow: 0 0 0 2px hsl(var(--primary) / 0.5);
+}
+
+/* Smooth transitions for all interactive elements */
+.react-grid-item * {
+  transition: all 150ms ease;
+}
+
+/* Better focus states for accessibility */
+.react-grid-item:focus-within {
+  outline: 2px solid hsl(var(--primary));
+  outline-offset: 2px;
+}
