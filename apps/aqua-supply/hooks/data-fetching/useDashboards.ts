@@ -408,7 +408,7 @@ const mockDashboards: Dashboard[] = [
         isEditable: true,
       },
       {
-        id: "chart-1753948142522",
+        id: "chart-1753948142232322",
         type: "number",
         title: "Open GRN",
         description: "Total number of open grn awaiting processing",

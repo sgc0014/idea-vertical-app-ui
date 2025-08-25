@@ -86,7 +86,7 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
       isDraggable: false,
       isResizable: false,
       // Add static flag to prevent any movement
-      static: true,
+      static: false,
     }));
   }, [widgets]);
 
