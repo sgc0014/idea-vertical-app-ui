@@ -107,7 +107,14 @@ const LifecycleCard: React.FC<{
   displayConfig?: LifecycleChartConfig["displayConfig"];
   selectedLotNumber?: string;
   animationDelay?: number;
-}> = ({ card, displayConfig, selectedLotNumber, animationDelay }) => {
+  stepNumber?: number;
+}> = ({
+  card,
+  displayConfig,
+  selectedLotNumber,
+  animationDelay,
+  stepNumber,
+}) => {
   const getStatusIcon = () => {
     // Get status from card.status or from values.value4 (status value)
     const status = (card.status || card.values?.value4 || "pending") as
@@ -195,102 +202,127 @@ const LifecycleCard: React.FC<{
   const borderColor = cardStyle.borderColor || "hsl(var(--border))";
   const backgroundColor = cardStyle.backgroundColor || "hsl(var(--background))";
 
-  // Extract main values for the vertical stack layout
+  // Extract main values for the side-by-side layout
   const mainValues = Object.entries(card.values || {})
     .filter(([key]) => {
       // Skip status values only
       if (displayConfig?.statusValues?.includes(key)) return false;
       return true;
     })
-    .slice(0, 2); // Only take first 2 values for the vertical stack layout
+    .slice(0, 2); // Only take first 2 values for the side-by-side layout
 
-  // Debug logging for packing card
-  if (card.title === "Packing & Pouches") {
-    console.log("Packing card debug:", {
-      cardValues: card.values,
-      mainValues,
-      metadata: card.metadata,
-      measureLabels: card.metadata?.measureLabels,
-      measureUnits: card.metadata?.measureUnits,
-    });
-  }
+  // Find yield value for trend icon
+  const yieldValue = Object.entries(card.values || {}).find(([key]) => {
+    const measureName = key.split(".").pop() || "";
+    return measureName.toLowerCase().includes("yield");
+  });
 
   // Get yield direction for arrow icon
   const getYieldArrow = () => {
-    return null; // No longer needed since we don't separate yield values
+    if (!yieldValue) return null;
+    const [, value] = yieldValue;
+    if (typeof value === "number") {
+      if (value > 0) {
+        return <TrendingUp className="w-5 h-5 text-green-600" />;
+      } else if (value < 0) {
+        return <TrendingDown className="w-5 h-5 text-red-600" />;
+      }
+    }
+    return <Minus className="w-5 h-5 text-gray-600" />;
   };
 
   return (
     <div
-      className="rounded-lg border p-4 relative bg-background border-border"
+      className="rounded-lg border border-border relative bg-background overflow-hidden"
       style={{
-        borderColor,
-        backgroundColor,
         opacity: 0,
         transform: "translateY(20px)",
         animation: `fadeInUp 800ms ease-out ${animationDelay}ms forwards`,
       }}
     >
-      {/* Status Icon */}
-      <div className="absolute top-3 right-3">{getStatusIcon()}</div>
+      {/* Header Section with Colored Background */}
+      <div
+        className="p-3 text-white relative"
+        style={{ backgroundColor: backgroundColor }}
+      >
+        {/* Process Step Number */}
+        {stepNumber && (
+          <div className="inline-flex items-center justify-center w-6 h-6 bg-gray-700 text-white text-sm font-bold rounded-full mr-3">
+            {stepNumber}
+          </div>
+        )}
 
-      {/* Header */}
-      <div className="mb-4 pr-8">
-        <h3 className="font-semibold text-black text-sm">{card.title}</h3>
-        {selectedLotNumber && (
-          <div className="inline-flex items-center px-2 py-1 rounded-full bg-gray-100 text-text text-xs mt-1">
-            Lot: {selectedLotNumber}
+        {/* Title */}
+        <span className="font-semibold text-sm">{card.title}</span>
+
+        {/* Status Icon */}
+        <div className="absolute top-3 right-3">{getStatusIcon()}</div>
+      </div>
+
+      {/* Body Section with White Background */}
+      <div className="p-4">
+        {/* Main Values - Vertical Stack Layout */}
+        {mainValues.length > 0 && (
+          <div className="space-y-4 mb-4">
+            {mainValues.map(([key, value]) => {
+              const label =
+                card.metadata?.measureLabels?.[key] ||
+                displayConfig?.valueLabels?.[key] ||
+                card.metadata?.[`${key}_label`] ||
+                key;
+              const { value: formattedValue, unit } = formatValue(value, key);
+
+              return (
+                <div key={key} className="text-start">
+                  <div className="text-xs text-gray-500 mb-1">{label}</div>
+                  <div className="text-2xl font-bold text-black">
+                    {formattedValue}
+                    {unit && <span className="text-gray-600 ml-1">{unit}</span>}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Yield Value - Below main values with trend icon */}
+        {yieldValue && (
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <span className="text-sm text-black">Yield:</span>
+              <span
+                className={cn(
+                  "text-lg font-bold",
+                  getValueColor(yieldValue[1], yieldValue[0])
+                )}
+              >
+                {(() => {
+                  const { value, unit } = formatValue(
+                    yieldValue[1],
+                    yieldValue[0]
+                  );
+                  return (
+                    <>
+                      {value}
+                      {unit && (
+                        <span className="text-gray-600 ml-1">{unit}</span>
+                      )}
+                    </>
+                  );
+                })()}
+              </span>
+            </div>
+            {/* Show trend icon for all percentage values */}
+            {(() => {
+              const [, value] = yieldValue;
+              if (typeof value === "number") {
+                return getYieldArrow();
+              }
+              return null;
+            })()}
           </div>
         )}
       </div>
-
-      {/* Main Values - Vertical Stack Layout */}
-      {mainValues.length > 0 && (
-        <div className="space-y-4 mb-4">
-          {mainValues.map(([key, value]) => {
-            const label =
-              card.metadata?.measureLabels?.[key] ||
-              displayConfig?.valueLabels?.[key] ||
-              card.metadata?.[`${key}_label`] ||
-              key;
-            const { value: formattedValue, unit } = formatValue(value, key);
-
-            return (
-              <div key={key} className="text-start">
-                <div className="text-xs text-gray-500 mb-1">{label}</div>
-                <div className="text-2xl font-bold text-black">
-                  {formattedValue}
-                  {unit && <span className="text-gray-600 ml-1">{unit}</span>}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {/* Anomalies */}
-      {card.anomalies && card.anomalies.length > 0 && (
-        <div className="mb-3">
-          <div className="text-xs text-orange-600 mb-1">
-            Detected Anomalies:
-          </div>
-          {card.anomalies.map((anomaly, index) => (
-            <div
-              key={index}
-              className="inline-block bg-red-500 text-white text-xs px-2 py-1 rounded-md"
-            >
-              {anomaly}
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* Last Updated */}
-      {card.metadata?.lastUpdated && (
-        <div className="text-xs text-black">
-          Last updated: {card.metadata.lastUpdated}
-        </div>
-      )}
     </div>
   );
 };
@@ -466,59 +498,45 @@ const LifecycleCardSkeleton: React.FC<{ animationDelay?: number }> = ({
 }) => {
   return (
     <div
-      className="rounded-lg p-4 relative bg-background"
+      className="rounded-lg border border-border relative bg-background overflow-hidden"
       style={{
         opacity: 0,
         transform: "translateY(20px)",
         animation: `fadeInUp 800ms ease-out ${animationDelay}ms forwards`,
       }}
     >
-      {/* Status Icon Skeleton */}
-      <div className="absolute top-3 right-3">
-        <div className="w-5 h-5 bg-muted rounded-full" />
-      </div>
-
-      {/* Header Skeleton */}
-      <div className="mb-4 pr-8">
-        <div className="h-4 w-2/3 bg-muted rounded mb-2" />
-        <div className="h-3 w-1/3 bg-muted rounded" />
-      </div>
-
-      {/* Main Values Vertical Stack Skeleton */}
-      <div className="space-y-4 mb-4">
-        <div className="text-start">
-          <div className="h-3 w-16 bg-muted rounded mb-2" />
-          <div className="h-8 w-20 bg-muted rounded" />
+      {/* Header Section Skeleton */}
+      <div className="p-3 bg-blue-200 relative">
+        <div className="flex items-center">
+          <div className="w-6 h-6 bg-gray-400 rounded-full mr-3" />
+          <div className="h-4 w-24 bg-gray-400 rounded" />
         </div>
-        <div className="text-start">
-          <div className="h-3 w-16 bg-muted rounded mb-2" />
-          <div className="h-8 w-20 bg-muted rounded" />
+        <div className="absolute top-3 right-3 w-5 h-5 bg-gray-400 rounded-full" />
+      </div>
+
+      {/* Body Section Skeleton */}
+      <div className="p-4">
+        {/* Main Values Vertical Stack Skeleton */}
+        <div className="space-y-4 mb-4">
+          <div className="text-start">
+            <div className="h-3 w-16 bg-gray-300 rounded mb-2" />
+            <div className="h-8 w-20 bg-gray-300 rounded" />
+          </div>
+          <div className="text-start">
+            <div className="h-3 w-16 bg-gray-300 rounded mb-2" />
+            <div className="h-8 w-20 bg-gray-300 rounded" />
+          </div>
+        </div>
+
+        {/* Yield Value Skeleton */}
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="h-4 w-16 bg-gray-300 rounded" />
+            <div className="h-6 w-20 bg-gray-300 rounded" />
+          </div>
+          <div className="w-5 h-5 bg-gray-300 rounded" />
         </div>
       </div>
-
-      {/* Yield Value Skeleton */}
-      <div className="flex items-center gap-2 mb-4">
-        <div className="w-5 h-5 bg-muted rounded" />
-        <div className="h-4 w-16 bg-muted rounded" />
-        <div className="h-6 w-20 bg-muted rounded" />
-      </div>
-
-      {/* Last Updated Skeleton */}
-      <div className="h-3 w-1/3 bg-muted rounded" />
-
-      {/* Animation keyframes */}
-      <style jsx>{`
-        @keyframes fadeInUp {
-          from {
-            opacity: 0;
-            transform: translateY(20px);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-      `}</style>
     </div>
   );
 };
@@ -657,6 +675,7 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
                     displayConfig={config.displayConfig}
                     selectedLotNumber={filterValues["Lot Number"]}
                     animationDelay={index * 100}
+                    stepNumber={index + 1} // Pass step number
                   />
                 </div>
               ))}
