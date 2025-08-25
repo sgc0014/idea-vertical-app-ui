@@ -1,8 +1,7 @@
 // AlertsHistorySection.tsx
-import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { AlertTriangle, Check, Clock, Info } from "lucide-react";
+import { AlertTriangle, Check, Clock } from "lucide-react";
 
 
 
