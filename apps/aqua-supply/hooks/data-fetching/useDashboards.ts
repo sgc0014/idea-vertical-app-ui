@@ -194,6 +194,7 @@ export interface DashboardItem {
     // Lifecycle chart specific
     lifecycleConfig?: {
       title?: string;
+      titleIcon?: string; // Icon name to display beside the title
       subtitle?: string;
       lotNumber?: string;
       // Filters configuration - maximum of 3 filters
@@ -837,6 +838,7 @@ const mockDashboards: Dashboard[] = [
           },
           lifecycleConfig: {
             title: "Production Lifecycle Overview",
+            titleIcon: "BarChart3", // Icon to display beside the title
             subtitle: "Real-time metrics for Lot: {{lotNumber}}",
             lotNumber: "5P2-464",
             filters: [

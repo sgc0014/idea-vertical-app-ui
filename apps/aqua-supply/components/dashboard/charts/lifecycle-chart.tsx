@@ -11,6 +11,7 @@ import {
   TrendingUp,
   TrendingDown,
   Minus,
+  BarChart3,
 } from "lucide-react";
 import { FilterPanel, type FilterConfig } from "@/components/ui/filter-panel";
 
@@ -27,6 +28,7 @@ export interface LifecycleCardData {
 
 export interface LifecycleChartConfig {
   title?: string;
+  titleIcon?: string; // Icon name to display beside the title
   subtitle?: string;
   cards: LifecycleCardData[];
   className?: string;
@@ -622,6 +624,19 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
     }
   );
 
+  // Function to get the title icon component
+  const getTitleIcon = (iconName?: string) => {
+    if (!iconName) return null;
+
+    const iconMap: Record<string, React.ComponentType<any>> = {
+      BarChart3: BarChart3,
+      // Add more icons as needed
+    };
+
+    const IconComponent = iconMap[iconName];
+    return IconComponent ? <IconComponent className="w-5 h-5 mr-2" /> : null;
+  };
+
   const handleFilterChange = (filterLabel: string, newValue: string) => {
     console.log(`Lifecycle chart: filter changed ${filterLabel} = ${newValue}`);
 
@@ -680,7 +695,8 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
         <div className="mb-4 flex items-center justify-between">
           <div>
             {config.title && (
-              <h2 className="text-lg font-semibold text-text">
+              <h2 className="text-lg font-semibold text-text flex items-center">
+                {getTitleIcon(config.titleIcon)}
                 {config.title}
               </h2>
             )}
