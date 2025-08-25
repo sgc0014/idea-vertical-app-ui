@@ -868,10 +868,6 @@ const mockDashboards: Dashboard[] = [
                 value: "",
                 onChange: (value: string) =>
                   console.log("Lot Number changed:", value),
-                dependsOn: {
-                  filterLabel: "Customer PO",
-                  applyAsFilter: true, // Apply Customer PO value as a filter in Lot Number query
-                },
                 options: [],
                 data: [
                   {
@@ -879,14 +875,7 @@ const mockDashboards: Dashboard[] = [
                     cubeQuery: {
                       measures: ["GRADING_SOAKING.total_records"],
                       dimensions: ["GRADING_SOAKING.plant_lot_number"],
-                      filters: [
-                        // This filter will be dynamically populated with Customer PO value
-                        {
-                          member: "GRADING_SOAKING.grading_sale_order",
-                          operator: "equals",
-                          values: ["{{customerPO}}"], // Placeholder that will be replaced
-                        },
-                      ],
+                      filters: [],
                       timeDimensions: [],
                       order: {
                         "GRADING_SOAKING.total_records": "desc",
@@ -1164,6 +1153,51 @@ const mockDashboards: Dashboard[] = [
                           values: ["{{customerPO}}"],
                         },
                       ],
+                    },
+                  },
+                ],
+              },
+              {
+                id: "card-packing",
+                title: "Packing & Pouches",
+                metadata: {
+                  stage: "packing",
+                  cardStyle: {
+                    borderColor: "#059669",
+                    backgroundColor: "#ecfdf5",
+                  },
+                },
+                // Label overrides for measure names
+                labelOverrides: {
+                  "PACKING_YIELD.total_packing_weight": "Total Packing Weight",
+                  "PACKING_YIELD.avg_packing_yield": "Average Packing Yield",
+                },
+                // Unit overrides for measure values
+                unitOverrides: {
+                  "PACKING_YIELD.total_packing_weight": "kg",
+                  "PACKING_YIELD.avg_packing_yield": "%",
+                },
+                data: [
+                  {
+                    source: "cube",
+                    cubeQuery: {
+                      limit: 5000,
+                      measures: ["PACKING_YIELD.total_packing_weight"],
+                      dimensions: [],
+                      filters: [],
+                      timeDimensions: [],
+                      order: {},
+                    },
+                  },
+                  {
+                    source: "cube",
+                    cubeQuery: {
+                      limit: 5000,
+                      measures: ["PACKING_YIELD.avg_packing_yield"],
+                      dimensions: [],
+                      filters: [],
+                      timeDimensions: [],
+                      order: {},
                     },
                   },
                 ],
