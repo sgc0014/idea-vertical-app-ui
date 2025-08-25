@@ -178,19 +178,14 @@ const LifecycleCard: React.FC<{
       return extractValueAndUnit(formattedValue);
     }
 
-    // For other values, format the number and use the configured unit directly
-    if (typeof value === "number") {
-      // Format the number value
-      let formattedValue: string;
-      if (unit === "%") {
-        formattedValue = value.toFixed(2);
-      } else if (unit === "kg") {
-        formattedValue = value.toLocaleString();
-      } else {
-        formattedValue = value.toString();
-      }
-
-      return { value: formattedValue, unit };
+    // For other values, use smart formatting for the value but keep the configured unit
+    if (typeof value === "number" || typeof value === "string") {
+      // Use smart formatting for consistent decimal handling
+      const formattedValue = smartFormat(value, key, unit);
+      // Extract the formatted value but use our configured unit
+      const { value: extractedValue } = extractValueAndUnit(formattedValue);
+      
+      return { value: extractedValue, unit };
     }
 
     return { value: String(value), unit };
