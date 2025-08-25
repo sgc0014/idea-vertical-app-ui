@@ -9,6 +9,7 @@ import { useAlert } from "@/contexts/alert-context";
 import { useToast } from "@/hooks/use-toast";
 import { ReactElement } from "react";
 
+
 function AlertPageContent() {
   const { isSaving, saveAlertSettings } = useAlert();
   const { toast } = useToast();
