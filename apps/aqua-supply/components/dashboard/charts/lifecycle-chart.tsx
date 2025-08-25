@@ -11,7 +11,6 @@ import {
   TrendingUp,
   TrendingDown,
   Minus,
-  ChevronRight,
 } from "lucide-react";
 import { FilterPanel, type FilterConfig } from "@/components/ui/filter-panel";
 
@@ -184,7 +183,7 @@ const LifecycleCard: React.FC<{
       const formattedValue = smartFormat(value, key, unit);
       // Extract the formatted value but use our configured unit
       const { value: extractedValue } = extractValueAndUnit(formattedValue);
-      
+
       return { value: extractedValue, unit };
     }
 
@@ -643,28 +642,23 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
         </div>
 
         {/* Cards */}
-        <div className="flex flex-wrap items-center gap-4 w-full">
+        <div className="flex overflow-x-auto gap-4 w-full pb-2">
           {config.cardsLoading || !config.cards || config.cards.length === 0
             ? Array.from({ length: 3 }).map((_, index: number) => (
-                <div key={index} className="flex-1 min-w-[280px] max-w-[400px]">
+                <div key={index} className="flex-shrink-0 w-[280px]">
                   <LifecycleCardSkeleton animationDelay={index * 100} />
                 </div>
               ))
             : config.cards.map((card, index) => (
-                <React.Fragment key={card.id}>
-                  <div className="flex-1 min-w-[280px] max-w-[400px]">
-                    <LifecycleCard
-                      key={`${card.id}-${filterValues["Lot Number"] || "no-lot"}-${filterValues["Customer PO"] || "no-po"}`}
-                      card={card}
-                      displayConfig={config.displayConfig}
-                      selectedLotNumber={filterValues["Lot Number"]}
-                      animationDelay={index * 100}
-                    />
-                  </div>
-                  {index < config.cards.length - 1 && (
-                    <ChevronRight className="w-6 h-6 text-muted-foreground flex-shrink-0" />
-                  )}
-                </React.Fragment>
+                <div key={card.id} className="flex-shrink-0 w-[280px]">
+                  <LifecycleCard
+                    key={`${card.id}-${filterValues["Lot Number"] || "no-lot"}-${filterValues["Customer PO"] || "no-po"}`}
+                    card={card}
+                    displayConfig={config.displayConfig}
+                    selectedLotNumber={filterValues["Lot Number"]}
+                    animationDelay={index * 100}
+                  />
+                </div>
               ))}
         </div>
 
