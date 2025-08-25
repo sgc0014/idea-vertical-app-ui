@@ -250,7 +250,7 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
     };
 
     return (
-      <div className={cn("flex flex-col gap-1", getTrendColor())}>
+      <div className={cn("flex gap-1", getTrendColor())}>
         <div className="flex items-center gap-1">
           <span className="text-sm">{getTrendIcon()}</span>
           <span className="text-sm font-medium">
@@ -328,94 +328,103 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
               }}
               onClick={() => onValueClick?.(data)}
             >
-              {/* Main Value and Icon Row - Now First */}
-              <div className="flex items-center justify-between mb-3">
-                <div
-                  className={cn(
-                    "leading-tight text-gray-900 dark:text-gray-100 font-bold",
-                    !finalConfig.valueFontSize &&
-                      sizeClasses[finalConfig.size || "md"].value,
-                    onValueClick && "cursor-pointer hover:opacity-80"
-                  )}
-                  style={{
-                    fontSize: finalConfig.valueFontSize || undefined,
-                  }}
-                >
-                  {loading ? (
-                    <div className="flex items-center justify-center">
-                      <div className="animate-pulse bg-muted rounded h-16 w-32"></div>
-                    </div>
-                  ) : (
-                    <>
-                      {formattedValue.value}
-                      {formattedValue.unit && (
-                        <span className="text-gray-600 ml-1">
-                          {formattedValue.unit}
-                        </span>
-                      )}
-                    </>
-                  )}
-                </div>
-
-                {/* Icon aligned with main value */}
-                {finalConfig.icon && finalConfig.icon.name && (
-                  <div className="flex-shrink-0">
-                    {(() => {
-                      const IconComponent = getIconComponent(
-                        finalConfig.icon.name
-                      );
-                      if (!IconComponent) return null;
-
-                      return (
-                        <IconComponent
-                          size={finalConfig.icon.size || 20}
-                          className={cn(
-                            "text-gray-400 dark:text-gray-500",
-                            finalConfig.icon.color &&
-                              `text-[${finalConfig.icon.color}]`
-                          )}
-                        />
-                      );
-                    })()}
+              {/* Main container with flex column to enable bottom positioning */}
+              <div className="flex flex-col h-full">
+                {/* Main Value and Icon Row - Top */}
+                <div className="flex items-center justify-between mb-3">
+                  <div
+                    className={cn(
+                      "leading-tight text-gray-900 dark:text-gray-100 font-bold",
+                      !finalConfig.valueFontSize &&
+                        sizeClasses[finalConfig.size || "md"].value,
+                      onValueClick && "cursor-pointer hover:opacity-80"
+                    )}
+                    style={{
+                      fontSize: finalConfig.valueFontSize || undefined,
+                    }}
+                  >
+                    {loading ? (
+                      <div className="flex items-center justify-center">
+                        <div className="animate-pulse bg-muted rounded h-16 w-32"></div>
+                      </div>
+                    ) : (
+                      <>
+                        {formattedValue.value}
+                        {formattedValue.unit && (
+                          <span className="text-gray-600 ml-1">
+                            {formattedValue.unit}
+                          </span>
+                        )}
+                      </>
+                    )}
                   </div>
-                )}
+
+                  {/* Icon aligned with main value */}
+                  {finalConfig.icon && finalConfig.icon.name && (
+                    <div className="flex-shrink-0">
+                      {(() => {
+                        const IconComponent = getIconComponent(
+                          finalConfig.icon.name
+                        );
+                        if (!IconComponent) return null;
+
+                        return (
+                          <IconComponent
+                            size={finalConfig.icon.size || 20}
+                            className={cn(
+                              "text-gray-400 dark:text-gray-500",
+                              finalConfig.icon.color &&
+                                `text-[${finalConfig.icon.color}]`
+                            )}
+                          />
+                        );
+                      })()}
+                    </div>
+                  )}
+                </div>
+
+                {/* Spacer to push title and subtitle to bottom */}
+                <div className="flex-1" />
+
+                {/* Title and Subtitle - Bottom */}
+                <div className="mt-auto">
+                  {/* Title */}
+                  {finalConfig.title && (
+                    <div
+                      className={cn(
+                        "text-gray-900 dark:text-gray-100 mb-2",
+                        !finalConfig.titleFontSize &&
+                          sizeClasses[finalConfig.size || "md"].title
+                      )}
+                      style={{
+                        fontSize: finalConfig.titleFontSize || undefined,
+                      }}
+                    >
+                      {finalConfig.title}
+                    </div>
+                  )}
+
+                  {/* Subtitle */}
+                  {finalConfig.subtitle && (
+                    <div
+                      className={cn(
+                        "text-gray-600 dark:text-gray-400 font-normal",
+                        !finalConfig.subtitleFontSize &&
+                          sizeClasses[finalConfig.size || "md"].subtitle
+                      )}
+                      style={{
+                        fontSize: finalConfig.subtitleFontSize || undefined,
+                      }}
+                    >
+                      {loading ? (
+                        <div className="animate-pulse bg-muted rounded h-3 w-24"></div>
+                      ) : (
+                        finalConfig.subtitle
+                      )}
+                    </div>
+                  )}
+                </div>
               </div>
-
-              {/* Title - Now Second */}
-              {finalConfig.title && (
-                <div
-                  className={cn(
-                    "text-gray-900 dark:text-gray-100 mb-3",
-                    !finalConfig.titleFontSize &&
-                      sizeClasses[finalConfig.size || "md"].title
-                  )}
-                  style={{
-                    fontSize: finalConfig.titleFontSize || undefined,
-                  }}
-                >
-                  {finalConfig.title}
-                </div>
-              )}
-
-              {/* Subtitle */}
-              {finalConfig.subtitle && (
-                <div
-                  className={cn(
-                    "mt-2 text-gray-600 dark:text-gray-400 font-normal",
-                    !finalConfig.subtitleFontSize &&
-                      sizeClasses[finalConfig.size || "md"].subtitle
-                  )}
-                  style={{
-                    fontSize: finalConfig.subtitleFontSize || undefined,
-                  }}
-                >
-                  {loading ? (
-                    <div className="animate-pulse bg-muted rounded h-3 w-24"></div>
-                  ) : (
-                    finalConfig.subtitle
-                  )}
-                </div>
-              )}
 
               {/* Trend Indicator */}
               {loading ? (
@@ -452,92 +461,103 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
           }}
           onClick={() => onValueClick?.(data)}
         >
-          {/* Main Value and Icon Row - Now First */}
-          <div className="flex items-center justify-between mb-3">
-            <div
-              className={cn(
-                "leading-tight text-gray-900 dark:text-gray-100 font-bold",
-                !finalConfig.valueFontSize &&
-                  sizeClasses[finalConfig.size || "md"].value,
-                onValueClick && "cursor-pointer hover:opacity-80"
-              )}
-              style={{
-                fontSize: finalConfig.valueFontSize || undefined,
-              }}
-            >
-              {loading ? (
-                <div className="flex items-center justify-center">
-                  <div className="animate-pulse bg-muted rounded h-16 w-32"></div>
-                </div>
-              ) : (
-                <>
-                  {formattedValue.value}
-                  {formattedValue.unit && (
-                    <span className="text-gray-600 ml-1">
-                      {formattedValue.unit}
-                    </span>
-                  )}
-                </>
-              )}
-            </div>
-
-            {/* Icon aligned with main value */}
-            {finalConfig.icon && finalConfig.icon.name && (
-              <div className="flex-shrink-0">
-                {(() => {
-                  const IconComponent = getIconComponent(finalConfig.icon.name);
-                  if (!IconComponent) return null;
-
-                  return (
-                    <IconComponent
-                      size={finalConfig.icon.size || 20}
-                      className={cn(
-                        "text-gray-400 dark:text-gray-500",
-                        finalConfig.icon.color &&
-                          `text-[${finalConfig.icon.color}]`
-                      )}
-                    />
-                  );
-                })()}
+          {/* Main container with flex column to enable bottom positioning */}
+          <div className="flex flex-col h-full">
+            {/* Main Value and Icon Row - Top */}
+            <div className="flex items-center justify-between mb-3">
+              <div
+                className={cn(
+                  "leading-tight text-gray-900 dark:text-gray-100 font-bold",
+                  !finalConfig.valueFontSize &&
+                    sizeClasses[finalConfig.size || "md"].value,
+                  onValueClick && "cursor-pointer hover:opacity-80"
+                )}
+                style={{
+                  fontSize: finalConfig.valueFontSize || undefined,
+                }}
+              >
+                {loading ? (
+                  <div className="flex items-center justify-center">
+                    <div className="animate-pulse bg-muted rounded h-16 w-32"></div>
+                  </div>
+                ) : (
+                  <>
+                    {formattedValue.value}
+                    {formattedValue.unit && (
+                      <span className="text-gray-600 ml-1">
+                        {formattedValue.unit}
+                      </span>
+                    )}
+                  </>
+                )}
               </div>
-            )}
+
+              {/* Icon aligned with main value */}
+              {finalConfig.icon && finalConfig.icon.name && (
+                <div className="flex-shrink-0">
+                  {(() => {
+                    const IconComponent = getIconComponent(
+                      finalConfig.icon.name
+                    );
+                    if (!IconComponent) return null;
+
+                    return (
+                      <IconComponent
+                        size={finalConfig.icon.size || 20}
+                        className={cn(
+                          "text-gray-400 dark:text-gray-500",
+                          finalConfig.icon.color &&
+                            `text-[${finalConfig.icon.color}]`
+                        )}
+                      />
+                    );
+                  })()}
+                </div>
+              )}
+            </div>
+
+            {/* Spacer to push title and subtitle to bottom */}
+            <div className="flex-1" />
+
+            {/* Title and Subtitle - Bottom */}
+            <div className="mt-auto">
+              {/* Title */}
+              {finalConfig.title && (
+                <div
+                  className={cn(
+                    "text-gray-900 dark:text-gray-100 mb-2",
+                    !finalConfig.titleFontSize &&
+                      sizeClasses[finalConfig.size || "md"].title
+                  )}
+                  style={{
+                    fontSize: finalConfig.titleFontSize || undefined,
+                  }}
+                >
+                  {finalConfig.title}
+                </div>
+              )}
+
+              {/* Subtitle */}
+              {finalConfig.subtitle && (
+                <div
+                  className={cn(
+                    "text-gray-600 dark:text-gray-400 font-normal",
+                    !finalConfig.subtitleFontSize &&
+                      sizeClasses[finalConfig.size || "md"].subtitle
+                  )}
+                  style={{
+                    fontSize: finalConfig.subtitleFontSize || undefined,
+                  }}
+                >
+                  {loading ? (
+                    <div className="animate-pulse bg-muted rounded h-3 w-24"></div>
+                  ) : (
+                    finalConfig.subtitle
+                  )}
+                </div>
+              )}
+            </div>
           </div>
-
-          {/* Title - Now Second */}
-          {finalConfig.title && (
-            <div
-              className={cn(
-                "text-gray-900 dark:text-gray-100 mb-3",
-                !finalConfig.titleFontSize &&
-                  sizeClasses[finalConfig.size || "md"].title
-              )}
-              style={{
-                fontSize: finalConfig.titleFontSize || undefined,
-              }}
-            >
-              {finalConfig.title}
-            </div>
-          )}
-
-          {/* Subtitle */}
-          {finalConfig.subtitle && (
-            <div
-              className={cn(
-                "mt-2 text-gray-600 dark:text-gray-400 font-normal",
-                !finalConfig.subtitleFontSize &&
-                  sizeClasses[finalConfig.size || "md"].subtitle
-              )}
-              style={{
-                fontSize: finalConfig.subtitleFontSize || undefined,
-              }}
-            >
-              {loading ? (
-                <div className="animate-pulse bg-muted rounded h-3 w-24"></div>
-              ) : (
-                finalConfig.subtitle
-              )}
-            </div>
-          )}
 
           {/* Trend Indicator */}
           {loading ? (
