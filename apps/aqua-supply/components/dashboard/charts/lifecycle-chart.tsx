@@ -166,26 +166,34 @@ const LifecycleCard: React.FC<{
       return { value: "0", unit: "" };
     }
 
-    // Use smart formatting service for consistent decimal handling
-    if (typeof value === "number" || typeof value === "string") {
-      // Get the unit from metadata
-      const unit =
-        card.metadata?.measureUnits?.[key] ||
-        card.metadata?.[`${key}_unit`] ||
-        "";
+    // Get the unit from metadata
+    const unit =
+      card.metadata?.measureUnits?.[key] ||
+      card.metadata?.[`${key}_unit`] ||
+      "";
 
-      // For percentage values, use percentage formatting
-      if (displayConfig?.percentageValues?.includes(key)) {
-        const formattedValue = `${getValuePrefix(value, key)}${smartFormat(value, key, unit)}`;
-        return extractValueAndUnit(formattedValue);
-      }
-
-      // For other values, use smart formatting based on key and context with the unit
-      const formattedValue = smartFormat(value, key, unit);
+    // For percentage values, use percentage formatting
+    if (displayConfig?.percentageValues?.includes(key)) {
+      const formattedValue = `${getValuePrefix(value, key)}${smartFormat(value, key, unit)}`;
       return extractValueAndUnit(formattedValue);
     }
 
-    return { value: String(value), unit: "" };
+    // For other values, format the number and use the configured unit directly
+    if (typeof value === "number") {
+      // Format the number value
+      let formattedValue: string;
+      if (unit === "%") {
+        formattedValue = value.toFixed(2);
+      } else if (unit === "kg") {
+        formattedValue = value.toLocaleString();
+      } else {
+        formattedValue = value.toString();
+      }
+
+      return { value: formattedValue, unit };
+    }
+
+    return { value: String(value), unit };
   };
 
   // Get card styling from metadata
