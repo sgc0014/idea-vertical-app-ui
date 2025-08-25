@@ -2,6 +2,7 @@ import { ThemeProvider } from '@/components/theme-provider';
 import { Toaster } from '@/components/ui/toaster';
 import { Inter } from 'next/font/google';
 import { AuthProvider } from '@/contexts/oauth-context';
+import { AlertProvider } from '@/contexts/alert-context';
 import { usePathname } from 'next/navigation';
 
 const inter = Inter({ subsets: ['latin', 'latin-ext'] });
@@ -23,7 +24,9 @@ export default function RootLayout({
           </>
         ) : (
           <AuthProvider>
-            {children}
+            <AlertProvider>
+              {children}
+            </AlertProvider>
             <Toaster />
           </AuthProvider>
         )}
