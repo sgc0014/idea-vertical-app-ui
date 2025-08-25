@@ -3,18 +3,10 @@ import AlertSection from "@/components/alerts/alerts-section";
 import AlertSettings from "@/components/alerts/alerts-setting";
 import ThresholdConfiguration from "@/components/alerts/threshold-configuration";
 import DashboardLayout from "@/components/layouts/dashboard-layout";
-import { Badge } from "@/components/ui/badge";
+import { useAlert } from "@/contexts/alert-context";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select/select";
-import { Switch } from "@/components/ui/switch";
 import { H1 } from "@/components/ui/typography";
+import { useToast } from "@/hooks/use-toast";
 import {
   AlertCircle,
   AlertTriangle,
@@ -39,16 +31,9 @@ interface Alert {
   acknowledged: boolean;
 }
 
-export default function AlertPage() {
-  const [yieldAnomalies, setYieldAnomalies] = useState(true);
-  const [processDelays, setProcessDelays] = useState(true);
-  const [qualityIssues, setQualityIssues] = useState(true);
-  const [equipmentAlerts, setEquipmentAlerts] = useState(false);
-  const [newEmail, setNewEmail] = useState("");
-  const [receiverEmails, setReceiverEmails] = useState([
-    "manager@seafoodcompany.com",
-    "supervisor@seafoodcompany.com",
-  ]);
+function AlertPageContent() {
+  const { alertSettings, isLoading, isSaving, saveAlertSettings } = useAlert();
+  const { toast } = useToast();
 
   const [alerts, setAlerts] = useState<Alert[]>([
     {
@@ -82,78 +67,6 @@ export default function AlertPage() {
       acknowledged: false,
     },
   ]);
-
-  // --- Add new state for grading thresholds ---
-  const [countSpeciesThresholds, setCountSpeciesThresholds] = useState([
-    {
-      count: 15,
-      species: "Black Tiger",
-      yieldLossThreshold: 4.5,
-      acceptableYield: 87,
-    },
-    {
-      count: 20,
-      species: "Vannamei",
-      yieldLossThreshold: 4.5,
-      acceptableYield: 86,
-    },
-    {
-      count: 20,
-      species: "Black Tiger",
-      yieldLossThreshold: 4,
-      acceptableYield: 88,
-    },
-  ]);
-  const [newCount, setNewCount] = useState("");
-  const [newSpecies, setNewSpecies] = useState("");
-  const [newYieldLoss, setNewYieldLoss] = useState("");
-  const [newAcceptableYield, setNewAcceptableYield] = useState("");
-  const speciesOptions = ["Black Tiger", "Vannamei"];
-
-  const addCountSpecies = () => {
-    if (
-      newCount &&
-      newSpecies &&
-      newYieldLoss &&
-      newAcceptableYield &&
-      !countSpeciesThresholds.some(
-        (t) => t.count === Number(newCount) && t.species === newSpecies
-      )
-    ) {
-      setCountSpeciesThresholds([
-        ...countSpeciesThresholds,
-        {
-          count: Number(newCount),
-          species: newSpecies,
-          yieldLossThreshold: Number(newYieldLoss),
-          acceptableYield: Number(newAcceptableYield),
-        },
-      ]);
-      setNewCount("");
-      setNewSpecies("");
-      setNewYieldLoss("");
-      setNewAcceptableYield("");
-    }
-  };
-
-  const removeThreshold = (count: number, species: string) => {
-    setCountSpeciesThresholds(
-      countSpeciesThresholds.filter(
-        (t) => !(t.count === count && t.species === species)
-      )
-    );
-  };
-
-  const addEmail = () => {
-    if (newEmail && !receiverEmails.includes(newEmail)) {
-      setReceiverEmails([...receiverEmails, newEmail]);
-      setNewEmail("");
-    }
-  };
-
-  const removeEmail = (email: string) => {
-    setReceiverEmails(receiverEmails.filter((e) => e !== email));
-  };
 
   const acknowledgeAlert = (id: string) => {
     setAlerts(
@@ -211,6 +124,22 @@ export default function AlertPage() {
   const activeAlerts = alerts.filter((a) => !a.acknowledged).length;
   const acknowledgedCount = alerts.filter((a) => a.acknowledged).length;
 
+  const handleSaveSettings = async () => {
+    try {
+      await saveAlertSettings();
+      toast({
+        title: "Success",
+        description: "Alert settings saved successfully",
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to save alert settings",
+        variant: "destructive",
+      });
+    }
+  };
+
   return (
     <div className="space-y-6 py-8 w-full">
       <div>
@@ -233,16 +162,22 @@ export default function AlertPage() {
 
       <ThresholdConfiguration />
       <div className="flex gap-2 w-full">
-              <Button variant="default" className=" mt-4 flex-1">
-                Save Settings
-              </Button>
-              <Button variant="secondary" className=" mt-4 ">
-                Test email
-              </Button>
-            </div>
+        <Button 
+          variant="default" 
+          className="mt-4 flex-1"
+          onClick={handleSaveSettings}
+          disabled={isSaving}
+        >
+          {isSaving ? "Saving..." : "Save Settings"}
+        </Button>
+      </div>
       </div>
     </div>
   );
+}
+
+export default function AlertPage() {
+  return <AlertPageContent />;
 }
 
 AlertPage.getLayout = function getLayout(page: ReactElement) {

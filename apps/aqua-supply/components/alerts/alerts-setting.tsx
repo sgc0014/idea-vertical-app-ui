@@ -1,12 +1,13 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { AlertTriangle, Zap, Clock, X, Plus, MessageCircle, Settings } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useAlert } from '@/contexts/alert-context';
 
 interface AlertSettingsProps {
   className?: string;
@@ -269,6 +270,8 @@ const alertSettingsData: AlertSettingsData = {
 };
 
 export default function AlertSettings({ className }: AlertSettingsProps) {
+  const { alertSettings, toggleAlertType, addRecipient: addRecipientToContext, removeRecipient: removeRecipientFromContext } = useAlert();
+  
   // Dynamic state management based on manifest
   const [alertTypeStates, setAlertTypeStates] = useState<Record<string, boolean>>(() => {
     const initialStates: Record<string, boolean> = {};
@@ -310,6 +313,16 @@ export default function AlertSettings({ className }: AlertSettingsProps) {
     return initialInputs;
   });
 
+  // Sync with context when alertSettings changes
+  useEffect(() => {
+    // Update alert type states from context
+    const newAlertTypeStates: Record<string, boolean> = {};
+    alertSettings.alert_types.forEach(alertType => {
+      newAlertTypeStates[alertType.alert_types] = alertType.is_active;
+    });
+    setAlertTypeStates(newAlertTypeStates);
+  }, [alertSettings]);
+
   // Helper functions
   const getIconComponent = (iconUrl: string) => {
     if (iconUrl.includes('triangle-alert')) return AlertTriangle;
@@ -328,10 +341,12 @@ export default function AlertSettings({ className }: AlertSettingsProps) {
   };
 
   const handleAlertTypeToggle = (alertId: string) => {
+    const newState = !alertTypeStates[alertId];
     setAlertTypeStates(prev => ({
       ...prev,
-      [alertId]: !prev[alertId]
+      [alertId]: newState
     }));
+    toggleAlertType(alertId, newState);
   };
 
   const addRecipient = (alertId: string) => {
@@ -345,6 +360,10 @@ export default function AlertSettings({ className }: AlertSettingsProps) {
         ...prev,
         [alertId]: ''
       }));
+      
+      // Extract stage and alert type from alertId (e.g., "grading_yield_anomalies" -> "grading", "yield_anomalies")
+      const [stage, alertType] = alertId.split('_');
+      addRecipientToContext(stage, alertType, inputValue);
     }
   };
 
@@ -353,6 +372,10 @@ export default function AlertSettings({ className }: AlertSettingsProps) {
       ...prev,
       [alertId]: prev[alertId]?.filter(p => p !== phone) || []
     }));
+    
+    // Extract stage and alert type from alertId
+    const [stage, alertType] = alertId.split('_');
+    removeRecipientFromContext(stage, alertType, phone);
   };
 
   const handleInputChange = (alertId: string, value: string) => {

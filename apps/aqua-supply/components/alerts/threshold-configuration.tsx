@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { X, Plus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Switch } from '@/components/ui/switch';
+import { useAlert } from '@/contexts/alert-context';
 
 // Define the structure based on the new manifest
 interface Field {
@@ -331,6 +332,8 @@ const mockSKUOptions = ["3-5/SSOP1/S2S2/3-5/120Min", "4-6/SSOP1/S2S2/4-6/90Min",
 const mockSpeciesOptions = ["Vannamei", "Black Tiger", "Other"];
 
 export default function ThresholdConfiguration() {
+  const { alertSettings, updateGradingStage, updateCookingStage, updatePackingStage, updateSoakingStage } = useAlert();
+  
   // Toggle state for override the source
   const [isOverrideEnabled, setIsOverrideEnabled] = useState(stageThresholdConfig.default);
 
@@ -356,6 +359,57 @@ export default function ThresholdConfiguration() {
     return initialEntries;
   });
 
+  // Sync with alert context when alertSettings changes
+  useEffect(() => {
+    // Update dynamic entries from context data
+    const newDynamicEntries: Record<string, any[]> = {};
+    
+    // Sync grading stage data
+    if (alertSettings.stages.grading.length > 0) {
+      newDynamicEntries['grading_stage'] = alertSettings.stages.grading.map(stage => ({
+        grading_count: stage.grading_count,
+        species_name: stage.species_name,
+        yield_loss_threshold: stage.yield_loss_threshold,
+        accepted_yield: stage.accepted_yield,
+      }));
+    }
+    
+    // Sync cooking stage data
+    if (alertSettings.stages.cooking.length > 0) {
+      newDynamicEntries['cooking_stage'] = alertSettings.stages.cooking.map(stage => ({
+        cooking_sku: stage.cooking_sku,
+        min_time: stage.min_time,
+        max_time: stage.max_time,
+        min_temp: stage.min_temp,
+        max_temp: stage.max_temp,
+      }));
+    }
+    
+    // Sync packing stage data
+    if (alertSettings.stages.packing.length > 0) {
+      newDynamicEntries['packing_stage'] = alertSettings.stages.packing.map(stage => ({
+        packing_sku: stage.packing_sku,
+        yield_loss_threshold: stage.yield_loss_threshold,
+        accepted_yield: stage.accepted_yield,
+      }));
+    }
+    
+    // Sync soaking stage data
+    if (alertSettings.stages.soaking.length > 0) {
+      newDynamicEntries['soaking_stage'] = alertSettings.stages.soaking.map(stage => ({
+        soaking_sku: stage.soaking_sku,
+        min_time: stage.min_time,
+        max_time: stage.max_time,
+        min_temp: stage.min_temp,
+        max_temp: stage.max_temp,
+        yield_loss_threshold: stage.yield_loss_threshold,
+        accepted_yield: stage.accepted_yield,
+      }));
+    }
+    
+    setDynamicEntries(newDynamicEntries);
+  }, [alertSettings]);
+
   const handleFieldChange = (stageId: string, fieldId: string, value: any) => {
     setStageData(prev => ({
       ...prev,
@@ -378,10 +432,71 @@ export default function ThresholdConfiguration() {
       });
     });
 
-    setDynamicEntries(prev => ({
-      ...prev,
-      [stageId]: [...prev[stageId], newEntry]
-    }));
+    setDynamicEntries(prev => {
+      const updatedEntries = {
+        ...prev,
+        [stageId]: [...prev[stageId], newEntry]
+      };
+
+      // Add to context based on stage type
+      const index = prev[stageId].length;
+      
+      if (stageId === 'grading_stage') {
+        const gradingStage = {
+          id: `grading_${index}`,
+          grading_count: newEntry.grading_count || '',
+          species_name: newEntry.species_name || '',
+          yield_loss_threshold: Number(newEntry.yield_loss_threshold) || 0,
+          accepted_yield: Number(newEntry.accepted_yield) || 0,
+          grading_yield_anomalies_recipients: { add: [], remove: [] },
+          grading_quality_issues_recipients: { add: [], remove: [] },
+          is_active: true,
+        };
+        updateGradingStage(gradingStage);
+      } else if (stageId === 'cooking_stage') {
+        const cookingStage = {
+          id: `cooking_${index}`,
+          cooking_sku: newEntry.cooking_sku || '',
+          min_time: Number(newEntry.min_time) || 0,
+          max_time: Number(newEntry.max_time) || 0,
+          min_temp: Number(newEntry.min_temp) || 0,
+          max_temp: Number(newEntry.max_temp) || 0,
+          cooking_process_delays_recipients: { add: [], remove: [] },
+          cooking_quality_issues_recipients: { add: [], remove: [] },
+          is_active: true,
+        };
+        updateCookingStage(cookingStage);
+      } else if (stageId === 'packing_stage') {
+        const packingStage = {
+          id: `packing_${index}`,
+          packing_sku: newEntry.packing_sku || '',
+          yield_loss_threshold: Number(newEntry.yield_loss_threshold) || 0,
+          accepted_yield: Number(newEntry.accepted_yield) || 0,
+          packing_yield_anomalies_recipients: { add: [], remove: [] },
+          packing_quality_issues_recipients: { add: [], remove: [] },
+          is_active: true,
+        };
+        updatePackingStage(packingStage);
+      } else if (stageId === 'soaking_stage') {
+        const soakingStage = {
+          id: `soaking_${index}`,
+          soaking_sku: newEntry.soaking_sku || '',
+          min_time: Number(newEntry.min_time) || 0,
+          max_time: Number(newEntry.max_time) || 0,
+          min_temp: Number(newEntry.min_temp) || 0,
+          max_temp: Number(newEntry.max_temp) || 0,
+          yield_loss_threshold: Number(newEntry.yield_loss_threshold) || 0,
+          accepted_yield: Number(newEntry.accepted_yield) || 0,
+          soaking_yield_anomalies_recipients: { add: [], remove: [] },
+          soaking_process_delays_recipients: { add: [], remove: [] },
+          soaking_quality_issues_recipients: { add: [], remove: [] },
+          is_active: true,
+        };
+        updateSoakingStage(soakingStage);
+      }
+
+      return updatedEntries;
+    });
   };
 
   const removeDynamicEntry = (stageId: string, index: number) => {
@@ -392,12 +507,76 @@ export default function ThresholdConfiguration() {
   };
 
   const updateDynamicEntry = (stageId: string, index: number, fieldId: string, value: any) => {
-    setDynamicEntries(prev => ({
-      ...prev,
-      [stageId]: prev[stageId].map((entry, i) => 
-        i === index ? { ...entry, [fieldId]: value } : entry
-      )
-    }));
+    setDynamicEntries(prev => {
+      const updatedEntries = {
+        ...prev,
+        [stageId]: prev[stageId].map((entry, i) => 
+          i === index ? { ...entry, [fieldId]: value } : entry
+        )
+      };
+
+      // Update context based on stage type
+      const updatedEntry = updatedEntries[stageId][index];
+      if (updatedEntry) {
+        const newEntry = { ...updatedEntry, [fieldId]: value };
+        
+        if (stageId === 'grading_stage') {
+          const gradingStage = {
+            id: `grading_${index}`,
+            grading_count: newEntry.grading_count || '',
+            species_name: newEntry.species_name || '',
+            yield_loss_threshold: Number(newEntry.yield_loss_threshold) || 0,
+            accepted_yield: Number(newEntry.accepted_yield) || 0,
+            grading_yield_anomalies_recipients: { add: [], remove: [] },
+            grading_quality_issues_recipients: { add: [], remove: [] },
+            is_active: true,
+          };
+          updateGradingStage(gradingStage);
+        } else if (stageId === 'cooking_stage') {
+          const cookingStage = {
+            id: `cooking_${index}`,
+            cooking_sku: newEntry.cooking_sku || '',
+            min_time: Number(newEntry.min_time) || 0,
+            max_time: Number(newEntry.max_time) || 0,
+            min_temp: Number(newEntry.min_temp) || 0,
+            max_temp: Number(newEntry.max_temp) || 0,
+            cooking_process_delays_recipients: { add: [], remove: [] },
+            cooking_quality_issues_recipients: { add: [], remove: [] },
+            is_active: true,
+          };
+          updateCookingStage(cookingStage);
+        } else if (stageId === 'packing_stage') {
+          const packingStage = {
+            id: `packing_${index}`,
+            packing_sku: newEntry.packing_sku || '',
+            yield_loss_threshold: Number(newEntry.yield_loss_threshold) || 0,
+            accepted_yield: Number(newEntry.accepted_yield) || 0,
+            packing_yield_anomalies_recipients: { add: [], remove: [] },
+            packing_quality_issues_recipients: { add: [], remove: [] },
+            is_active: true,
+          };
+          updatePackingStage(packingStage);
+        } else if (stageId === 'soaking_stage') {
+          const soakingStage = {
+            id: `soaking_${index}`,
+            soaking_sku: newEntry.soaking_sku || '',
+            min_time: Number(newEntry.min_time) || 0,
+            max_time: Number(newEntry.max_time) || 0,
+            min_temp: Number(newEntry.min_temp) || 0,
+            max_temp: Number(newEntry.max_temp) || 0,
+            yield_loss_threshold: Number(newEntry.yield_loss_threshold) || 0,
+            accepted_yield: Number(newEntry.accepted_yield) || 0,
+            soaking_yield_anomalies_recipients: { add: [], remove: [] },
+            soaking_process_delays_recipients: { add: [], remove: [] },
+            soaking_quality_issues_recipients: { add: [], remove: [] },
+            is_active: true,
+          };
+          updateSoakingStage(soakingStage);
+        }
+      }
+
+      return updatedEntries;
+    });
   };
 
   const renderField = (field: Field, value: any, onChange: (value: any) => void) => {
