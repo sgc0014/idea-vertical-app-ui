@@ -1,15 +1,9 @@
-import React, { useState, useCallback, useMemo } from "react";
-import { Responsive, WidthProvider, Layout } from "react-grid-layout";
+import React, { useState, useCallback } from "react";
 import { cn } from "@/lib/utils";
-import { GripVertical } from "lucide-react";
 import {
   DynamicChartRenderer,
   type DynamicChartConfig,
 } from "./dynamic-chart-renderer";
-import "react-grid-layout/css/styles.css";
-import "../styles/components/dashboard-grid.css";
-
-const ResponsiveGridLayout = WidthProvider(Responsive);
 
 export type ChartType =
   | "number"
@@ -40,12 +34,6 @@ export interface DashboardGridProps {
   widgets: DashboardWidget[];
   className?: string;
   onWidgetDelete?: (widgetId: string) => void;
-  onWidgetMove?: (widgetId: string, layout: Layout) => void;
-  onWidgetResize?: (widgetId: string, layout: Layout) => void;
-  onLayoutChange?: (
-    currentLayout: Layout[],
-    allLayouts: { [key: string]: Layout[] }
-  ) => void;
   isEditable?: boolean;
 }
 
@@ -53,27 +41,9 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
   widgets,
   className,
   onWidgetDelete,
-  onWidgetMove,
-  onWidgetResize,
-  onLayoutChange,
   isEditable = false,
 }) => {
   const [selectedWidget, setSelectedWidget] = useState<string | null>(null);
-
-  // Convert widgets to react-grid-layout format
-  const layout = useMemo(() => {
-    return widgets.map((widget) => ({
-      i: widget.id,
-      x: widget.position.x,
-      y: widget.position.y,
-      w: widget.position.width,
-      h: widget.position.height,
-      minW: 2,
-      minH: 2,
-      isResizable: widget.isResizable !== false,
-      isDraggable: widget.isDraggable !== false,
-    }));
-  }, [widgets]);
 
   const handleWidgetClick = useCallback(
     (widgetId: string) => {
@@ -92,40 +62,16 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
     [onWidgetDelete]
   );
 
-  const handleLayoutChange = useCallback(
-    (currentLayout: Layout[], allLayouts: { [key: string]: Layout[] }) => {
-      // Handle layout changes (move/resize)
-      currentLayout.forEach((item) => {
-        const widget = widgets.find((w) => w.id === item.i);
-        if (widget) {
-          // Update widget position
-          widget.position = {
-            x: item.x,
-            y: item.y,
-            width: item.w,
-            height: item.h,
-          };
-        }
-      });
-
-      // Call the parent callback if provided
-      onLayoutChange?.(currentLayout, allLayouts);
-    },
-    [widgets, onLayoutChange]
-  );
-
-  const handleBreakpointChange = useCallback((breakpoint: string) => {
-    console.log("Breakpoint changed to:", breakpoint);
-  }, []);
-
   const renderWidget = (widget: DashboardWidget) => {
-    const { id, type, config } = widget;
+    const { id, type, config, position } = widget;
 
     const widgetClasses = cn(
-      "relative rounded-lg overflow-hidden bg-background",
+      "relative rounded-lg overflow-hidden",
       "transition-all duration-200",
       isEditable && "hover:shadow-md cursor-pointer",
-      selectedWidget === id && "ring-2 ring-primary ring-opacity-50"
+      selectedWidget === id && "ring-2 ring-primary ring-opacity-50",
+      `col-span-${position.width} row-span-${position.height}`,
+      `col-start-${position.x + 1} row-start-${position.y + 1}`
     );
 
     const renderChart = () => {
@@ -153,29 +99,11 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
         key={id}
         className={widgetClasses}
         onClick={() => handleWidgetClick(id)}
+        style={{
+          gridColumn: `${position.x + 1} / span ${position.width}`,
+          gridRow: `${position.y + 1} / span ${position.height}`,
+        }}
       >
-        {/* Widget Header */}
-        {isEditable ? (
-          // Edit mode: Show drag handle only
-          <div
-            className="widget-drag-handle flex items-center justify-end p-2 bg-muted/30 cursor-move"
-            style={{
-              cursor: "move",
-              userSelect: "none",
-              transition: "background-color 150ms ease",
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.backgroundColor = "hsl(var(--muted) / 0.5)";
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.backgroundColor = "hsl(var(--muted) / 0.3)";
-            }}
-          >
-            <GripVertical className="w-4 h-4 text-muted-foreground" />
-          </div>
-        ) : // View mode: No header needed
-        null}
-
         {/* Widget Actions */}
         {isEditable && selectedWidget === id && (
           <div className="absolute top-2 right-2 flex items-center gap-2 z-10">
@@ -225,16 +153,26 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
         )}
 
         {/* Widget Content */}
-        <div className="w-full h-full p-4">{renderChart()}</div>
+        <div className="w-full h-full">{renderChart()}</div>
+
+        {/* Resize Handle */}
+        {isEditable && widget.isResizable && (
+          <div className="absolute bottom-0 right-0 w-4 h-4 cursor-se-resize">
+            <svg
+              className="w-4 h-4 text-muted-foreground"
+              fill="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path d="M22 22H20V20H22V22ZM22 18H20V16H22V18ZM18 22H16V20H18V22ZM18 18H16V16H18V18ZM14 22H12V20H14V22ZM22 14H20V12H22V14Z" />
+            </svg>
+          </div>
+        )}
       </div>
     );
   };
 
   return (
     <div className={cn("w-full", className)}>
-      {/* Essential CSS for grid functionality */}
-      {/* The inline styles are now handled by the external CSS file */}
-
       {/* Dashboard Header */}
       {isEditable && (
         <div className="flex items-center justify-between mb-6">
@@ -257,43 +195,17 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
       )}
 
       {/* Dashboard Grid */}
-      {widgets.length > 0 ? (
-        <ResponsiveGridLayout
-          className="layout"
-          layouts={{ lg: layout }}
-          breakpoints={{ lg: 1200, md: 996, sm: 768, xs: 480, xxs: 0 }}
-          cols={{ lg: 12, md: 10, sm: 6, xs: 4, xxs: 2 }}
-          rowHeight={100}
-          margin={[16, 16]}
-          containerPadding={[0, 0]}
-          // Edit mode: Enable drag, resize, and layout changes
-          // View mode: Disable all interactive features for clean display
-          isDraggable={isEditable}
-          isResizable={isEditable}
-          onLayoutChange={isEditable ? handleLayoutChange : undefined}
-          onBreakpointChange={handleBreakpointChange}
-          useCSSTransforms={true}
-          preventCollision={false}
-          compactType="vertical"
-          draggableHandle={isEditable ? ".widget-drag-handle" : undefined}
-          // Additional responsive features
-          autoSize={true}
-          measureBeforeMount={false}
-          // Better performance
-          transformScale={1}
-          // Responsive behavior - only show resize handles in edit mode
-          resizeHandles={isEditable ? ["se", "sw", "ne", "nw"] : []}
-          style={{
-            // Essential grid styling
-            background: "transparent",
-            minHeight: "400px",
-            position: "relative",
-          }}
-        >
-          {widgets.map(renderWidget)}
-        </ResponsiveGridLayout>
-      ) : (
-        /* Empty State */
+      <div
+        className={cn("grid gap-4", "grid-cols-12", "auto-rows-min")}
+        style={{
+          gap: "1rem",
+        }}
+      >
+        {widgets.map(renderWidget)}
+      </div>
+
+      {/* Empty State */}
+      {widgets.length === 0 && (
         <div className="flex flex-col items-center justify-center py-12 text-center">
           <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mb-4">
             <svg
