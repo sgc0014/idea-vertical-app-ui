@@ -278,13 +278,13 @@ const LifecycleCard: React.FC<{
       >
         {/* Process Step Number */}
         {stepNumber && (
-          <div className="inline-flex items-center justify-center w-6 h-6 bg-gray-700 text-white text-sm font-bold rounded-full mr-3">
+          <div className="inline-flex items-center justify-center w-6 h-6 bg-black text-white text-sm font-bold rounded-full mr-3">
             {stepNumber}
           </div>
         )}
 
         {/* Title */}
-        <span className="font-semibold text-sm">{card.title}</span>
+        <span className="font-semibold text-sm text-black">{card.title}</span>
 
         {/* Status Icon */}
         <div className="absolute top-3 right-3">{getStatusIcon()}</div>
@@ -310,7 +310,7 @@ const LifecycleCard: React.FC<{
                     <div className="text-xs text-gray-500 mb-1">{label}</div>
                     <div
                       className={cn(
-                        "text-2xl font-bold",
+                        "text-2xl font-bold text-text",
                         isPercentage && typeof value === "number"
                           ? (() => {
                               // For yield-related values, green only if above 100%
@@ -322,7 +322,7 @@ const LifecycleCard: React.FC<{
                               // For other percentage values, always use red
                               return "text-red-600";
                             })()
-                          : "text-black"
+                          : ""
                       )}
                     >
                       {isPercentage &&
