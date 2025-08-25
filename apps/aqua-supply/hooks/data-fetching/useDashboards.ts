@@ -838,7 +838,7 @@ const mockDashboards: Dashboard[] = [
           },
           lifecycleConfig: {
             title: "Production Lifecycle Overview",
-            titleIcon: "BarChart3", // Icon to display beside the title
+            titleIcon: "Package", // Icon to display beside the title
             subtitle: "Real-time metrics for Lot: {{lotNumber}}",
             lotNumber: "5P2-464",
             filters: [

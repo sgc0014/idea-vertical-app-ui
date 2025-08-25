@@ -12,6 +12,7 @@ import {
   TrendingDown,
   Minus,
   BarChart3,
+  Package,
 } from "lucide-react";
 import { FilterPanel, type FilterConfig } from "@/components/ui/filter-panel";
 
@@ -613,6 +614,11 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
   className,
   style,
 }) => {
+  // Debug logging to see what's being passed
+  console.log("LifecycleChart config:", config);
+  console.log("LifecycleChart titleIcon:", config.titleIcon);
+  console.log("LifecycleChart title:", config.title);
+
   const [filterValues, setFilterValues] = useState<Record<string, string>>(
     () => {
       // Initialize with empty values - let user choose
@@ -626,15 +632,31 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
 
   // Function to get the title icon component
   const getTitleIcon = (iconName?: string) => {
-    if (!iconName) return null;
+    console.log("getTitleIcon called with:", iconName);
+    if (!iconName) {
+      console.log("No icon name provided");
+      return null;
+    }
 
     const iconMap: Record<string, React.ComponentType<any>> = {
       BarChart3: BarChart3,
+      Package: Package,
       // Add more icons as needed
     };
 
+    console.log("Available icons:", Object.keys(iconMap));
+    console.log("Looking for icon:", iconName);
     const IconComponent = iconMap[iconName];
-    return IconComponent ? <IconComponent className="w-5 h-5 mr-2" /> : null;
+    console.log("IconComponent found:", IconComponent);
+
+    if (IconComponent) {
+      const iconElement = <IconComponent className="w-5 h-5 mr-2" />;
+      console.log("Icon element created:", iconElement);
+      return iconElement;
+    } else {
+      console.log("No icon component found for:", iconName);
+      return null;
+    }
   };
 
   const handleFilterChange = (filterLabel: string, newValue: string) => {
@@ -696,7 +718,17 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
           <div>
             {config.title && (
               <h2 className="text-lg font-semibold text-text flex items-center">
-                {getTitleIcon(config.titleIcon)}
+                {(() => {
+                  console.log(
+                    "About to call getTitleIcon with:",
+                    config.titleIcon
+                  );
+                  const icon = getTitleIcon(config.titleIcon);
+                  console.log("Icon returned from getTitleIcon:", icon);
+                  console.log("Icon type:", typeof icon);
+                  console.log("Icon props:", icon?.props);
+                  return icon;
+                })()}
                 {config.title}
               </h2>
             )}
@@ -732,12 +764,12 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
         <div className="flex overflow-x-auto gap-4 w-full pb-2 mb-4 scrollbar-hide hover:scrollbar-default">
           {config.cardsLoading || !config.cards || config.cards.length === 0
             ? Array.from({ length: 3 }).map((_, index: number) => (
-                <div key={index} className="flex-shrink-0 w-[280px]">
+                <div key={index} className="flex-shrink-0 w-[240px]">
                   <LifecycleCardSkeleton animationDelay={index * 100} />
                 </div>
               ))
             : config.cards.map((card, index) => (
-                <div key={card.id} className="flex-shrink-0 w-[280px]">
+                <div key={card.id} className="flex-shrink-0 w-[240px]">
                   <LifecycleCard
                     key={`${card.id}-${filterValues["Lot Number"] || "no-lot"}-${filterValues["Customer PO"] || "no-po"}`}
                     card={card}

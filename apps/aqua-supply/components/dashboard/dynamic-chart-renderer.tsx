@@ -28,6 +28,7 @@ export type DynamicChartType =
 // Lifecycle chart configuration interface
 export interface LifecycleChartConfig {
   title?: string;
+  titleIcon?: string; // Icon name to display beside the title
   subtitle?: string;
   lotNumber?: string;
   // Filters configuration - maximum of 3 filters
@@ -1285,17 +1286,19 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                       cubeQueryConfigs,
                       cubeQueryResults,
                       foundCubeResult: cubeResult,
-                      matchingIndex: cubeQueryConfigs.findIndex((config, index) => {
-                        const result = cubeQueryResults[index];
-                        return (
-                          config &&
-                          result &&
-                          config.measures.join(",") ===
-                            dataSource.cubeQuery!.measures.join(",") &&
-                          config.dimensions.join(",") ===
-                            dataSource.cubeQuery!.dimensions.join(",")
-                        );
-                      })
+                      matchingIndex: cubeQueryConfigs.findIndex(
+                        (config, index) => {
+                          const result = cubeQueryResults[index];
+                          return (
+                            config &&
+                            result &&
+                            config.measures.join(",") ===
+                              dataSource.cubeQuery!.measures.join(",") &&
+                            config.dimensions.join(",") ===
+                              dataSource.cubeQuery!.dimensions.join(",")
+                          );
+                        }
+                      ),
                     });
                   }
 
