@@ -181,7 +181,7 @@ export function AlertProvider({ children }: { children: ReactNode }) {
       // Add new stage
       updatedGrading = [...alertSettings.stages.grading, stage];
     }
-
+    console.log("updatedGrading==>", updatedGrading);
     setAlertSettings((prev) => ({
       ...prev,
       stages: {
