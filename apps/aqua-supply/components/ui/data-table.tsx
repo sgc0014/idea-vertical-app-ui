@@ -187,7 +187,7 @@ export function DataTable<TData>({
   const isAnyRowDeleteDisabled = selectedRows.some(isDeleteDisabled);
 
   return (
-    <div>
+    <div className="bg-background-second rounded-lg p-4">
       <div className="flex items-center justify-between w-full mb-2">
         {searchEnabled && (
           <div className="flex items-center flex-1 gap-4">
@@ -243,7 +243,7 @@ export function DataTable<TData>({
       </div>
       {metaContent && <div className="my-4">{metaContent}</div>}
       <div className="mt-10">
-        <Table className="border-b">
+        <Table className="border-b bg-background-second rounded-lg">
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow
