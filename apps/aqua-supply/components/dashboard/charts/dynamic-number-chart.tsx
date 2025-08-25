@@ -423,17 +423,16 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
                       )}
                     </div>
                   )}
+
+                  {/* Trend Indicator */}
+                  {finalConfig.showTrend &&
+                    finalConfig.trendValue !== undefined && (
+                      <div className="mt-2">
+                        <TrendIndicator />
+                      </div>
+                    )}
                 </div>
               </div>
-
-              {/* Trend Indicator */}
-              {loading ? (
-                <div className="mt-2">
-                  <div className="animate-pulse bg-muted rounded h-3 w-16"></div>
-                </div>
-              ) : (
-                <TrendIndicator />
-              )}
             </div>
           </div>
         </div>
@@ -556,17 +555,16 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
                   )}
                 </div>
               )}
+
+              {/* Trend Indicator */}
+              {finalConfig.showTrend &&
+                finalConfig.trendValue !== undefined && (
+                  <div className="mt-2">
+                    <TrendIndicator />
+                  </div>
+                )}
             </div>
           </div>
-
-          {/* Trend Indicator */}
-          {loading ? (
-            <div className="mt-2">
-              <div className="animate-pulse bg-muted rounded h-3 w-16"></div>
-            </div>
-          ) : (
-            <TrendIndicator />
-          )}
         </div>
       )}
 
