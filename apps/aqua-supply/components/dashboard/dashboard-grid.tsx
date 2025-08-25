@@ -268,7 +268,7 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
         )}
 
         {/* Widget Content */}
-        <div className="w-full h-full p-1 overflow-visible">
+        <div className="w-full h-full p-4 overflow-visible">
           {renderChart()}
         </div>
       </div>
@@ -305,7 +305,7 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
           layouts={{ lg: layout }}
           breakpoints={{ lg: 1200, md: 996, sm: 768, xs: 480, xxs: 0 }}
           cols={{ lg: 12, md: 10, sm: 6, xs: 4, xxs: 2 }}
-          rowHeight={70}
+          rowHeight={100}
           onLayoutChange={onLayoutChange}
           // Disable dragging and resizing as requested
           isDraggable={false}
@@ -314,8 +314,8 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
           preventCollision={true}
           // Maintain aspect ratios
           compactType={null}
-          // Ensure widgets don't overlap - minimal margins
-          margin={[4, 4]}
+          // Ensure widgets don't overlap
+          margin={[16, 16]}
           // Additional styling props
           containerPadding={[0, 0]}
           useCSSTransforms={false}

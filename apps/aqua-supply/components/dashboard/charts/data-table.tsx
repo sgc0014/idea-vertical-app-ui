@@ -484,7 +484,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                     {config.columns.map((column, colIndex) => (
                       <td
                         key={colIndex}
-                        className="p-2 align-middle bg-background [&:has([role=checkbox])]:pr-0"
+                        className="p-4 align-middle bg-background [&:has([role=checkbox])]:pr-0"
                       >
                         <div className="h-4 bg-muted rounded w-full" />
                       </td>
@@ -555,7 +555,7 @@ export const DataTable: React.FC<DataTableProps> = ({
     >
       {/* Header */}
       {(config.title || config.subtitle) && (
-        <div className="px-3 py-2 border-b border-border bg-background">
+        <div className="px-4 py-3 border-b border-border bg-background">
           <div className="flex items-center gap-2">
             <svg
               className="w-5 h-5 text-muted-foreground"
