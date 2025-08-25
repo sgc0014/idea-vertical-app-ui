@@ -264,7 +264,7 @@ const LifecycleCard: React.FC<{
 
   return (
     <div
-      className="rounded-lg border border-border relative bg-background-second overflow-hidden"
+      className="rounded-lg border border-border relative bg-background overflow-hidden"
       style={{
         opacity: 0,
         transform: "translateY(20px)",
