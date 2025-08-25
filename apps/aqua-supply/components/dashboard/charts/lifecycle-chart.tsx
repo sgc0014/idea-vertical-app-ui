@@ -555,7 +555,7 @@ const LifecycleCardSkeleton: React.FC<{ animationDelay?: number }> = ({
       }}
     >
       {/* Header Section Skeleton */}
-      <div className="p-3 bg-blue-200 relative rounded-lg mb-3">
+      <div className="p-3 bg-blue-200 relative rounded-lg mb-3.2">
         <div className="flex items-center">
           <div className="w-6 h-6 bg-gray-400 rounded-full mr-3" />
           <div className="h-4 w-24 bg-gray-400 rounded" />
