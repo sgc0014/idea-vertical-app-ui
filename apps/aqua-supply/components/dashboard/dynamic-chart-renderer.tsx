@@ -1618,9 +1618,6 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         filterLoadingStates: filterLoadingStates,
         // Pass drilldown configuration
         drilldownConfig: config.drilldownConfig,
-        // Use the same border color as lifecycle chart for consistency
-        borderColor:
-          config.lifecycleConfig?.borderColor || "hsl(var(--border))",
       };
 
       // Check if any card queries are loading
