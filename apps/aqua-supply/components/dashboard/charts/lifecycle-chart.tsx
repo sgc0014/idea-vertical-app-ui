@@ -217,7 +217,6 @@ const LifecycleCard: React.FC<{
 
   // Get card styling from metadata
   const cardStyle = card.metadata?.cardStyle || {};
-  const borderColor = cardStyle.borderColor || "hsl(var(--border))";
   const backgroundColor = cardStyle.backgroundColor || "hsl(var(--background))";
 
   // Extract main values for the side-by-side layout
@@ -249,6 +248,16 @@ const LifecycleCard: React.FC<{
   const isPercentageValue = (key: string, value: any) => {
     const unit = card.metadata?.measureUnits?.[key] || "";
 
+    // Debug logging
+    console.log("isPercentageValue debug:", {
+      key,
+      value,
+      unit,
+      measureUnits: card.metadata?.measureUnits,
+      hasYield: key.toLowerCase().includes("yield"),
+      isNumeric: typeof value === "number",
+    });
+
     // Exclude temperature values (they have degree symbols and shouldn't show trend icons)
     if (
       key.toLowerCase().includes("temperature") ||
@@ -258,15 +267,40 @@ const LifecycleCard: React.FC<{
       return false;
     }
 
-    return (
-      (unit === "%" && typeof value === "number") ||
-      (typeof value === "number" &&
-        value >= 0 &&
-        value <= 100 &&
-        (key.toLowerCase().includes("yield") ||
-          key.toLowerCase().includes("percentage")))
-    );
+    // Check if unit is explicitly "%" - this is the primary indicator
+    if (unit === "%") {
+      console.log("Detected as percentage by unit:", key);
+      return true;
+    }
+
+    // Convert string values to numbers for comparison
+    const numericValue = typeof value === "string" ? parseFloat(value) : value;
+    const isNumericValue =
+      typeof numericValue === "number" && !isNaN(numericValue);
+
+    // Only apply yield logic if there's NO unit specified (fallback case)
+    // This prevents treating "kg" values as percentages just because they have "yield" in the key
+    if (!unit && isNumericValue && key.toLowerCase().includes("yield")) {
+      // Check if the value falls within percentage range (0-100)
+      if (numericValue >= 0 && numericValue <= 100) {
+        console.log("Detected as percentage by yield logic (no unit):", key);
+        return true;
+      }
+    }
+
+    console.log("Not detected as percentage:", key, value, unit);
+    return false;
   };
+
+  // Debug: Log card data structure
+  console.log("LifecycleCard render debug:", {
+    cardId: card.id,
+    cardTitle: card.title,
+    values: card.values,
+    metadata: card.metadata,
+    measureUnits: card.metadata?.measureUnits,
+    measureLabels: card.metadata?.measureLabels,
+  });
 
   return (
     <div
@@ -310,6 +344,14 @@ const LifecycleCard: React.FC<{
               const { value: formattedValue, unit } = formatValue(value, key);
               const isPercentage = isPercentageValue(key, value);
 
+              console.log(
+                "IS PERCENTAGE",
+                isPercentage,
+                key,
+                value,
+                typeof value
+              );
+
               return (
                 <div key={key} className="flex items-end justify-between">
                   <div className="text-start">
@@ -317,12 +359,16 @@ const LifecycleCard: React.FC<{
                     <div
                       className={cn(
                         "text-2xl font-bold text-text",
-                        isPercentage && typeof value === "number"
+                        isPercentage
                           ? (() => {
+                              const numericValue =
+                                typeof value === "string"
+                                  ? parseFloat(value)
+                                  : value;
                               // For yield-related values, green only if above 100%
                               if (key.toLowerCase().includes("yield")) {
-                                if (value > 100) return "text-green-600";
-                                if (value < 0) return "text-red-600";
+                                if (numericValue > 100) return "text-green-600";
+                                if (numericValue < 0) return "text-red-600";
                                 return "text-red-600";
                               }
                               // For other percentage values, always use red
@@ -332,21 +378,27 @@ const LifecycleCard: React.FC<{
                       )}
                     >
                       {isPercentage &&
-                        typeof value === "number" &&
                         key.toLowerCase().includes("yield") &&
-                        value > 100 &&
+                        (typeof value === "string"
+                          ? parseFloat(value)
+                          : value) > 100 &&
                         "+"}
                       {formattedValue}
                       {unit && (
                         <span
                           className={cn(
                             "ml-1",
-                            isPercentage && typeof value === "number"
+                            isPercentage
                               ? (() => {
+                                  const numericValue =
+                                    typeof value === "string"
+                                      ? parseFloat(value)
+                                      : value;
                                   // For yield-related values, green only if above 100%
                                   if (key.toLowerCase().includes("yield")) {
-                                    if (value > 100) return "text-green-600";
-                                    if (value < 0) return "text-red-600";
+                                    if (numericValue > 100)
+                                      return "text-green-600";
+                                    if (numericValue < 0) return "text-red-600";
                                     return "text-red-600";
                                   }
                                   // For other percentage values, always use red
@@ -361,9 +413,12 @@ const LifecycleCard: React.FC<{
                     </div>
                   </div>
                   {/* Show trend icon for percentage values */}
-                  {isPercentage && typeof value === "number" && (
+                  {isPercentage && (
                     <div className="flex-shrink-0">
-                      {getYieldArrow(value, key)}
+                      {getYieldArrow(
+                        typeof value === "string" ? parseFloat(value) : value,
+                        key
+                      )}
                     </div>
                   )}
                 </div>
