@@ -850,80 +850,13 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
           return card
             .data!.filter((ds: any) => ds.source === "cube" && ds.cubeQuery)
             .map((ds: any) => {
-              // Apply selected filter values to the query
-              const baseFilters = ds.cubeQuery!.filters || [];
-              const appliedFilters = [...baseFilters];
+              // Use the member values from the card query filters directly
+              // Don't append additional filter queries - just use what's already defined
+              const appliedFilters = [...(ds.cubeQuery!.filters || [])];
 
-              // Add selected filter values as additional filters
-              // Only apply filters when user has explicitly selected values
-
-              // First, remove any existing dynamic filters that might have been applied previously
-              // This ensures that when a filter is cleared, it's properly removed
-              const dynamicFilterDimensions = new Set<string>();
-
-              config.lifecycleConfig!.filters!.forEach((filterConfig) => {
-                if (filterConfig.data?.[0]?.cubeQuery?.dimensions) {
-                  const filterDimension =
-                    filterConfig.data[0].cubeQuery!.dimensions[0];
-                  const fieldName = filterDimension.split(".")[1];
-                  const cardCubeName = ds.cubeQuery!.measures[0].split(".")[0];
-                  const cardDimension = `${cardCubeName}.${fieldName}`;
-                  dynamicFilterDimensions.add(cardDimension);
-                }
-              });
-
-              // Remove any existing dynamic filters
-              const filteredAppliedFilters = appliedFilters.filter(
-                (filter) => !dynamicFilterDimensions.has(filter.member)
-              );
-              appliedFilters.length = 0;
-              appliedFilters.push(...filteredAppliedFilters);
-
-              // Now apply only the filters that have actual values
-              Object.entries(filterValuesRef.current).forEach(
-                ([filterLabel, filterValue]) => {
-                  // Only apply filter if user has explicitly selected a value
-                  if (!filterValue || filterValue.toString().trim() === "") {
-                    return; // Skip this filter - no selection made
-                  }
-
-                  // Find the corresponding filter configuration to get the dimension
-                  const filterConfig = config.lifecycleConfig!.filters!.find(
-                    (f) => f.label === filterLabel
-                  );
-
-                  if (filterConfig?.data?.[0]?.cubeQuery?.dimensions) {
-                    // Get the dimension from the filter query
-                    const filterDimension =
-                      filterConfig.data[0].cubeQuery!.dimensions[0];
-
-                    // Extract the field name without cube prefix (e.g., "grading_sale_order" from "GRADING_SOAKING.grading_sale_order")
-                    const fieldName = filterDimension.split(".")[1];
-
-                    // Get the cube name from the card's measures (e.g., "INDENT_GRN" from "INDENT_GRN.total_indent_quantity")
-                    const cardCubeName =
-                      ds.cubeQuery!.measures[0].split(".")[0];
-
-                    // Create the correct dimension for this card's cube
-                    const cardDimension = `${cardCubeName}.${fieldName}`;
-
-                    // Add the filter if it's not already present
-                    const existingFilter = appliedFilters.find(
-                      (f) => f.member === cardDimension
-                    );
-
-                    if (!existingFilter) {
-                      appliedFilters.push({
-                        member: cardDimension,
-                        operator: "equals",
-                        values: [filterValue],
-                      });
-                    } else {
-                      // Update existing filter value
-                      existingFilter.values = [filterValue];
-                    }
-                  }
-                }
+              console.log(
+                `Lifecycle chart card ${card.id}: Using card query filters directly:`,
+                appliedFilters
               );
 
               // Replace placeholders in filters with actual filter values
@@ -974,6 +907,11 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                 limit: ds.cubeQuery!.limit,
                 dataElement: undefined, // Lifecycle cards don't use dataElement
               };
+
+              console.log(
+                `Lifecycle chart card ${card.id}: Final processed filters:`,
+                processedFilters
+              );
 
               return queryConfig;
             });
