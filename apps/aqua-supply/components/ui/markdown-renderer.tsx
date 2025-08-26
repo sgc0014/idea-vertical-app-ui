@@ -92,6 +92,7 @@ export const StreamingMarkdownRenderer: React.FC<
       textArea.select();
       document.execCommand("copy");
       document.body.removeChild(textArea);
+      console.error("Error copying content:", err);
     }
   }, [content]);
 

@@ -930,13 +930,12 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       filterLabel: config?.filterLabel || `Filter ${index}`,
     })) || [];
 
-  const { results: filterQueryResults, allLoading: filterQueriesLoading } =
-    useFilterQueries(
-      filterQueryConfigsWithLabels,
-      config.chartType,
-      filterQueryConfigsWithLabels.length > 0,
-      [config.chartType, config.lifecycleConfig?.filters, config.filters]
-    );
+  const { results: filterQueryResults } = useFilterQueries(
+    filterQueryConfigsWithLabels,
+    config.chartType,
+    filterQueryConfigsWithLabels.length > 0,
+    [config.chartType, config.lifecycleConfig?.filters, config.filters]
+  );
 
   // Execute main chart Cube.js queries only after filters are loaded
   // Use the new useCubeQueries hook for dynamic cube queries
