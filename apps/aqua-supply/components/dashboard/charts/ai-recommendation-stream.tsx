@@ -12,19 +12,24 @@ const RecommendationsSkeleton = () => {
   );
 };
 
-export const AiRecommendationStream = () => {
+export const AiRecommendationStream = ({
+  filter,
+}: {
+  filter?: Record<string, string>;
+}) => {
   const { startStream, content, stopStream, initialChunkLoaded } =
     useStreamingResponse();
 
   useEffect(() => {
+    // Set this up after BE cleans up the endpoint
     startStream(
       "http://34.207.68.98:8000/api/v1/sandhya/recommendation/recommend",
 
       {
         method: "POST",
         body: `{
-  "lot_number": "string",
-  "sale_order": "string"
+  "lot_number": "${filter?.["Lot Number"]}",
+  "sale_order": "${filter?.["Customer PO"]}"
 }`,
 
         headers: {
