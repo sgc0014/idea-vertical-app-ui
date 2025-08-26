@@ -1096,6 +1096,28 @@ const mockDashboards: Dashboard[] = [
             borderColor: "#e5e7eb", // Very thin border color matching number charts
             filters: [
               {
+                label: "SKU",
+                value: "",
+                onChange: (value: string) => console.log("SKU changed:", value),
+                options: [],
+                data: [
+                  {
+                    source: "cube",
+                    cubeQuery: {
+                      measures: ["SOAKING.total_records"],
+                      dimensions: ["SOAKING.sku"],
+                      filters: [],
+                      timeDimensions: [],
+                      order: {
+                        "SOAKING.total_records": "desc",
+                      },
+                      limit: 5000,
+                      dataElement: "SOAKING.sku",
+                    },
+                  },
+                ],
+              },
+              {
                 label: "Customer PO",
                 value: "",
                 onChange: (value: string) =>
@@ -1128,37 +1150,13 @@ const mockDashboards: Dashboard[] = [
                   {
                     source: "cube",
                     cubeQuery: {
-                      measures: ["GRADING_SOAKING.total_records"],
-                      dimensions: ["GRADING_SOAKING.plant_lot_number"],
+                      dimensions: ["GRADING.lot_name"],
                       filters: [],
-                      timeDimensions: [],
                       order: {
-                        "GRADING_SOAKING.total_records": "desc",
+                        "GRADING.total_records": "desc",
                       },
-                      limit: 5000,
-                      dataElement: "GRADING_SOAKING.plant_lot_number",
-                    },
-                  },
-                ],
-              },
-              {
-                label: "SKU",
-                value: "",
-                onChange: (value: string) => console.log("SKU changed:", value),
-                options: [],
-                data: [
-                  {
-                    source: "cube",
-                    cubeQuery: {
-                      measures: ["PACKING_FILTERS.total_records"],
-                      dimensions: ["PACKING_FILTERS.sku"],
-                      filters: [],
                       timeDimensions: [],
-                      order: {
-                        "PACKING_FILTERS.total_records": "desc",
-                      },
-                      limit: 5000,
-                      dataElement: "PACKING_FILTERS.sku",
+                      measures: ["GRADING.total_records"],
                     },
                   },
                 ],
@@ -1233,11 +1231,6 @@ const mockDashboards: Dashboard[] = [
                           operator: "contains",
                           values: ["{{customerPO}}"],
                         },
-                        {
-                          member: "INDENT_GRN.sku",
-                          operator: "contains",
-                          values: ["{{sku}}"],
-                        },
                       ],
                     },
                   },
@@ -1289,11 +1282,6 @@ const mockDashboards: Dashboard[] = [
                           operator: "contains",
                           values: ["{{customerPO}}"],
                         },
-                        {
-                          member: "INDENT_GRN.sku",
-                          operator: "contains",
-                          values: ["{{sku}}"],
-                        },
                       ],
                     },
                   },
@@ -1311,14 +1299,13 @@ const mockDashboards: Dashboard[] = [
                 },
                 // Label overrides for measure names
                 labelOverrides: {
-                  "GRADING_SOAKING.total_grading_weight":
-                    "Total Grading Weight",
-                  "GRADING_SOAKING.avg_grading_yield": "Average Grading Yield",
+                  "GRADING.total_grading_weight": "Total Grading Weight",
+                  "INDENT_GRN.avg_grading_yield": "Average Grading Yield",
                 },
                 // Unit overrides for measure values
                 unitOverrides: {
-                  "GRADING_SOAKING.total_grading_weight": "kg",
-                  "GRADING_SOAKING.avg_grading_yield": "%",
+                  "GRADING.total_grading_weight": "kg",
+                  "INDENT_GRN.avg_grading_yield": "%",
                 },
                 data: [
                   {
@@ -1326,26 +1313,21 @@ const mockDashboards: Dashboard[] = [
                     cubeQuery: {
                       limit: 5000,
                       measures: [
-                        "GRADING_SOAKING.total_grading_weight",
-                        "GRADING_SOAKING.avg_grading_yield",
+                        "GRADING.total_grading_weight",
+                        "INDENT_GRN.avg_grading_yield",
                       ],
                       dimensions: [],
                       timeDimensions: [],
                       filters: [
                         {
-                          member: "GRADING_SOAKING.plant_lot_number",
+                          member: "GRADING.lot_name",
                           operator: "contains",
                           values: ["{{lotNumber}}"],
                         },
                         {
-                          member: "GRADING_SOAKING.grading_sale_order",
+                          member: "GRADING.sale_order",
                           operator: "contains",
                           values: ["{{customerPO}}"],
-                        },
-                        {
-                          member: "GRADING_SOAKING.sku",
-                          operator: "contains",
-                          values: ["{{sku}}"],
                         },
                       ],
                     },
@@ -1364,14 +1346,13 @@ const mockDashboards: Dashboard[] = [
                 },
                 // Label overrides for measure names
                 labelOverrides: {
-                  "GRADING_SOAKING.total_soaking_weight":
-                    "Total Soaking Weight",
-                  "GRADING_SOAKING.avg_soaking_yield": "Average Soaking Yield",
+                  "SOAKING.total_soaking_weight": "Total Soaking Weight",
+                  "GRADING.avg_soaking_yield": "Average Soaking Yield",
                 },
                 // Unit overrides for measure values
                 unitOverrides: {
-                  "GRADING_SOAKING.total_soaking_weight": "kg",
-                  "GRADING_SOAKING.avg_soaking_yield": "%",
+                  "SOAKING.total_soaking_weight": "kg",
+                  "GRADING.avg_soaking_yield": "%",
                 },
                 data: [
                   {
@@ -1379,24 +1360,24 @@ const mockDashboards: Dashboard[] = [
                     cubeQuery: {
                       limit: 5000,
                       measures: [
-                        "GRADING_SOAKING.total_soaking_weight",
-                        "GRADING_SOAKING.avg_soaking_yield",
+                        "SOAKING.total_soaking_weight",
+                        "GRADING.avg_soaking_yield",
                       ],
                       dimensions: [],
                       timeDimensions: [],
                       filters: [
                         {
-                          member: "GRADING_SOAKING.plant_lot_number",
+                          member: "SOAKING.lot_number",
                           operator: "contains",
                           values: ["{{lotNumber}}"],
                         },
                         {
-                          member: "GRADING_SOAKING.grading_sale_order",
+                          member: "SOAKING.soaking_sale_orders",
                           operator: "contains",
                           values: ["{{customerPO}}"],
                         },
                         {
-                          member: "GRADING_SOAKING.sku",
+                          member: "SOAKING.sku",
                           operator: "contains",
                           values: ["{{sku}}"],
                         },
@@ -1417,15 +1398,13 @@ const mockDashboards: Dashboard[] = [
                 },
                 // Label overrides for measure names
                 labelOverrides: {
-                  "GRADING_SOAKING.avg_cooking_temp":
-                    "Average Cooking Temperature",
-                  "GRADING_SOAKING.avg_chilling_temp":
-                    "Average Chilling Temperature",
+                  "COOKING.avg_cooking_temp": "Average Cooking Temperature",
+                  "COOKING.avg_chilling_temp": "Average Chilling Temperature",
                 },
                 // Unit overrides for measure values
                 unitOverrides: {
-                  "GRADING_SOAKING.avg_cooking_temp": "°C",
-                  "GRADING_SOAKING.avg_chilling_temp": "°C",
+                  "COOKING.avg_cooking_temp": "°C",
+                  "COOKING.avg_chilling_temp": "°C",
                 },
                 data: [
                   {
@@ -1433,24 +1412,24 @@ const mockDashboards: Dashboard[] = [
                     cubeQuery: {
                       limit: 5000,
                       measures: [
-                        "GRADING_SOAKING.avg_cooking_temp",
-                        "GRADING_SOAKING.avg_chilling_temp",
+                        "COOKING.avg_cooking_temp",
+                        "COOKING.avg_chilling_temp",
                       ],
                       dimensions: [],
                       timeDimensions: [],
                       filters: [
                         {
-                          member: "GRADING_SOAKING.plant_lot_number",
+                          member: "COOKING.lot_number",
                           operator: "contains",
                           values: ["{{lotNumber}}"],
                         },
                         {
-                          member: "GRADING_SOAKING.grading_sale_order",
+                          member: "COOKING.sale_order",
                           operator: "contains",
                           values: ["{{customerPO}}"],
                         },
                         {
-                          member: "GRADING_SOAKING.sku",
+                          member: "COOKING.sku",
                           operator: "contains",
                           values: ["{{sku}}"],
                         },
@@ -1460,13 +1439,13 @@ const mockDashboards: Dashboard[] = [
                 ],
               },
               {
-                id: "card-packing",
+                id: "packing-pouch",
                 title: "Packing & Pouches",
                 metadata: {
-                  stage: "packing",
+                  stage: "packing-pouch",
                   cardStyle: {
-                    borderColor: "#1984FF",
-                    backgroundColor: "#E6F2FF", // Light blue
+                    borderColor: "#3637FF",
+                    backgroundColor: "#E8E9FF", // Light purple
                   },
                 },
                 // Label overrides for measure names
@@ -1492,12 +1471,12 @@ const mockDashboards: Dashboard[] = [
                       timeDimensions: [],
                       filters: [
                         {
-                          member: "PACKING_YIELD.plant_lot_number",
+                          member: "PACKING_YIELD.lot_number",
                           operator: "contains",
                           values: ["{{lotNumber}}"],
                         },
                         {
-                          member: "PACKING_YIELD.grading_sale_order",
+                          member: "PACKING_YIELD.pack_sale_order",
                           operator: "contains",
                           values: ["{{customerPO}}"],
                         },
@@ -1507,7 +1486,6 @@ const mockDashboards: Dashboard[] = [
                           values: ["{{sku}}"],
                         },
                       ],
-                      order: {},
                     },
                   },
                 ],
