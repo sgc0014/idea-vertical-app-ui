@@ -9,6 +9,7 @@ import {
   Content,
   Arrow,
 } from "@radix-ui/react-tooltip";
+import { MessageSquare } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/router";
 
@@ -21,25 +22,28 @@ const ListItem = ({ agent }: { agent: Agent }) => {
     <Provider>
       <Root>
         <Trigger asChild>
-          <Link href={`/agents/${agent.id}`} className="min-w-xs px-3 block">
+          <Link href={`/agents/${agent.id}`} className="min-w-xs px-2 block">
             <div className="space-y-1">
               <div
                 className={cn(
-                  `p-3 rounded-lg ${
+                  `p-3 rounded-lg flex flex-col gap-1 ${
                     agentId === agent.id
-                      ? "bg-primary/5 border-primary/30"
-                      : "bg-white dark:bg-background border-gray-400"
-                  } border cursor-pointer`
+                      ? "bg-primary/20 border-primary/30"
+                      : "bg-background-second"
+                  } cursor-pointer`
                 )}
               >
-                <h3
-                  className={cn(
-                    `font-medium text-sm ${agentId === agent.id ? "text-primary" : ""} truncate`
-                  )}
-                >
-                  {agent.name}
-                </h3>
-                <p className="text-xs text-muted-foreground mt-1 truncate">
+                <div className="flex items-center gap-2">
+                  <MessageSquare className="min-w-4 h-4" />
+                  <h3
+                    className={cn(
+                      `font-medium text-sm ${agentId === agent.id ? "text-primary" : ""} truncate`
+                    )}
+                  >
+                    {agent.name}
+                  </h3>
+                </div>
+                <p className="text-sm text-muted-foreground mt-1 truncate">
                   {agent.description}
                 </p>
               </div>
@@ -66,7 +70,7 @@ export function ChatList({ isCollapsed = false }: { isCollapsed?: boolean }) {
     page: 1,
     pageSize: 20,
     // Static ID for demo purpose
-    // project_id: "586c18d2-9684-4c0c-9055-6fe3a93991c5",
+    project_id: "586c18d2-9684-4c0c-9055-6fe3a93991c5",
   });
 
   const agents = agentResponse?.data?.agents;
@@ -88,7 +92,7 @@ export function ChatList({ isCollapsed = false }: { isCollapsed?: boolean }) {
   }
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       {agents?.map((item) => (
         <ListItem key={item.id} agent={item} />
       ))}

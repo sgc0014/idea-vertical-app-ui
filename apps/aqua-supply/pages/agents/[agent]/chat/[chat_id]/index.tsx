@@ -558,9 +558,9 @@ AgentChatPage.getLayout = function getLayout(page: ReactElement) {
           <AIHubSidebar />
         </div>
 
-        <div className="flex-1 h-full w-full bg-background-second rounded-2xl overflow-hidden">
+        <div className="flex-1 h-full w-full bg-background-second  overflow-hidden">
           <main className="flex flex-col h-full ">
-            <div className="pr-1 rounded-xl flex-1 flex flex-col overflow-hidden border border-gray-100">
+            <div className="pr-1 rounded-2xl flex-1 flex flex-col overflow-hidden border border-gray-300">
               <AttachmentProvider>{page}</AttachmentProvider>
             </div>
           </main>
