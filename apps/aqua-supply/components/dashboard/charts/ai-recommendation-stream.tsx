@@ -3,6 +3,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useStreamingResponse } from "@/hooks/use-streaming";
 import React, { useEffect } from "react";
 
+const BASE_URL = process.env.NEXT_PUBLIC_STREAM_API_BASE_URL;
+
 const RecommendationsSkeleton = () => {
   return (
     <div className="space-y-2">
@@ -23,7 +25,7 @@ export const AiRecommendationStream = ({
   useEffect(() => {
     // Set this up after BE cleans up the endpoint
     startStream(
-      "http://34.207.68.98:8000/api/v1/sandhya/recommendation/recommend",
+      BASE_URL + "/api/v1/sandhya/recommendation/recommend",
 
       {
         method: "POST",
