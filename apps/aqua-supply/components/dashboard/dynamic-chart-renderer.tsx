@@ -1747,11 +1747,11 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       <div
         ref={containerRef}
         className="w-full h-full flex items-center justify-center"
-        style={{
-          backgroundColor:
-            theme === "dark" ? "hsl(var(--background))" : "#ffffff",
-          ...style,
-        }}
+        // style={{
+        //   backgroundColor:
+        //     theme === "dark" ? "hsl(var(--background))" : "#ffffff",
+        //   ...style,
+        // }}
       >
         <div className="text-sm text-gray-500">
           <div className="mb-2">Unable to load data</div>
@@ -1776,11 +1776,11 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         <div
           ref={containerRef}
           className="w-full h-full flex-1 flex flex-col"
-          style={{
-            backgroundColor:
-              theme === "dark" ? "hsl(var(--background))" : "#ffffff",
-            ...style,
-          }}
+          // style={{
+          //   backgroundColor:
+          //     theme === "dark" ? "hsl(var(--background))" : "#ffffff",
+          //   ...style,
+          // }}
         >
           <div className="w-full h-full min-h-[200px] bg-background rounded-lg">
             <div className="p-4">
@@ -1818,11 +1818,11 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         <div
           ref={containerRef}
           className="w-full h-full flex-1 flex flex-col"
-          style={{
-            backgroundColor:
-              theme === "dark" ? "hsl(var(--background))" : "#ffffff",
-            ...style,
-          }}
+          // style={{
+          //   backgroundColor:
+          //     theme === "dark" ? "hsl(var(--background))" : "#ffffff",
+          //   ...style,
+          // }}
         >
           <div className="w-full h-full min-h-[200px] bg-background rounded-lg">
             <div className="p-4">
@@ -1843,11 +1843,11 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
     <div
       ref={containerRef}
       className="w-full h-full flex-1 flex flex-col"
-      style={{
-        backgroundColor:
-          theme === "dark" ? "hsl(var(--background))" : "#ffffff",
-        ...style,
-      }}
+      // style={{
+      //   backgroundColor:
+      //     theme === "dark" ? "hsl(var(--background))" : "#ffffff",
+      //   ...style,
+      // }}
     >
       {renderChart()}
     </div>
