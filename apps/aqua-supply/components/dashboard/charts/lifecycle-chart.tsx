@@ -404,7 +404,7 @@ const LifecycleCard: React.FC<{
                                   // For other percentage values, always use red
                                   return "text-red-600";
                                 })()
-                              : "text-gray-600"
+                              : "text-gray-400"
                           )}
                         >
                           {unit}
