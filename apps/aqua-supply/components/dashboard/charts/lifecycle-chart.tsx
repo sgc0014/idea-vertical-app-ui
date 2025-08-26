@@ -478,6 +478,8 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
   });
 
   const handleFilterChange = (filterLabel: string, newValue: string) => {
+    console.log(`Lifecycle chart: filter changed ${filterLabel} = ${newValue}`);
+
     // Update local state
     setFilterValues((prev) => {
       const newValues = {
@@ -489,6 +491,7 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
 
     // Call the onFilterChange callback from the renderer to update queries
     if (config.onFilterChange) {
+      console.log("Lifecycle chart: calling onFilterChange callback");
       config.onFilterChange(filterLabel, newValue);
     }
   };
