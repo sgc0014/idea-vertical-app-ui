@@ -460,21 +460,21 @@ const mockDashboards: Dashboard[] = [
                 subtitle: "Detailed breakdown of open indents",
                 columns: [
                   {
-                    key: "OPEN_INDENT_STATUS.indent_id",
+                    key: "indent_id",
                     title: "Indent ID",
                     type: "text",
                     sortable: true,
                     width: "120px",
                   },
                   {
-                    key: "OPEN_INDENT_STATUS.indent_count",
+                    key: "indent_count",
                     title: "Indent Count",
                     type: "number",
                     sortable: true,
                     width: "120px",
                   },
                   {
-                    key: "OPEN_INDENT_STATUS.indent_quantity",
+                    key: "indent_quantity",
                     title: "Indent Quantity",
                     type: "number",
                     sortable: true,
@@ -584,21 +584,21 @@ const mockDashboards: Dashboard[] = [
                 subtitle: "Detailed breakdown of open GRNs",
                 columns: [
                   {
-                    key: "OPEN_GRN_STATUS.plant_lot_number",
+                    key: "plant_lot_number",
                     title: "Plant Lot Number",
                     type: "text",
                     sortable: true,
                     width: "150px",
                   },
                   {
-                    key: "OPEN_GRN_STATUS.grn_id",
+                    key: "grn_id",
                     title: "GRN ID",
                     type: "text",
                     sortable: true,
                     width: "120px",
                   },
                   {
-                    key: "OPEN_GRN_STATUS.product_name",
+                    key: "product_name",
                     title: "Product Name",
                     type: "text",
                     sortable: true,
@@ -708,21 +708,21 @@ const mockDashboards: Dashboard[] = [
                 subtitle: "Detailed breakdown of active lots in grading",
                 columns: [
                   {
-                    key: "ACTIVE_LOT_IN_GRADING.lot_name",
+                    key: "lot_name",
                     title: "Lot Name",
                     type: "text",
                     sortable: true,
                     width: "150px",
                   },
                   {
-                    key: "ACTIVE_LOT_IN_GRADING.last_reading_date",
+                    key: "last_reading_date",
                     title: "Last Reading Date",
                     type: "date",
                     sortable: true,
                     width: "150px",
                   },
                   {
-                    key: "ACTIVE_LOT_IN_GRADING.total_weight",
+                    key: "total_weight",
                     title: "Total Weight",
                     type: "number",
                     sortable: true,
@@ -940,21 +940,21 @@ const mockDashboards: Dashboard[] = [
                 subtitle: "Detailed breakdown of lifecycle times",
                 columns: [
                   {
-                    key: "LIFECYCLE_DETAILS.lot_number",
+                    key: "lot_number",
                     title: "Lot Number",
                     type: "text",
                     sortable: true,
                     width: "150px",
                   },
                   {
-                    key: "LIFECYCLE_DETAILS.grn_date",
+                    key: "grn_date",
                     title: "GRN Date",
                     type: "date",
                     sortable: true,
                     width: "150px",
                   },
                   {
-                    key: "LIFECYCLE_DETAILS.lifecycle_hours",
+                    key: "lifecycle_hours",
                     title: "Lifecycle Hours",
                     type: "number",
                     sortable: true,

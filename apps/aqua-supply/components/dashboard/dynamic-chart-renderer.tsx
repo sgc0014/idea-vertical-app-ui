@@ -1748,6 +1748,9 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         cubeQueryResults[0].data.length > 0
       ) {
         tableData = cubeQueryResults[0].data;
+      } else if (Array.isArray(config.data) && config.data.length > 0) {
+        // Use data from config (for drilldown dialogs)
+        tableData = config.data;
       } else if (config.dataTableConfig.data.length > 0) {
         // Use fallback data if Cube.js query fails
         tableData = config.dataTableConfig.data;

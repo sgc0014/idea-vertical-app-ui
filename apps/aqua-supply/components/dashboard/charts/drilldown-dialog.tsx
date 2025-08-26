@@ -30,11 +30,12 @@ const DrilldownDialog: React.FC<DrilldownDialogProps> = ({
   console.log("DrilldownDialog isOpen:", isOpen);
 
   useEffect(() => {
+    console.log("DrilldownDialog useEffect triggered");
+    console.log("drilldownConfig:", drilldownConfig);
+    console.log("isOpen:", isOpen);
+
     if (isOpen && drilldownConfig?.data) {
-      console.log(
-        "DrilldownDialog useEffect triggered with data:",
-        drilldownConfig.data
-      );
+      console.log("Starting to fetch drilldown data...");
       fetchDrilldownData();
     }
   }, [isOpen, drilldownConfig]);
@@ -83,11 +84,39 @@ const DrilldownDialog: React.FC<DrilldownDialogProps> = ({
       const results = await Promise.all(queryPromises);
       console.log("All drilldown query results:", results);
 
+      // Transform the Cube.js response data for the data table
+      let transformedData = [];
+      if (results.length > 0 && results[0]?.data) {
+        transformedData = results[0].data.map((row: any) => {
+          // Transform the data to match the column keys
+          const transformedRow: any = {};
+          Object.keys(row).forEach((key) => {
+            // Extract the column name from the full dimension path
+            const columnName = key.split(".").pop();
+            if (columnName) {
+              transformedRow[columnName] = row[key];
+            }
+          });
+          return transformedRow;
+        });
+      }
+
+      console.log("Transformed data for table:", transformedData);
+
       // Update the config with the fetched data
       const updatedConfig = {
         ...drilldownConfig.config,
-        data: results,
+        data: transformedData,
       };
+
+      console.log(
+        "Final updated config for DynamicChartRenderer:",
+        updatedConfig
+      );
+      console.log("Config dataTableConfig:", updatedConfig.dataTableConfig);
+      console.log("Config data length:", updatedConfig.data?.length);
+      console.log("Config chartType:", updatedConfig.chartType);
+      console.log("Config keys:", Object.keys(updatedConfig));
 
       setDrilldownData(updatedConfig);
     } catch (error) {
@@ -111,6 +140,10 @@ const DrilldownDialog: React.FC<DrilldownDialogProps> = ({
     config,
     size = "lg",
   } = drilldownConfig;
+
+  console.log("DrilldownDialog render - drilldownConfig:", drilldownConfig);
+  console.log("DrilldownDialog render - config:", config);
+  console.log("DrilldownDialog render - drilldownData:", drilldownData);
 
   // Create a dashboard item structure for the drilldown
   const drilldownItem = {
@@ -154,14 +187,29 @@ const DrilldownDialog: React.FC<DrilldownDialogProps> = ({
               </div>
             </div>
           ) : (
-            <DynamicChartRenderer
-              config={{
-                chartType: chartType,
-                ...drilldownData,
-              }}
-              className="h-full"
-              style={{ width: "100%", height: "100%" }}
-            />
+            <>
+              {console.log(
+                "About to render DynamicChartRenderer with config:",
+                {
+                  chartType: chartType,
+                  dataTableConfig:
+                    drilldownData?.dataTableConfig ||
+                    drilldownConfig.config.dataTableConfig,
+                  data: drilldownData?.data || [],
+                }
+              )}
+              <DynamicChartRenderer
+                config={{
+                  chartType: chartType,
+                  dataTableConfig:
+                    drilldownData?.dataTableConfig ||
+                    drilldownConfig.config.dataTableConfig,
+                  data: drilldownData?.data || [],
+                }}
+                className="h-full"
+                style={{ width: "100%", height: "100%" }}
+              />
+            </>
           )}
         </div>
       </DialogContent>
