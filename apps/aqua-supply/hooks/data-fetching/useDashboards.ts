@@ -920,8 +920,8 @@ const mockDashboards: Dashboard[] = [
                 metadata: {
                   stage: "grn",
                   cardStyle: {
-                    borderColor: "#10b981",
-                    backgroundColor: "#d1fae5",
+                    borderColor: "#3637FF",
+                    backgroundColor: "#E8E9FF", // Light purple
                   },
                 },
                 // Label overrides for measure names
@@ -971,8 +971,8 @@ const mockDashboards: Dashboard[] = [
                 metadata: {
                   stage: "grn-quantity",
                   cardStyle: {
-                    borderColor: "#3b82f6",
-                    backgroundColor: "#dbeafe",
+                    borderColor: "#1984FF",
+                    backgroundColor: "#E6F2FF", // Light blue
                   },
                 },
                 // Label overrides for measure names
@@ -1022,8 +1022,8 @@ const mockDashboards: Dashboard[] = [
                 metadata: {
                   stage: "grading",
                   cardStyle: {
-                    borderColor: "#3b82f6",
-                    backgroundColor: "#dbeafe",
+                    borderColor: "#1CDBC7",
+                    backgroundColor: "#E6FFFD", // Light green
                   },
                 },
                 // Label overrides for measure names
@@ -1070,8 +1070,8 @@ const mockDashboards: Dashboard[] = [
                 metadata: {
                   stage: "soaking",
                   cardStyle: {
-                    borderColor: "#3b82f6",
-                    backgroundColor: "#dbeafe",
+                    borderColor: "#FF617D",
+                    backgroundColor: "#FFE6EB", // Light pink
                   },
                 },
                 // Label overrides for measure names
@@ -1118,8 +1118,8 @@ const mockDashboards: Dashboard[] = [
                 metadata: {
                   stage: "cooking",
                   cardStyle: {
-                    borderColor: "#f97316",
-                    backgroundColor: "#fed7aa",
+                    borderColor: "#3637FF",
+                    backgroundColor: "#E8E9FF", // Light purple
                   },
                 },
                 // Label overrides for measure names
@@ -1167,8 +1167,8 @@ const mockDashboards: Dashboard[] = [
                 metadata: {
                   stage: "packing",
                   cardStyle: {
-                    borderColor: "#3b82f6",
-                    backgroundColor: "#dbeafe",
+                    borderColor: "#1984FF",
+                    backgroundColor: "#E6F2FF", // Light blue
                   },
                 },
                 // Label overrides for measure names
