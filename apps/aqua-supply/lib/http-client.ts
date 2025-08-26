@@ -5,6 +5,7 @@ const SUPPLY_CHAIN_BASE_URL =
   process.env.NEXT_PUBLIC_SUPPLY_CHAIN_API_BASE_URL ||
   "https://api-supply-chain.ideaboxai.com/";
 
+
 interface RequestOptions extends RequestInit {
   params?: Record<string, string>;
   isMultiPartForm?: boolean;
