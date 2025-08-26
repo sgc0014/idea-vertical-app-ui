@@ -511,7 +511,7 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
         // Without filters - render number card directly
         <div
           className={cn(
-            "relative rounded-lg border transition-all duration-200 hover:shadow-md overflow-hidden w-full p-4",
+            "relative rounded-lg border bg-background-second transition-all duration-200 hover:shadow-md overflow-hidden w-full p-4",
             sizeClasses[finalConfig.size || "md"].container,
             alignmentClasses[finalConfig.alignment || "center"],
             fontWeightClasses[finalConfig.fontWeight || "semibold"],
@@ -519,7 +519,6 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
             className
           )}
           style={{
-            backgroundColor: finalConfig.backgroundColor || undefined,
             borderColor: finalConfig.borderColor || undefined,
             borderRadius: `${finalConfig.borderRadius || 8}px`,
             padding: finalConfig.padding,
