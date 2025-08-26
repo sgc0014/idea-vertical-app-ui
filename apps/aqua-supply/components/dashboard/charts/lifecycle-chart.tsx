@@ -467,7 +467,7 @@ const LifecycleRecommendations: React.FC<{
             {/* Right side - AI Recommendations Button */}
             <button
               onClick={() => setIsExpanded(!isExpanded)}
-              className="flex items-center gap-2 px-3 py-2 bg-cyan-500 hover:bg-cyan-600 text-white text-sm rounded-lg transition-colors font-medium"
+              className="flex items-center gap-2 px-3 py-2 bg-primary text-white dark:text-black text-sm rounded-lg transition-colors font-medium"
             >
               {isExpanded
                 ? "Hide AI Recommendations"
