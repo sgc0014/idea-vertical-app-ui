@@ -668,7 +668,7 @@ const mockDashboards: Dashboard[] = [
           },
           numberConfig: {
             title: "Active Lot Count in Grading",
-            subtitle: "3 lots without assigned POP",
+            subtitle: "3 lots without assigned PO",
             prefix: "",
             suffix: "",
             unit: " lots",
