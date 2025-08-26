@@ -402,7 +402,7 @@ const LifecycleRecommendations: React.FC<{
             {/* Left side - Anomaly Count */}
             {data.anomalyCount && (
               <div className="flex items-center gap-2 text-sm text-text">
-                <div className="w-3 h-3 bg-orange-500 rounded-full"></div>
+                <AlertTriangle className="w-4 h-4 text-orange-500" />
                 <span>
                   {data.anomalyCount} anomalies detected in current batch
                 </span>
@@ -412,7 +412,7 @@ const LifecycleRecommendations: React.FC<{
             {/* Right side - AI Recommendations Button */}
             <button
               onClick={() => setIsExpanded(!isExpanded)}
-              className="flex items-center gap-2 px-3 py-2 bg-cyan-500 hover:bg-cyan-600 text-cyan-900 text-sm rounded-lg transition-colors font-medium"
+              className="flex items-center gap-2 px-3 py-2 bg-cyan-500 hover:bg-cyan-600 text-white text-sm rounded-lg transition-colors font-medium"
             >
               {isExpanded
                 ? "Hide AI Recommendations"
