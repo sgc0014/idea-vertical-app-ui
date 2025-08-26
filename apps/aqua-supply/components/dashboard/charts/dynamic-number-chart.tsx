@@ -350,7 +350,13 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
         // With filters - use container structure like lifecycle chart
         <div className={cn("w-full overflow-visible", className)} style={style}>
           {/* Container with background */}
-          <div className="bg-background rounded-lg p-4 relative overflow-visible">
+          <div
+            className="bg-background rounded-lg p-4 relative overflow-visible border"
+            style={{
+              borderColor: finalConfig.borderColor || "hsl(var(--border))",
+              borderWidth: "1px",
+            }}
+          >
             {/* Filters positioned above the card */}
             <div className="mb-4 flex justify-end w-full">
               <div className="max-w-full overflow-hidden">
@@ -380,7 +386,7 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
             {/* Number card container */}
             <div
               className={cn(
-                "relative rounded-lg border border-border transition-all duration-200 hover:shadow-md overflow-hidden w-full p-4",
+                "relative rounded-lg border transition-all duration-200 hover:shadow-md overflow-hidden w-full p-4",
                 sizeClasses[finalConfig.size || "md"].container,
                 alignmentClasses[finalConfig.alignment || "center"],
                 fontWeightClasses[finalConfig.fontWeight || "semibold"],
@@ -388,7 +394,8 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
               )}
               style={{
                 backgroundColor: finalConfig.backgroundColor || undefined,
-                // borderColor: finalConfig.borderColor || undefined,
+                borderColor: finalConfig.borderColor || "hsl(var(--border))",
+                borderWidth: "1px",
                 borderRadius: `${finalConfig.borderRadius || 8}px`,
                 padding: finalConfig.padding,
                 margin: finalConfig.margin,
@@ -519,7 +526,8 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
             className
           )}
           style={{
-            borderColor: finalConfig.borderColor || undefined,
+            borderColor: finalConfig.borderColor || "hsl(var(--border))",
+            borderWidth: "1px",
             borderRadius: `${finalConfig.borderRadius || 8}px`,
             padding: finalConfig.padding,
             margin: finalConfig.margin,
