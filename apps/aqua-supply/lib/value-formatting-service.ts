@@ -121,6 +121,32 @@ export class ValueFormattingService {
   }
 
   /**
+   * Extract unit from a formatted value string
+   * @param formattedValue - The formatted value string
+   * @returns Object with value and unit separated
+   */
+  static extractValueAndUnit(formattedValue: string): { value: string; unit: string } {
+    // Handle percentage values
+    if (formattedValue.includes('%')) {
+      const value = formattedValue.replace('%', '').trim();
+      return { value, unit: '%' };
+    }
+    
+    // Handle common units with regex
+    const unitPattern = /([a-zA-Z%]+)$/;
+    const match = formattedValue.match(unitPattern);
+    
+    if (match) {
+      const unit = match[1];
+      const value = formattedValue.replace(unit, '').trim();
+      return { value, unit };
+    }
+    
+    // No unit found
+    return { value: formattedValue, unit: '' };
+  }
+
+  /**
    * Smart formatting based on value type and context
    * @param value - The value to format
    * @param key - The key/identifier for the value (used to determine format)
@@ -231,6 +257,9 @@ export const formatCurrency = ValueFormattingService.formatCurrency.bind(
   ValueFormattingService
 );
 export const formatLargeNumber = ValueFormattingService.formatLargeNumber.bind(
+  ValueFormattingService
+);
+export const extractValueAndUnit = ValueFormattingService.extractValueAndUnit.bind(
   ValueFormattingService
 );
 
