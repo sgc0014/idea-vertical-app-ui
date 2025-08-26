@@ -1,11 +1,11 @@
 import React, { useState, useCallback, useMemo } from "react";
-import { Responsive, WidthProvider, Layouts } from "react-grid-layout";
+import { Responsive, WidthProvider } from "react-grid-layout";
 import { cn } from "@/lib/utils";
 import {
   DynamicChartRenderer,
   type DynamicChartConfig,
 } from "./dynamic-chart-renderer";
-import { DrilldownDialog } from "./drilldown-dialog";
+import DrilldownDialog from "./charts/drilldown-dialog";
 
 // Import CSS for react-grid-layout
 import "react-grid-layout/css/styles.css";
@@ -48,31 +48,14 @@ export interface DashboardGridProps {
 
 export const DashboardGrid: React.FC<DashboardGridProps> = ({
   widgets,
-  isEditable = false,
   className,
   onWidgetDelete,
+  isEditable = false,
 }) => {
-  const [layouts, setLayouts] = useState<Layouts>({});
-  const [drilldownConfig, setDrilldownConfig] = useState<any>(null);
-  const [isDrilldownOpen, setIsDrilldownOpen] = useState(false);
-
-  // Handle drilldown events
-  const handleDrilldown = useCallback((config: any, data?: any) => {
-    console.log("DashboardGrid - handleDrilldown called with:", {
-      config,
-      data,
-    });
-    setDrilldownConfig({ ...config, data });
-    setIsDrilldownOpen(true);
-  }, []);
-
-  // Close drilldown dialog
-  const closeDrilldown = useCallback(() => {
-    setIsDrilldownOpen(false);
-    setDrilldownConfig(null);
-  }, []);
-
   const [selectedWidget, setSelectedWidget] = useState<string | null>(null);
+  const [drilldownConfig, setDrilldownConfig] = useState<any>(null);
+  const [drilldownData, setDrilldownData] = useState<any>(null);
+  const [isDrilldownOpen, setIsDrilldownOpen] = useState(false);
 
   const handleWidgetClick = useCallback(
     (widgetId: string) => {
@@ -82,6 +65,24 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
     },
     [isEditable]
   );
+
+  const handleDrilldown = useCallback((config: any, data?: any) => {
+    console.log("DashboardGrid handleDrilldown called:", { config, data });
+    setDrilldownConfig(config);
+    setDrilldownData(data);
+    setIsDrilldownOpen(true);
+    console.log("DashboardGrid drilldown state updated:", {
+      drilldownConfig: config,
+      drilldownData: data,
+      isDrilldownOpen: true,
+    });
+  }, []);
+
+  const handleDrilldownClose = useCallback(() => {
+    setIsDrilldownOpen(false);
+    setDrilldownConfig(null);
+    setDrilldownData(null);
+  }, []);
 
   const handleWidgetDelete = useCallback(
     (widgetId: string) => {
@@ -213,7 +214,6 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
       // Pass the entire config to DynamicChartRenderer and let it handle chart type switching
       return (
         <DynamicChartRenderer
-          type={type as any}
           config={{
             chartType: type as any,
             ...config,
@@ -226,7 +226,6 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
               console.log(`Widget ${id} row clicked:`, row, index),
           }}
           onDrilldown={handleDrilldown}
-          className="w-full"
           style={{ width: "100%" }}
         />
       );
@@ -371,9 +370,9 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
       {/* Drilldown Dialog */}
       <DrilldownDialog
         isOpen={isDrilldownOpen}
-        onClose={closeDrilldown}
+        onClose={handleDrilldownClose}
         drilldownConfig={drilldownConfig}
-        data={drilldownConfig?.data}
+        data={drilldownData}
       />
     </div>
   );

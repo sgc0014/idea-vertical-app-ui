@@ -1,0 +1,172 @@
+import React, { useEffect, useState } from "react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { X } from "lucide-react";
+import DynamicChartRenderer from "../dynamic-chart-renderer";
+import { executeCubeQuery } from "../../../lib/cubeApi";
+
+interface DrilldownDialogProps {
+  isOpen: boolean;
+  onClose: () => void;
+  drilldownConfig: any;
+  data?: any;
+}
+
+const DrilldownDialog: React.FC<DrilldownDialogProps> = ({
+  isOpen,
+  onClose,
+  drilldownConfig,
+  data,
+}) => {
+  const [drilldownData, setDrilldownData] = useState<any>(null);
+  const [loading, setLoading] = useState(false);
+
+  // Debug drilldown config
+  console.log("DrilldownDialog received config:", drilldownConfig);
+  console.log("DrilldownDialog isOpen:", isOpen);
+
+  useEffect(() => {
+    if (isOpen && drilldownConfig?.data) {
+      console.log(
+        "DrilldownDialog useEffect triggered with data:",
+        drilldownConfig.data
+      );
+      fetchDrilldownData();
+    }
+  }, [isOpen, drilldownConfig]);
+
+  const fetchDrilldownData = async () => {
+    if (!drilldownConfig?.data) return;
+
+    setLoading(true);
+    try {
+      console.log("Drilldown config data:", drilldownConfig.data);
+
+      const queryPromises = drilldownConfig.data.map(
+        async (dataSource: any) => {
+          if (dataSource.source === "cube" && dataSource.cubeQuery) {
+            console.log("Executing drilldown query:", dataSource.cubeQuery);
+            console.log("Query type:", typeof dataSource.cubeQuery);
+            console.log("Query keys:", Object.keys(dataSource.cubeQuery));
+            console.log("Query filters:", dataSource.cubeQuery.filters);
+            console.log("Query measures:", dataSource.cubeQuery.measures);
+            console.log(
+              "Full cubeQuery object:",
+              JSON.stringify(dataSource.cubeQuery, null, 2)
+            );
+
+            // Ensure the query has required properties
+            const safeQuery = {
+              measures: dataSource.cubeQuery.measures || [],
+              dimensions: dataSource.cubeQuery.dimensions || [],
+              filters: dataSource.cubeQuery.filters || [],
+              timeDimensions: dataSource.cubeQuery.timeDimensions || [],
+              segments: dataSource.cubeQuery.segments || [],
+              order: dataSource.cubeQuery.order || {},
+              limit: dataSource.cubeQuery.limit || 5000,
+            };
+
+            console.log("Safe query object:", safeQuery);
+
+            const result = await executeCubeQuery(safeQuery);
+            console.log("Drilldown query result:", result);
+            return result;
+          }
+          return dataSource;
+        }
+      );
+
+      const results = await Promise.all(queryPromises);
+      console.log("All drilldown query results:", results);
+
+      // Update the config with the fetched data
+      const updatedConfig = {
+        ...drilldownConfig.config,
+        data: results,
+      };
+
+      setDrilldownData(updatedConfig);
+    } catch (error) {
+      console.error("Error fetching drilldown data:", error);
+      console.error("Error details:", {
+        message: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+        drilldownConfig: drilldownConfig,
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (!drilldownConfig) return null;
+
+  const {
+    title,
+    description,
+    chartType,
+    config,
+    size = "lg",
+  } = drilldownConfig;
+
+  // Create a dashboard item structure for the drilldown
+  const drilldownItem = {
+    id: `drilldown-${Date.now()}`,
+    type: chartType,
+    title: title,
+    description: description,
+    config: config,
+    position: { x: 0, y: 0, width: 12, height: 6 },
+    isResizable: false,
+    isDraggable: false,
+    isEditable: false,
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="max-w-7xl max-h-[90vh] overflow-hidden">
+        <DialogHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+          <div className="flex-1">
+            <DialogTitle className="text-xl font-semibold">{title}</DialogTitle>
+            {description && (
+              <p className="text-sm text-muted-foreground mt-1">
+                {description}
+              </p>
+            )}
+          </div>
+          <button
+            onClick={onClose}
+            className="rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground"
+          >
+            <X className="h-4 w-4" />
+            <span className="sr-only">Close</span>
+          </button>
+        </DialogHeader>
+
+        <div className="flex-1 overflow-hidden">
+          {loading ? (
+            <div className="flex items-center justify-center h-64">
+              <div className="text-sm text-gray-500">
+                Loading drilldown data...
+              </div>
+            </div>
+          ) : (
+            <DynamicChartRenderer
+              config={{
+                chartType: chartType,
+                ...drilldownData,
+              }}
+              className="h-full"
+              style={{ width: "100%", height: "100%" }}
+            />
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+};
+
+export default DrilldownDialog;

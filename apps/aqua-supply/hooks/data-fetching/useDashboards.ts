@@ -442,72 +442,74 @@ const mockDashboards: Dashboard[] = [
               size: 28,
               color: "#3637FF", // Purple
             },
-            drilldownConfig: {
-              enabled: true,
-              title: "Open Indent Details",
-              description: "Detailed view of open indents awaiting GRN",
-              chartType: "data-table",
-              config: {
-                dataTableConfig: {
-                  title: "Open Indent Status Details",
-                  subtitle: "Detailed breakdown of open indents",
-                  columns: [
-                    {
-                      key: "OPEN_INDENT_STATUS.indent_id",
-                      title: "Indent ID",
-                      type: "text",
-                      sortable: true,
-                      width: "120px",
-                    },
-                    {
-                      key: "OPEN_INDENT_STATUS.indent_count",
-                      title: "Indent Count",
-                      type: "number",
-                      sortable: true,
-                      width: "120px",
-                    },
-                    {
-                      key: "OPEN_INDENT_STATUS.indent_quantity",
-                      title: "Indent Quantity",
-                      type: "number",
-                      sortable: true,
-                      width: "140px",
-                    },
-                  ],
-                  data: [],
-                  sortable: true,
-                  filterable: true,
-                  pagination: {
-                    enabled: true,
-                    pageSize: 10,
-                    pageSizeOptions: [5, 10, 25, 50],
-                  },
-                  emptyMessage: "No open indent data found",
-                },
-              },
-              data: [
-                {
-                  source: "cube",
-                  cubeQuery: {
-                    dimensions: [
-                      "OPEN_INDENT_STATUS.indent_id",
-                      "OPEN_INDENT_STATUS.indent_count",
-                      "OPEN_INDENT_STATUS.indent_quantity",
-                    ],
-                    order: {
-                      "OPEN_INDENT_STATUS.indent_id": "asc",
-                    },
-                    limit: 5000,
-                  },
-                },
-              ],
-            },
             animateOnLoad: true,
             animationDuration: 800,
             padding: "1.25rem",
             margin: "0",
             width: "100%",
             height: "100%",
+          },
+          drilldownConfig: {
+            enabled: true,
+            title: "Open Indent Details",
+            description: "Detailed view of open indents awaiting GRN",
+            chartType: "data-table",
+            config: {
+              dataTableConfig: {
+                title: "Open Indent Status Details",
+                subtitle: "Detailed breakdown of open indents",
+                columns: [
+                  {
+                    key: "OPEN_INDENT_STATUS.indent_id",
+                    title: "Indent ID",
+                    type: "text",
+                    sortable: true,
+                    width: "120px",
+                  },
+                  {
+                    key: "OPEN_INDENT_STATUS.indent_count",
+                    title: "Indent Count",
+                    type: "number",
+                    sortable: true,
+                    width: "120px",
+                  },
+                  {
+                    key: "OPEN_INDENT_STATUS.indent_quantity",
+                    title: "Indent Quantity",
+                    type: "number",
+                    sortable: true,
+                    width: "140px",
+                  },
+                ],
+                data: [],
+                sortable: true,
+                filterable: true,
+                pagination: {
+                  enabled: true,
+                  pageSize: 10,
+                  pageSizeOptions: [5, 10, 25, 50],
+                },
+                emptyMessage: "No open indent data found",
+              },
+            },
+            data: [
+              {
+                source: "cube",
+                cubeQuery: {
+                  measures: ["OPEN_INDENT_STATUS.total_records"],
+                  dimensions: [
+                    "OPEN_INDENT_STATUS.indent_id",
+                    "OPEN_INDENT_STATUS.indent_count",
+                    "OPEN_INDENT_STATUS.indent_quantity",
+                  ],
+                  filters: [],
+                  order: {
+                    "OPEN_INDENT_STATUS.indent_id": "asc",
+                  },
+                  limit: 5000,
+                },
+              },
+            ],
           },
           data: [
             {
@@ -564,72 +566,74 @@ const mockDashboards: Dashboard[] = [
               size: 28,
               color: "#1984FF", // Blue
             },
-            drilldownConfig: {
-              enabled: true,
-              title: "Open GRN Details",
-              description: "Detailed view of open GRNs awaiting processing",
-              chartType: "data-table",
-              config: {
-                dataTableConfig: {
-                  title: "Open GRN Status Details",
-                  subtitle: "Detailed breakdown of open GRNs",
-                  columns: [
-                    {
-                      key: "OPEN_GRN_STATUS.plant_lot_number",
-                      title: "Plant Lot Number",
-                      type: "text",
-                      sortable: true,
-                      width: "150px",
-                    },
-                    {
-                      key: "OPEN_GRN_STATUS.grn_id",
-                      title: "GRN ID",
-                      type: "text",
-                      sortable: true,
-                      width: "120px",
-                    },
-                    {
-                      key: "OPEN_GRN_STATUS.product_name",
-                      title: "Product Name",
-                      type: "text",
-                      sortable: true,
-                      width: "180px",
-                    },
-                  ],
-                  data: [],
-                  sortable: true,
-                  filterable: true,
-                  pagination: {
-                    enabled: true,
-                    pageSize: 10,
-                    pageSizeOptions: [5, 10, 25, 50],
-                  },
-                  emptyMessage: "No open GRN data found",
-                },
-              },
-              data: [
-                {
-                  source: "cube",
-                  cubeQuery: {
-                    dimensions: [
-                      "OPEN_GRN_STATUS.plant_lot_number",
-                      "OPEN_GRN_STATUS.grn_id",
-                      "OPEN_GRN_STATUS.product_name",
-                    ],
-                    order: {
-                      "OPEN_GRN_STATUS.plant_lot_number": "asc",
-                    },
-                    limit: 5000,
-                  },
-                },
-              ],
-            },
             animateOnLoad: true,
             animationDuration: 800,
             padding: "1.25rem",
             margin: "0",
             width: "100%",
             height: "100%",
+          },
+          drilldownConfig: {
+            enabled: true,
+            title: "Open GRN Details",
+            description: "Detailed view of open GRNs awaiting processing",
+            chartType: "data-table",
+            config: {
+              dataTableConfig: {
+                title: "Open GRN Status Details",
+                subtitle: "Detailed breakdown of open GRNs",
+                columns: [
+                  {
+                    key: "OPEN_GRN_STATUS.plant_lot_number",
+                    title: "Plant Lot Number",
+                    type: "text",
+                    sortable: true,
+                    width: "150px",
+                  },
+                  {
+                    key: "OPEN_GRN_STATUS.grn_id",
+                    title: "GRN ID",
+                    type: "text",
+                    sortable: true,
+                    width: "120px",
+                  },
+                  {
+                    key: "OPEN_GRN_STATUS.product_name",
+                    title: "Product Name",
+                    type: "text",
+                    sortable: true,
+                    width: "180px",
+                  },
+                ],
+                data: [],
+                sortable: true,
+                filterable: true,
+                pagination: {
+                  enabled: true,
+                  pageSize: 10,
+                  pageSizeOptions: [5, 10, 25, 50],
+                },
+                emptyMessage: "No open GRN data found",
+              },
+            },
+            data: [
+              {
+                source: "cube",
+                cubeQuery: {
+                  measures: ["OPEN_GRN_STATUS.total_records"],
+                  dimensions: [
+                    "OPEN_GRN_STATUS.plant_lot_number",
+                    "OPEN_GRN_STATUS.grn_id",
+                    "OPEN_GRN_STATUS.product_name",
+                  ],
+                  filters: [],
+                  order: {
+                    "OPEN_GRN_STATUS.plant_lot_number": "asc",
+                  },
+                  limit: 5000,
+                },
+              },
+            ],
           },
           data: [
             {
@@ -686,77 +690,79 @@ const mockDashboards: Dashboard[] = [
               size: 28,
               color: "#1CDBC7", // Green
             },
-            drilldownConfig: {
-              enabled: true,
-              title: "Active Lot in Grading Details",
-              description: "Detailed view of active lots in grading process",
-              chartType: "data-table",
-              config: {
-                dataTableConfig: {
-                  title: "Active Lot in Grading Details",
-                  subtitle: "Detailed breakdown of active lots in grading",
-                  columns: [
-                    {
-                      key: "ACTIVE_LOT_IN_GRADING.lot_name",
-                      title: "Lot Name",
-                      type: "text",
-                      sortable: true,
-                      width: "150px",
-                    },
-                    {
-                      key: "ACTIVE_LOT_IN_GRADING.last_reading_date",
-                      title: "Last Reading Date",
-                      type: "date",
-                      sortable: true,
-                      width: "150px",
-                    },
-                    {
-                      key: "ACTIVE_LOT_IN_GRADING.total_weight",
-                      title: "Total Weight",
-                      type: "number",
-                      sortable: true,
-                      width: "120px",
-                    },
-                  ],
-                  data: [],
-                  sortable: true,
-                  filterable: true,
-                  pagination: {
-                    enabled: true,
-                    pageSize: 10,
-                    pageSizeOptions: [5, 10, 25, 50],
-                  },
-                  emptyMessage: "No active lot data found",
-                },
-              },
-              data: [
-                {
-                  source: "cube",
-                  cubeQuery: {
-                    dimensions: [
-                      "ACTIVE_LOT_IN_GRADING.lot_name",
-                      "ACTIVE_LOT_IN_GRADING.last_reading_date",
-                      "ACTIVE_LOT_IN_GRADING.total_weight",
-                    ],
-                    order: {
-                      "ACTIVE_LOT_IN_GRADING.total_weight": "desc",
-                    },
-                    timeDimensions: [
-                      {
-                        dimension: "ACTIVE_LOT_IN_GRADING.last_reading_date",
-                      },
-                    ],
-                    limit: 5000,
-                  },
-                },
-              ],
-            },
             animateOnLoad: true,
             animationDuration: 800,
             padding: "1.25rem",
             margin: "0",
             width: "100%",
             height: "100%",
+          },
+          drilldownConfig: {
+            enabled: true,
+            title: "Active Lot in Grading Details",
+            description: "Detailed view of active lots in grading process",
+            chartType: "data-table",
+            config: {
+              dataTableConfig: {
+                title: "Active Lot in Grading Details",
+                subtitle: "Detailed breakdown of active lots in grading",
+                columns: [
+                  {
+                    key: "ACTIVE_LOT_IN_GRADING.lot_name",
+                    title: "Lot Name",
+                    type: "text",
+                    sortable: true,
+                    width: "150px",
+                  },
+                  {
+                    key: "ACTIVE_LOT_IN_GRADING.last_reading_date",
+                    title: "Last Reading Date",
+                    type: "date",
+                    sortable: true,
+                    width: "150px",
+                  },
+                  {
+                    key: "ACTIVE_LOT_IN_GRADING.total_weight",
+                    title: "Total Weight",
+                    type: "number",
+                    sortable: true,
+                    width: "120px",
+                  },
+                ],
+                data: [],
+                sortable: true,
+                filterable: true,
+                pagination: {
+                  enabled: true,
+                  pageSize: 10,
+                  pageSizeOptions: [5, 10, 25, 50],
+                },
+                emptyMessage: "No active lot data found",
+              },
+            },
+            data: [
+              {
+                source: "cube",
+                cubeQuery: {
+                  measures: ["ACTIVE_LOT_IN_GRADING.total_records"],
+                  dimensions: [
+                    "ACTIVE_LOT_IN_GRADING.lot_name",
+                    "ACTIVE_LOT_IN_GRADING.last_reading_date",
+                    "ACTIVE_LOT_IN_GRADING.total_weight",
+                  ],
+                  filters: [],
+                  order: {
+                    "ACTIVE_LOT_IN_GRADING.total_weight": "desc",
+                  },
+                  timeDimensions: [
+                    {
+                      dimension: "ACTIVE_LOT_IN_GRADING.last_reading_date",
+                    },
+                  ],
+                  limit: 5000,
+                },
+              },
+            ],
           },
           data: [
             {
@@ -916,73 +922,74 @@ const mockDashboards: Dashboard[] = [
               size: 28,
               color: "#8b5cf6",
             },
-            drilldownConfig: {
-              enabled: true,
-              title: "Lifecycle Time Details",
-              description:
-                "Detailed view of lifecycle times for different lots",
-              chartType: "data-table",
-              config: {
-                dataTableConfig: {
-                  title: "Lifecycle Time Details",
-                  subtitle: "Detailed breakdown of lifecycle times",
-                  columns: [
-                    {
-                      key: "LIFECYCLE_DETAILS.lot_number",
-                      title: "Lot Number",
-                      type: "text",
-                      sortable: true,
-                      width: "150px",
-                    },
-                    {
-                      key: "LIFECYCLE_DETAILS.grn_date",
-                      title: "GRN Date",
-                      type: "date",
-                      sortable: true,
-                      width: "150px",
-                    },
-                    {
-                      key: "LIFECYCLE_DETAILS.lifecycle_hours",
-                      title: "Lifecycle Hours",
-                      type: "number",
-                      sortable: true,
-                      width: "140px",
-                    },
-                  ],
-                  data: [],
-                  sortable: true,
-                  filterable: true,
-                  pagination: {
-                    enabled: true,
-                    pageSize: 10,
-                    pageSizeOptions: [5, 10, 25, 50],
-                  },
-                  emptyMessage: "No lifecycle time data found",
-                },
-              },
-              data: [
-                {
-                  source: "cube",
-                  cubeQuery: {
-                    dimensions: [
-                      "LIFECYCLE_DETAILS.lot_number",
-                      "LIFECYCLE_DETAILS.grn_date",
-                      "LIFECYCLE_DETAILS.lifecycle_hours",
-                    ],
-                    order: {
-                      "LIFECYCLE_DETAILS.lifecycle_hours": "desc",
-                    },
-                    limit: 5000,
-                  },
-                },
-              ],
-            },
             animateOnLoad: true,
             animationDuration: 800,
             padding: "1.25rem",
             margin: "0",
             width: "100%",
             height: "100%",
+          },
+          drilldownConfig: {
+            enabled: true,
+            title: "Lifecycle Time Details",
+            description: "Detailed view of lifecycle times for different lots",
+            chartType: "data-table",
+            config: {
+              dataTableConfig: {
+                title: "Lifecycle Time Details",
+                subtitle: "Detailed breakdown of lifecycle times",
+                columns: [
+                  {
+                    key: "LIFECYCLE_DETAILS.lot_number",
+                    title: "Lot Number",
+                    type: "text",
+                    sortable: true,
+                    width: "150px",
+                  },
+                  {
+                    key: "LIFECYCLE_DETAILS.grn_date",
+                    title: "GRN Date",
+                    type: "date",
+                    sortable: true,
+                    width: "150px",
+                  },
+                  {
+                    key: "LIFECYCLE_DETAILS.lifecycle_hours",
+                    title: "Lifecycle Hours",
+                    type: "number",
+                    sortable: true,
+                    width: "140px",
+                  },
+                ],
+                data: [],
+                sortable: true,
+                filterable: true,
+                pagination: {
+                  enabled: true,
+                  pageSize: 10,
+                  pageSizeOptions: [5, 10, 25, 50],
+                },
+                emptyMessage: "No lifecycle time data found",
+              },
+            },
+            data: [
+              {
+                source: "cube",
+                cubeQuery: {
+                  measures: ["LIFECYCLE_DETAILS.total_records"],
+                  dimensions: [
+                    "LIFECYCLE_DETAILS.lot_number",
+                    "LIFECYCLE_DETAILS.grn_date",
+                    "LIFECYCLE_DETAILS.lifecycle_hours",
+                  ],
+                  filters: [],
+                  order: {
+                    "LIFECYCLE_DETAILS.lifecycle_hours": "desc",
+                  },
+                  limit: 5000,
+                },
+              },
+            ],
           },
           data: [
             {

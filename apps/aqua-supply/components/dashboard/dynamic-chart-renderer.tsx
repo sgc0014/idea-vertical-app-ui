@@ -169,6 +169,7 @@ export interface DynamicChartConfig {
   // Callbacks
   onNumberChartClick?: (value: number) => void;
   onDataTableRowClick?: (row: any, index: number) => void;
+  onDrilldown?: (drilldownConfig: any, data?: any) => void;
 
   // Common filter configuration for all chart types
   filters?: FilterConfig[];
@@ -194,21 +195,53 @@ export interface DynamicChartConfig {
   ) => void;
   // Loading flags
   filtersLoading?: boolean;
+
+  // Drilldown configuration
+  drilldownConfig?: {
+    enabled: boolean;
+    title: string;
+    description?: string;
+    chartType:
+      | "number"
+      | "advanced-metrics"
+      | "data-table"
+      | "lifecycle"
+      | "echarts";
+    config: any;
+    size?: "sm" | "md" | "lg" | "xl";
+    data?: Array<{
+      source: "cube" | "api" | "static";
+      cubeQuery?: {
+        measures?: string[];
+        dimensions: string[];
+        filters?: Array<{
+          member: string;
+          operator: string;
+          values?: string[];
+        }>;
+        timeDimensions?: Array<{
+          dimension: string;
+          dateRange?: [string, string];
+          granularity?: string;
+        }>;
+        order?: Record<string, "asc" | "desc">;
+        limit?: number;
+      };
+      apiEndpoint?: string;
+      staticData?: any;
+    }>;
+  };
 }
 
 export interface DynamicChartRendererProps {
-  type: DynamicChartType;
-  config: any;
-  data?: any;
+  config: DynamicChartConfig;
   className?: string;
   style?: React.CSSProperties;
   onDrilldown?: (drilldownConfig: any, data?: any) => void;
 }
 
 export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
-  type,
   config,
-  data,
   className,
   style,
   onDrilldown,
@@ -1605,12 +1638,13 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         filters: config.filters,
         filterOptions: filterOptions,
         onFilterChange: handleFilterValueChange,
-
         onLoadMoreFilterOptions: loadMoreFilterOptions,
         onFilterOptionsUpdate: handleFilterOptionsUpdate,
         filtersLoading: false, // Don't show filter loading once filters are loaded
         // Individual filter loading states
         filterLoadingStates: filterLoadingStates,
+        // Pass drilldown configuration
+        drilldownConfig: config.drilldownConfig,
       };
 
       // Check if any card queries are loading
