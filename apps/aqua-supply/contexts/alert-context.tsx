@@ -209,7 +209,8 @@ export function AlertProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (settingsData?.data) {
       setInitialAlertSettings(settingsData.data);
-      //before setting alert settings add operation field to each threshold with value "update". NOTE stages is an object with keys grading, cooking, packing, soaking. update dynamically for all stages threshold
+      
+      // Add operation field to each threshold with value "update"
       const updatedStages = {
         ...settingsData.data,
         stages: {
@@ -253,21 +254,6 @@ export function AlertProvider({ children }: { children: ReactNode }) {
         },
       };
       setAlertSettings(updatedStages);
-
-      // //set recipients from settings data
-      // setRecipients({
-      //   grading: { recipients: settingsData.data.stages.grading.recipients },
-      //   cooking: { recipients: settingsData.data.stages.cooking.recipients },
-      //   packing: { recipients: settingsData.data.stages.packing.recipients },
-      //   soaking: { recipients: settingsData.data.stages.soaking.recipients },
-      // });
-
-      // Load recipients from API data if available
-      // The API might return recipients as a separate field
-      // const apiData = settingsData.data as any;
-      // if (apiData.recipients) {
-      //   setRecipients(apiData.recipients);
-      // }
     }
   }, [settingsData]);
 

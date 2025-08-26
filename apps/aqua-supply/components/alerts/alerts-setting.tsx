@@ -1,39 +1,15 @@
 "use client";
 
-/**
- * Alert Settings Component
- * - Uses nested recipients in context:
- *   {
- *     grading: {
- *       recipients: [
- *         { alert_type: "yield_anomalies", value: { add: [], remove: [] } },
- *         ...
- *       ]
- *     },
- *     cooking: { recipients: [] },
- *     packing: { recipients: [] },
- *     soaking: { recipients: [] }
- *   }
- */
-
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import {
-  AlertTriangle,
-  Zap,
-  Clock,
-  X,
-  Plus,
-  MessageCircle,
-  Settings,
-} from "lucide-react";
+import { X, Plus, MessageCircle, Settings } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useAlertSettings } from "@/hooks/use-alert-settings";
+import { getIconComponent, getIconColor, splitAlertId, displayRecipients } from "@/utilities/alert-utils";
 import { useAlert } from "@/contexts/alert-context";
-
-type StageKey = "grading" | "cooking" | "packing" | "soaking";
 
 interface AlertSettingsProps {
   className?: string;
@@ -41,161 +17,17 @@ interface AlertSettingsProps {
 
 export default function AlertSettings({ className }: AlertSettingsProps) {
   const {
-    alertSettings,
-    recipients: contextRecipients,
-    toggleAlertType,
-    addRecipient: addRecipientToContext, // (stage, alertType, phone)
-    removeRecipient: removeRecipientFromContext, // (stage, alertType, phone)
-    alertManifest,
-  } = useAlert();
+    alertTypeStates,
+    inputValues,
+    inputErrors,
+    alertSettingsData,
+    handleAlertTypeToggle,
+    handleInputChange,
+    addRecipient,
+    removeRecipient,
+  } = useAlertSettings();
 
-  const alertSettingsData =
-    alertManifest?.manifests?.[0]?.alert_manifest_json?.alert_settings_screen;
-
-  // -----------------------------
-  // Alert toggles (sync to context)
-  // -----------------------------
-  const [alertTypeStates, setAlertTypeStates] = useState<
-    Record<string, boolean>
-  >(() => {
-    const initial: Record<string, boolean> = {};
-    alertSettingsData?.sections?.forEach((section: any) => {
-      section.items?.forEach((item: any) => {
-        initial[item.id.toLowerCase()] = item.default ?? false;
-      });
-    });
-    return initial;
-  });
-
-  useEffect(() => {
-    const next: Record<string, boolean> = {};
-    alertSettings?.alert_status.forEach((t) => {
-      next[t.alert_type.toLowerCase()] = !!t.status;
-    });
-    setAlertTypeStates(next);
-  }, [alertSettings]);
-
-  const handleAlertTypeToggle = (alertIdLower: string) => {
-    const newState = !alertTypeStates[alertIdLower];
-    setAlertTypeStates((prev) => ({ ...prev, [alertIdLower]: newState }));
-    // alert_type in alertSettings is stored uppercase like YIELD_ANOMALIES
-    toggleAlertType(alertIdLower, newState);
-  };
-
-  // -----------------------------
-  // Recipients (UI-only inputs)
-  // -----------------------------
-  const [inputValues, setInputValues] = useState<Record<string, string>>(() => {
-    const initial: Record<string, string> = {};
-    alertSettingsData?.sections?.forEach((section: any) => {
-      section.stages?.forEach((stage: any) => {
-        stage.alerts?.forEach((alert: any) => {
-          initial[alert.id] = "";
-        });
-      });
-    });
-    return initial;
-  });
-
-  const [inputErrors, setInputErrors] = useState<Record<string, string>>({});
-
-  const handleInputChange = (alertId: string, value: string) => {
-    setInputValues((prev) => ({ ...prev, [alertId]: value }));
-    if (inputErrors[alertId]) {
-      setInputErrors((prev) => ({ ...prev, [alertId]: "" }));
-    }
-  };
-
-  // phone validation (can be customized per locale)
-  const validatePhoneNumber = (phone: string) => {
-    const phoneRegex = /^[\+]?[1-9][\d]{0,15}$/;
-    return phoneRegex.test(phone.replace(/\s/g, ""));
-  };
-
-  // -----------------------------
-  // Helpers
-  // -----------------------------
-  const getIconComponent = (iconUrl?: string) => {
-    if (!iconUrl) return AlertTriangle;
-    if (iconUrl.includes("triangle-alert")) return AlertTriangle;
-    if (iconUrl.includes("zap")) return Zap;
-    if (iconUrl.includes("clock")) return Clock;
-    if (iconUrl.includes("message-circle")) return MessageCircle;
-    if (iconUrl.includes("settings")) return Settings;
-    return AlertTriangle;
-  };
-
-  const getIconColor = (iconUrl?: string) => {
-    if (!iconUrl) return "text-gray-600 bg-gray-100";
-    if (iconUrl.includes("triangle-alert"))
-      return "text-orange-600 bg-orange-100";
-    if (iconUrl.includes("zap")) return "text-blue-600 bg-blue-100";
-    if (iconUrl.includes("clock")) return "text-purple-600 bg-purple-100";
-    return "text-gray-600 bg-gray-100";
-  };
-
-  // "grading_yield_anomalies" -> ["grading", "yield_anomalies"]
-  const splitAlertId = (alertId: string): [StageKey, string] => {
-    const [stage, ...rest] = alertId.split("_");
-    return [stage as StageKey, rest.join("_")];
-  };
-
-  // read bucket from nested recipients { stage: { recipients:[{alert_type, value:{add,remove}}] } }
-  const getBucket = (stage: StageKey, alertType: string) => {
-    const entries = contextRecipients?.[stage]?.recipients ?? [];
-    const entry = entries.find((r: any) => r.alert_type === alertType);
-    return entry?.value ?? { add: [], remove: [] };
-  };
-
-  // what to display:
-  // - If you also have a base list from server, merge base ∪ add \ remove
-  // - In this UI, we display "add \ remove" for simplicity
-  const displayRecipients = (stage: StageKey, alertType: string) => {
-    const { add, remove } = getBucket(stage, alertType);
-    const addSet = new Set(add);
-    (remove ?? []).forEach((p: string) => addSet.delete(p));
-    return Array.from(addSet);
-  };
-
-  const addRecipient = (alertId: string) => {
-    const phone = (inputValues[alertId] || "").trim();
-    setInputErrors((prev) => ({ ...prev, [alertId]: "" }));
-
-    if (!phone) {
-      setInputErrors((prev) => ({
-        ...prev,
-        [alertId]: "Phone number is required",
-      }));
-      return;
-    }
-    if (!validatePhoneNumber(phone)) {
-      setInputErrors((prev) => ({
-        ...prev,
-        [alertId]: "Please enter a valid phone number",
-      }));
-      return;
-    }
-
-    const [stageKey, alertType] = splitAlertId(alertId);
-    const visible = new Set(displayRecipients(stageKey, alertType));
-    if (visible.has(phone)) {
-      setInputErrors((prev) => ({
-        ...prev,
-        [alertId]: "This phone number is already added",
-      }));
-      return;
-    }
-
-    // commit to context
-    addRecipientToContext(stageKey, alertType, phone);
-    // clear input
-    setInputValues((prev) => ({ ...prev, [alertId]: "" }));
-  };
-
-  const removeRecipient = (alertId: string, phone: string) => {
-    const [stageKey, alertType] = splitAlertId(alertId);
-    removeRecipientFromContext(stageKey, alertType, phone);
-  };
+  const { recipients: contextRecipients } = useAlert();
 
   // Precompute sections from manifest for stable rendering
   const sections = useMemo(
@@ -282,6 +114,7 @@ export default function AlertSettings({ className }: AlertSettingsProps) {
                       const iconColor = getIconColor(alert.icon);
 
                       const list = displayRecipients(
+                        contextRecipients,
                         splitAlertId(alert.id)[0],
                         splitAlertId(alert.id)[1]
                       );
