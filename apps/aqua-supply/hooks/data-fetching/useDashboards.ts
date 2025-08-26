@@ -929,68 +929,6 @@ const mockDashboards: Dashboard[] = [
             width: "100%",
             height: "100%",
           },
-          drilldownConfig: {
-            enabled: true,
-            title: "Lifecycle Time Details",
-            description: "Detailed view of lifecycle times for different lots",
-            chartType: "data-table",
-            config: {
-              dataTableConfig: {
-                title: "Lifecycle Time Details",
-                subtitle: "Detailed breakdown of lifecycle times",
-                columns: [
-                  {
-                    key: "lot_number",
-                    title: "Lot Number",
-                    type: "text",
-                    sortable: true,
-                    width: "150px",
-                  },
-                  {
-                    key: "grn_date",
-                    title: "GRN Date",
-                    type: "date",
-                    sortable: true,
-                    width: "150px",
-                  },
-                  {
-                    key: "lifecycle_hours",
-                    title: "Lifecycle Hours",
-                    type: "number",
-                    sortable: true,
-                    width: "140px",
-                  },
-                ],
-                data: [],
-                sortable: true,
-                filterable: true,
-                pagination: {
-                  enabled: true,
-                  pageSize: 10,
-                  pageSizeOptions: [5, 10, 25, 50],
-                },
-                emptyMessage: "No lifecycle time data found",
-              },
-            },
-            data: [
-              {
-                source: "cube",
-                cubeQuery: {
-                  measures: ["LIFECYCLE_DETAILS.total_records"],
-                  dimensions: [
-                    "LIFECYCLE_DETAILS.lot_number",
-                    "LIFECYCLE_DETAILS.grn_date",
-                    "LIFECYCLE_DETAILS.lifecycle_hours",
-                  ],
-                  filters: [],
-                  order: {
-                    "LIFECYCLE_DETAILS.lifecycle_hours": "desc",
-                  },
-                  limit: 5000,
-                },
-              },
-            ],
-          },
           data: [
             {
               source: "cube",
