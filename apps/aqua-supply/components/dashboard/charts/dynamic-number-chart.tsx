@@ -380,7 +380,7 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
             {/* Number card container */}
             <div
               className={cn(
-                "relative rounded-lg border transition-all duration-200 hover:shadow-md overflow-hidden w-full p-4",
+                "relative rounded-lg border border-border transition-all duration-200 hover:shadow-md overflow-hidden w-full p-4",
                 sizeClasses[finalConfig.size || "md"].container,
                 alignmentClasses[finalConfig.alignment || "center"],
                 fontWeightClasses[finalConfig.fontWeight || "semibold"],
@@ -388,7 +388,7 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
               )}
               style={{
                 backgroundColor: finalConfig.backgroundColor || undefined,
-                borderColor: finalConfig.borderColor || undefined,
+                // borderColor: finalConfig.borderColor || undefined,
                 borderRadius: `${finalConfig.borderRadius || 8}px`,
                 padding: finalConfig.padding,
                 margin: finalConfig.margin,
@@ -537,7 +537,7 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
             <div className="flex items-center justify-between mb-3">
               <div
                 className={cn(
-                  "leading-tight text-gray-900 dark:text-gray-100 font-bold",
+                  "leading-tight text-text font-bold",
                   !finalConfig.valueFontSize &&
                     sizeClasses[finalConfig.size || "md"].value,
                   onValueClick && "cursor-pointer hover:opacity-80"
@@ -554,7 +554,7 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
                   <>
                     {formattedValue.value}
                     {formattedValue.unit && (
-                      <span className="text-gray-600 ml-1">
+                      <span className="text-gray-600 dark:text-gray-500 ml-1">
                         {formattedValue.unit}
                       </span>
                     )}
@@ -575,7 +575,6 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
                       <IconComponent
                         size={finalConfig.icon.size || 20}
                         className={cn(
-                          "text-gray-400 dark:text-gray-500",
                           finalConfig.icon.color &&
                             `text-[${finalConfig.icon.color}]`
                         )}
@@ -595,7 +594,7 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
               {finalConfig.title && (
                 <div
                   className={cn(
-                    "text-gray-900 dark:text-gray-100 mb-2",
+                    "text-text mb-2",
                     !finalConfig.titleFontSize &&
                       sizeClasses[finalConfig.size || "md"].title
                   )}
