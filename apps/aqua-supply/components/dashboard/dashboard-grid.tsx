@@ -1,10 +1,11 @@
 import React, { useState, useCallback, useMemo } from "react";
-import { Responsive, WidthProvider } from "react-grid-layout";
+import { Responsive, WidthProvider, Layouts } from "react-grid-layout";
 import { cn } from "@/lib/utils";
 import {
   DynamicChartRenderer,
   type DynamicChartConfig,
 } from "./dynamic-chart-renderer";
+import { DrilldownDialog } from "./drilldown-dialog";
 
 // Import CSS for react-grid-layout
 import "react-grid-layout/css/styles.css";
@@ -47,10 +48,26 @@ export interface DashboardGridProps {
 
 export const DashboardGrid: React.FC<DashboardGridProps> = ({
   widgets,
+  isEditable = false,
   className,
   onWidgetDelete,
-  isEditable = false,
 }) => {
+  const [layouts, setLayouts] = useState<Layouts>({});
+  const [drilldownConfig, setDrilldownConfig] = useState<any>(null);
+  const [isDrilldownOpen, setIsDrilldownOpen] = useState(false);
+
+  // Handle drilldown events
+  const handleDrilldown = useCallback((config: any, data?: any) => {
+    setDrilldownConfig({ ...config, data });
+    setIsDrilldownOpen(true);
+  }, []);
+
+  // Close drilldown dialog
+  const closeDrilldown = useCallback(() => {
+    setIsDrilldownOpen(false);
+    setDrilldownConfig(null);
+  }, []);
+
   const [selectedWidget, setSelectedWidget] = useState<string | null>(null);
 
   const handleWidgetClick = useCallback(
@@ -192,6 +209,7 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
       // Pass the entire config to DynamicChartRenderer and let it handle chart type switching
       return (
         <DynamicChartRenderer
+          type={type as any}
           config={{
             chartType: type as any,
             ...config,
@@ -203,6 +221,8 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
             onDataTableRowClick: (row: any, index: number) =>
               console.log(`Widget ${id} row clicked:`, row, index),
           }}
+          onDrilldown={handleDrilldown}
+          className="w-full"
           style={{ width: "100%" }}
         />
       );
@@ -343,6 +363,14 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
         {/* Portal container for dropdowns to ensure proper z-index */}
         <div id="dashboard-dropdown-portal" className="relative z-[9999]" />
       </div>
+
+      {/* Drilldown Dialog */}
+      <DrilldownDialog
+        isOpen={isDrilldownOpen}
+        onClose={closeDrilldown}
+        drilldownConfig={drilldownConfig}
+        data={drilldownConfig?.data}
+      />
     </div>
   );
 };

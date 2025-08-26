@@ -69,6 +69,42 @@ export interface NumberChartConfig {
   filtersLoading?: boolean;
   // Individual filter loading states
   filterLoadingStates?: Record<string, boolean>;
+
+  // Drilldown configuration
+  drilldownConfig?: {
+    enabled: boolean;
+    title: string;
+    description?: string;
+    chartType:
+      | "number"
+      | "advanced-metrics"
+      | "data-table"
+      | "lifecycle"
+      | "echarts";
+    config: any;
+    size?: "sm" | "md" | "lg" | "xl";
+    data?: Array<{
+      source: "cube" | "api" | "static";
+      cubeQuery?: {
+        measures?: string[];
+        dimensions: string[];
+        filters?: Array<{
+          member: string;
+          operator: string;
+          values?: string[];
+        }>;
+        timeDimensions?: Array<{
+          dimension: string;
+          dateRange?: [string, string];
+          granularity?: string;
+        }>;
+        order?: Record<string, "asc" | "desc">;
+        limit?: number;
+      };
+      apiEndpoint?: string;
+      staticData?: any;
+    }>;
+  };
 }
 
 export interface DynamicNumberChartProps {
@@ -95,7 +131,10 @@ export interface DynamicNumberChartProps {
   onFilterOptionsUpdate?: (
     filterLabel: string,
     options: Array<{ label: string; value: string }>
-  ) => void;
+  ) => Promise<void>;
+
+  // Drilldown-related props
+  onDrilldown?: (drilldownConfig: any, data?: any) => void;
 }
 
 export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
@@ -110,7 +149,21 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
   onFilterChange,
   onLoadMoreFilterOptions,
   onFilterOptionsUpdate,
+  onDrilldown,
 }) => {
+  // Check if drilldown is enabled
+  const hasDrilldown = config.drilldownConfig?.enabled;
+  const isClickable = hasDrilldown || onValueClick;
+
+  // Handle chart click for drilldown
+  const handleChartClick = () => {
+    if (hasDrilldown && config.drilldownConfig && onDrilldown) {
+      onDrilldown(config.drilldownConfig, { value: data, config });
+    } else if (onValueClick) {
+      onValueClick(data);
+    }
+  };
+
   // Debug filter props and component re-renders
   React.useEffect(() => {
     console.log("DynamicNumberChart render/update:", {
@@ -313,7 +366,8 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
                 "relative rounded-lg border transition-all duration-200 hover:shadow-md overflow-hidden w-full p-4",
                 sizeClasses[finalConfig.size || "md"].container,
                 alignmentClasses[finalConfig.alignment || "center"],
-                fontWeightClasses[finalConfig.fontWeight || "semibold"]
+                fontWeightClasses[finalConfig.fontWeight || "semibold"],
+                isClickable && "cursor-pointer"
               )}
               style={{
                 backgroundColor: finalConfig.backgroundColor || undefined,
@@ -326,7 +380,7 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
                 color: finalConfig.color || undefined,
                 ...animationStyles,
               }}
-              onClick={() => onValueClick?.(data)}
+              onClick={handleChartClick}
             >
               {/* Main container with flex column to enable bottom positioning */}
               <div className="flex flex-col h-full">
@@ -440,10 +494,11 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
         // Without filters - render number card directly
         <div
           className={cn(
-            "w-full h-full bg-background rounded-lg relative rounded-lg border transition-all duration-200 hover:shadow-md overflow-hidden p-4",
+            "relative rounded-lg border transition-all duration-200 hover:shadow-md overflow-hidden w-full p-4",
             sizeClasses[finalConfig.size || "md"].container,
             alignmentClasses[finalConfig.alignment || "center"],
             fontWeightClasses[finalConfig.fontWeight || "semibold"],
+            isClickable && "cursor-pointer",
             className
           )}
           style={{
@@ -458,7 +513,7 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
             ...animationStyles,
             ...style,
           }}
-          onClick={() => onValueClick?.(data)}
+          onClick={handleChartClick}
         >
           {/* Main container with flex column to enable bottom positioning */}
           <div className="flex flex-col h-full">

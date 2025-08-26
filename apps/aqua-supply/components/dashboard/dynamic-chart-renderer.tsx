@@ -197,15 +197,21 @@ export interface DynamicChartConfig {
 }
 
 export interface DynamicChartRendererProps {
-  config: DynamicChartConfig;
+  type: DynamicChartType;
+  config: any;
+  data?: any;
   className?: string;
   style?: React.CSSProperties;
+  onDrilldown?: (drilldownConfig: any, data?: any) => void;
 }
 
 export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
+  type,
   config,
+  data,
   className,
   style,
+  onDrilldown,
 }) => {
   const { theme } = useTheme();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -1672,6 +1678,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
           data={mainValue}
           config={dynamicConfig}
           onValueClick={config.onNumberChartClick}
+          onDrilldown={onDrilldown}
           className={className}
           style={style}
           loading={hasFilters ? cardQueriesLoading : false}
