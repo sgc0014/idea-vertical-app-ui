@@ -788,43 +788,58 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
             );
 
             // Replace placeholders in filters with actual filter values
-            const processedFilters = appliedFilters.map((filter: any) => {
-              if (filter.values && Array.isArray(filter.values)) {
-                const processedValues = filter.values.map((value: any) => {
-                  // Handle any filter placeholder dynamically
-                  if (
-                    typeof value === "string" &&
-                    value.startsWith("{{") &&
-                    value.endsWith("}}")
-                  ) {
-                    const filterKey = value.slice(2, -2); // Remove {{ and }}
-                    // Map placeholder names to filter labels
-                    const filterLabelMap: Record<string, string> = {
-                      productionUnit: "Production Unit",
-                      productType: "Product Type",
-                      sku: "SKU",
-                    };
-                    const mappedFilterLabel = filterLabelMap[filterKey];
-                    const filterValue = mappedFilterLabel
-                      ? filterValuesRef.current[mappedFilterLabel] ||
-                        selectedFilterValues[mappedFilterLabel] ||
-                        ""
-                      : filterValuesRef.current[filterKey] ||
-                        selectedFilterValues[filterKey] ||
-                        "";
+            const processedFilters = appliedFilters
+              .map((filter: any) => {
+                if (filter.values && Array.isArray(filter.values)) {
+                  const processedValues = filter.values.map((value: any) => {
+                    // Handle any filter placeholder dynamically
+                    if (
+                      typeof value === "string" &&
+                      value.startsWith("{{") &&
+                      value.endsWith("}}")
+                    ) {
+                      const filterKey = value.slice(2, -2); // Remove {{ and }}
+                      // Map placeholder names to filter labels
+                      const filterLabelMap: Record<string, string> = {
+                        productionUnit: "Production Unit",
+                        productType: "Product Type",
+                        sku: "SKU",
+                      };
+                      const mappedFilterLabel = filterLabelMap[filterKey];
+                      const filterValue = mappedFilterLabel
+                        ? filterValuesRef.current[mappedFilterLabel] ||
+                          selectedFilterValues[mappedFilterLabel] ||
+                          ""
+                        : filterValuesRef.current[filterKey] ||
+                          selectedFilterValues[filterKey] ||
+                          "";
 
-                    // Only return filter value if it's not empty
-                    return filterValue && filterValue.toString().trim() !== ""
-                      ? filterValue
-                      : "";
+                      // Only return filter value if it's not empty
+                      return filterValue && filterValue.toString().trim() !== ""
+                        ? filterValue
+                        : "";
+                    }
+                    return value;
+                  });
+
+                  // Filter out empty values and return null if all values are empty
+                  const nonEmptyValues = processedValues.filter(
+                    (value: any) =>
+                      value !== "" && value !== null && value !== undefined
+                  );
+
+                  if (nonEmptyValues.length === 0) {
+                    console.log(
+                      `Number chart: Removing filter ${filter.member} - all values are empty`
+                    );
+                    return null; // Mark this filter for removal
                   }
-                  return value;
-                });
 
-                return { ...filter, values: processedValues };
-              }
-              return filter;
-            });
+                  return { ...filter, values: nonEmptyValues };
+                }
+                return filter;
+              })
+              .filter(Boolean); // Remove null filters
 
             appliedFilters.length = 0;
             appliedFilters.push(...processedFilters);
@@ -860,43 +875,59 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
               );
 
               // Replace placeholders in filters with actual filter values
-              const processedFilters = appliedFilters.map((filter: any) => {
-                if (filter.values && Array.isArray(filter.values)) {
-                  const processedValues = filter.values.map((value: any) => {
-                    // Handle any filter placeholder dynamically
-                    if (
-                      typeof value === "string" &&
-                      value.startsWith("{{") &&
-                      value.endsWith("}}")
-                    ) {
-                      const filterKey = value.slice(2, -2); // Remove {{ and }}
-                      // Map placeholder names to filter labels
-                      const filterLabelMap: Record<string, string> = {
-                        lotNumber: "Lot Number",
-                        customerPO: "Customer PO",
-                        sku: "SKU",
-                      };
-                      const mappedFilterLabel = filterLabelMap[filterKey];
-                      const filterValue = mappedFilterLabel
-                        ? filterValuesRef.current[mappedFilterLabel] ||
-                          selectedFilterValues[mappedFilterLabel] ||
-                          ""
-                        : filterValuesRef.current[filterKey] ||
-                          selectedFilterValues[filterKey] ||
-                          "";
+              const processedFilters = appliedFilters
+                .map((filter: any) => {
+                  if (filter.values && Array.isArray(filter.values)) {
+                    const processedValues = filter.values.map((value: any) => {
+                      // Handle any filter placeholder dynamically
+                      if (
+                        typeof value === "string" &&
+                        value.startsWith("{{") &&
+                        value.endsWith("}}")
+                      ) {
+                        const filterKey = value.slice(2, -2); // Remove {{ and }}
+                        // Map placeholder names to filter labels
+                        const filterLabelMap: Record<string, string> = {
+                          lotNumber: "Lot Number",
+                          customerPO: "Customer PO",
+                          sku: "SKU",
+                        };
+                        const mappedFilterLabel = filterLabelMap[filterKey];
+                        const filterValue = mappedFilterLabel
+                          ? filterValuesRef.current[mappedFilterLabel] ||
+                            selectedFilterValues[mappedFilterLabel] ||
+                            ""
+                          : filterValuesRef.current[filterKey] ||
+                            selectedFilterValues[filterKey] ||
+                            "";
 
-                      // Only return filter value if it's not empty
-                      return filterValue && filterValue.toString().trim() !== ""
-                        ? filterValue
-                        : "";
+                        // Only return filter value if it's not empty
+                        return filterValue &&
+                          filterValue.toString().trim() !== ""
+                          ? filterValue
+                          : "";
+                      }
+                      return value;
+                    });
+
+                    // Filter out empty values and return null if all values are empty
+                    const nonEmptyValues = processedValues.filter(
+                      (value: any) =>
+                        value !== "" && value !== null && value !== undefined
+                    );
+
+                    if (nonEmptyValues.length === 0) {
+                      console.log(
+                        `Lifecycle chart card ${card.id}: Removing filter ${filter.member} - all values are empty`
+                      );
+                      return null; // Mark this filter for removal
                     }
-                    return value;
-                  });
 
-                  return { ...filter, values: processedValues };
-                }
-                return filter;
-              });
+                    return { ...filter, values: nonEmptyValues };
+                  }
+                  return filter;
+                })
+                .filter(Boolean); // Remove null filters
 
               const queryConfig = {
                 measures: ds.cubeQuery!.measures,
@@ -909,7 +940,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
               };
 
               console.log(
-                `Lifecycle chart card ${card.id}: Final processed filters:`,
+                `Lifecycle chart card ${card.id}: Final processed filters (after removing empty):`,
                 processedFilters
               );
 
