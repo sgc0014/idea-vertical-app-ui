@@ -900,7 +900,7 @@ const mockDashboards: Dashboard[] = [
           },
           numberConfig: {
             title: "Avg Lifecycle Time",
-            subtitle: "GRN to Packing (today)",
+            subtitle: "GRN to Soaking (today)",
             prefix: "",
             suffix: "",
             unit: " days",
