@@ -19,8 +19,8 @@ export const AIHubSidebar = () => {
   return (
     <div
       className={cn(
-        "bg-background-second border border-gray-300 transition-all duration-300 ease-in-out rounded-2xl h-full flex flex-col overflow-hidden",
-        isCollapsed ? "w-16" : "w-64"
+        "bg-background-second border border-gray-200 transition-all duration-300 ease-in-out rounded-2xl flex flex-col overflow-hidden",
+        isCollapsed ? "w-16" : "w-64 h-full"
       )}
     >
       {/* Header */}

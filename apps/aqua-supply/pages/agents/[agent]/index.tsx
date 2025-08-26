@@ -12,22 +12,16 @@ export default function AgentPage() {
   // Use the common hook for session handling and redirect
   useAgentSessionRedirect({ agentId: agentId ?? "" });
 
-  return (
-    <div className="h-[90vh]">
-      <ChatSkeleton />
-    </div>
-  );
+  return <ChatSkeleton />;
 }
 
 AgentPage.getLayout = function getLayout(page: ReactElement) {
   return (
     <DashboardLayout>
-      <div className="overflow-hidden">
-        <div className="h-full z-0 overflow-hidden">
-          <AIHubSidebar />
-        </div>
+      <div className="h-full z-0">
+        <AIHubSidebar />
       </div>
-      <div className="w-full bg-background-second">{page}</div>
+      <div className="w-full bg-background-second rounded-2xl">{page}</div>
     </DashboardLayout>
   );
 };
