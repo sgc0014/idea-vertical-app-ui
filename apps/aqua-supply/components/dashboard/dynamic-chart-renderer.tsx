@@ -1786,7 +1786,6 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       >
         <div className="text-sm text-gray-500">
           <div className="mb-2">Unable to load data</div>
-          <div className="text-xs">Using mock data for demonstration</div>
         </div>
       </div>
     );
