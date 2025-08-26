@@ -154,12 +154,22 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
   // Check if drilldown is enabled
   const hasDrilldown = config.drilldownConfig?.enabled;
   const isClickable = hasDrilldown || onValueClick;
+  const shouldShowCursor = hasDrilldown; // Only show cursor for drilldown
 
   // Handle chart click for drilldown
   const handleChartClick = () => {
+    console.log("DynamicNumberChart - handleChartClick called:", {
+      hasDrilldown,
+      drilldownConfig: config.drilldownConfig,
+      onDrilldown: !!onDrilldown,
+      data,
+    });
+
     if (hasDrilldown && config.drilldownConfig && onDrilldown) {
+      console.log("DynamicNumberChart - triggering drilldown");
       onDrilldown(config.drilldownConfig, { value: data, config });
     } else if (onValueClick) {
+      console.log("DynamicNumberChart - triggering onValueClick");
       onValueClick(data);
     }
   };
@@ -367,7 +377,7 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
                 sizeClasses[finalConfig.size || "md"].container,
                 alignmentClasses[finalConfig.alignment || "center"],
                 fontWeightClasses[finalConfig.fontWeight || "semibold"],
-                isClickable && "cursor-pointer"
+                shouldShowCursor && "cursor-pointer"
               )}
               style={{
                 backgroundColor: finalConfig.backgroundColor || undefined,
@@ -498,7 +508,7 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
             sizeClasses[finalConfig.size || "md"].container,
             alignmentClasses[finalConfig.alignment || "center"],
             fontWeightClasses[finalConfig.fontWeight || "semibold"],
-            isClickable && "cursor-pointer",
+            shouldShowCursor && "cursor-pointer",
             className
           )}
           style={{

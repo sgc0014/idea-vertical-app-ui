@@ -58,6 +58,10 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
 
   // Handle drilldown events
   const handleDrilldown = useCallback((config: any, data?: any) => {
+    console.log("DashboardGrid - handleDrilldown called with:", {
+      config,
+      data,
+    });
     setDrilldownConfig({ ...config, data });
     setIsDrilldownOpen(true);
   }, []);

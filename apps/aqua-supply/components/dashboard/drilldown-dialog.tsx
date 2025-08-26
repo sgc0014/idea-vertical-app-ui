@@ -22,6 +22,22 @@ export const DrilldownDialog: React.FC<DrilldownDialogProps> = ({
 }) => {
   if (!drilldownConfig) return null;
 
+  // Create a proper config structure for the DynamicChartRenderer
+  // The drilldown data should be the main data source for Cube.js queries
+  const chartConfig = {
+    chartType: drilldownConfig.chartType,
+    type: drilldownConfig.chartType,
+    // Pass the drilldown data as the main data source for Cube.js execution
+    data: drilldownConfig.data || [],
+    // Merge the drilldown config
+    ...drilldownConfig.config,
+  };
+
+  // Debug logging
+  console.log("DrilldownDialog - drilldownConfig:", drilldownConfig);
+  console.log("DrilldownDialog - chartConfig:", chartConfig);
+  console.log("DrilldownDialog - data:", data);
+
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto">
@@ -39,7 +55,7 @@ export const DrilldownDialog: React.FC<DrilldownDialogProps> = ({
         <div className="mt-6">
           <DynamicChartRenderer
             type={drilldownConfig.chartType}
-            config={drilldownConfig.config}
+            config={chartConfig}
             data={drilldownConfig.data}
             className="w-full"
             style={{ width: "100%" }}
