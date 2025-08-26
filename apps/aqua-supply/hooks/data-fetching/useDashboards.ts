@@ -368,7 +368,7 @@ const mockDashboards: Dashboard[] = [
             showTrend: false,
             size: "md",
             alignment: "left",
-            color: "#dc2626",
+            color: "#3637FF", // Purple
             backgroundColor: "#ffffff",
             borderColor: "#e5e7eb",
             borderRadius: 8,
@@ -380,7 +380,7 @@ const mockDashboards: Dashboard[] = [
               name: "hourglass",
               position: "top-right",
               size: 28,
-              color: "#dc2626",
+              color: "#3637FF", // Purple
             },
             animateOnLoad: true,
             animationDuration: 800,
@@ -430,7 +430,7 @@ const mockDashboards: Dashboard[] = [
             showTrend: false,
             size: "md",
             alignment: "left",
-            color: "#3b82f6",
+            color: "#1984FF", // Blue
             backgroundColor: "#ffffff",
             borderColor: "#e5e7eb",
             borderRadius: 8,
@@ -442,7 +442,7 @@ const mockDashboards: Dashboard[] = [
               name: "packageSearch",
               position: "top-right",
               size: 28,
-              color: "#3b82f6",
+              color: "#1984FF", // Blue
             },
             animateOnLoad: true,
             animationDuration: 800,
@@ -492,7 +492,7 @@ const mockDashboards: Dashboard[] = [
             showTrend: false,
             size: "md",
             alignment: "left",
-            color: "#f97316",
+            color: "#1CDBC7", // Green
             backgroundColor: "#ffffff",
             borderColor: "#e5e7eb",
             borderRadius: 8,
@@ -504,7 +504,7 @@ const mockDashboards: Dashboard[] = [
               name: "package",
               position: "top-right",
               size: 28,
-              color: "#f97316",
+              color: "#1CDBC7", // Green
             },
             animateOnLoad: true,
             animationDuration: 800,
@@ -572,7 +572,7 @@ const mockDashboards: Dashboard[] = [
             trendDescription: "vs yesterday",
             size: "md",
             alignment: "left",
-            color: "#059669",
+            color: "#FF617D", // Pink
             backgroundColor: "#ffffff",
             borderColor: "#e5e7eb",
             borderRadius: 8,
@@ -584,7 +584,7 @@ const mockDashboards: Dashboard[] = [
               name: "timer",
               position: "top-right",
               size: 28,
-              color: "#dc2626",
+              color: "#FF617D", // Pink
             },
             animateOnLoad: true,
             animationDuration: 800,
