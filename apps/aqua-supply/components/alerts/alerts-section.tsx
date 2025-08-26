@@ -41,7 +41,7 @@ export default function AlertSection() {
   return (
     <div className="bg-background rounded-lg border border-border p-6">
       <div className="flex items-center justify-between mb-6">
-        <h2 className="text-xl font-semibold text-foreground">
+        <h2 className="text-xl font-semibold text-foreground dark:text-text">
           System Alerts
         </h2>
         <div className="flex items-center gap-3">
@@ -90,7 +90,7 @@ export default function AlertSection() {
                   <div className="flex items-start justify-between">
                     <div className="flex items-center gap-2">
                       {getAlertIcon(alert.type)}
-                      <h3 className="font-medium text-sm text-foreground">
+                      <h3 className="font-medium text-sm text-foreground dark:text-text">
                         {alert.title}
                       </h3>
                     </div>
@@ -101,7 +101,7 @@ export default function AlertSection() {
                       {alert.stage}
                     </Badge>
                   </div>
-                  <p className="text-sm text-muted-foreground">
+                  <p className="text-sm text-muted-foreground dark:text-text-muted">
                     {alert.description}
                   </p>
                   <div className="flex items-center justify-between">

@@ -11,12 +11,12 @@ import {
   SelectValue,
 } from "@/components/ui/select/select";
 import { Switch } from "@/components/ui/switch";
+import { CookingStage, GradingStage, PackingStage, RowOp, SoakingStage } from "@/contexts/alert-context";
+import { Field, Section, Stage } from "@/hooks/data-fetching/useAlerts";
+import { useThresholdConfiguration } from "@/hooks/use-threshold-configuration";
+import { mockSKUOptions, mockSpeciesOptions } from "@/utilities/alert-utils";
 import { Plus, X } from "lucide-react";
 import { useCallback } from "react";
-import { useThresholdConfiguration } from "@/hooks/use-threshold-configuration";
-import { validateField, mockSKUOptions, mockSpeciesOptions, renderSectionTitle, renderSectionSubtitle } from "@/utilities/alert-utils";
-import { Field, Section, Stage } from "@/hooks/data-fetching/useAlerts";
-import { GradingStage, CookingStage, PackingStage, SoakingStage, RowOp } from "@/contexts/alert-context";
 
 export default function ThresholdConfiguration() {
   const {
@@ -123,7 +123,7 @@ export default function ThresholdConfiguration() {
       );
 
       return (
-        <div className="bg-blue-50 rounded-lg p-4 border border-blue-200">
+        <div className="bg-blue-50 rounded-lg p-4 border border-blue-200 dark:bg-blue-950 dark:border-blue-800">
           <div className="mb-4">
             <h4 className="text-sm font-medium text-text">{title}</h4>
             {subtitle && (

@@ -122,7 +122,7 @@ export default function AlertSettings({ className }: AlertSettingsProps) {
                       return (
                         <div
                           key={alert.id}
-                          className="space-y-3 bg-blue-50 rounded-lg p-4"
+                          className="space-y-3 bg-blue-50 rounded-lg p-4 dark:bg-blue-950"
                         >
                           <div className="flex items-center space-x-2">
                             <div className={cn("p-1.5 rounded-md", iconColor)}>
