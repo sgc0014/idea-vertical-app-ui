@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { FilterConfig } from "../../components/ui/filter-panel";
 
 /**
  * Hook for managing dashboard configurations and metadata.
@@ -196,36 +197,7 @@ export interface DashboardItem {
       subtitle?: string;
       lotNumber?: string;
       // Filters configuration - maximum of 3 filters
-      filters?: Array<{
-        label: string;
-        value: string;
-        onChange?: (value: string) => void;
-        options?: Array<{ label: string; value: string }>;
-        data?: Array<{
-          source: "cube" | "api" | "static";
-          cubeQuery?: {
-            measures: string[];
-            dimensions: string[];
-            filters: Array<{
-              member: string;
-              operator: string;
-              values?: string[];
-            }>;
-            timeDimensions: Array<{
-              dimension: string;
-              dateRange?: [string, string];
-              granularity?: string;
-            }>;
-            order?:
-              | Array<{ id: string; desc: boolean }>
-              | Record<string, "asc" | "desc">;
-            limit?: number;
-            dataElement?: string;
-          };
-          apiEndpoint?: string;
-          staticData?: Array<{ label: string; value: string }>;
-        }>;
-      }>;
+      filters?: FilterConfig[];
       displayConfig?: {
         valueLabels?: Record<string, string>;
         percentageValues?: string[];
@@ -323,6 +295,9 @@ export interface DashboardItem {
       apiEndpoint?: string;
       staticData?: any;
     }>;
+
+    // Common filter configuration for all chart types
+    filters?: FilterConfig[];
   };
   position: {
     x: number;
@@ -843,7 +818,7 @@ const mockDashboards: Dashboard[] = [
             },
           ],
         },
-        position: { x: 0, y: 8, width: 12, height: 6 },
+        position: { x: 4, y: 8, width: 8, height: 6 },
         isResizable: true,
         isDraggable: true,
         isEditable: true,
@@ -893,6 +868,10 @@ const mockDashboards: Dashboard[] = [
                 value: "",
                 onChange: (value: string) =>
                   console.log("Lot Number changed:", value),
+                dependsOn: {
+                  filterLabel: "Customer PO",
+                  applyAsFilter: true, // Apply Customer PO value as a filter in Lot Number query
+                },
                 options: [],
                 data: [
                   {
@@ -900,7 +879,14 @@ const mockDashboards: Dashboard[] = [
                     cubeQuery: {
                       measures: ["GRADING_SOAKING.total_records"],
                       dimensions: ["GRADING_SOAKING.plant_lot_number"],
-                      filters: [],
+                      filters: [
+                        // This filter will be dynamically populated with Customer PO value
+                        {
+                          member: "GRADING_SOAKING.grading_sale_order",
+                          operator: "equals",
+                          values: ["{{customerPO}}"], // Placeholder that will be replaced
+                        },
+                      ],
                       timeDimensions: [],
                       order: {
                         "GRADING_SOAKING.total_records": "desc",
@@ -1198,11 +1184,372 @@ const mockDashboards: Dashboard[] = [
             },
           },
         },
-        position: { x: 0, y: 2, width: 12, height: 4 },
+        position: { x: 0, y: 2, width: 12, height: 6 },
         isResizable: true,
         isDraggable: true,
         isEditable: true,
       },
+      {
+        id: "chart-1753948142528",
+        type: "number",
+        title: "Packing Yield Metrics",
+        description: "Total packing weight and average packing yield",
+        config: {
+          hideTitle: false,
+          appearance: {
+            style: "seamless",
+            borderStyle: "curved",
+          },
+          // Filter configuration for the number chart
+          filters: [
+            {
+              label: "SKU",
+              value: "",
+              onChange: (value: string) => console.log("SKU changed:", value),
+              options: [],
+              data: [
+                {
+                  source: "cube",
+                  cubeQuery: {
+                    measures: ["PACKING_FILTERS.total_records"],
+                    dimensions: ["PACKING_FILTERS.sku"],
+                    filters: [],
+                    timeDimensions: [],
+                    order: {
+                      "PACKING_FILTERS.total_records": "desc",
+                    },
+                    limit: 5000,
+                    dataElement: "PACKING_FILTERS.sku",
+                  },
+                },
+              ],
+            },
+          ],
+          numberConfig: {
+            title: "Packing Yield",
+            subtitle: "Total weight and average yield",
+            prefix: "",
+            suffix: "",
+            unit: " kg",
+            decimalPlaces: 2,
+            showTrend: false,
+            size: "lg",
+            alignment: "center",
+            color: "#059669",
+            backgroundColor: "#ecfdf5",
+            borderColor: "#10b981",
+            borderRadius: 12,
+            titleFontSize: "16px",
+            valueFontSize: "28px",
+            subtitleFontSize: "14px",
+            fontWeight: "semibold",
+            icon: {
+              name: "trending-up",
+              position: "top-right",
+              size: 24,
+              color: "#059669",
+            },
+            animateOnLoad: true,
+            animationDuration: 1000,
+            padding: "1.5rem",
+            margin: "0",
+            width: "100%",
+            height: "100%",
+          },
+          data: [
+            {
+              source: "cube",
+              cubeQuery: {
+                measures: [
+                  "PACKING_YIELD.total_packing_weight",
+                  "PACKING_YIELD.avg_packing_yield",
+                ],
+                dimensions: [],
+                filters: [
+                  {
+                    member: "PACKING_YIELD.sku",
+                    operator: "contains",
+                    values: ["{{sku}}"],
+                  },
+                  {
+                    member: "PACKING_YIELD.unit_id",
+                    operator: "contains",
+                    values: ["NlSqOgl7yGzFB2eLAADPl"],
+                  },
+                ],
+                timeDimensions: [],
+                order: {},
+                limit: 5000,
+                dataElement: "mainValue",
+              },
+            },
+          ],
+        },
+        position: { x: 0, y: 8, width: 4, height: 2 },
+        isResizable: true,
+        isDraggable: true,
+        isEditable: true,
+      },
+      // {
+      //   id: "chart-175394814252134",
+      //   type: "number",
+      //   title: "Unit 01 Forecast",
+      //   description: "Number of lots ready for customer PO assignment",
+      //   config: {
+      //     hideTitle: false,
+      //     appearance: {
+      //       style: "seamless",
+      //       borderStyle: "curved",
+      //     },
+      //     numberConfig: {
+      //       title: "Unit 01 Forecast",
+      //       subtitle: "Expected this week",
+      //       prefix: "",
+      //       suffix: "",
+      //       unit: "kg",
+      //       decimalPlaces: 0,
+      //       showTrend: false,
+      //       size: "md",
+      //       alignment: "left",
+      //       color: "#dc2626",
+      //       backgroundColor: "#EAF4F0",
+      //       borderColor: "#28bd5a4d",
+      //       borderRadius: 8,
+      //       titleFontSize: "14px",
+      //       valueFontSize: "24px",
+      //       subtitleFontSize: "13px",
+      //       fontWeight: "medium",
+      //       icon: {
+      //         name: "scale",
+      //         position: "top-right",
+      //         size: 16,
+      //         color: "#28bd5a",
+      //       },
+      //       animateOnLoad: true,
+      //       animationDuration: 800,
+      //       padding: "1rem",
+      //       margin: "0",
+      //       width: "100%",
+      //       height: "100%",
+      //     },
+      //     data: [
+      //       {
+      //         source: "cube",
+      //         cubeQuery: {
+      //           measures: [
+      //             "ACTIVE_LOT_IN_GRADING.total_records",
+      //             "ACTIVE_LOT_IN_GRADING.unassigned_count",
+      //           ],
+      //           dimensions: [],
+      //           filters: [],
+      //           timeDimensions: [],
+      //           order: {},
+      //           limit: 5000,
+      //           dataElement: "mainValue",
+      //         },
+      //       },
+      //     ],
+      //   },
+      //   position: { x: 8, y: 6, width: 4, height: 2 },
+      //   isResizable: true,
+      //   isDraggable: true,
+      //   isEditable: true,
+      // },
+      // {
+      //   id: "chart-17539481425231",
+      //   type: "number",
+      //   title: "Unit 01 Forecast",
+      //   description: "Number of lots ready for customer PO assignment",
+      //   config: {
+      //     hideTitle: false,
+      //     appearance: {
+      //       style: "seamless",
+      //       borderStyle: "curved",
+      //     },
+      //     numberConfig: {
+      //       title: "Unit 01 Forecast",
+      //       subtitle: "Expected this week",
+      //       prefix: "",
+      //       suffix: "",
+      //       unit: "kg",
+      //       decimalPlaces: 0,
+      //       showTrend: false,
+      //       size: "md",
+      //       alignment: "left",
+      //       color: "#dc2626",
+      //       backgroundColor: "#EAF4F0",
+      //       borderColor: "#28bd5a4d",
+      //       borderRadius: 8,
+      //       titleFontSize: "14px",
+      //       valueFontSize: "24px",
+      //       subtitleFontSize: "13px",
+      //       fontWeight: "medium",
+      //       icon: {
+      //         name: "scale",
+      //         position: "top-right",
+      //         size: 16,
+      //         color: "#28bd5a",
+      //       },
+      //       animateOnLoad: true,
+      //       animationDuration: 800,
+      //       padding: "1rem",
+      //       margin: "0",
+      //       width: "100%",
+      //       height: "100%",
+      //     },
+      //     data: [
+      //       {
+      //         source: "cube",
+      //         cubeQuery: {
+      //           measures: [
+      //             "ACTIVE_LOT_IN_GRADING.total_records",
+      //             "ACTIVE_LOT_IN_GRADING.unassigned_count",
+      //           ],
+      //           dimensions: [],
+      //           filters: [],
+      //           timeDimensions: [],
+      //           order: {},
+      //           limit: 5000,
+      //           dataElement: "mainValue",
+      //         },
+      //       },
+      //     ],
+      //   },
+      //   position: { x: 0, y: 6, width: 4, height: 2 },
+      //   isResizable: true,
+      //   isDraggable: true,
+      //   isEditable: true,
+      // },
+      // {
+      //   id: "chart-17539481425231",
+      //   type: "number",
+      //   title: "Unit 01 Forecast",
+      //   description: "Number of lots ready for customer PO assignment",
+      //   config: {
+      //     hideTitle: false,
+      //     appearance: {
+      //       style: "seamless",
+      //       borderStyle: "curved",
+      //     },
+      //     numberConfig: {
+      //       title: "Unit 01 Forecast",
+      //       subtitle: "Expected this week",
+      //       prefix: "",
+      //       suffix: "",
+      //       unit: " lots",
+      //       decimalPlaces: 0,
+      //       showTrend: false,
+      //       size: "md",
+      //       alignment: "left",
+      //       color: "#dc2626",
+      //       backgroundColor: "white",
+      //       borderColor: "#dae2e7",
+      //       borderRadius: 8,
+      //       titleFontSize: "14px",
+      //       valueFontSize: "24px",
+      //       subtitleFontSize: "13px",
+      //       fontWeight: "medium",
+      //       icon: {
+      //         name: "scale",
+      //         position: "top-right",
+      //         size: 16,
+      //         color: "#0476ae",
+      //       },
+      //       animateOnLoad: true,
+      //       animationDuration: 800,
+      //       padding: "1rem",
+      //       margin: "0",
+      //       width: "100%",
+      //       height: "100%",
+      //     },
+      //     data: [
+      //       {
+      //         source: "cube",
+      //         cubeQuery: {
+      //           measures: [
+      //             "ACTIVE_LOT_IN_GRADING.total_records",
+      //             "ACTIVE_LOT_IN_GRADING.unassigned_count",
+      //           ],
+      //           dimensions: [],
+      //           filters: [],
+      //           timeDimensions: [],
+      //           order: {},
+      //           limit: 5000,
+      //           dataElement: "mainValue",
+      //         },
+      //       },
+      //     ],
+      //   },
+      //   position: { x: 4, y: 6, width: 4, height: 2 },
+      //   isResizable: true,
+      //   isDraggable: true,
+      //   isEditable: true,
+      // },
+      // {
+      //   id: "chart-175394814252123",
+      //   type: "number",
+      //   title: "Unit 01 Forecast",
+      //   description: "Number of lots ready for customer PO assignment",
+      //   config: {
+      //     hideTitle: false,
+      //     appearance: {
+      //       style: "seamless",
+      //       borderStyle: "curved",
+      //     },
+      //     numberConfig: {
+      //       title: "Unit 01 Forecast",
+      //       subtitle: "Expected this week",
+      //       prefix: "",
+      //       suffix: "",
+      //       unit: " lots",
+      //       decimalPlaces: 0,
+      //       showTrend: false,
+      //       size: "md",
+      //       alignment: "left",
+      //       color: "#dc2626",
+      //       backgroundColor: "#ee9d2b0d",
+      //       borderColor: "#ee9d2b4d",
+      //       borderRadius: 8,
+      //       titleFontSize: "14px",
+      //       valueFontSize: "24px",
+      //       subtitleFontSize: "13px",
+      //       fontWeight: "medium",
+      //       icon: {
+      //         name: "scale",
+      //         position: "top-right",
+      //         size: 16,
+      //         color: "#ee9d2b",
+      //       },
+      //       animateOnLoad: true,
+      //       animationDuration: 800,
+      //       padding: "1rem",
+      //       margin: "0",
+      //       width: "100%",
+      //       height: "100%",
+      //     },
+      //     data: [
+      //       {
+      //         source: "cube",
+      //         cubeQuery: {
+      //           measures: [
+      //             "ACTIVE_LOT_IN_GRADING.total_records",
+      //             "ACTIVE_LOT_IN_GRADING.unassigned_count",
+      //           ],
+      //           dimensions: [],
+      //           filters: [],
+      //           timeDimensions: [],
+      //           order: {},
+      //           limit: 5000,
+      //           dataElement: "mainValue",
+      //         },
+      //       },
+      //     ],
+      //   },
+      //   position: { x: 8, y: 6, width: 4, height: 2 },
+      //   isResizable: true,
+      //   isDraggable: true,
+      //   isEditable: true,
+      // },
     ],
     published: 1,
     status: 1,

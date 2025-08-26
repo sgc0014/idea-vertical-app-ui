@@ -3,7 +3,7 @@ import { Check, ChevronDown, ChevronUp, Loader2 } from "lucide-react";
 import * as React from "react";
 
 import { cn } from "../../lib/utils";
-import { Label } from "../label.js";
+import { Label } from "../label";
 
 // Keep the original Select for backward compatibility
 const Select = SelectPrimitive.Root;
