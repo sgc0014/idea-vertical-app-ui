@@ -163,9 +163,45 @@ const DrilldownDialog: React.FC<DrilldownDialogProps> = ({
       <DialogContent className="max-w-7xl max-h-[90vh] overflow-hidden">
         <div className="flex-1 overflow-hidden pt-8">
           {loading ? (
-            <div className="flex items-center justify-center h-64">
-              <div className="text-sm text-gray-500">
-                Loading drilldown data...
+            <div className="flex flex-col h-full">
+              {/* Header skeleton */}
+              <div className="mb-6">
+                <div className="h-8 bg-gray-200 rounded w-1/3 mb-2"></div>
+                <div className="h-4 bg-gray-200 rounded w-1/2"></div>
+              </div>
+
+              {/* Table header skeleton */}
+              <div className="border-b border-gray-200 pb-3 mb-4">
+                <div className="grid grid-cols-4 gap-4">
+                  <div className="h-5 bg-gray-200 rounded"></div>
+                  <div className="h-5 bg-gray-200 rounded"></div>
+                  <div className="h-5 bg-gray-200 rounded"></div>
+                  <div className="h-5 bg-gray-200 rounded"></div>
+                </div>
+              </div>
+
+              {/* Table rows skeleton */}
+              <div className="space-y-3">
+                {[...Array(8)].map((_, index) => (
+                  <div key={index} className="grid grid-cols-4 gap-4">
+                    <div className="h-4 bg-gray-200 rounded"></div>
+                    <div className="h-4 bg-gray-200 rounded"></div>
+                    <div className="h-4 bg-gray-200 rounded"></div>
+                    <div className="h-4 bg-gray-200 rounded"></div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Pagination skeleton */}
+              <div className="mt-6 pt-4 border-t border-gray-200">
+                <div className="flex items-center justify-between">
+                  <div className="h-4 bg-gray-200 rounded w-32"></div>
+                  <div className="flex space-x-2">
+                    <div className="h-8 w-8 bg-gray-200 rounded"></div>
+                    <div className="h-8 w-8 bg-gray-200 rounded"></div>
+                    <div className="h-8 w-8 bg-gray-200 rounded"></div>
+                  </div>
+                </div>
               </div>
             </div>
           ) : (

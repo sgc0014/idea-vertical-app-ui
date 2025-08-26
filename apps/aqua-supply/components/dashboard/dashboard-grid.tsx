@@ -212,6 +212,14 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
 
     const renderChart = () => {
       // Pass the entire config to DynamicChartRenderer and let it handle chart type switching
+      console.log("DashboardGrid renderChart - widget config:", {
+        id,
+        type,
+        config,
+        hasDrilldown: config.drilldownConfig?.enabled,
+        drilldownConfig: config.drilldownConfig,
+      });
+
       return (
         <DynamicChartRenderer
           config={{
