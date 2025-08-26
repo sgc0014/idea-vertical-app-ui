@@ -153,9 +153,12 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
   onFilterOptionsUpdate,
   onDrilldown,
 }) => {
-  // Check if drilldown is enabled
-  const hasDrilldown = config.drilldownConfig?.enabled;
-  const isClickable = hasDrilldown || onValueClick;
+  // Check if drilldown is enabled and has actual configuration
+  const hasDrilldown =
+    config.drilldownConfig?.enabled && config.drilldownConfig;
+  // Only show cursor pointer when there's an actual drilldown configuration
+  // Remove onValueClick from isClickable since it's not a drilldown feature
+  const isClickable = hasDrilldown;
 
   // Debug drilldown configuration
   console.log("DynamicNumberChart drilldown debug:", {
@@ -163,14 +166,18 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
     isClickable,
     drilldownConfig: config.drilldownConfig,
     onDrilldown: !!onDrilldown,
+    drilldownEnabled: config.drilldownConfig?.enabled,
+    onValueClick: !!onValueClick,
+    willShowCursor: isClickable,
   });
 
-  // Handle chart click for drilldown
+  // Handle chart click for drilldown or value click
   const handleChartClick = () => {
     console.log("DynamicNumberChart clicked:", {
       hasDrilldown,
       drilldownConfig: config.drilldownConfig,
       onDrilldown: !!onDrilldown,
+      onValueClick: !!onValueClick,
     });
 
     if (hasDrilldown && config.drilldownConfig && onDrilldown) {
@@ -405,6 +412,9 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
                 ...animationStyles,
               }}
               onClick={handleChartClick}
+              title={
+                hasDrilldown ? "Click to view drilled down view" : undefined
+              }
             >
               {/* Main container with flex column to enable bottom positioning */}
               <div className="flex flex-col h-full">
@@ -538,6 +548,7 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
             ...style,
           }}
           onClick={handleChartClick}
+          title={hasDrilldown ? "Click to view drilled down view" : undefined}
         >
           {/* Main container with flex column to enable bottom positioning */}
           <div className="flex flex-col h-full">
