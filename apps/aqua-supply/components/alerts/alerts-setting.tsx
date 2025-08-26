@@ -1,5 +1,26 @@
 'use client';
 
+/**
+ * Alert Settings Component
+ * 
+ * This component handles alert type toggles and recipient management for different stages.
+ * 
+ * API Integration:
+ * - Recipients are stored in the alert context with the following structure:
+ *   - grading_yield_anomalies_recipients: { add: string[], remove: string[] }
+ *   - grading_quality_issues_recipients: { add: string[], remove: string[] }
+ *   - cooking_process_delays_recipients: { add: string[], remove: string[] }
+ *   - cooking_quality_issues_recipients: { add: string[], remove: string[] }
+ *   - packing_yield_anomalies_recipients: { add: string[], remove: string[] }
+ *   - packing_quality_issues_recipients: { add: string[], remove: string[] }
+ *   - soaking_yield_anomalies_recipients: { add: string[], remove: string[] }
+ *   - soaking_process_delays_recipients: { add: string[], remove: string[] }
+ *   - soaking_quality_issues_recipients: { add: string[], remove: string[] }
+ * 
+ * - Phone number validation is implemented with basic regex validation
+ * - Recipients are synced with the alert context and saved via the API
+ */
+
 import { useState, useEffect } from 'react';
 import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
@@ -95,7 +116,7 @@ const alertSettingsData: AlertSettingsData = {
           stage: "Grading Stage",
           alerts: [
             {
-              id: "grading_yield_anomalies",
+              id: "grading_yield_anomalies_recipients",
               type: "phone_list",
               label: "Yield Anomalies",
               icon: "https://ideaboxai-public-assets.s3.us-east-1.amazonaws.com/supply-chain-icons/triangle-alert.svg",
@@ -112,7 +133,7 @@ const alertSettingsData: AlertSettingsData = {
               ]
             },
             {
-              id: "grading_quality_issues",
+              id: "grading_quality_issues_recipients",
               type: "phone_list",
               label: "Quality Issues",
               icon: "https://ideaboxai-public-assets.s3.us-east-1.amazonaws.com/supply-chain-icons/zap.svg",
@@ -134,7 +155,7 @@ const alertSettingsData: AlertSettingsData = {
           stage: "Soaking Stage",
           alerts: [
             {
-              id: "soaking_yield_anomalies",
+               id: "soaking_yield_anomalies_recipients",
               type: "phone_list",
               label: "Yield Anomalies",
               icon: "https://ideaboxai-public-assets.s3.us-east-1.amazonaws.com/supply-chain-icons/triangle-alert.svg",
@@ -151,7 +172,7 @@ const alertSettingsData: AlertSettingsData = {
               ]
             },
             {
-              id: "soaking_process_delays",
+              id: "soaking_process_delays_recipients",
               type: "phone_list",
               label: "Process Delays",
               icon: "https://ideaboxai-public-assets.s3.us-east-1.amazonaws.com/supply-chain-icons/clock.svg",
@@ -168,7 +189,7 @@ const alertSettingsData: AlertSettingsData = {
               ]
             },
             {
-              id: "soaking_quality_issues",
+              id: "soaking_quality_issues_recipients",
               type: "phone_list",
               label: "Quality Issues",
               icon: "https://ideaboxai-public-assets.s3.us-east-1.amazonaws.com/supply-chain-icons/zap.svg",
@@ -190,7 +211,7 @@ const alertSettingsData: AlertSettingsData = {
           stage: "Cooking Stage",
           alerts: [
             {
-              id: "cooking_process_delays",
+              id: "cooking_process_delays_recipients",
               type: "phone_list",
               label: "Process Delays",
               icon: "https://ideaboxai-public-assets.s3.us-east-1.amazonaws.com/supply-chain-icons/clock.svg",
@@ -207,7 +228,7 @@ const alertSettingsData: AlertSettingsData = {
               ]
             },
             {
-              id: "cooking_quality_issues",
+              id: "cooking_quality_issues_recipients",
               type: "phone_list",
               label: "Quality Issues",
               icon: "https://ideaboxai-public-assets.s3.us-east-1.amazonaws.com/supply-chain-icons/zap.svg",
@@ -229,7 +250,7 @@ const alertSettingsData: AlertSettingsData = {
           stage: "Packing Stage",
           alerts: [
             {
-              id: "packing_yield_anomalies",
+              id: "packing_yield_anomalies_recipients",
               type: "phone_list",
               label: "Yield Anomalies",
               icon: "https://ideaboxai-public-assets.s3.us-east-1.amazonaws.com/supply-chain-icons/triangle-alert.svg",
@@ -246,7 +267,7 @@ const alertSettingsData: AlertSettingsData = {
               ]
             },
             {
-              id: "packing_quality_issues",
+              id: "packing_quality_issues_recipients",
               type: "phone_list",
               label: "Quality Issues",
               icon: "https://ideaboxai-public-assets.s3.us-east-1.amazonaws.com/supply-chain-icons/zap.svg",
@@ -270,7 +291,14 @@ const alertSettingsData: AlertSettingsData = {
 };
 
 export default function AlertSettings({ className }: AlertSettingsProps) {
-  const { alertSettings, toggleAlertType, addRecipient: addRecipientToContext, removeRecipient: removeRecipientFromContext } = useAlert();
+  const { 
+    alertSettings, 
+    recipients: contextRecipients,
+    toggleAlertType, 
+    addRecipient: addRecipientToContext, 
+    removeRecipient: removeRecipientFromContext,
+    updateRecipients: updateRecipientsInContext
+  } = useAlert();
   
   // Dynamic state management based on manifest
   const [alertTypeStates, setAlertTypeStates] = useState<Record<string, boolean>>(() => {
@@ -285,19 +313,8 @@ export default function AlertSettings({ className }: AlertSettingsProps) {
     return initialStates;
   });
 
-  const [recipients, setRecipients] = useState<Record<string, string[]>>(() => {
-    const initialRecipients: Record<string, string[]> = {};
-    alertSettingsData.sections.forEach(section => {
-      if (section.stages) {
-        section.stages.forEach(stage => {
-          stage.alerts.forEach(alert => {
-            initialRecipients[alert.id] = [];
-          });
-        });
-      }
-    });
-    return initialRecipients;
-  });
+  // Use recipients from context instead of local state
+  const recipients = contextRecipients;
 
   const [inputValues, setInputValues] = useState<Record<string, string>>(() => {
     const initialInputs: Record<string, string> = {};
@@ -312,6 +329,9 @@ export default function AlertSettings({ className }: AlertSettingsProps) {
     });
     return initialInputs;
   });
+
+  // Validation state for phone numbers
+  const [inputErrors, setInputErrors] = useState<Record<string, string>>({});
 
   // Sync with context when alertSettings changes
   useEffect(() => {
@@ -349,30 +369,44 @@ export default function AlertSettings({ className }: AlertSettingsProps) {
     toggleAlertType(alertId, newState);
   };
 
+  // Phone number validation function
+  const validatePhoneNumber = (phone: string): boolean => {
+    // Basic phone number validation - can be enhanced based on requirements
+    const phoneRegex = /^[\+]?[1-9][\d]{0,15}$/;
+    return phoneRegex.test(phone.replace(/\s/g, ''));
+  };
+
   const addRecipient = (alertId: string) => {
     const inputValue = inputValues[alertId];
-    if (inputValue && !recipients[alertId]?.includes(inputValue)) {
-      setRecipients(prev => ({
-        ...prev,
-        [alertId]: [...(prev[alertId] || []), inputValue]
-      }));
-      setInputValues(prev => ({
-        ...prev,
-        [alertId]: ''
-      }));
-      
-      // Extract stage and alert type from alertId (e.g., "grading_yield_anomalies" -> "grading", "yield_anomalies")
-      const [stage, alertType] = alertId.split('_');
-      addRecipientToContext(stage, alertType, inputValue);
+    
+    // Clear previous error
+    setInputErrors(prev => ({ ...prev, [alertId]: '' }));
+    
+    if (!inputValue) {
+      setInputErrors(prev => ({ ...prev, [alertId]: 'Phone number is required' }));
+      return;
     }
+    
+    if (!validatePhoneNumber(inputValue)) {
+      setInputErrors(prev => ({ ...prev, [alertId]: 'Please enter a valid phone number' }));
+      return;
+    }
+    
+    if (recipients[alertId]?.includes(inputValue)) {
+      setInputErrors(prev => ({ ...prev, [alertId]: 'This phone number is already added' }));
+      return;
+    }
+    setInputValues(prev => ({
+      ...prev,
+      [alertId]: ''
+    }));
+    
+    // Extract stage and alert type from alertId (e.g., "grading_yield_anomalies" -> "grading", "yield_anomalies")
+    const [stage, alertType] = alertId.split('_');
+    addRecipientToContext(stage, alertId, inputValue);
   };
 
   const removeRecipient = (alertId: string, phone: string) => {
-    setRecipients(prev => ({
-      ...prev,
-      [alertId]: prev[alertId]?.filter(p => p !== phone) || []
-    }));
-    
     // Extract stage and alert type from alertId
     const [stage, alertType] = alertId.split('_');
     removeRecipientFromContext(stage, alertType, phone);
@@ -383,8 +417,12 @@ export default function AlertSettings({ className }: AlertSettingsProps) {
       ...prev,
       [alertId]: value
     }));
+    
+    // Clear error when user starts typing
+    if (inputErrors[alertId]) {
+      setInputErrors(prev => ({ ...prev, [alertId]: '' }));
+    }
   };
-
   return (
     <div className={cn('space-y-8', className)}>
       {/* Header */}
@@ -477,22 +515,29 @@ export default function AlertSettings({ className }: AlertSettingsProps) {
                           </div>
                           
                           {/* Add new recipient */}
-                          <div className="flex space-x-2">
-                            <Input
-                              type="tel"
-                              placeholder={alert.input?.placeholder || "Enter phone number"}
-                              value={inputValues[alert.id]}
-                              onChange={(e) => handleInputChange(alert.id, e.target.value)}
-                              className="flex-1"
-                            />
-                            <Button
-                              onClick={() => addRecipient(alert.id)}
-                              size="sm"
-                              className="bg-primary hover:bg-primary/90"
-                            >
-                              <Plus className="h-4 w-4 mr-1" />
-                              {alert.actions?.[0]?.label || 'Add'}
-                            </Button>
+                          <div className="space-y-2">
+                            <div className="flex space-x-2">
+                              <Input
+                                type="tel"
+                                placeholder={alert.input?.placeholder || "Enter phone number"}
+                                value={inputValues[alert.id]}
+                                onChange={(e) => handleInputChange(alert.id, e.target.value)}
+                                className={cn("flex-1", inputErrors[alert.id] && "border-red-500")}
+                              />
+                              
+                              <Button
+                                onClick={() => {
+                                  addRecipient(alert.id)}}
+                                size="sm"
+                                className="bg-primary hover:bg-primary/90"
+                              >
+                                <Plus className="h-4 w-4 mr-1" />
+                                {alert.actions?.[0]?.label || 'Add'}
+                              </Button>
+                            </div>
+                            {inputErrors[alert.id] && (
+                              <p className="text-sm text-red-500">{inputErrors[alert.id]}</p>
+                            )}
                           </div>
                         </div>
                       );

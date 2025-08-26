@@ -82,6 +82,7 @@ export interface AlertSettings {
 interface AlertContextType {
   // State
   alertSettings: AlertSettings;
+  recipients: Record<string, string[]>;
   isLoading: boolean;
   isSaving: boolean;
 
@@ -102,6 +103,7 @@ interface AlertContextType {
   // Recipients management
   addRecipient: (stage: string, alertType: string, email: string) => void;
   removeRecipient: (stage: string, alertType: string, email: string) => void;
+  updateRecipients: (recipients: Record<string, string[]>) => void;
 }
 
 const AlertContext = createContext<AlertContextType | undefined>(undefined);
@@ -125,6 +127,26 @@ export function AlertProvider({ children }: { children: ReactNode }) {
   const [alertSettings, setAlertSettings] =
     useState<AlertSettings>(defaultAlertSettings);
 
+  // Separate state for recipients
+  const [recipients, setRecipients] = useState<Record<string, string[]>>({
+    // Grading stage recipients
+    grading_yield_anomalies_recipients: [],
+    grading_quality_issues_recipients: [],
+    
+    // Cooking stage recipients
+    cooking_process_delays_recipients: [],
+    cooking_quality_issues_recipients: [],
+    
+    // Packing stage recipients
+    packing_yield_anomalies_recipients: [],
+    packing_quality_issues_recipients: [],
+    
+    // Soaking stage recipients
+    soaking_yield_anomalies_recipients: [],
+    soaking_process_delays_recipients: [],
+    soaking_quality_issues_recipients: [],
+  });
+
   // Fetch alert settings
   const { data: settingsData, isLoading } = useAlertSettings();
 
@@ -136,6 +158,13 @@ export function AlertProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (settingsData?.data) {
       setAlertSettings(settingsData.data);
+      
+      // Load recipients from API data if available
+      // The API might return recipients as a separate field
+      const apiData = settingsData.data as any;
+      if (apiData.recipients) {
+        setRecipients(apiData.recipients);
+      }
     }
   }, [settingsData]);
 
@@ -146,8 +175,14 @@ export function AlertProvider({ children }: { children: ReactNode }) {
 
   // Save alert settings
   const saveAlertSettings = async () => {
-    console.log("alertSettings", alertSettings);
-    await saveSettings(alertSettings);
+    
+    // Create payload with both alert settings and recipients
+    const payload = {
+      ...alertSettings,
+      recipients
+    };
+    
+    await saveSettings(payload);
   };
 
   // Reset alert settings
@@ -270,165 +305,33 @@ export function AlertProvider({ children }: { children: ReactNode }) {
   };
 
   // Add recipient
-  const addRecipient = (stage: string, alertType: string, email: string) => {
-    const stageKey = stage.toLowerCase() as keyof typeof alertSettings.stages;
-    const updatedStages = { ...alertSettings.stages };
-
-    if (stageKey === "grading") {
-      const updatedGrading = updatedStages.grading.map((s) => {
-        const recipientKey =
-          `${stage}_${alertType}_recipients` as keyof typeof s;
-        if (recipientKey in s) {
-          const recipients = s[recipientKey] as Recipients;
-          return {
-            ...s,
-            [recipientKey]: {
-              ...recipients,
-              add: [...recipients.add, email],
-            },
-          };
-        }
-        return s;
-      });
-      updatedStages.grading = updatedGrading;
-    } else if (stageKey === "cooking") {
-      const updatedCooking = updatedStages.cooking.map((s) => {
-        const recipientKey =
-          `${stage}_${alertType}_recipients` as keyof typeof s;
-        if (recipientKey in s) {
-          const recipients = s[recipientKey] as Recipients;
-          return {
-            ...s,
-            [recipientKey]: {
-              ...recipients,
-              add: [...recipients.add, email],
-            },
-          };
-        }
-        return s;
-      });
-      updatedStages.cooking = updatedCooking;
-    } else if (stageKey === "packing") {
-      const updatedPacking = updatedStages.packing.map((s) => {
-        const recipientKey =
-          `${stage}_${alertType}_recipients` as keyof typeof s;
-        if (recipientKey in s) {
-          const recipients = s[recipientKey] as Recipients;
-          return {
-            ...s,
-            [recipientKey]: {
-              ...recipients,
-              add: [...recipients.add, email],
-            },
-          };
-        }
-        return s;
-      });
-      updatedStages.packing = updatedPacking;
-    } else if (stageKey === "soaking") {
-      const updatedSoaking = updatedStages.soaking.map((s) => {
-        const recipientKey =
-          `${stage}_${alertType}_recipients` as keyof typeof s;
-        if (recipientKey in s) {
-          const recipients = s[recipientKey] as Recipients;
-          return {
-            ...s,
-            [recipientKey]: {
-              ...recipients,
-              add: [...recipients.add, email],
-            },
-          };
-        }
-        return s;
-      });
-      updatedStages.soaking = updatedSoaking;
-    }
-
-    setAlertSettings({ ...alertSettings, stages: updatedStages });
+  const addRecipient = (stage: string, alertId: string, email: string) => {
+    const recipientKey =alertId;
+    setRecipients(prev => ({
+      ...prev,
+      [recipientKey]: [...(prev[recipientKey] || []), email]
+    }));
   };
 
   // Remove recipient
   const removeRecipient = (stage: string, alertType: string, email: string) => {
-    const stageKey = stage.toLowerCase() as keyof typeof alertSettings.stages;
-    const updatedStages = { ...alertSettings.stages };
+    const recipientKey = `${stage}_${alertType}`;
+    setRecipients(prev => ({
+      ...prev,
+      [recipientKey]: prev[recipientKey]?.filter(r => r !== email) || []
+    }));
+  };
 
-    if (stageKey === "grading") {
-      const updatedGrading = updatedStages.grading.map((s) => {
-        const recipientKey =
-          `${stage}_${alertType}_recipients` as keyof typeof s;
-        if (recipientKey in s) {
-          const recipients = s[recipientKey] as Recipients;
-          return {
-            ...s,
-            [recipientKey]: {
-              ...recipients,
-              remove: [...recipients.remove, email],
-            },
-          };
-        }
-        return s;
-      });
-      updatedStages.grading = updatedGrading;
-    } else if (stageKey === "cooking") {
-      const updatedCooking = updatedStages.cooking.map((s) => {
-        const recipientKey =
-          `${stage}_${alertType}_recipients` as keyof typeof s;
-        if (recipientKey in s) {
-          const recipients = s[recipientKey] as Recipients;
-          return {
-            ...s,
-            [recipientKey]: {
-              ...recipients,
-              remove: [...recipients.remove, email],
-            },
-          };
-        }
-        return s;
-      });
-      updatedStages.cooking = updatedCooking;
-    } else if (stageKey === "packing") {
-      const updatedPacking = updatedStages.packing.map((s) => {
-        const recipientKey =
-          `${stage}_${alertType}_recipients` as keyof typeof s;
-        if (recipientKey in s) {
-          const recipients = s[recipientKey] as Recipients;
-          return {
-            ...s,
-            [recipientKey]: {
-              ...recipients,
-              remove: [...recipients.remove, email],
-            },
-          };
-        }
-        return s;
-      });
-      updatedStages.packing = updatedPacking;
-    } else if (stageKey === "soaking") {
-      const updatedSoaking = updatedStages.soaking.map((s) => {
-        const recipientKey =
-          `${stage}_${alertType}_recipients` as keyof typeof s;
-        if (recipientKey in s) {
-          const recipients = s[recipientKey] as Recipients;
-          return {
-            ...s,
-            [recipientKey]: {
-              ...recipients,
-              remove: [...recipients.remove, email],
-            },
-          };
-        }
-        return s;
-      });
-      updatedStages.soaking = updatedSoaking;
-    }
-
-    setAlertSettings({ ...alertSettings, stages: updatedStages });
+  // Update recipients (for bulk updates)
+  const updateRecipients = (newRecipients: Record<string, string[]>) => {
+    setRecipients(newRecipients);
   };
 
   return (
     <AlertContext.Provider
       value={{
         alertSettings,
+        recipients,
         isLoading,
         isSaving,
         updateAlertSettings,
@@ -441,6 +344,7 @@ export function AlertProvider({ children }: { children: ReactNode }) {
         updateSoakingStage,
         addRecipient,
         removeRecipient,
+        updateRecipients,
       }}
     >
       {children}
