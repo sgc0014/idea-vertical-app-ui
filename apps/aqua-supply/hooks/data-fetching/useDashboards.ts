@@ -1141,6 +1141,28 @@ const mockDashboards: Dashboard[] = [
                   },
                 ],
               },
+              {
+                label: "SKU",
+                value: "",
+                onChange: (value: string) => console.log("SKU changed:", value),
+                options: [],
+                data: [
+                  {
+                    source: "cube",
+                    cubeQuery: {
+                      measures: ["PACKING_FILTERS.total_records"],
+                      dimensions: ["PACKING_FILTERS.sku"],
+                      filters: [],
+                      timeDimensions: [],
+                      order: {
+                        "PACKING_FILTERS.total_records": "desc",
+                      },
+                      limit: 5000,
+                      dataElement: "PACKING_FILTERS.sku",
+                    },
+                  },
+                ],
+              },
             ],
             displayConfig: {
               valueLabels: {
@@ -1211,6 +1233,11 @@ const mockDashboards: Dashboard[] = [
                           operator: "contains",
                           values: ["{{customerPO}}"],
                         },
+                        {
+                          member: "INDENT_GRN.sku",
+                          operator: "contains",
+                          values: ["{{sku}}"],
+                        },
                       ],
                     },
                   },
@@ -1262,6 +1289,11 @@ const mockDashboards: Dashboard[] = [
                           operator: "contains",
                           values: ["{{customerPO}}"],
                         },
+                        {
+                          member: "INDENT_GRN.sku",
+                          operator: "contains",
+                          values: ["{{sku}}"],
+                        },
                       ],
                     },
                   },
@@ -1310,6 +1342,11 @@ const mockDashboards: Dashboard[] = [
                           operator: "contains",
                           values: ["{{customerPO}}"],
                         },
+                        {
+                          member: "GRADING_SOAKING.sku",
+                          operator: "contains",
+                          values: ["{{sku}}"],
+                        },
                       ],
                     },
                   },
@@ -1357,6 +1394,11 @@ const mockDashboards: Dashboard[] = [
                           member: "GRADING_SOAKING.grading_sale_order",
                           operator: "contains",
                           values: ["{{customerPO}}"],
+                        },
+                        {
+                          member: "GRADING_SOAKING.sku",
+                          operator: "contains",
+                          values: ["{{sku}}"],
                         },
                       ],
                     },
@@ -1407,6 +1449,11 @@ const mockDashboards: Dashboard[] = [
                           operator: "contains",
                           values: ["{{customerPO}}"],
                         },
+                        {
+                          member: "GRADING_SOAKING.sku",
+                          operator: "contains",
+                          values: ["{{sku}}"],
+                        },
                       ],
                     },
                   },
@@ -1453,6 +1500,11 @@ const mockDashboards: Dashboard[] = [
                           member: "PACKING_YIELD.grading_sale_order",
                           operator: "contains",
                           values: ["{{customerPO}}"],
+                        },
+                        {
+                          member: "PACKING_YIELD.sku",
+                          operator: "contains",
+                          values: ["{{sku}}"],
                         },
                       ],
                       order: {},
