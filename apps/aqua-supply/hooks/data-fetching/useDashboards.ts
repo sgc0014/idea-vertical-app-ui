@@ -1145,10 +1145,10 @@ const mockDashboards: Dashboard[] = [
                 value: "",
                 onChange: (value: string) =>
                   console.log("Lot Number changed:", value),
-                dependsOn: {
-                  filterLabel: "Customer PO",
-                  applyAsFilter: true, // Apply Customer PO value as a filter in Lot Number query
-                },
+                // dependsOn: {
+                //   filterLabel: "Customer PO",
+                //   applyAsFilter: true, // Apply Customer PO value as a filter in Lot Number query
+                // },
                 options: [],
                 data: [
                   {
