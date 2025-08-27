@@ -10,6 +10,7 @@ import {
   useSaveAlertSettings,
   useAlertManifest,
   AlertManifest,
+  AlertSettingsResponse,
 } from "@/hooks/data-fetching/useAlerts";
 
 // Types for alert settings
@@ -89,6 +90,84 @@ export interface AlertSettings {
   stages: AlertStageType;
 }
 
+// Interface for the API payload structure
+export interface AlertSettingsPayload {
+  alert_status: Record<string, boolean>;
+  stages: {
+    grading: {
+      threshold: Array<{
+        operation: string;
+        id?: string;
+        grading_count: string;
+        species_name: string;
+        yield_loss_threshold: number;
+        accepted_yield: number;
+      }>;
+      recipients: Array<{
+        alert_type: string;
+        value: {
+          add: string[];
+          remove: string[];
+        };
+      }>;
+    };
+    cooking: {
+      threshold: Array<{
+        operation: string;
+        id?: string;
+        cooking_sku: string;
+        min_time: number;
+        max_time: number;
+        min_temp: number;
+        max_temp: number;
+      }>;
+      recipients: Array<{
+        alert_type: string;
+        value: {
+          add: string[];
+          remove: string[];
+        };
+      }>;
+    };
+    packing: {
+      threshold: Array<{
+        operation: string;
+        id?: string;
+        packing_sku: string;
+        yield_loss_threshold: number;
+        accepted_yield: number;
+      }>;
+      recipients: Array<{
+        alert_type: string;
+        value: {
+          add: string[];
+          remove: string[];
+        };
+      }>;
+    };
+    soaking: {
+      threshold: Array<{
+        operation: string;
+        id?: string;
+        soaking_sku: string;
+        min_time: number;
+        max_time: number;
+        min_temp: number;
+        max_temp: number;
+        yield_loss_threshold: number;
+        accepted_yield: number;
+      }>;
+      recipients: Array<{
+        alert_type: string;
+        value: {
+          add: string[];
+          remove: string[];
+        };
+      }>;
+    };
+  };
+}
+
 interface AlertContextType {
   // State
   alertSettings: AlertSettings;
@@ -99,7 +178,6 @@ interface AlertContextType {
   // Actions
   updateAlertSettings: (settings: Partial<AlertSettings>) => void;
   saveAlertSettings: () => Promise<void>;
-  resetAlertSettings: () => void;
 
   // Alert type toggles
   toggleAlertType: (alertType: string, isActive: boolean) => void;
@@ -117,7 +195,6 @@ interface AlertContextType {
 
   // Alert manifest
   alertManifest: AlertManifest | null;
-  initialAlertSettings: AlertSettings;
 }
 
 export type StageKey = "grading" | "cooking" | "packing" | "soaking";
@@ -170,8 +247,6 @@ export function AlertProvider({ children }: { children: ReactNode }) {
 
   const [alertSettings, setAlertSettings] =
     useState<AlertSettings>(defaultAlertSettings);
-  const [initialAlertSettings, setInitialAlertSettings] =
-    useState<AlertSettings>(defaultAlertSettings);
 
   const emptyRecipients: RecipientsState = {
     grading: { recipients: [] },
@@ -208,55 +283,73 @@ export function AlertProvider({ children }: { children: ReactNode }) {
   // Update local state when data is fetched
   useEffect(() => {
     if (settingsData?.data) {
-      setInitialAlertSettings(settingsData.data);
+      
+      // Format and set recipients to ensure correct structure
+      const formatRecipientsForStage = (stageRecipients: any) => {
+        return [
+          { alert_type: "yield_anomalies", value: { add: stageRecipients.yield_anomalies || [], remove: [] } },
+          { alert_type: "quality_issues", value: { add: stageRecipients.quality_issues || [], remove: [] } },
+          { alert_type: "process_delays", value: { add: stageRecipients.process_delays || [], remove: [] } },
+        ];
+      };
       
       // Add operation field to each threshold with value "update"
-      const updatedStages = {
-        ...settingsData.data,
+      const updatedStages: AlertSettings = {
+        alert_status: settingsData.data.alert_status.map(status => ({
+          alert_type: status.alert_type,
+          status: status.status
+        })),
         stages: {
-          ...settingsData.data.stages,
           grading: {
-            ...settingsData.data.stages.grading,
             threshold: settingsData.data.stages.grading.threshold.map(
               (threshold) => ({
                 ...threshold,
                 operation: RowOp.Update as RowOp,
               })
             ),
+            recipients: formatRecipientsForStage(settingsData.data.stages.grading.recipients),
           },
           cooking: {
-            ...settingsData.data.stages.cooking,
             threshold: settingsData.data.stages.cooking.threshold.map(
               (threshold) => ({
                 ...threshold,
                 operation: RowOp.Update as RowOp,
               })
             ),
+            recipients: formatRecipientsForStage(settingsData.data.stages.cooking.recipients),
           },
           packing: {
-            ...settingsData.data.stages.packing,
             threshold: settingsData.data.stages.packing.threshold.map(
               (threshold) => ({
                 ...threshold,
                 operation: RowOp.Update as RowOp,
               })
             ),
+            recipients: formatRecipientsForStage(settingsData.data.stages.packing.recipients),
           },
           soaking: {
-            ...settingsData.data.stages.soaking,
             threshold: settingsData.data.stages.soaking.threshold.map(
               (threshold) => ({
                 ...threshold,
                 operation: RowOp.Update as RowOp,
               })
             ),
+            recipients: formatRecipientsForStage(settingsData.data.stages.soaking.recipients),
           },
         },
       };
+
+console.log(settingsData.data.stages.grading.recipients,"recipients");
+      setRecipients({
+        grading: { recipients: formatRecipientsForStage(settingsData.data.stages.grading.recipients) },
+        cooking: { recipients: formatRecipientsForStage(settingsData.data.stages.cooking.recipients) },
+        packing: { recipients: formatRecipientsForStage(settingsData.data.stages.packing.recipients) },
+        soaking: { recipients: formatRecipientsForStage(settingsData.data.stages.soaking.recipients) },
+      });
       setAlertSettings(updatedStages);
     }
   }, [settingsData]);
-
+  console.log(recipients);
   // Update alert settings
   const updateAlertSettings = (settings: Partial<AlertSettings>) => {
     setAlertSettings({ ...alertSettings, ...settings });
@@ -264,91 +357,102 @@ export function AlertProvider({ children }: { children: ReactNode }) {
 
   // Save alert settings
   const saveAlertSettings = async () => {
-    //in updatedStages add recipients to respective stages
-    const updatedRecipients = {
-      ...recipients,
-      grading: {
-        recipients: recipients.grading.recipients.map((r) => ({
-          ...r,
-          value: { add: r.value.add, remove: r.value.remove },
-        })),
-      },
-      cooking: {
-        recipients: recipients.cooking.recipients.map((r) => ({
-          ...r,
-          value: { add: r.value.add, remove: r.value.remove },
-        })),
-      },
-      packing: {
-        recipients: recipients.packing.recipients.map((r) => ({
-          ...r,
-          value: { add: r.value.add, remove: r.value.remove },
-        })),
-      },
-      soaking: {
-        recipients: recipients.soaking.recipients.map((r) => ({
-          ...r,
-          value: { add: r.value.add, remove: r.value.remove },
-        })),
-      },
+    // Format alert_status to match payload structure - dynamically build from all alert types
+    const alertStatus = alertSettings.alert_status.reduce((acc, status) => {
+      // Convert alert_type to lowercase and replace underscores with spaces for the key
+      const key = status.alert_type.toLowerCase().replace(/_/g, '_');
+      acc[key] = status.status;
+      return acc;
+    }, {} as Record<string, boolean>);
+
+    // Format recipients for each stage
+    const formatRecipients = (stageRecipients: RecipientEntry[]) => {
+      return stageRecipients.map((recipient) => ({
+        alert_type: recipient.alert_type,
+        value: {
+          add: recipient.value.add,
+          remove: recipient.value.remove,
+        },
+      }));
     };
-    //merge updatedRecipients with updatedStages stages without replacing values
-    const updatedStages = {
-      ...alertSettings,
+
+    // Format threshold data for each stage
+    const formatThreshold = (thresholds: any[], stageType: string) => {
+      return thresholds.map((threshold) => {
+        const baseThreshold = {
+          operation: threshold.operation || "add",
+          id: threshold.id?.includes("temp_id") ? undefined : threshold.id,
+        };
+
+        switch (stageType) {
+          case "grading":
+            return {
+              ...baseThreshold,
+              grading_count: threshold.grading_count,
+              species_name: threshold.species_name,
+              yield_loss_threshold: threshold.yield_loss_threshold,
+              accepted_yield: threshold.accepted_yield,
+            };
+          case "cooking":
+            return {
+              ...baseThreshold,
+              cooking_sku: threshold.cooking_sku,
+              min_time: threshold.min_time,
+              max_time: threshold.max_time,
+              min_temp: threshold.min_temp,
+              max_temp: threshold.max_temp,
+            };
+          case "packing":
+            return {
+              ...baseThreshold,
+              packing_sku: threshold.packing_sku,
+              yield_loss_threshold: threshold.yield_loss_threshold,
+              accepted_yield: threshold.accepted_yield,
+            };
+          case "soaking":
+            return {
+              ...baseThreshold,
+              soaking_sku: threshold.soaking_sku,
+              min_time: threshold.min_time,
+              max_time: threshold.max_time,
+              min_temp: threshold.min_temp,
+              max_temp: threshold.max_temp,
+              yield_loss_threshold: threshold.yield_loss_threshold,
+              accepted_yield: threshold.accepted_yield,
+            };
+          default:
+            return baseThreshold;
+        }
+      });
+    };
+
+    // Build the payload according to the expected structure
+    const payload = {
+      alert_status: alertStatus,
       stages: {
-        ...alertSettings.stages,
         grading: {
-          ...alertSettings.stages.grading,
-          threshold: alertSettings.stages.grading.threshold.map((threshold) => {
-            if (threshold?.id.includes("temp_id")) {
-              return { ...threshold, id: undefined };
-            }
-            return threshold;
-          }),
-          recipients: updatedRecipients.grading.recipients,
+          threshold: formatThreshold(alertSettings.stages.grading.threshold, "grading"),
+          recipients: formatRecipients(recipients.grading.recipients),
         },
         cooking: {
-          ...alertSettings.stages.cooking,
-          threshold: alertSettings.stages.cooking.threshold.map((threshold) => {
-            if (threshold?.id.includes("temp_id")) {
-              return { ...threshold, id: undefined };
-            }
-            return threshold;
-          }),
-          recipients: updatedRecipients.cooking.recipients,
+          threshold: formatThreshold(alertSettings.stages.cooking.threshold, "cooking"),
+          recipients: formatRecipients(recipients.cooking.recipients),
         },
         packing: {
-          ...alertSettings.stages.packing,
-          threshold: alertSettings.stages.packing.threshold.map((threshold) => {
-            if (threshold?.id.includes("temp_id")) {
-              return { ...threshold, id: undefined };
-            }
-            return threshold;
-          }),
-          recipients: updatedRecipients.packing.recipients,
+          threshold: formatThreshold(alertSettings.stages.packing.threshold, "packing"),
+          recipients: formatRecipients(recipients.packing.recipients),
         },
         soaking: {
-          ...alertSettings.stages.soaking,
-          threshold: alertSettings.stages.soaking.threshold.map((threshold) => {
-            if (threshold?.id.includes("temp_id")) {
-              return { ...threshold, id: undefined };
-            }
-            return threshold;
-          }),
-          recipients: updatedRecipients.soaking.recipients,
+          threshold: formatThreshold(alertSettings.stages.soaking.threshold, "soaking"),
+          recipients: formatRecipients(recipients.soaking.recipients),
         },
       },
     };
 
-    await saveSettings(updatedStages as AlertSettings);
+    await saveSettings(payload as AlertSettingsPayload);
   };
 
-  // Reset alert settings
-  const resetAlertSettings = () => {
-    if (settingsData?.data) {
-      setAlertSettings(settingsData.data);
-    }
-  };
+
 
   // Toggle alert type
   const toggleAlertType = (alertType: string, isActive: boolean) => {
@@ -586,7 +690,6 @@ export function AlertProvider({ children }: { children: ReactNode }) {
         isSaving,
         updateAlertSettings,
         saveAlertSettings,
-        resetAlertSettings,
         toggleAlertType,
         updateGradingStage,
         updateCookingStage,
@@ -596,7 +699,6 @@ export function AlertProvider({ children }: { children: ReactNode }) {
         removeRecipient,
         updateRecipients,
         alertManifest,
-        initialAlertSettings,
       }}
     >
       {children}

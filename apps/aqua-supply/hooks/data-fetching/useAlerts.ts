@@ -2,11 +2,83 @@ import { get, post, put } from "@/lib/http-client";
 import queryClient from "@/lib/query-client";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { MainResponse } from "./types";
-import { AlertSettings } from "@/contexts/alert-context";
+import { AlertSettings, AlertSettingsPayload } from "@/contexts/alert-context";
+
+// TypeScript types based on the API response structure
+export interface AlertTypeResponse {
+  id: string;
+  alert_type: string;
+  status: boolean;
+}
+
+export interface GradingThreshold {
+  id: string;
+  grading_count: string;
+  species_name: string;
+  yield_loss_threshold: number;
+  accepted_yield: number;
+}
+
+export interface CookingThreshold {
+  id: string;
+  cooking_sku: string;
+  min_time: number;
+  max_time: number;
+  min_temp: number;
+  max_temp: number;
+}
+
+export interface PackingThreshold {
+  id: string;
+  packing_sku: string;
+  yield_loss_threshold: number;
+  accepted_yield: number;
+}
+
+export interface SoakingThreshold {
+  id: string;
+  soaking_sku: string;
+  min_time: number;
+  max_time: number;
+  min_temp: number;
+  max_temp: number;
+  yield_loss_threshold: number;
+  accepted_yield: number;
+}
+
+export interface StageRecipients {
+  yield_anomalies: string[];
+  quality_issues: string[];
+  process_delays: string[];
+}
+
+export interface AlertStages {
+  grading: {
+    threshold: GradingThreshold[];
+    recipients: StageRecipients;
+  };
+  cooking: {
+    threshold: CookingThreshold[];
+    recipients: StageRecipients;
+  };
+  packing: {
+    threshold: PackingThreshold[];
+    recipients: StageRecipients;
+  };
+  soaking: {
+    threshold: SoakingThreshold[];
+    recipients: StageRecipients;
+  };
+}
+
+export interface AlertSettingsResponse {
+  alert_status: AlertTypeResponse[];
+  stages: AlertStages;
+}
 
 // Get alert settings
 export const useAlertSettings = () => {
-  return useQuery<MainResponse<AlertSettings>, Error>({
+  return useQuery<MainResponse<AlertSettingsResponse>, Error>({
     queryKey: ["alert-config"],
     queryFn: async () => {
       return await get("/alerts/config");
@@ -14,10 +86,10 @@ export const useAlertSettings = () => {
   });
 };
 
-// Save alert settings
+// Save alert settings with payload format
 export const useSaveAlertSettings = () => {
-  return useMutation<MainResponse<void>, Error, AlertSettings>({
-    mutationFn: async (settings: AlertSettings) => {
+  return useMutation<MainResponse<void>, Error, AlertSettingsPayload>({
+    mutationFn: async (settings: AlertSettingsPayload) => {
       return await put("/alerts/update-config", settings);
     },
     onSuccess: () => {
