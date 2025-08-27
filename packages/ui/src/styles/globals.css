@@ -51,7 +51,9 @@ body {
     --tertiary: 226 100% 61%;
     --text: 0 0% 0%;
 
+
     --success: 160 84% 39%;
+    --warning: 39 100% 51%;
     --error: 0 72% 51%;
 
     /* Gray Scale */
@@ -63,10 +65,24 @@ body {
     --gray-500: 220 9% 46%;
     --gray-700: 217 19% 27%;
     --gray-900: 221 39% 11%;
+    --gray-secondary: 220 14% 94%;
+
 
     /* Custom Colors */
     --minimap-node-color: 236 77% 57%;
     --minimap-mask-color: 236 92% 90%;
+
+    /* Brand Color Palette */
+    --brand-purple: 240 100% 61%;
+    --brand-blue: 212 100% 55%;
+    --brand-green: 174 77% 48%;
+    --brand-pink: 349 100% 69%;
+    
+    /* Light Brand Colors */
+    --light-brand-purple: 240 100% 96%;
+    --light-brand-blue: 211 100% 95%;
+    --light-brand-green: 174 70% 95%;
+    --light-brand-pink: 349 100% 97%;
 
     /* Gradient Color */
     --gradient-ocean: linear-gradient(
@@ -149,6 +165,18 @@ body {
 
     --minimap-node-color: 236 77% 57%;
     --minimap-mask-color: 236 92% 90%;
+
+    /* Brand Color Palette */
+    --purple: 240 100% 61%;
+    --blue: 212 100% 55%;
+    --green: 174 77% 48%;
+    --pink: 349 100% 69%;
+    
+    /* Light Brand Colors */
+    --light-purple: 240 100% 96%;
+    --light-blue: 211 100% 95%;
+    --light-green: 174 70% 95%;
+    --light-pink: 349 100% 97%;
 
     --sidebar-background: 0 0% 9%;
     --sidebar-foreground: 240 4.8% 95.9%;
