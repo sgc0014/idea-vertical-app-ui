@@ -160,8 +160,8 @@ const DrilldownDialog: React.FC<DrilldownDialogProps> = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-7xl max-h-[90vh] overflow-hidden">
-        <div className="flex-1 overflow-hidden pt-8">
+      <DialogContent className="max-w-7xl max-h-[90vh] w-[95vw] sm:w-[90vw] md:w-[85vw] lg:w-[80vw] overflow-hidden">
+        <div className="flex-1 overflow-y-auto pt-8">
           {loading ? (
             <div className="flex flex-col h-full">
               {/* Header skeleton */}
@@ -224,8 +224,8 @@ const DrilldownDialog: React.FC<DrilldownDialogProps> = ({
                     drilldownConfig.config.dataTableConfig,
                   data: drilldownData?.data || [],
                 }}
-                className="h-full"
-                style={{ width: "100%", height: "100%" }}
+                className="min-h-0"
+                style={{ width: "100%", minHeight: "400px" }}
               />
             </>
           )}
