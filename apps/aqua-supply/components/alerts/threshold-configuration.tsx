@@ -164,7 +164,7 @@ export default function ThresholdConfiguration() {
       return (
         <div
           key={stage.id}
-          className="bg-background-second rounded-lg border border-border px-4 py-3"
+          className="bg-background-second rounded-lg border border-border px-4 py-3 mb-4"
         >
           <div className="mb-6">
             <h3 className="text-lg font-semibold text-text mb-2">

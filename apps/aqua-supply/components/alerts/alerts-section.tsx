@@ -79,10 +79,10 @@ export default function AlertSection() {
                   <Badge
                     className={`text-xs px-3 py-1 rounded-md font-medium ${
                       alert.type === "critical" 
-                        ? "bg-error/10 text-error " 
+                        ? "bg-error/10 text-error hover:bg-error/20" 
                         : alert.type === "warning"
-                        ? "bg-warning/10 text-warning "
-                        : "bg-success/10 text-success "
+                        ? "bg-warning/10 text-warning hover:bg-warning/20"
+                        : "bg-success/10 text-success hover:bg-success/20"
                     }`}
                   >
                     {alert.type === "critical" ? "High" : alert.type === "warning" ? "Mid" : "Low"}
@@ -90,10 +90,10 @@ export default function AlertSection() {
                   
                   {/* Anomaly Type Badge */}
                   <Badge
-                    className={`text-xs px-3 py-1 rounded-md font-medium flex items-center gap-1 ${
+                    className={`text-xs px-3 py-1 border-none rounded-md font-medium flex items-center gap-1 ${
                       alert.stage === "Grading" 
-                          ? "bg-lightBrandPurple text-brandPurple border-brandPurple" 
-                        : "bg-lightBrandBlue text-brandBlue border-brandBlue"
+                          ? "bg-lightBrandPurple text-brandPurple border-brandPurple hover:bg-lightBrandPurple/90" 
+                        : "bg-lightBrandBlue text-brandBlue border-brandBlue hover:bg-lightBrandBlue/90"
                     }`}
                   >
                     {alert.stage === "Grading" ? (

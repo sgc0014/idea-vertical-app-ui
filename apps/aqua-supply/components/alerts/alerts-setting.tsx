@@ -201,9 +201,9 @@ export default function AlertSettings({ className, toggleSettings }: AlertSettin
                                   <Button
                                     onClick={() => addRecipient(alert.id)}
                                     size="sm"
-                                    className="bg-primary hover:bg-primary/90"
+                                    className="bg-gray-secondary hover:bg-gray-secondary/90 text-text"
                                   >
-                                    <Plus className="h-4 w-4 mr-1" />
+                                    <Plus className="h-4 w-4 mr-1 text-text" />
                                     {alert.actions?.[0]?.label || "Add"}
                                   </Button>
                                 </div>
