@@ -174,7 +174,7 @@ export function SidebarComponent({
               className="relative data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground "
             >
               <Box>
-                <Link href="/dashboard/agents">
+                <Link href="/dashboard/">
                   <div className="flex items-center gap-2">
                     <LogoSvg />
                     <div>

@@ -26,13 +26,13 @@ export default function DashboardsPage() {
   const dashboard = dashboards[0];
 
   return (
-    <div className="w-full px-6 py-6">
+    <div className="min-h-screen flex w-full px-6 py-6">
       {/* Dashboard Grid */}
       <div className="w-full rounded-lg shadow-sm p-6">
         <DashboardGrid
           widgets={dashboard.items}
           isEditable={false}
-          className="min-h-[600px] w-full"
+          className="w-full"
         />
       </div>
     </div>
@@ -40,5 +40,7 @@ export default function DashboardsPage() {
 }
 
 DashboardsPage.getLayout = function getLayout(page: ReactElement) {
-  return <DashboardLayout>{page}</DashboardLayout>;
+  return (
+    <DashboardLayout className="bg-background-second">{page}</DashboardLayout>
+  );
 };

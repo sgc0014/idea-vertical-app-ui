@@ -10,10 +10,12 @@ import {
   AlertTriangle,
   TrendingUp,
   TrendingDown,
-  Minus,
-  ChevronRight,
+  BarChart3,
+  Package,
 } from "lucide-react";
 import { FilterPanel, type FilterConfig } from "@/components/ui/filter-panel";
+import { AiRecommendationStream } from "./ai-recommendation-stream";
+import { useLifeCycleChartAnomalies } from "@/hooks/data-fetching/useCubeQuery";
 
 // Generic card data structure that matches the data morphing layer output
 export interface LifecycleCardData {
@@ -28,6 +30,7 @@ export interface LifecycleCardData {
 
 export interface LifecycleChartConfig {
   title?: string;
+  titleIcon?: string; // Icon name to display beside the title
   subtitle?: string;
   cards: LifecycleCardData[];
   className?: string;
@@ -95,6 +98,9 @@ export interface LifecycleChartConfig {
       };
     };
   };
+  lifecycleConfig?: {
+    borderColor?: string;
+  };
 }
 
 export interface LifecycleChartProps {
@@ -106,9 +112,16 @@ export interface LifecycleChartProps {
 const LifecycleCard: React.FC<{
   card: LifecycleCardData;
   displayConfig?: LifecycleChartConfig["displayConfig"];
-  selectedLotNumber?: string;
+  // selectedLotNumber?: string;
   animationDelay?: number;
-}> = ({ card, displayConfig, selectedLotNumber, animationDelay }) => {
+  stepNumber?: number;
+}> = ({
+  card,
+  displayConfig,
+  // selectedLotNumber,
+  animationDelay,
+  stepNumber,
+}) => {
   const getStatusIcon = () => {
     // Get status from card.status or from values.value4 (status value)
     const status = (card.status || card.values?.value4 || "pending") as
@@ -129,25 +142,8 @@ const LifecycleCard: React.FC<{
           <AlertTriangle className="w-5 h-5" style={{ color: iconColor }} />
         );
       default:
-        return <Circle className="w-5 h-5" style={{ color: iconColor }} />;
+        return <></>;
     }
-  };
-
-  const getValueColor = (value: any, key: string) => {
-    if (typeof value !== "number") return "text-black";
-
-    const colors = displayConfig?.colors;
-    if (!colors) return "text-black";
-
-    if (displayConfig.percentageValues?.includes(key)) {
-      if (value > 0)
-        return colors.positive ? `text-[${colors.positive}]` : "text-green-600";
-      if (value < 0)
-        return colors.negative ? `text-[${colors.negative}]` : "text-red-600";
-      return colors.neutral ? `text-[${colors.neutral}]` : "text-black";
-    }
-
-    return "text-black";
   };
 
   const getValuePrefix = (value: any, key: string) => {
@@ -166,157 +162,258 @@ const LifecycleCard: React.FC<{
       return { value: "0", unit: "" };
     }
 
-    // Use smart formatting service for consistent decimal handling
-    if (typeof value === "number" || typeof value === "string") {
-      // Get the unit from metadata
-      const unit =
-        card.metadata?.measureUnits?.[key] ||
-        card.metadata?.[`${key}_unit`] ||
-        "";
+    // Get the unit from metadata
+    const unit =
+      card.metadata?.measureUnits?.[key] ||
+      card.metadata?.[`${key}_unit`] ||
+      "";
 
-      // For percentage values, use percentage formatting
-      if (displayConfig?.percentageValues?.includes(key)) {
-        const formattedValue = `${getValuePrefix(value, key)}${smartFormat(value, key, unit)}`;
-        return extractValueAndUnit(formattedValue);
-      }
-
-      // For other values, use smart formatting based on key and context with the unit
-      const formattedValue = smartFormat(value, key, unit);
+    // For percentage values, use percentage formatting
+    if (displayConfig?.percentageValues?.includes(key)) {
+      const formattedValue = `${getValuePrefix(value, key)}${smartFormat(value, key, unit)}`;
       return extractValueAndUnit(formattedValue);
     }
 
-    return { value: String(value), unit: "" };
+    // For temperature values, handle specially to avoid double units
+    if (
+      key.toLowerCase().includes("temperature") ||
+      key.toLowerCase().includes("temp") ||
+      unit.includes("°")
+    ) {
+      // For temperature, just format the number and use the configured unit
+      const formattedValue =
+        typeof value === "number" ? value.toFixed(2) : String(value);
+      return { value: formattedValue, unit };
+    }
+
+    // For other values, use smart formatting for the value but keep the configured unit
+    if (typeof value === "number" || typeof value === "string") {
+      // Use smart formatting for consistent decimal handling
+      const formattedValue = smartFormat(value, key, unit);
+      // Extract the formatted value but use our configured unit
+      const { value: extractedValue } = extractValueAndUnit(formattedValue);
+
+      return { value: extractedValue, unit };
+    }
+
+    return { value: String(value), unit };
   };
 
   // Get card styling from metadata
   const cardStyle = card.metadata?.cardStyle || {};
-  const borderColor = cardStyle.borderColor || "hsl(var(--border))";
   const backgroundColor = cardStyle.backgroundColor || "hsl(var(--background))";
 
-  // Extract main values for the vertical stack layout
+  // Extract main values for the side-by-side layout
   const mainValues = Object.entries(card.values || {})
     .filter(([key]) => {
-      // Skip status values and yield values as they're handled separately
+      // Skip status values only
       if (displayConfig?.statusValues?.includes(key)) return false;
-      if (key.toLowerCase().includes("yield")) return false;
       return true;
     })
-    .slice(0, 2); // Only take first 2 values for the vertical stack layout
-
-  // Extract yield value
-  const yieldValue = Object.entries(card.values || {}).find(([key]) =>
-    key.toLowerCase().includes("yield")
-  );
+    .slice(0, 3); // Take first 3 values to include yield values
 
   // Get yield direction for arrow icon
-  const getYieldArrow = () => {
-    if (!yieldValue) return null;
-    const [, value] = yieldValue;
-    if (typeof value === "number") {
-      if (value >= 100) {
-        return <TrendingUp className="w-5 h-5 text-green-600" />;
-      } else if (value < 100) {
-        return <TrendingDown className="w-5 h-5 text-red-600" />;
+  const getYieldArrow = (value: number, key: string) => {
+    // For yield-related values, green only if above 100%
+    if (key.toLowerCase().includes("yield")) {
+      if (value > 100) {
+        return <TrendingUp className="w-7 h-7 text-green-600" />;
+      } else if (value < 0) {
+        return <TrendingDown className="w-7 h-7 text-red-600" />;
+      }
+      return <TrendingDown className="w-7 h-7 text-red-600" />;
+    }
+
+    // For other percentage values, always show red downward trend
+    return <TrendingDown className="w-7 h-7 text-red-600" />;
+  };
+
+  // Check if a value is a percentage
+  const isPercentageValue = (key: string, value: any) => {
+    const unit = card.metadata?.measureUnits?.[key] || "";
+
+    // Debug logging
+    console.log("isPercentageValue debug:", {
+      key,
+      value,
+      unit,
+      measureUnits: card.metadata?.measureUnits,
+      hasYield: key.toLowerCase().includes("yield"),
+      isNumeric: typeof value === "number",
+    });
+
+    // Exclude temperature values (they have degree symbols and shouldn't show trend icons)
+    if (
+      key.toLowerCase().includes("temperature") ||
+      key.toLowerCase().includes("temp") ||
+      unit.includes("°")
+    ) {
+      return false;
+    }
+
+    // Check if unit is explicitly "%" - this is the primary indicator
+    if (unit === "%") {
+      console.log("Detected as percentage by unit:", key);
+      return true;
+    }
+
+    // Convert string values to numbers for comparison
+    const numericValue = typeof value === "string" ? parseFloat(value) : value;
+    const isNumericValue =
+      typeof numericValue === "number" && !isNaN(numericValue);
+
+    // Only apply yield logic if there's NO unit specified (fallback case)
+    // This prevents treating "kg" values as percentages just because they have "yield" in the key
+    if (!unit && isNumericValue && key.toLowerCase().includes("yield")) {
+      // Check if the value falls within percentage range (0-100)
+      if (numericValue >= 0 && numericValue <= 100) {
+        console.log("Detected as percentage by yield logic (no unit):", key);
+        return true;
       }
     }
-    return <Minus className="w-5 h-5 text-gray-600" />;
+
+    console.log("Not detected as percentage:", key, value, unit);
+    return false;
   };
+
+  // Debug: Log card data structure
+  console.log("LifecycleCard render debug:", {
+    cardId: card.id,
+    cardTitle: card.title,
+    values: card.values,
+    metadata: card.metadata,
+    measureUnits: card.metadata?.measureUnits,
+    measureLabels: card.metadata?.measureLabels,
+  });
 
   return (
     <div
-      className="rounded-lg border p-4 relative bg-background border-border"
+      className="rounded-lg p-1 border border-border relative bg-background overflow-hidden"
       style={{
-        borderColor,
-        backgroundColor,
         opacity: 0,
         transform: "translateY(20px)",
         animation: `fadeInUp 800ms ease-out ${animationDelay}ms forwards`,
       }}
     >
-      {/* Status Icon */}
-      <div className="absolute top-3 right-3">{getStatusIcon()}</div>
-
-      {/* Header */}
-      <div className="mb-4 pr-8">
-        <h3 className="font-semibold text-black text-sm">{card.title}</h3>
-        {selectedLotNumber && (
-          <div className="inline-flex items-center px-2 py-1 rounded-full bg-gray-100 text-text text-xs mt-1">
-            Lot: {selectedLotNumber}
+      {/* Header Section with Colored Background */}
+      <div
+        className="p-3 text-white relative rounded-lg mb-4"
+        style={{ backgroundColor: backgroundColor }}
+      >
+        {/* Process Step Number */}
+        {stepNumber && (
+          <div className="inline-flex items-center justify-center w-6 h-6 bg-black text-white text-sm font-bold rounded-full mr-3">
+            {stepNumber}
           </div>
         )}
+
+        {/* Title */}
+        <span className="font-semibold text-sm text-black">{card.title}</span>
+
+        {/* Status Icon */}
+        <div className="absolute top-3 right-3">{getStatusIcon()}</div>
       </div>
 
-      {/* Main Values - Vertical Stack Layout */}
-      {mainValues.length > 0 && (
-        <div className="space-y-4 mb-4">
-          {mainValues.map(([key, value]) => {
-            const label =
-              card.metadata?.measureLabels?.[key] ||
-              displayConfig?.valueLabels?.[key] ||
-              card.metadata?.[`${key}_label`] ||
-              key;
-            const { value: formattedValue, unit } = formatValue(value, key);
+      {/* Body Section with White Background */}
+      <div className="p-4">
+        {/* Main Values - Vertical Stack Layout */}
+        {mainValues.length > 0 && (
+          <div className="space-y-4 mb-4">
+            {mainValues.map(([key, value]) => {
+              const label =
+                card.metadata?.measureLabels?.[key] ||
+                displayConfig?.valueLabels?.[key] ||
+                card.metadata?.[`${key}_label`] ||
+                key;
+              const { value: formattedValue, unit } = formatValue(value, key);
+              const isPercentage = isPercentageValue(key, value);
 
-            return (
-              <div key={key} className="text-start">
-                <div className="text-xs text-gray-500 mb-1">{label}</div>
-                <div className="text-2xl font-bold text-black">
-                  {formattedValue}
-                  {unit && <span className="text-gray-600 ml-1">{unit}</span>}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {/* Yield Value - Below main values, left-aligned */}
-      {yieldValue && (
-        <div className="flex items-center gap-2 mb-4">
-          {getYieldArrow()}
-          <span className="text-sm text-black">Yield:</span>
-          <span
-            className={cn(
-              "text-lg font-bold",
-              getValueColor(yieldValue[1], yieldValue[0])
-            )}
-          >
-            {(() => {
-              const { value, unit } = formatValue(yieldValue[1], yieldValue[0]);
-              return (
-                <>
-                  {value}
-                  {unit && <span className="text-gray-600 ml-1">{unit}</span>}
-                </>
+              console.log(
+                "IS PERCENTAGE",
+                isPercentage,
+                key,
+                value,
+                typeof value
               );
-            })()}
-          </span>
-        </div>
-      )}
 
-      {/* Anomalies */}
-      {card.anomalies && card.anomalies.length > 0 && (
-        <div className="mb-3">
-          <div className="text-xs text-orange-600 mb-1">
-            Detected Anomalies:
+              return (
+                <div key={key} className="flex items-end justify-between">
+                  <div className="text-start">
+                    <div className="text-xs text-gray-500 mb-1">{label}</div>
+                    <div
+                      className={cn(
+                        "text-2xl font-bold text-text",
+                        isPercentage
+                          ? (() => {
+                              const numericValue =
+                                typeof value === "string"
+                                  ? parseFloat(value)
+                                  : value;
+                              // For yield-related values, green only if above 100%
+                              if (key.toLowerCase().includes("yield")) {
+                                if (numericValue > 100) return "text-green-600";
+                                if (numericValue < 0) return "text-red-600";
+                                return "text-red-600";
+                              }
+                              // For other percentage values, always use red
+                              return "text-red-600";
+                            })()
+                          : ""
+                      )}
+                    >
+                      {isPercentage &&
+                        key.toLowerCase().includes("yield") &&
+                        (typeof value === "string"
+                          ? parseFloat(value)
+                          : value) > 100 &&
+                        "+"}
+                      {formattedValue}
+                      {unit && (
+                        <span
+                          className={cn(
+                            "ml-1",
+                            isPercentage
+                              ? (() => {
+                                  const numericValue =
+                                    typeof value === "string"
+                                      ? parseFloat(value)
+                                      : value;
+                                  // For yield-related values, green only if above 100%
+                                  if (key.toLowerCase().includes("yield")) {
+                                    if (numericValue > 100)
+                                      return "text-green-600";
+                                    if (numericValue < 0) return "text-red-600";
+                                    return "text-red-600";
+                                  }
+                                  // For other percentage values, always use red
+                                  return "text-red-600";
+                                })()
+                              : "text-gray-400"
+                          )}
+                        >
+                          {unit}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  {/* Show trend icon for percentage values */}
+                  {isPercentage && (
+                    <div className="flex-shrink-0">
+                      {getYieldArrow(
+                        typeof value === "string" ? parseFloat(value) : value,
+                        key
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
-          {card.anomalies.map((anomaly, index) => (
-            <div
-              key={index}
-              className="inline-block bg-red-500 text-white text-xs px-2 py-1 rounded-md"
-            >
-              {anomaly}
-            </div>
-          ))}
-        </div>
-      )}
+        )}
 
-      {/* Last Updated */}
-      {card.metadata?.lastUpdated && (
-        <div className="text-xs text-black">
-          Last updated: {card.metadata.lastUpdated}
-        </div>
-      )}
+        {/* Yield Value - Below main values with trend icon */}
+        {/* Removed yield value and trend icon section */}
+      </div>
     </div>
   );
 };
@@ -326,8 +423,13 @@ const LifecycleRecommendations: React.FC<{
   config: LifecycleChartConfig["recommendations"];
   data?: any;
   loading?: boolean;
-}> = ({ config, data, loading }) => {
+  filter?: Record<string, string>;
+}> = ({ config, data, loading, filter }) => {
   const [isExpanded, setIsExpanded] = useState(false);
+  const { data: anamolyData } = useLifeCycleChartAnomalies({
+    customer_po: filter?.["Customer PO"],
+    lot_number: filter?.["Lot Number"],
+  });
 
   if (!config) return null;
 
@@ -342,11 +444,12 @@ const LifecycleRecommendations: React.FC<{
         <>
           <div className="flex items-center justify-between">
             {/* Left side - Anomaly Count */}
-            {data.anomalyCount && (
+            {(anamolyData?.data?.total_anomaly_records ?? 0) > 0 && (
               <div className="flex items-center gap-2 text-sm text-text">
-                <div className="w-3 h-3 bg-orange-500 rounded-full"></div>
+                <AlertTriangle className="w-4 h-4 text-orange-500" />
                 <span>
-                  {data.anomalyCount} anomalies detected in current batch
+                  {anamolyData?.data?.total_anomaly_records} anomalies detected
+                  in current batch
                 </span>
               </div>
             )}
@@ -354,7 +457,7 @@ const LifecycleRecommendations: React.FC<{
             {/* Right side - AI Recommendations Button */}
             <button
               onClick={() => setIsExpanded(!isExpanded)}
-              className="flex items-center gap-2 px-3 py-2 bg-cyan-500 hover:bg-cyan-600 text-cyan-900 text-sm rounded-lg transition-colors font-medium"
+              className="flex items-center gap-2 px-3 py-2 bg-primary text-white dark:text-black text-sm rounded-lg transition-colors font-medium"
             >
               {isExpanded
                 ? "Hide AI Recommendations"
@@ -363,119 +466,7 @@ const LifecycleRecommendations: React.FC<{
           </div>
 
           {/* Expandable Recommendations Section */}
-          {isExpanded && data && (
-            <div className="mt-4 bg-background-first rounded-lg p-6 shadow-sm border border-border">
-              {/* Header */}
-              <div className="flex items-center gap-2 mb-4 pb-3 border-b border-border">
-                <div className="w-5 h-5 bg-blue-500 rounded-full flex items-center justify-center">
-                  <div className="w-3 h-3 bg-white rounded-full"></div>
-                </div>
-                <h3 className="text-lg font-semibold text-primary">
-                  {data.title || "AI Root Cause Analysis & Recommendations"}
-                </h3>
-              </div>
-
-              {/* Main Analysis Card */}
-              {data.analysis && (
-                <div className="mb-6">
-                  <div className="flex items-start justify-between mb-4">
-                    <h4 className="text-xl font-bold text-text">
-                      {data.analysis.title || "Analysis"}
-                    </h4>
-                    {data.analysis.improvement && (
-                      <div className="flex items-center gap-2 px-3 py-1 bg-green-100 text-green-700 text-sm rounded-full">
-                        <span className="text-lg text-text">↗</span>
-                        <span>{data.analysis.improvement}</span>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Issue Section */}
-                  {data.analysis.issue && (
-                    <div className="mb-4">
-                      <h5 className="font-bold text-red-600 mb-2">Issue:</h5>
-                      <p className="text-text">{data.analysis.issue}</p>
-                    </div>
-                  )}
-
-                  {/* Potential Causes Section */}
-                  {data.analysis.potentialCauses &&
-                    data.analysis.potentialCauses.length > 0 && (
-                      <div className="mb-4">
-                        <h5 className="font-bold text-orange-600 mb-2">
-                          Potential Causes:
-                        </h5>
-                        <ul className="list-disc list-inside space-y-1 text-text">
-                          {data.analysis.potentialCauses.map(
-                            (cause: string, index: number) => (
-                              <li key={index}>{cause}</li>
-                            )
-                          )}
-                        </ul>
-                      </div>
-                    )}
-
-                  {/* Recommendations Section */}
-                  {data.analysis.recommendations &&
-                    data.analysis.recommendations.length > 0 && (
-                      <div className="mb-4">
-                        <h5 className="font-bold text-blue-600 mb-2">
-                          Recommendations:
-                        </h5>
-                        <ul className="list-disc list-inside space-y-1 text-text">
-                          {data.analysis.recommendations.map(
-                            (recommendation: string, index: number) => (
-                              <li key={index}>{recommendation}</li>
-                            )
-                          )}
-                        </ul>
-                      </div>
-                    )}
-
-                  {/* Follow-up Section */}
-                  {data.analysis.followUp && (
-                    <div>
-                      <h5 className="font-bold text-text mb-2">Follow-up:</h5>
-                      <p className="text-text">{data.analysis.followUp}</p>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* Additional Process Flow Section */}
-              {data.processFlow && (
-                <div className="pt-4 border-t border-border">
-                  <div className="flex items-center justify-between">
-                    <h4 className="text-lg font-semibold text-text">
-                      {data.processFlow.title}
-                    </h4>
-                    {data.processFlow.riskReduction && (
-                      <div className="flex items-center gap-2 px-3 py-1 bg-green-100 text-green-700 text-sm rounded-full">
-                        <span className="text-lg">↗</span>
-                        <span>{data.processFlow.riskReduction}</span>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {/* Additional Data Display */}
-              {data.additionalData && (
-                <div className="pt-4 border-t border-border">
-                  <div className="space-y-2">
-                    {Object.entries(data.additionalData).map(([key, value]) => (
-                      <div key={key} className="flex justify-between">
-                        <span className="font-medium text-muted-foreground capitalize">
-                          {key.replace(/([A-Z])/g, " $1").trim()}:
-                        </span>
-                        <span className="text-text">{String(value)}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
+          {isExpanded && data && <AiRecommendationStream filter={filter} />}
         </>
       ) : (
         <div className="text-sm text-muted-foreground">
@@ -492,59 +483,52 @@ const LifecycleCardSkeleton: React.FC<{ animationDelay?: number }> = ({
 }) => {
   return (
     <div
-      className="rounded-lg p-4 relative bg-background"
+      className="rounded-lg border border-border relative bg-background overflow-hidden"
       style={{
         opacity: 0,
         transform: "translateY(20px)",
         animation: `fadeInUp 800ms ease-out ${animationDelay}ms forwards`,
       }}
     >
-      {/* Status Icon Skeleton */}
-      <div className="absolute top-3 right-3">
-        <div className="w-5 h-5 bg-muted rounded-full" />
-      </div>
-
-      {/* Header Skeleton */}
-      <div className="mb-4 pr-8">
-        <div className="h-4 w-2/3 bg-muted rounded mb-2" />
-        <div className="h-3 w-1/3 bg-muted rounded" />
-      </div>
-
-      {/* Main Values Vertical Stack Skeleton */}
-      <div className="space-y-4 mb-4">
-        <div className="text-start">
-          <div className="h-3 w-16 bg-muted rounded mb-2" />
-          <div className="h-8 w-20 bg-muted rounded" />
+      {/* Header Section Skeleton */}
+      <div className="p-3 bg-blue-200 relative rounded-lg mb-3.2">
+        <div className="flex items-center">
+          <div className="w-6 h-6 bg-gray-400 rounded-full mr-3" />
+          <div className="h-4 w-24 bg-gray-400 rounded" />
         </div>
-        <div className="text-start">
-          <div className="h-3 w-16 bg-muted rounded mb-2" />
-          <div className="h-8 w-20 bg-muted rounded" />
+        <div className="absolute top-3 right-3 w-5 h-5 bg-gray-400 rounded-full" />
+      </div>
+
+      {/* Body Section Skeleton */}
+      <div className="p-4">
+        {/* Main Values Vertical Stack Skeleton */}
+        <div className="space-y-3 mb-3">
+          <div className="flex items-end justify-between">
+            <div className="text-start">
+              <div className="h-3 w-16 bg-gray-300 rounded mb-1" />
+              <div className="h-6 w-20 bg-gray-300 rounded" />
+            </div>
+            {/* Only show trend icon placeholder for percentage-like values */}
+            <div className="w-6 h-6 bg-gray-300 rounded flex-shrink-0" />
+          </div>
+          <div className="flex items-end justify-between">
+            <div className="text-start">
+              <div className="h-3 w-16 bg-gray-300 rounded mb-1" />
+              <div className="h-6 w-20 bg-gray-300 rounded" />
+            </div>
+            {/* Only show trend icon placeholder for percentage-like values */}
+            <div className="w-6 h-6 bg-gray-300 rounded flex-shrink-0" />
+          </div>
+          <div className="flex items-end justify-between">
+            <div className="text-start">
+              <div className="h-3 w-16 bg-gray-300 rounded mb-1" />
+              <div className="h-6 w-20 bg-gray-300 rounded" />
+            </div>
+            {/* Only show trend icon placeholder for percentage-like values */}
+            <div className="w-6 h-6 bg-gray-300 rounded flex-shrink-0" />
+          </div>
         </div>
       </div>
-
-      {/* Yield Value Skeleton */}
-      <div className="flex items-center gap-2 mb-4">
-        <div className="w-5 h-5 bg-muted rounded" />
-        <div className="h-4 w-16 bg-muted rounded" />
-        <div className="h-6 w-20 bg-muted rounded" />
-      </div>
-
-      {/* Last Updated Skeleton */}
-      <div className="h-3 w-1/3 bg-muted rounded" />
-
-      {/* Animation keyframes */}
-      <style jsx>{`
-        @keyframes fadeInUp {
-          from {
-            opacity: 0;
-            transform: translateY(20px);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-      `}</style>
     </div>
   );
 };
@@ -576,6 +560,39 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
       return initialValues;
     }
   );
+  const { data: anamolyData } = useLifeCycleChartAnomalies({
+    customer_po: filterValues?.["Customer PO"],
+    lot_number: filterValues?.["Lot Number"],
+  });
+
+  // Function to get the title icon component
+  const getTitleIcon = (iconName?: string) => {
+    console.log("getTitleIcon called with:", iconName);
+    if (!iconName) {
+      console.log("No icon name provided");
+      return null;
+    }
+
+    const iconMap: Record<string, React.ComponentType<any>> = {
+      BarChart3: BarChart3,
+      Package: Package,
+      // Add more icons as needed
+    };
+
+    console.log("Available icons:", Object.keys(iconMap));
+    console.log("Looking for icon:", iconName);
+    const IconComponent = iconMap[iconName];
+    console.log("IconComponent found:", IconComponent);
+
+    if (IconComponent) {
+      const iconElement = <IconComponent className="w-5 h-5 mr-2" />;
+      console.log("Icon element created:", iconElement);
+      return iconElement;
+    } else {
+      console.log("No icon component found for:", iconName);
+      return null;
+    }
+  };
 
   const handleFilterChange = (filterLabel: string, newValue: string) => {
     console.log(`Lifecycle chart: filter changed ${filterLabel} = ${newValue}`);
@@ -586,7 +603,6 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
         ...prev,
         [filterLabel]: newValue,
       };
-      console.log("Lifecycle chart: new filter values:", newValues);
       return newValues;
     });
 
@@ -630,12 +646,30 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
   return (
     <div className={cn("w-full overflow-visible", className)} style={style}>
       {/* Container with background */}
-      <div className="bg-background rounded-lg p-4 relative overflow-visible">
+      <div
+        className="bg-background-second rounded-xl border p-4 relative overflow-visible"
+        style={{
+          borderColor:
+            config.lifecycleConfig?.borderColor || "hsl(var(--border))",
+          borderWidth: "1px",
+        }}
+      >
         {/* Header */}
         <div className="mb-4 flex items-center justify-between">
           <div>
             {config.title && (
-              <h2 className="text-lg font-semibold text-text">
+              <h2 className="text-lg font-semibold text-text flex items-center">
+                {(() => {
+                  console.log(
+                    "About to call getTitleIcon with:",
+                    config.titleIcon
+                  );
+                  const icon = getTitleIcon(config.titleIcon);
+                  console.log("Icon returned from getTitleIcon:", icon);
+                  console.log("Icon type:", typeof icon);
+                  console.log("Icon props:", icon?.props);
+                  return icon;
+                })()}
                 {config.title}
               </h2>
             )}
@@ -668,33 +702,29 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
         </div>
 
         {/* Cards */}
-        <div className="flex flex-wrap items-center gap-4 w-full">
+        <div className="flex overflow-x-auto gap-4 w-full pb-2 mb-4 scrollbar-hide hover:scrollbar-default">
           {config.cardsLoading || !config.cards || config.cards.length === 0
-            ? Array.from({ length: 3 }).map((_, index: number) => (
-                <div key={index} className="flex-1 min-w-[280px] max-w-[400px]">
+            ? Array.from({ length: 6 }).map((_, index: number) => (
+                <div key={index} className="flex-shrink-0 w-[260px]">
                   <LifecycleCardSkeleton animationDelay={index * 100} />
                 </div>
               ))
             : config.cards.map((card, index) => (
-                <React.Fragment key={card.id}>
-                  <div className="flex-1 min-w-[280px] max-w-[400px]">
-                    <LifecycleCard
-                      key={`${card.id}-${filterValues["Lot Number"] || "no-lot"}-${filterValues["Customer PO"] || "no-po"}`}
-                      card={card}
-                      displayConfig={config.displayConfig}
-                      selectedLotNumber={filterValues["Lot Number"]}
-                      animationDelay={index * 100}
-                    />
-                  </div>
-                  {index < config.cards.length - 1 && (
-                    <ChevronRight className="w-6 h-6 text-muted-foreground flex-shrink-0" />
-                  )}
-                </React.Fragment>
+                <div key={card.id} className="flex-shrink-0 w-[260px]">
+                  <LifecycleCard
+                    key={`${card.id}-${filterValues["Lot Number"] || "no-lot"}-${filterValues["Customer PO"] || "no-po"}`}
+                    card={card}
+                    displayConfig={config.displayConfig}
+                    // selectedLotNumber={filterValues["Lot Number"]}
+                    animationDelay={index * 100}
+                    stepNumber={index + 1} // Pass step number
+                  />
+                </div>
               ))}
         </div>
 
         {/* Recommendations */}
-        {config.recommendations && (
+        {(anamolyData?.data?.total_anomaly_records ?? 0) > 0 && (
           <div className="w-full mt-6">
             {config.recommendationsLoading ? (
               <RecommendationsSkeleton />
@@ -703,6 +733,7 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
                 config={config.recommendations}
                 data={config.recommendationsData}
                 loading={config.recommendationsLoading}
+                filter={filterValues}
               />
             )}
           </div>

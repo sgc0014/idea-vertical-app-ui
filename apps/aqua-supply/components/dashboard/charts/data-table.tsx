@@ -354,7 +354,6 @@ const TableCell: React.FC<{
   // Convert style properties to CSS
   const cellStyle = {
     width: column.width,
-    backgroundColor: dynamicStyle.backgroundColor,
     color: dynamicStyle.textColor,
     fontSize: dynamicStyle.fontSize,
     padding: dynamicStyle.padding,
@@ -371,7 +370,7 @@ const TableCell: React.FC<{
   return (
     <td
       className={cn(
-        "p-4 align-middle bg-background [&:has([role=checkbox])]:pr-0",
+        "p-4 align-middle bg-background-second [&:has([role=checkbox])]:pr-0",
         column.align === "center" && "text-center",
         column.align === "right" && "text-right",
         column.align === "left" && "text-left",
@@ -379,7 +378,6 @@ const TableCell: React.FC<{
       )}
       style={{
         ...cellStyle,
-        backgroundColor: cellStyle.backgroundColor || "hsl(var(--background))",
         textAlign: column.align || "left",
       }}
     >
@@ -555,7 +553,7 @@ export const DataTable: React.FC<DataTableProps> = ({
     >
       {/* Header */}
       {(config.title || config.subtitle) && (
-        <div className="px-4 py-3 border-b border-border bg-background">
+        <div className="px-4 py-3 border-b border-border bg-background-second">
           <div className="flex items-center gap-2">
             <svg
               className="w-5 h-5 text-muted-foreground"
@@ -586,15 +584,15 @@ export const DataTable: React.FC<DataTableProps> = ({
 
       {/* Table */}
       <div className="mt-0">
-        <div className="rounded-md border border-border bg-background">
+        <div className="rounded-md border border-border bg-background-second">
           <table className="w-full bg-background">
             <thead className="bg-muted/30">
-              <tr className="bg-muted/30">
+              <tr className="bg-background-second">
                 {config.columns.map((column, index) => (
                   <th
                     key={column.key}
                     className={cn(
-                      "h-12 px-4 text-left align-middle font-medium text-muted-foreground bg-muted/30 [&:has([role=checkbox])]:pr-0",
+                      "h-12 px-4 text-left bg-background-second align-middle font-medium text-muted-foreground bg-muted/30 [&:has([role=checkbox])]:pr-0",
                       index === 0 && "rounded-tl-md",
                       index === config.columns.length - 1 && "rounded-tr-md"
                     )}
@@ -622,10 +620,10 @@ export const DataTable: React.FC<DataTableProps> = ({
             </thead>
             <tbody className="bg-background divide-y divide-border/60">
               {paginatedData.length === 0 ? (
-                <tr className="bg-background transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted">
+                <tr className="bg-background-second transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted">
                   <td
                     colSpan={config.columns.length}
-                    className="h-24 px-4 text-center text-muted-foreground bg-background"
+                    className="h-24 px-4 text-center text-muted-foreground bg-background-second "
                   >
                     {config.emptyMessage || "No data available"}
                   </td>
@@ -635,27 +633,9 @@ export const DataTable: React.FC<DataTableProps> = ({
                   <tr
                     key={index}
                     className={cn(
-                      "bg-background transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted",
+                      "bg-background-second transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted",
                       config.onRowClick && "cursor-pointer"
                     )}
-                    style={{
-                      backgroundColor:
-                        config.tableStyle?.rowStyle?.backgroundColor ||
-                        "hsl(var(--background))",
-                      borderColor: config.tableStyle?.rowStyle?.borderColor,
-                    }}
-                    onMouseEnter={(e) => {
-                      if (config.tableStyle?.rowStyle?.hoverBackgroundColor) {
-                        e.currentTarget.style.backgroundColor =
-                          config.tableStyle.rowStyle.hoverBackgroundColor;
-                      }
-                    }}
-                    onMouseLeave={(e) => {
-                      const bgColor =
-                        config.tableStyle?.rowStyle?.backgroundColor ||
-                        "hsl(var(--background))";
-                      e.currentTarget.style.backgroundColor = bgColor;
-                    }}
                     onClick={() => handleRowClick(row, index)}
                   >
                     {config.columns.map((column) => (

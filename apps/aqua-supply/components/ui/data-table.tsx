@@ -1,8 +1,8 @@
-import { Button } from '@/components/ui/button';
-import DeleteDialog from '@/components/ui/deleteDialog';
-import SearchComponent from '@/components/ui/search-component';
-import { Skeleton } from '@/components/ui/skeleton';
-import { FilterPopover } from '@/components/ui/filter-popover';
+import { Button } from "@/components/ui/button";
+import DeleteDialog from "@/components/ui/deleteDialog";
+import SearchComponent from "@/components/ui/search-component";
+import { Skeleton } from "@/components/ui/skeleton";
+import { FilterPopover } from "@/components/ui/filter-popover";
 import {
   Table,
   TableBody,
@@ -10,7 +10,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@/components/ui/table/table';
+} from "@/components/ui/table/table";
 
 import {
   ColumnDef,
@@ -21,10 +21,10 @@ import {
   getSortedRowModel,
   SortingState,
   useReactTable,
-} from '@tanstack/react-table';
-import { Row } from '@tanstack/table-core';
-import { ChevronLeft, ChevronRight, Trash2 } from 'lucide-react';
-import React from 'react';
+} from "@tanstack/react-table";
+import { Row } from "@tanstack/table-core";
+import { ChevronLeft, ChevronRight, Trash2 } from "lucide-react";
+import React from "react";
 
 // eslint-disable-next-line
 export type ColumnMeta<TData> = {
@@ -63,8 +63,8 @@ interface DataTableProps<TData> {
   onSearchChange?: (search: string) => void;
   searchQuery?: string;
   sortBy?: string;
-  sortOrder?: 'asc' | 'desc';
-  onSortingChange?: (sortBy: string, sortOrder: 'asc' | 'desc') => void;
+  sortOrder?: "asc" | "desc";
+  onSortingChange?: (sortBy: string, sortOrder: "asc" | "desc") => void;
   filterCount?: number;
   filterPopoverOpen?: boolean;
   setFilterPopoverOpen?: (open: boolean) => void;
@@ -76,12 +76,12 @@ export function DataTable<TData>({
   columns,
   data,
   isLoading,
-  searchPlaceholder = 'Search',
-  tableContentName = '',
+  searchPlaceholder = "Search",
+  tableContentName = "",
   meta,
   handleDelete = async () => {},
   isDeleting,
-  getRowId = () => '',
+  getRowId = () => "",
   isDeleteDisabled = () => false,
   action,
   filterSections,
@@ -106,7 +106,7 @@ export function DataTable<TData>({
   setFilterPopoverOpen?: (open: boolean) => void;
 }) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
-  const [globalFilter, setGlobalFilter] = React.useState(searchQuery || '');
+  const [globalFilter, setGlobalFilter] = React.useState(searchQuery || "");
   const [rowSelection, setRowSelection] = React.useState({});
   const [isDeleteDialogOpen, setDeleteDialogOpen] = React.useState(false);
   const [tableData, setTableData] = React.useState(data);
@@ -116,25 +116,28 @@ export function DataTable<TData>({
   }, [data]);
 
   React.useEffect(() => {
-    setGlobalFilter(searchQuery || '');
+    setGlobalFilter(searchQuery || "");
   }, [searchQuery]);
 
   React.useEffect(() => {
-    if (typeof sortBy === 'string' && sortBy && sortOrder) {
-      setSorting([{ id: sortBy, desc: sortOrder === 'desc' }]);
+    if (typeof sortBy === "string" && sortBy && sortOrder) {
+      setSorting([{ id: sortBy, desc: sortOrder === "desc" }]);
     } else {
       setSorting([]);
     }
   }, [sortBy, sortOrder]);
 
   // When user sorts a column, call onSortingChange
-  const handleSortingChange = (updater: SortingState | ((old: SortingState) => SortingState)) => {
-    const nextSorting = typeof updater === 'function' ? updater(sorting) : updater;
+  const handleSortingChange = (
+    updater: SortingState | ((old: SortingState) => SortingState)
+  ) => {
+    const nextSorting =
+      typeof updater === "function" ? updater(sorting) : updater;
     setSorting(nextSorting);
     if (onSortingChange && nextSorting.length > 0 && nextSorting[0].id) {
-      onSortingChange(nextSorting[0].id, nextSorting[0].desc ? 'desc' : 'asc');
+      onSortingChange(nextSorting[0].id, nextSorting[0].desc ? "desc" : "asc");
     } else if (onSortingChange) {
-      onSortingChange('', 'asc');
+      onSortingChange("", "asc");
     }
   };
 
@@ -156,12 +159,14 @@ export function DataTable<TData>({
     getCoreRowModel: getCoreRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
     getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: serverSidePaginationEnabled ? undefined : getFilteredRowModel(),
+    getFilteredRowModel: serverSidePaginationEnabled
+      ? undefined
+      : getFilteredRowModel(),
     onRowSelectionChange: setRowSelection,
     onGlobalFilterChange: setGlobalFilter,
     state: {
       sorting,
-      globalFilter: serverSidePaginationEnabled ? '' : globalFilter,
+      globalFilter: serverSidePaginationEnabled ? "" : globalFilter,
       rowSelection,
     },
     meta,
@@ -182,7 +187,7 @@ export function DataTable<TData>({
   const isAnyRowDeleteDisabled = selectedRows.some(isDeleteDisabled);
 
   return (
-    <div>
+    <div className="bg-background-second rounded-lg p-4">
       <div className="flex items-center justify-between w-full mb-2">
         {searchEnabled && (
           <div className="flex items-center flex-1 gap-4">
@@ -222,10 +227,12 @@ export function DataTable<TData>({
             <DeleteDialog
               tableContentName={tableContentName}
               handleDelete={() => {
-                handleDelete(selectedRows.map(row => getRowId(row))).then(() => {
-                  table.setRowSelection({});
-                  setDeleteDialogOpen(false);
-                });
+                handleDelete(selectedRows.map((row) => getRowId(row))).then(
+                  () => {
+                    table.setRowSelection({});
+                    setDeleteDialogOpen(false);
+                  }
+                );
               }}
               isDeleteDialogOpen={isDeleteDialogOpen}
               setIsDeleteDialogOpen={setDeleteDialogOpen}
@@ -236,22 +243,27 @@ export function DataTable<TData>({
       </div>
       {metaContent && <div className="my-4">{metaContent}</div>}
       <div className="mt-10">
-        <Table className="border-b">
+        <Table className="border-b bg-background-second rounded-lg">
           <TableHeader>
-            {table.getHeaderGroups().map(headerGroup => (
+            {table.getHeaderGroups().map((headerGroup) => (
               <TableRow
                 className="group"
                 key={headerGroup.id}
-                data-state={table.getIsAllPageRowsSelected() && 'selectedAll'}
+                data-state={table.getIsAllPageRowsSelected() && "selectedAll"}
               >
-                {headerGroup.headers.map(header => (
+                {headerGroup.headers.map((header) => (
                   <TableHead
                     key={header.id}
-                    style={(header.column.columnDef.meta as ColumnMeta<TData>)?.style}
+                    style={
+                      (header.column.columnDef.meta as ColumnMeta<TData>)?.style
+                    }
                   >
                     {header.isPlaceholder
                       ? null
-                      : flexRender(header.column.columnDef.header, header.getContext())}
+                      : flexRender(
+                          header.column.columnDef.header,
+                          header.getContext()
+                        )}
                   </TableHead>
                 ))}
               </TableRow>
@@ -269,25 +281,33 @@ export function DataTable<TData>({
                 </TableRow>
               ))
             ) : table.getRowModel().rows?.length ? (
-              table.getRowModel().rows.map(row => (
+              table.getRowModel().rows.map((row) => (
                 <TableRow
                   className="group"
                   key={row.id}
-                  data-state={row.getIsSelected() && 'selected'}
+                  data-state={row.getIsSelected() && "selected"}
                 >
-                  {row.getVisibleCells().map(cell => (
+                  {row.getVisibleCells().map((cell) => (
                     <TableCell
                       key={cell.id}
-                      style={(cell.column.columnDef.meta as ColumnMeta<TData>)?.style}
+                      style={
+                        (cell.column.columnDef.meta as ColumnMeta<TData>)?.style
+                      }
                     >
-                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                      {flexRender(
+                        cell.column.columnDef.cell,
+                        cell.getContext()
+                      )}
                     </TableCell>
                   ))}
                 </TableRow>
               ))
             ) : (
               <TableRow>
-                <TableCell colSpan={columns.length} className="h-24 text-center text-text">
+                <TableCell
+                  colSpan={columns.length}
+                  className="h-24 text-center text-text"
+                >
                   No results.
                 </TableCell>
               </TableRow>
