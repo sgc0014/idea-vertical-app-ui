@@ -1,9 +1,17 @@
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useMemo } from "react";
+import { Responsive, WidthProvider } from "react-grid-layout";
 import { cn } from "@/lib/utils";
 import {
   DynamicChartRenderer,
   type DynamicChartConfig,
 } from "./dynamic-chart-renderer";
+import DrilldownDialog from "./charts/drilldown-dialog";
+
+// Import CSS for react-grid-layout
+import "react-grid-layout/css/styles.css";
+// Import custom dashboard grid styles
+
+const ResponsiveGridLayout = WidthProvider(Responsive);
 
 export type ChartType =
   | "number"
@@ -44,6 +52,8 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
   isEditable = false,
 }) => {
   const [selectedWidget, setSelectedWidget] = useState<string | null>(null);
+  const [drilldownConfig, setDrilldownConfig] = useState<any>(null);
+  const [isDrilldownOpen, setIsDrilldownOpen] = useState(false);
 
   const handleWidgetClick = useCallback(
     (widgetId: string) => {
@@ -54,6 +64,22 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
     [isEditable]
   );
 
+  const handleDrilldown = useCallback((config: any, data?: any) => {
+    console.log("DashboardGrid handleDrilldown called:", { config, data });
+    setDrilldownConfig(config);
+    setIsDrilldownOpen(true);
+    console.log("DashboardGrid drilldown state updated:", {
+      drilldownConfig: config,
+      drilldownData: data,
+      isDrilldownOpen: true,
+    });
+  }, []);
+
+  const handleDrilldownClose = useCallback(() => {
+    setIsDrilldownOpen(false);
+    setDrilldownConfig(null);
+  }, []);
+
   const handleWidgetDelete = useCallback(
     (widgetId: string) => {
       onWidgetDelete?.(widgetId);
@@ -62,20 +88,134 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
     [onWidgetDelete]
   );
 
+  // Convert widgets to react-grid-layout format
+  const layout = useMemo(() => {
+    if (!widgets || widgets.length === 0) {
+      return [];
+    }
+
+    return widgets.map((widget) => ({
+      i: widget.id,
+      x: Math.max(0, widget.position.x), // Ensure x is not negative
+      y: Math.max(0, widget.position.y), // Ensure y is not negative
+      w: Math.max(1, Math.min(12, widget.position.width)), // Ensure width is between 1 and 12
+      h: Math.max(1, widget.position.height), // Ensure height is at least 1
+      // Disable dragging and resizing as requested
+      isDraggable: false,
+      isResizable: false,
+      // Add static flag to prevent any movement
+      static: false,
+    }));
+  }, [widgets]);
+
+  // Handle layout changes (if needed in the future)
+  const onLayoutChange = useCallback((currentLayout: any) => {
+    // This can be used to save layout changes if needed
+    console.log("Layout changed:", currentLayout);
+  }, []);
+
+  // Debug layout information
+  console.log("Dashboard Grid Layout:", {
+    widgetsCount: widgets.length,
+    layout,
+    isEditable,
+  });
+
+  // Debug dropdown and filter issues
+  console.log("Dashboard Grid Debug:", {
+    hasReactGridLayout: typeof ResponsiveGridLayout !== "undefined",
+    cssImported: true,
+    zIndexStrategy: "Using high z-index values for dropdowns",
+    overflowStrategy: "Setting overflow: visible on grid items",
+    positioningStrategy:
+      "Allowing grid transforms while preventing dropdown interference",
+    dropdownFix:
+      "Using translateZ(0) for stacking context, overriding top/left positioning",
+    layoutStrategy: "Using original widget positions as provided",
+    stylingStrategy: "Removed all borders and shadows for clean appearance",
+  });
+
+  // Early return if no widgets
+  if (!widgets || widgets.length === 0) {
+    return (
+      <div className={cn("w-full", className)}>
+        {/* Dashboard Header */}
+        {isEditable && (
+          <div className="flex items-center justify-between mb-6">
+            <div>
+              <h1 className="text-2xl font-bold text-text">Dashboard</h1>
+              <p className="text-sm text-muted-foreground">
+                {widgets.length} widgets
+              </p>
+            </div>
+
+            <button
+              onClick={() => {
+                // Handle add widget
+              }}
+              className="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors"
+            >
+              Add Widget
+            </button>
+          </div>
+        )}
+
+        {/* Empty State */}
+        <div className="flex flex-col items-center justify-center py-12 text-center">
+          <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mb-4">
+            <svg
+              className="w-8 h-8 text-muted-foreground"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
+              />
+            </svg>
+          </div>
+          <h3 className="text-lg font-medium text-text mb-2">No widgets yet</h3>
+          <p className="text-sm text-muted-foreground mb-4">
+            Add your first widget to start building your dashboard
+          </p>
+          {isEditable && (
+            <button
+              onClick={() => {
+                // Handle add widget
+              }}
+              className="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors"
+            >
+              Add Widget
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   const renderWidget = (widget: DashboardWidget) => {
-    const { id, type, config, position } = widget;
+    const { id, type, config } = widget;
 
     const widgetClasses = cn(
-      "relative rounded-lg overflow-hidden",
+      "relative rounded-lg overflow-visible bg-background",
       "transition-all duration-200",
       isEditable && "hover:shadow-md cursor-pointer",
-      selectedWidget === id && "ring-2 ring-primary ring-opacity-50",
-      `col-span-${position.width} row-span-${position.height}`,
-      `col-start-${position.x + 1} row-start-${position.y + 1}`
+      selectedWidget === id && "ring-2 ring-primary ring-opacity-50"
     );
 
     const renderChart = () => {
       // Pass the entire config to DynamicChartRenderer and let it handle chart type switching
+      console.log("DashboardGrid renderChart - widget config:", {
+        id,
+        type,
+        config,
+        hasDrilldown: config.drilldownConfig?.enabled,
+        drilldownConfig: config.drilldownConfig,
+      });
+
       return (
         <DynamicChartRenderer
           config={{
@@ -89,7 +229,8 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
             onDataTableRowClick: (row: any, index: number) =>
               console.log(`Widget ${id} row clicked:`, row, index),
           }}
-          style={{ width: "100%", height: "100%" }}
+          onDrilldown={handleDrilldown}
+          style={{ width: "100%" }}
         />
       );
     };
@@ -99,9 +240,10 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
         key={id}
         className={widgetClasses}
         onClick={() => handleWidgetClick(id)}
+        data-grid-id={id}
         style={{
-          gridColumn: `${position.x + 1} / span ${position.width}`,
-          gridRow: `${position.y + 1} / span ${position.height}`,
+          // Ensure proper stacking context for dropdowns
+          isolation: "isolate",
         }}
       >
         {/* Widget Actions */}
@@ -153,20 +295,14 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
         )}
 
         {/* Widget Content */}
-        <div className="w-full h-full">{renderChart()}</div>
-
-        {/* Resize Handle */}
-        {isEditable && widget.isResizable && (
-          <div className="absolute bottom-0 right-0 w-4 h-4 cursor-se-resize">
-            <svg
-              className="w-4 h-4 text-muted-foreground"
-              fill="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path d="M22 22H20V20H22V22ZM22 18H20V16H22V18ZM18 22H16V20H18V22ZM18 18H16V16H18V18ZM14 22H12V20H14V22ZM22 14H20V12H22V14Z" />
-            </svg>
-          </div>
-        )}
+        <div
+          className={cn(
+            "w-full p-0 overflow-visible",
+            type === "number" && "h-full"
+          )}
+        >
+          {renderChart()}
+        </div>
       </div>
     );
   };
@@ -194,50 +330,53 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
         </div>
       )}
 
-      {/* Dashboard Grid */}
-      <div
-        className={cn("grid gap-4", "grid-cols-12", "auto-rows-min")}
-        style={{
-          gap: "1rem",
-        }}
-      >
-        {widgets.map(renderWidget)}
+      {/* Dashboard Grid with Scroll Container */}
+      <div className="w-full relative">
+        <ResponsiveGridLayout
+          className="layout"
+          layouts={{ lg: layout }}
+          breakpoints={{ lg: 1200, md: 996, sm: 768, xs: 480, xxs: 0 }}
+          cols={{ lg: 12, md: 10, sm: 6, xs: 4, xxs: 2 }}
+          rowHeight={100}
+          onLayoutChange={onLayoutChange}
+          // Disable dragging and resizing as requested
+          isDraggable={false}
+          isResizable={false}
+          // Prevent layout changes from user interaction
+          preventCollision={true}
+          // Maintain aspect ratios
+          compactType={null}
+          // Ensure widgets don't overlap
+          margin={[16, 16]}
+          // Additional styling props
+          containerPadding={[0, 0]}
+          useCSSTransforms={false}
+          // Additional configuration for better performance
+          transformScale={1}
+          // Ensure proper widget positioning
+          autoSize={false}
+          // Handle responsive behavior
+          measureBeforeMount={false}
+          // Prevent any automatic layout changes
+          isBounded={true}
+          // Additional props for dropdown compatibility
+          isDroppable={false}
+          // Ensure proper stacking context
+          style={{ position: "relative", zIndex: 1 }}
+        >
+          {widgets.map(renderWidget)}
+        </ResponsiveGridLayout>
+
+        {/* Portal container for dropdowns to ensure proper z-index */}
+        <div id="dashboard-dropdown-portal" className="relative z-[9999]" />
       </div>
 
-      {/* Empty State */}
-      {widgets.length === 0 && (
-        <div className="flex flex-col items-center justify-center py-12 text-center">
-          <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mb-4">
-            <svg
-              className="w-8 h-8 text-muted-foreground"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
-              />
-            </svg>
-          </div>
-          <h3 className="text-lg font-medium text-text mb-2">No widgets yet</h3>
-          <p className="text-sm text-muted-foreground mb-4">
-            Add your first widget to start building your dashboard
-          </p>
-          {isEditable && (
-            <button
-              onClick={() => {
-                // Handle add widget
-              }}
-              className="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors"
-            >
-              Add Widget
-            </button>
-          )}
-        </div>
-      )}
+      {/* Drilldown Dialog */}
+      <DrilldownDialog
+        isOpen={isDrilldownOpen}
+        onClose={handleDrilldownClose}
+        drilldownConfig={drilldownConfig}
+      />
     </div>
   );
 };

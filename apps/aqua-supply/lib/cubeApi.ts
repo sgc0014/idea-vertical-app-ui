@@ -499,11 +499,13 @@ export const executeCubeQuery = async (
     if (cached) return cached;
   }
 
-  const hasTimeFilter = query.filters.some(
-    (filter) =>
-      filter.member.toLowerCase().includes("date") ||
-      filter.member.toLowerCase().includes("time")
-  );
+  const hasTimeFilter =
+    query.filters &&
+    query.filters.some(
+      (filter) =>
+        filter.member.toLowerCase().includes("date") ||
+        filter.member.toLowerCase().includes("time")
+    );
 
   // If it's a number chart with time filter, use multi-query approach
   if (chartType === "numberChart" && hasTimeFilter) {

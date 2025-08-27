@@ -194,8 +194,10 @@ export interface DashboardItem {
     // Lifecycle chart specific
     lifecycleConfig?: {
       title?: string;
+      titleIcon?: string; // Icon name to display beside the title
       subtitle?: string;
       lotNumber?: string;
+      borderColor?: string; // Border color for the chart container
       // Filters configuration - maximum of 3 filters
       filters?: FilterConfig[];
       displayConfig?: {
@@ -298,6 +300,66 @@ export interface DashboardItem {
 
     // Common filter configuration for all chart types
     filters?: FilterConfig[];
+    // Filter options populated from dynamic-chart-renderer
+    filterOptions?: Record<string, Array<{ label: string; value: string }>>;
+    // Callback for filter value changes
+    onFilterChange?: (filterLabel: string, newValue: string) => void;
+    // Lazy loading callbacks for filter options
+    onLoadMoreFilterOptions?: (
+      filterLabel: string,
+      page: number,
+      limit: number,
+      searchTerm?: string
+    ) => Promise<{
+      options: Array<{ label: string; value: string }>;
+      hasMore: boolean;
+      total?: number;
+    }>;
+    // Callback to update filter options (for lazy loading)
+    onFilterOptionsUpdate?: (
+      filterLabel: string,
+      options: Array<{ label: string; value: string }>
+    ) => void;
+    // Loading flags
+    filtersLoading?: boolean;
+    // Individual filter loading states
+    filterLoadingStates?: Record<string, boolean>;
+
+    // Drilldown configuration
+    drilldownConfig?: {
+      enabled: boolean;
+      title: string;
+      description?: string;
+      chartType:
+        | "number"
+        | "advanced-metrics"
+        | "data-table"
+        | "lifecycle"
+        | "echarts";
+      config: any;
+      size?: "sm" | "md" | "lg" | "xl";
+      data?: Array<{
+        source: "cube" | "api" | "static";
+        cubeQuery?: {
+          measures?: string[];
+          dimensions: string[];
+          filters?: Array<{
+            member: string;
+            operator: string;
+            values?: string[];
+          }>;
+          timeDimensions?: Array<{
+            dimension: string;
+            dateRange?: [string, string];
+            granularity?: string;
+          }>;
+          order?: Record<string, "asc" | "desc">;
+          limit?: number;
+        };
+        apiEndpoint?: string;
+        staticData?: any;
+      }>;
+    };
   };
   position: {
     x: number;
@@ -366,26 +428,88 @@ const mockDashboards: Dashboard[] = [
             showTrend: false,
             size: "md",
             alignment: "left",
-            color: "#dc2626",
-            backgroundColor: "#fef2f2",
-            borderColor: "#fecaca",
+            color: "#3637FF", // Purple
+            backgroundColor: "#ffffff",
+            borderColor: "#e5e7eb",
             borderRadius: 8,
             titleFontSize: "14px",
-            valueFontSize: "24px",
+            valueFontSize: "28px",
             subtitleFontSize: "13px",
-            fontWeight: "medium",
+            fontWeight: "bold",
             icon: {
-              name: "document",
+              name: "hourglass",
               position: "top-right",
-              size: 20,
-              color: "#dc2626",
+              size: 28,
+              color: "#3637FF", // Purple
             },
             animateOnLoad: true,
             animationDuration: 800,
-            padding: "1rem",
+            padding: "1.25rem",
             margin: "0",
             width: "100%",
             height: "100%",
+          },
+          drilldownConfig: {
+            enabled: true,
+            title: "Open Indent Details",
+            description: "Detailed view of open indents awaiting GRN",
+            chartType: "data-table",
+            config: {
+              dataTableConfig: {
+                title: "Open Indent Status Details",
+                subtitle: "Detailed breakdown of open indents",
+                columns: [
+                  {
+                    key: "indent_id",
+                    title: "Indent ID",
+                    type: "text",
+                    sortable: true,
+                    width: "120px",
+                  },
+                  {
+                    key: "indent_count",
+                    title: "Indent Count",
+                    type: "number",
+                    sortable: true,
+                    width: "120px",
+                  },
+                  {
+                    key: "indent_quantity",
+                    title: "Indent Quantity",
+                    type: "number",
+                    sortable: true,
+                    width: "140px",
+                  },
+                ],
+                data: [],
+                sortable: true,
+                filterable: true,
+                pagination: {
+                  enabled: true,
+                  pageSize: 10,
+                  pageSizeOptions: [5, 10, 25, 50],
+                },
+                emptyMessage: "No open indent data found",
+              },
+            },
+            data: [
+              {
+                source: "cube",
+                cubeQuery: {
+                  measures: ["OPEN_INDENT_STATUS.total_records"],
+                  dimensions: [
+                    "OPEN_INDENT_STATUS.indent_id",
+                    "OPEN_INDENT_STATUS.indent_count",
+                    "OPEN_INDENT_STATUS.indent_quantity",
+                  ],
+                  filters: [],
+                  order: {
+                    "OPEN_INDENT_STATUS.indent_id": "asc",
+                  },
+                  limit: 5000,
+                },
+              },
+            ],
           },
           data: [
             {
@@ -402,13 +526,13 @@ const mockDashboards: Dashboard[] = [
             },
           ],
         },
-        position: { x: 0, y: 0, width: 2, height: 2 },
+        position: { x: 0, y: 0, width: 2.4, height: 1.5 },
         isResizable: true,
         isDraggable: true,
         isEditable: true,
       },
       {
-        id: "chart-1753948142522",
+        id: "chart-1753948142232322",
         type: "number",
         title: "Open GRN",
         description: "Total number of open grn awaiting processing",
@@ -428,26 +552,88 @@ const mockDashboards: Dashboard[] = [
             showTrend: false,
             size: "md",
             alignment: "left",
-            color: "#dc2626",
-            backgroundColor: "#dbeafe",
-            borderColor: "#3b82f6",
+            color: "#1984FF", // Blue
+            backgroundColor: "#ffffff",
+            borderColor: "#e5e7eb",
             borderRadius: 8,
             titleFontSize: "14px",
-            valueFontSize: "24px",
+            valueFontSize: "28px",
             subtitleFontSize: "13px",
-            fontWeight: "medium",
+            fontWeight: "bold",
             icon: {
-              name: "document",
+              name: "packageSearch",
               position: "top-right",
-              size: 20,
-              color: "#dc2626",
+              size: 28,
+              color: "#1984FF", // Blue
             },
             animateOnLoad: true,
             animationDuration: 800,
-            padding: "1rem",
+            padding: "1.25rem",
             margin: "0",
             width: "100%",
             height: "100%",
+          },
+          drilldownConfig: {
+            enabled: true,
+            title: "Open GRN Details",
+            description: "Detailed view of open GRNs awaiting processing",
+            chartType: "data-table",
+            config: {
+              dataTableConfig: {
+                title: "Open GRN Status Details",
+                subtitle: "Detailed breakdown of open GRNs",
+                columns: [
+                  {
+                    key: "plant_lot_number",
+                    title: "Plant Lot Number",
+                    type: "text",
+                    sortable: true,
+                    width: "150px",
+                  },
+                  {
+                    key: "grn_id",
+                    title: "GRN ID",
+                    type: "text",
+                    sortable: true,
+                    width: "120px",
+                  },
+                  {
+                    key: "product_name",
+                    title: "Product Name",
+                    type: "text",
+                    sortable: true,
+                    width: "180px",
+                  },
+                ],
+                data: [],
+                sortable: true,
+                filterable: true,
+                pagination: {
+                  enabled: true,
+                  pageSize: 10,
+                  pageSizeOptions: [5, 10, 25, 50],
+                },
+                emptyMessage: "No open GRN data found",
+              },
+            },
+            data: [
+              {
+                source: "cube",
+                cubeQuery: {
+                  measures: ["OPEN_GRN_STATUS.total_records"],
+                  dimensions: [
+                    "OPEN_GRN_STATUS.plant_lot_number",
+                    "OPEN_GRN_STATUS.grn_id",
+                    "OPEN_GRN_STATUS.product_name",
+                  ],
+                  filters: [],
+                  order: {
+                    "OPEN_GRN_STATUS.plant_lot_number": "asc",
+                  },
+                  limit: 5000,
+                },
+              },
+            ],
           },
           data: [
             {
@@ -464,7 +650,7 @@ const mockDashboards: Dashboard[] = [
             },
           ],
         },
-        position: { x: 2, y: 0, width: 2, height: 2 },
+        position: { x: 2.4, y: 0, width: 2.4, height: 1.5 },
         isResizable: true,
         isDraggable: true,
         isEditable: true,
@@ -482,7 +668,7 @@ const mockDashboards: Dashboard[] = [
           },
           numberConfig: {
             title: "Active Lot Count in Grading",
-            subtitle: "{{value2}} lots without assigned PO",
+            subtitle: "3 lots without assigned PO",
             prefix: "",
             suffix: "",
             unit: " lots",
@@ -490,26 +676,93 @@ const mockDashboards: Dashboard[] = [
             showTrend: false,
             size: "md",
             alignment: "left",
-            color: "#f97316",
-            backgroundColor: "#fef3c7",
-            borderColor: "#fde68a",
+            color: "#1CDBC7", // Green
+            backgroundColor: "#ffffff",
+            borderColor: "#e5e7eb",
             borderRadius: 8,
             titleFontSize: "14px",
-            valueFontSize: "24px",
+            valueFontSize: "28px",
             subtitleFontSize: "13px",
-            fontWeight: "medium",
+            fontWeight: "bold",
             icon: {
-              name: "box",
+              name: "package",
               position: "top-right",
-              size: 20,
-              color: "#f97316",
+              size: 28,
+              color: "#1CDBC7", // Green
             },
             animateOnLoad: true,
             animationDuration: 800,
-            padding: "1rem",
+            padding: "1.25rem",
             margin: "0",
             width: "100%",
             height: "100%",
+          },
+          drilldownConfig: {
+            enabled: true,
+            title: "Active Lot in Grading Details",
+            description: "Detailed view of active lots in grading process",
+            chartType: "data-table",
+            config: {
+              dataTableConfig: {
+                title: "Active Lot in Grading Details",
+                subtitle: "Detailed breakdown of active lots in grading",
+                columns: [
+                  {
+                    key: "lot_name",
+                    title: "Lot Name",
+                    type: "text",
+                    sortable: true,
+                    width: "150px",
+                  },
+                  {
+                    key: "last_reading_date",
+                    title: "Last Reading Date",
+                    type: "date",
+                    sortable: true,
+                    width: "150px",
+                  },
+                  {
+                    key: "total_weight",
+                    title: "Total Weight",
+                    type: "number",
+                    sortable: true,
+                    width: "120px",
+                  },
+                ],
+                data: [],
+                sortable: true,
+                filterable: true,
+                pagination: {
+                  enabled: true,
+                  pageSize: 10,
+                  pageSizeOptions: [5, 10, 25, 50],
+                },
+                emptyMessage: "No active lot data found",
+              },
+            },
+            data: [
+              {
+                source: "cube",
+                cubeQuery: {
+                  measures: ["ACTIVE_LOT_IN_GRADING.total_records"],
+                  dimensions: [
+                    "ACTIVE_LOT_IN_GRADING.lot_name",
+                    "ACTIVE_LOT_IN_GRADING.last_reading_date",
+                    "ACTIVE_LOT_IN_GRADING.total_weight",
+                  ],
+                  filters: [],
+                  order: {
+                    "ACTIVE_LOT_IN_GRADING.total_weight": "desc",
+                  },
+                  timeDimensions: [
+                    {
+                      dimension: "ACTIVE_LOT_IN_GRADING.last_reading_date",
+                    },
+                  ],
+                  limit: 5000,
+                },
+              },
+            ],
           },
           data: [
             {
@@ -541,7 +794,7 @@ const mockDashboards: Dashboard[] = [
             },
           ],
         },
-        position: { x: 4, y: 0, width: 2, height: 2 },
+        position: { x: 4.8, y: 0, width: 2.4, height: 1.5 },
         isResizable: true,
         isDraggable: true,
         isEditable: true,
@@ -570,23 +823,23 @@ const mockDashboards: Dashboard[] = [
             trendDescription: "vs yesterday",
             size: "md",
             alignment: "left",
-            color: "#059669",
-            backgroundColor: "#d1fae5",
-            borderColor: "#a7f3d0",
+            color: "#FF617D", // Pink
+            backgroundColor: "#ffffff",
+            borderColor: "#e5e7eb",
             borderRadius: 8,
             titleFontSize: "14px",
-            valueFontSize: "24px",
+            valueFontSize: "28px",
             subtitleFontSize: "13px",
-            fontWeight: "medium",
+            fontWeight: "bold",
             icon: {
-              name: "clock",
+              name: "timer",
               position: "top-right",
-              size: 20,
-              color: "#059669",
+              size: 28,
+              color: "#FF617D", // Pink
             },
             animateOnLoad: true,
             animationDuration: 800,
-            padding: "1rem",
+            padding: "1.25rem",
             margin: "0",
             width: "100%",
             height: "100%",
@@ -629,7 +882,7 @@ const mockDashboards: Dashboard[] = [
             },
           ],
         },
-        position: { x: 6, y: 0, width: 2, height: 2 },
+        position: { x: 7.2, y: 0, width: 2.4, height: 1.5 },
         isResizable: true,
         isDraggable: true,
         isEditable: true,
@@ -638,7 +891,7 @@ const mockDashboards: Dashboard[] = [
         id: "chart-1753948142525",
         type: "number",
         title: "Avg Lifecycle Time",
-        description: "Average lifecycle time from GRN to Soaking",
+        description: "Average lifecycle time from GRN to Packing",
         config: {
           hideTitle: false,
           appearance: {
@@ -655,23 +908,23 @@ const mockDashboards: Dashboard[] = [
             showTrend: false,
             size: "md",
             alignment: "left",
-            color: "#3b82f6",
+            color: "#8b5cf6",
             backgroundColor: "#ffffff",
             borderColor: "#e5e7eb",
             borderRadius: 8,
             titleFontSize: "14px",
-            valueFontSize: "24px",
+            valueFontSize: "28px",
             subtitleFontSize: "13px",
-            fontWeight: "medium",
+            fontWeight: "bold",
             icon: {
               name: "clock",
               position: "top-right",
-              size: 20,
-              color: "#3b82f6",
+              size: 28,
+              color: "#8b5cf6",
             },
             animateOnLoad: true,
             animationDuration: 800,
-            padding: "1rem",
+            padding: "1.25rem",
             margin: "0",
             width: "100%",
             height: "100%",
@@ -695,7 +948,7 @@ const mockDashboards: Dashboard[] = [
             },
           ],
         },
-        position: { x: 8, y: 0, width: 2, height: 2 },
+        position: { x: 9.6, y: 0, width: 2.4, height: 1.5 },
         isResizable: true,
         isDraggable: true,
         isEditable: true,
@@ -818,7 +1071,7 @@ const mockDashboards: Dashboard[] = [
             },
           ],
         },
-        position: { x: 4, y: 8, width: 8, height: 6 },
+        position: { x: 4, y: 6, width: 16, height: 6 },
         isResizable: true,
         isDraggable: true,
         isEditable: true,
@@ -837,9 +1090,33 @@ const mockDashboards: Dashboard[] = [
           },
           lifecycleConfig: {
             title: "Production Lifecycle Overview",
+            titleIcon: "Package", // Icon to display beside the title
             subtitle: "Real-time metrics for Lot: {{lotNumber}}",
             lotNumber: "5P2-464",
+            borderColor: "#e5e7eb", // Very thin border color matching number charts
             filters: [
+              {
+                label: "SKU",
+                value: "",
+                onChange: (value: string) => console.log("SKU changed:", value),
+                options: [],
+                data: [
+                  {
+                    source: "cube",
+                    cubeQuery: {
+                      measures: ["SOAKING.total_records"],
+                      dimensions: ["SOAKING.sku"],
+                      filters: [],
+                      timeDimensions: [],
+                      order: {
+                        "SOAKING.total_records": "desc",
+                      },
+                      limit: 5000,
+                      dataElement: "SOAKING.sku",
+                    },
+                  },
+                ],
+              },
               {
                 label: "Customer PO",
                 value: "",
@@ -868,31 +1145,22 @@ const mockDashboards: Dashboard[] = [
                 value: "",
                 onChange: (value: string) =>
                   console.log("Lot Number changed:", value),
-                dependsOn: {
-                  filterLabel: "Customer PO",
-                  applyAsFilter: true, // Apply Customer PO value as a filter in Lot Number query
-                },
+                // dependsOn: {
+                //   filterLabel: "Customer PO",
+                //   applyAsFilter: true, // Apply Customer PO value as a filter in Lot Number query
+                // },
                 options: [],
                 data: [
                   {
                     source: "cube",
                     cubeQuery: {
-                      measures: ["GRADING_SOAKING.total_records"],
-                      dimensions: ["GRADING_SOAKING.plant_lot_number"],
-                      filters: [
-                        // This filter will be dynamically populated with Customer PO value
-                        {
-                          member: "GRADING_SOAKING.grading_sale_order",
-                          operator: "equals",
-                          values: ["{{customerPO}}"], // Placeholder that will be replaced
-                        },
-                      ],
-                      timeDimensions: [],
+                      dimensions: ["GRADING.lot_name"],
+                      filters: [],
                       order: {
-                        "GRADING_SOAKING.total_records": "desc",
+                        "GRADING.total_records": "desc",
                       },
-                      limit: 5000,
-                      dataElement: "GRADING_SOAKING.plant_lot_number",
+                      timeDimensions: [],
+                      measures: ["GRADING.total_records"],
                     },
                   },
                 ],
@@ -927,8 +1195,8 @@ const mockDashboards: Dashboard[] = [
                 metadata: {
                   stage: "grn",
                   cardStyle: {
-                    borderColor: "#10b981",
-                    backgroundColor: "#d1fae5",
+                    borderColor: "#3637FF",
+                    backgroundColor: "#E8E9FF", // Light purple
                   },
                 },
                 // Label overrides for measure names
@@ -967,6 +1235,11 @@ const mockDashboards: Dashboard[] = [
                           operator: "contains",
                           values: ["{{customerPO}}"],
                         },
+                        {
+                          member: "GRADING.product_sku",
+                          operator: "contains",
+                          values: ["{{sku}}"],
+                        },
                       ],
                     },
                   },
@@ -978,8 +1251,8 @@ const mockDashboards: Dashboard[] = [
                 metadata: {
                   stage: "grn-quantity",
                   cardStyle: {
-                    borderColor: "#3b82f6",
-                    backgroundColor: "#dbeafe",
+                    borderColor: "#1984FF",
+                    backgroundColor: "#E6F2FF", // Light blue
                   },
                 },
                 // Label overrides for measure names
@@ -1018,6 +1291,11 @@ const mockDashboards: Dashboard[] = [
                           operator: "contains",
                           values: ["{{customerPO}}"],
                         },
+                        {
+                          member: "GRADING.product_sku",
+                          operator: "contains",
+                          values: ["{{sku}}"],
+                        },
                       ],
                     },
                   },
@@ -1029,20 +1307,19 @@ const mockDashboards: Dashboard[] = [
                 metadata: {
                   stage: "grading",
                   cardStyle: {
-                    borderColor: "#3b82f6",
-                    backgroundColor: "#dbeafe",
+                    borderColor: "#1CDBC7",
+                    backgroundColor: "#E6FFFD", // Light green
                   },
                 },
                 // Label overrides for measure names
                 labelOverrides: {
-                  "GRADING_SOAKING.total_grading_weight":
-                    "Total Grading Weight",
-                  "GRADING_SOAKING.avg_grading_yield": "Average Grading Yield",
+                  "GRADING.total_grading_weight": "Total Grading Weight",
+                  "INDENT_GRN.avg_grading_yield": "Average Grading Yield",
                 },
                 // Unit overrides for measure values
                 unitOverrides: {
-                  "GRADING_SOAKING.total_grading_weight": "kg",
-                  "GRADING_SOAKING.avg_grading_yield": "%",
+                  "GRADING.total_grading_weight": "kg",
+                  "INDENT_GRN.avg_grading_yield": "%",
                 },
                 data: [
                   {
@@ -1050,21 +1327,26 @@ const mockDashboards: Dashboard[] = [
                     cubeQuery: {
                       limit: 5000,
                       measures: [
-                        "GRADING_SOAKING.total_grading_weight",
-                        "GRADING_SOAKING.avg_grading_yield",
+                        "GRADING.total_grading_weight",
+                        "INDENT_GRN.avg_grading_yield",
                       ],
                       dimensions: [],
                       timeDimensions: [],
                       filters: [
                         {
-                          member: "GRADING_SOAKING.plant_lot_number",
+                          member: "GRADING.lot_name",
                           operator: "contains",
                           values: ["{{lotNumber}}"],
                         },
                         {
-                          member: "GRADING_SOAKING.grading_sale_order",
+                          member: "GRADING.sale_order",
                           operator: "contains",
                           values: ["{{customerPO}}"],
+                        },
+                        {
+                          member: "GRADING.product_sku",
+                          operator: "contains",
+                          values: ["{{sku}}"],
                         },
                       ],
                     },
@@ -1077,20 +1359,19 @@ const mockDashboards: Dashboard[] = [
                 metadata: {
                   stage: "soaking",
                   cardStyle: {
-                    borderColor: "#3b82f6",
-                    backgroundColor: "#dbeafe",
+                    borderColor: "#FF617D",
+                    backgroundColor: "#FFE6EB", // Light pink
                   },
                 },
                 // Label overrides for measure names
                 labelOverrides: {
-                  "GRADING_SOAKING.total_soaking_weight":
-                    "Total Soaking Weight",
-                  "GRADING_SOAKING.avg_soaking_yield": "Average Soaking Yield",
+                  "SOAKING.total_soaking_weight": "Total Soaking Weight",
+                  "GRADING.avg_soaking_yield": "Average Soaking Yield",
                 },
                 // Unit overrides for measure values
                 unitOverrides: {
-                  "GRADING_SOAKING.total_soaking_weight": "kg",
-                  "GRADING_SOAKING.avg_soaking_yield": "%",
+                  "SOAKING.total_soaking_weight": "kg",
+                  "GRADING.avg_soaking_yield": "%",
                 },
                 data: [
                   {
@@ -1098,21 +1379,26 @@ const mockDashboards: Dashboard[] = [
                     cubeQuery: {
                       limit: 5000,
                       measures: [
-                        "GRADING_SOAKING.total_soaking_weight",
-                        "GRADING_SOAKING.avg_soaking_yield",
+                        "SOAKING.total_soaking_weight",
+                        "GRADING.avg_soaking_yield",
                       ],
                       dimensions: [],
                       timeDimensions: [],
                       filters: [
                         {
-                          member: "GRADING_SOAKING.plant_lot_number",
+                          member: "SOAKING.lot_number",
                           operator: "contains",
                           values: ["{{lotNumber}}"],
                         },
                         {
-                          member: "GRADING_SOAKING.grading_sale_order",
+                          member: "SOAKING.soaking_sale_orders",
                           operator: "contains",
                           values: ["{{customerPO}}"],
+                        },
+                        {
+                          member: "SOAKING.sku",
+                          operator: "contains",
+                          values: ["{{sku}}"],
                         },
                       ],
                     },
@@ -1125,21 +1411,19 @@ const mockDashboards: Dashboard[] = [
                 metadata: {
                   stage: "cooking",
                   cardStyle: {
-                    borderColor: "#f97316",
-                    backgroundColor: "#fed7aa",
+                    borderColor: "#3637FF",
+                    backgroundColor: "#E8E9FF", // Light purple
                   },
                 },
                 // Label overrides for measure names
                 labelOverrides: {
-                  "GRADING_SOAKING.avg_cooking_temp":
-                    "Average Cooking Temperature",
-                  "GRADING_SOAKING.avg_chilling_temp":
-                    "Average Chilling Temperature",
+                  "COOKING.avg_cooking_temp": "Average Cooking Temperature",
+                  "COOKING.avg_chilling_temp": "Average Chilling Temperature",
                 },
                 // Unit overrides for measure values
                 unitOverrides: {
-                  "GRADING_SOAKING.avg_cooking_temp": "°C",
-                  "GRADING_SOAKING.avg_chilling_temp": "°C",
+                  "COOKING.avg_cooking_temp": "°C",
+                  "COOKING.avg_chilling_temp": "°C",
                 },
                 data: [
                   {
@@ -1147,21 +1431,78 @@ const mockDashboards: Dashboard[] = [
                     cubeQuery: {
                       limit: 5000,
                       measures: [
-                        "GRADING_SOAKING.avg_cooking_temp",
-                        "GRADING_SOAKING.avg_chilling_temp",
+                        "COOKING.avg_cooking_temp",
+                        "COOKING.avg_chilling_temp",
                       ],
                       dimensions: [],
                       timeDimensions: [],
                       filters: [
                         {
-                          member: "GRADING_SOAKING.plant_lot_number",
+                          member: "COOKING.lot_number",
                           operator: "contains",
                           values: ["{{lotNumber}}"],
                         },
                         {
-                          member: "GRADING_SOAKING.grading_sale_order",
+                          member: "COOKING.sale_order",
                           operator: "contains",
                           values: ["{{customerPO}}"],
+                        },
+                        {
+                          member: "COOKING.sku",
+                          operator: "contains",
+                          values: ["{{sku}}"],
+                        },
+                      ],
+                    },
+                  },
+                ],
+              },
+              {
+                id: "packing-pouch",
+                title: "Packing & Pouches",
+                metadata: {
+                  stage: "packing-pouch",
+                  cardStyle: {
+                    borderColor: "#3637FF",
+                    backgroundColor: "#E8E9FF", // Light purple
+                  },
+                },
+                // Label overrides for measure names
+                labelOverrides: {
+                  "PACKING_YIELD.total_packing_weight": "Total Packing Weight",
+                  "PACKING_YIELD.avg_packing_yield": "Average Packing Yield",
+                },
+                // Unit overrides for measure values
+                unitOverrides: {
+                  "PACKING_YIELD.total_packing_weight": "kg",
+                  "PACKING_YIELD.avg_packing_yield": "%",
+                },
+                data: [
+                  {
+                    source: "cube",
+                    cubeQuery: {
+                      limit: 5000,
+                      measures: [
+                        "PACKING_YIELD.total_packing_weight",
+                        "PACKING_YIELD.avg_packing_yield",
+                      ],
+                      dimensions: [],
+                      timeDimensions: [],
+                      filters: [
+                        {
+                          member: "PACKING_YIELD.lot_number",
+                          operator: "contains",
+                          values: ["{{lotNumber}}"],
+                        },
+                        {
+                          member: "PACKING_YIELD.pack_sale_order",
+                          operator: "contains",
+                          values: ["{{customerPO}}"],
+                        },
+                        {
+                          member: "PACKING_YIELD.sku",
+                          operator: "contains",
+                          values: ["{{sku}}"],
                         },
                       ],
                     },
@@ -1184,7 +1525,7 @@ const mockDashboards: Dashboard[] = [
             },
           },
         },
-        position: { x: 0, y: 2, width: 12, height: 6 },
+        position: { x: 0, y: 1.75, width: 12, height: 4 },
         isResizable: true,
         isDraggable: true,
         isEditable: true,
