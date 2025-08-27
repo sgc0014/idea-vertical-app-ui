@@ -2,7 +2,7 @@ import { get, post, put } from "@/lib/http-client";
 import queryClient from "@/lib/query-client";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { MainResponse } from "./types";
-import { AlertSettings, AlertSettingsPayload } from "@/contexts/alert-context";
+import {  AlertSettingsPayload } from "@/contexts/alert-context";
 
 // TypeScript types based on the API response structure
 export interface AlertTypeResponse {
