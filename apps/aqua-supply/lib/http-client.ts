@@ -1,32 +1,42 @@
-import Cookies from 'js-cookie';
-const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api.ideaboxai.com';
+import Cookies from "js-cookie";
+const BASE_URL =
+  process.env.NEXT_PUBLIC_API_BASE_URL || "https://api.ideaboxai.com";
+const SUPPLY_CHAIN_BASE_URL =
+  process.env.NEXT_PUBLIC_SUPPLY_CHAIN_API_BASE_URL ||
+  "https://api-supply-chain.ideaboxai.com/";
+
 
 interface RequestOptions extends RequestInit {
   params?: Record<string, string>;
   isMultiPartForm?: boolean;
 }
 
-export async function httpClient<T>(endpoint: string, options: RequestOptions = {}): Promise<T> {
+export async function httpClient<T>(
+  endpoint: string,
+  options: RequestOptions = {}
+): Promise<T> {
   const { params, headers: customHeaders, isMultiPartForm, ...rest } = options;
-  const publicUrl = window.location.pathname.includes('/share/chat');
+  const publicUrl = window.location.pathname.includes("/share/chat");
   // Check for auth token if not an auth endpoint
-  if (!endpoint.includes('/auth/')) {
+  if (!endpoint.includes("/auth/")) {
     const token = getAuthToken();
     if (!token && !publicUrl) {
-      if (typeof window !== 'undefined') {
+      if (typeof window !== "undefined") {
         window.location.href = `/auth/login`;
       }
-      throw new Error('Authentication required');
+      throw new Error("Authentication required");
     }
   }
 
   // Add query parameters if they exist
-  const url = new URL(endpoint, BASE_URL);
+  const url = endpoint.includes("/alerts/")
+    ? new URL(endpoint, SUPPLY_CHAIN_BASE_URL)
+    : new URL(endpoint, BASE_URL);
   if (params) {
     Object.entries(params).forEach(([key, value]) => {
       if (Array.isArray(value)) {
         // Handle arrays by appending each value separately
-        value.forEach(item => {
+        value.forEach((item) => {
           url.searchParams.append(key, String(item));
         });
       } else {
@@ -46,12 +56,13 @@ export async function httpClient<T>(endpoint: string, options: RequestOptions = 
   // Skip adding auth token for authentication endpoints
   // Don't set Content-Type for FormData (let browser set it)
   const headers = {
-    ...(!isFormData && { 'Content-Type': 'application/json' }),
-    ...(!endpoint.includes('/auth/') && token && { Authorization: `Bearer ${token}` }),
+    ...(!isFormData && { "Content-Type": "application/json" }),
+    ...(!endpoint.includes("/auth/") &&
+      token && { Authorization: `Bearer ${token}` }),
     ...customHeaders,
   };
   if (!isMultiPartForm) {
-    headers['Content-Type' as keyof typeof headers] = 'application/json';
+    headers["Content-Type" as keyof typeof headers] = "application/json";
   }
 
   const response = await fetch(url.toString(), {
@@ -62,7 +73,7 @@ export async function httpClient<T>(endpoint: string, options: RequestOptions = 
   if (!response.ok) {
     const error = await response.json().catch(() => ({}));
     if (response.status === 401 || response.status === 403) {
-      if (typeof window !== 'undefined' && !publicUrl) {
+      if (typeof window !== "undefined" && !publicUrl) {
         // Cookies.remove('auth_token');
         window.location.href = `/auth/login`;
       }
@@ -77,64 +88,80 @@ export async function httpClient<T>(endpoint: string, options: RequestOptions = 
 export const get = <T>(endpoint: string, options?: RequestOptions) =>
   httpClient<T>(endpoint, {
     ...options,
-    method: 'GET',
+    method: "GET",
     headers: {
-      rejectUnauthorized: 'false',
+      rejectUnauthorized: "false",
       ...options?.headers,
     },
   });
 
-export const post = <T>(endpoint: string, data?: any, options?: RequestOptions) => {
+export const post = <T>(
+  endpoint: string,
+  data?: any,
+  options?: RequestOptions
+) => {
   const isFormData = data instanceof FormData;
 
   return httpClient<T>(endpoint, {
     ...options,
-    method: 'POST',
+    method: "POST",
     body: isFormData ? data : JSON.stringify(data),
     headers: isFormData
       ? {}
       : {
-          rejectUnauthorized: 'false',
+          rejectUnauthorized: "false",
           ...options?.headers,
         },
   });
 };
 
-export const put = <T>(endpoint: string, data?: any, options?: RequestOptions) =>
+export const put = <T>(
+  endpoint: string,
+  data?: any,
+  options?: RequestOptions
+) =>
   httpClient<T>(endpoint, {
     ...options,
-    method: 'PUT',
+    method: "PUT",
     body: JSON.stringify(data),
     headers: {
-      rejectUnauthorized: 'false',
+      rejectUnauthorized: "false",
       ...options?.headers,
     },
   });
 
-export const del = <T>(endpoint: string, data?: any, options?: RequestOptions) =>
+export const del = <T>(
+  endpoint: string,
+  data?: any,
+  options?: RequestOptions
+) =>
   httpClient<T>(endpoint, {
     ...options,
-    method: 'DELETE',
+    method: "DELETE",
     body: data ? JSON.stringify(data) : undefined,
     headers: {
-      rejectUnauthorized: 'false',
+      rejectUnauthorized: "false",
       ...options?.headers,
     },
   });
 
-export const postForm = <T>(endpoint: string, data?: any, options?: RequestOptions) =>
+export const postForm = <T>(
+  endpoint: string,
+  data?: any,
+  options?: RequestOptions
+) =>
   httpClient<T>(endpoint, {
     ...options,
-    method: 'POST',
+    method: "POST",
 
     body: data,
     headers: {
-      rejectUnauthorized: 'false',
+      rejectUnauthorized: "false",
       // 'Content-Type': 'multipart/form-data',
       ...options?.headers,
     },
   });
 
 export const getAuthToken = () => {
-  return Cookies.get('auth_token');
+  return Cookies.get("auth_token");
 };

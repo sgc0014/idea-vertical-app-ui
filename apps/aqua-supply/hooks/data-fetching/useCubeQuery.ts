@@ -1,5 +1,12 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { executeCubeQuery, CubeQuery } from "@/lib/cubeApi";
+import { useQuery } from "@tanstack/react-query";
+import { httpClient } from "@/lib/http-client";
+import {
+  getWithBaseURL,
+  httpClientWithBaseURL,
+} from "@/lib/http-client-with-baseurl";
+import { MainResponse } from "./types";
 
 /**
  * Hook for executing Cube API queries with deduplication and caching.
@@ -284,4 +291,44 @@ export const useCubeQueries = (
     allPreviousPeriodData,
     allResponses,
   };
+};
+
+export type LifeCycleChartAnomaliesResponse = {
+  all_results: Array<{
+    id: string;
+    status: string;
+    alert_type: string;
+    anomaly_root_cause: string;
+    created_at: string;
+    updated_at: string;
+    lot_number: string;
+    alert_severity: string;
+    process_stage: string;
+    customer_po: string;
+    message: string;
+  }>;
+  total_records: number;
+  total_anomaly_records: number;
+};
+
+// Get lifecycle chart anomalies
+export const useLifeCycleChartAnomalies = ({
+  customer_po,
+  lot_number,
+}: {
+  customer_po?: string;
+  lot_number?: string;
+}) => {
+  return useQuery<MainResponse<LifeCycleChartAnomaliesResponse>>({
+    queryKey: ["lifecycle-chart-anomalies", customer_po, lot_number],
+    queryFn: () => {
+      return getWithBaseURL<MainResponse<LifeCycleChartAnomaliesResponse>>(
+        `/alerts/data-for-recommendation?customer_po=${customer_po}${lot_number && "&lot_number=" + lot_number}`,
+        {
+          baseURL: "https://api-supply-chain.ideaboxai.com",
+        }
+      );
+    },
+    enabled: !!customer_po,
+  });
 };

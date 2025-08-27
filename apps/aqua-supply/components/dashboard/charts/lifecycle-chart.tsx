@@ -14,6 +14,8 @@ import {
   Package,
 } from "lucide-react";
 import { FilterPanel, type FilterConfig } from "@/components/ui/filter-panel";
+import { AiRecommendationStream } from "./ai-recommendation-stream";
+import { useLifeCycleChartAnomalies } from "@/hooks/data-fetching/useCubeQuery";
 
 // Generic card data structure that matches the data morphing layer output
 export interface LifecycleCardData {
@@ -421,8 +423,13 @@ const LifecycleRecommendations: React.FC<{
   config: LifecycleChartConfig["recommendations"];
   data?: any;
   loading?: boolean;
-}> = ({ config, data, loading }) => {
+  filter?: Record<string, string>;
+}> = ({ config, data, loading, filter }) => {
   const [isExpanded, setIsExpanded] = useState(false);
+  const { data: anamolyData } = useLifeCycleChartAnomalies({
+    customer_po: filter?.["Customer PO"],
+    lot_number: filter?.["Lot Number"],
+  });
 
   if (!config) return null;
 
@@ -437,11 +444,12 @@ const LifecycleRecommendations: React.FC<{
         <>
           <div className="flex items-center justify-between">
             {/* Left side - Anomaly Count */}
-            {data.anomalyCount && (
+            {(anamolyData?.data?.total_anomaly_records ?? 0) > 0 && (
               <div className="flex items-center gap-2 text-sm text-text">
                 <AlertTriangle className="w-4 h-4 text-orange-500" />
                 <span>
-                  {data.anomalyCount} anomalies detected in current batch
+                  {anamolyData?.data?.total_anomaly_records} anomalies detected
+                  in current batch
                 </span>
               </div>
             )}
@@ -458,119 +466,7 @@ const LifecycleRecommendations: React.FC<{
           </div>
 
           {/* Expandable Recommendations Section */}
-          {isExpanded && data && (
-            <div className="mt-4 bg-background-first rounded-lg p-6 shadow-sm border border-border">
-              {/* Header */}
-              <div className="flex items-center gap-2 mb-4 pb-3 border-b border-border">
-                <div className="w-5 h-5 bg-blue-500 rounded-full flex items-center justify-center">
-                  <div className="w-3 h-3 bg-white rounded-full"></div>
-                </div>
-                <h3 className="text-lg font-semibold text-primary">
-                  {data.title || "AI Root Cause Analysis & Recommendations"}
-                </h3>
-              </div>
-
-              {/* Main Analysis Card */}
-              {data.analysis && (
-                <div className="mb-6">
-                  <div className="flex items-start justify-between mb-4">
-                    <h4 className="text-xl font-bold text-text">
-                      {data.analysis.title || "Analysis"}
-                    </h4>
-                    {data.analysis.improvement && (
-                      <div className="flex items-center gap-2 px-3 py-1 bg-green-100 text-green-700 text-sm rounded-full">
-                        <span className="text-lg text-text">↗</span>
-                        <span>{data.analysis.improvement}</span>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Issue Section */}
-                  {data.analysis.issue && (
-                    <div className="mb-4">
-                      <h5 className="font-bold text-red-600 mb-2">Issue:</h5>
-                      <p className="text-text">{data.analysis.issue}</p>
-                    </div>
-                  )}
-
-                  {/* Potential Causes Section */}
-                  {data.analysis.potentialCauses &&
-                    data.analysis.potentialCauses.length > 0 && (
-                      <div className="mb-4">
-                        <h5 className="font-bold text-orange-600 mb-2">
-                          Potential Causes:
-                        </h5>
-                        <ul className="list-disc list-inside space-y-1 text-text">
-                          {data.analysis.potentialCauses.map(
-                            (cause: string, index: number) => (
-                              <li key={index}>{cause}</li>
-                            )
-                          )}
-                        </ul>
-                      </div>
-                    )}
-
-                  {/* Recommendations Section */}
-                  {data.analysis.recommendations &&
-                    data.analysis.recommendations.length > 0 && (
-                      <div className="mb-4">
-                        <h5 className="font-bold text-blue-600 mb-2">
-                          Recommendations:
-                        </h5>
-                        <ul className="list-disc list-inside space-y-1 text-text">
-                          {data.analysis.recommendations.map(
-                            (recommendation: string, index: number) => (
-                              <li key={index}>{recommendation}</li>
-                            )
-                          )}
-                        </ul>
-                      </div>
-                    )}
-
-                  {/* Follow-up Section */}
-                  {data.analysis.followUp && (
-                    <div>
-                      <h5 className="font-bold text-text mb-2">Follow-up:</h5>
-                      <p className="text-text">{data.analysis.followUp}</p>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* Additional Process Flow Section */}
-              {data.processFlow && (
-                <div className="pt-4 border-t border-border">
-                  <div className="flex items-center justify-between">
-                    <h4 className="text-lg font-semibold text-text">
-                      {data.processFlow.title}
-                    </h4>
-                    {data.processFlow.riskReduction && (
-                      <div className="flex items-center gap-2 px-3 py-1 bg-green-100 text-green-700 text-sm rounded-full">
-                        <span className="text-lg">↗</span>
-                        <span>{data.processFlow.riskReduction}</span>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {/* Additional Data Display */}
-              {data.additionalData && (
-                <div className="pt-4 border-t border-border">
-                  <div className="space-y-2">
-                    {Object.entries(data.additionalData).map(([key, value]) => (
-                      <div key={key} className="flex justify-between">
-                        <span className="font-medium text-muted-foreground capitalize">
-                          {key.replace(/([A-Z])/g, " $1").trim()}:
-                        </span>
-                        <span className="text-text">{String(value)}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
+          {isExpanded && data && <AiRecommendationStream filter={filter} />}
         </>
       ) : (
         <div className="text-sm text-muted-foreground">
@@ -654,11 +550,6 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
   className,
   style,
 }) => {
-  // Debug logging to see what's being passed
-  console.log("LifecycleChart config:", config);
-  console.log("LifecycleChart titleIcon:", config.titleIcon);
-  console.log("LifecycleChart title:", config.title);
-
   const [filterValues, setFilterValues] = useState<Record<string, string>>(
     () => {
       // Initialize with empty values - let user choose
@@ -708,7 +599,6 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
         ...prev,
         [filterLabel]: newValue,
       };
-      console.log("Lifecycle chart: new filter values:", newValues);
       return newValues;
     });
 
@@ -830,7 +720,7 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
         </div>
 
         {/* Recommendations */}
-        {config.recommendations && (
+        {(anamolyData?.data?.total_anomaly_records ?? 0) > 0 && (
           <div className="w-full mt-6">
             {config.recommendationsLoading ? (
               <RecommendationsSkeleton />
@@ -839,6 +729,7 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
                 config={config.recommendations}
                 data={config.recommendationsData}
                 loading={config.recommendationsLoading}
+                filter={filterValues}
               />
             )}
           </div>

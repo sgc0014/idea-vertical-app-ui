@@ -40,5 +40,7 @@ export default function DashboardsPage() {
 }
 
 DashboardsPage.getLayout = function getLayout(page: ReactElement) {
-  return <DashboardLayout>{page}</DashboardLayout>;
+  return (
+    <DashboardLayout className="bg-background-second">{page}</DashboardLayout>
+  );
 };

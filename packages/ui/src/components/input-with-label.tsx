@@ -9,9 +9,9 @@ import {
 import { Tooltip } from "@/components/tooltip";
 import { Eye, EyeOff, Info } from "lucide-react";
 import { useState } from "react";
-import { MultiSelect } from "./multi-select.js";
-import NumberInput from "./number-input.js";
-import { Textarea } from "./textarea.js";
+import { MultiSelect } from "./multi-select";
+import NumberInput from "./number-input";
+import { Textarea } from "./textarea";
 
 export type InputType =
   | "text"
