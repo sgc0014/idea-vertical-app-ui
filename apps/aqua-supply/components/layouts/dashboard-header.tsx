@@ -6,7 +6,6 @@ import {
   BarChart3,
   Brain,
   LogOut,
-  Monitor,
   Moon,
   Settings,
   Sun,
@@ -33,11 +32,6 @@ interface NavigationItem {
   icon: React.ComponentType<{ size?: number }>;
 }
 
-interface StatusBadgeProps {
-  count: number;
-  children: React.ReactNode;
-}
-
 // Configuration
 const NAVIGATION_ITEMS: NavigationItem[] = [
   {
@@ -56,16 +50,6 @@ const NAVIGATION_ITEMS: NavigationItem[] = [
     icon: Brain,
   },
 ];
-
-// Reusable Components
-const StatusBadge: React.FC<StatusBadgeProps> = ({ count, children }) => (
-  <div className="relative">
-    {children}
-    <div className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
-      {count}
-    </div>
-  </div>
-);
 
 const NavigationButton: React.FC<{
   item: NavigationItem;
@@ -135,7 +119,7 @@ const UserDropdown: React.FC = () => {
           variant="ghost"
           className="relative flex items-center gap-2 px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-800"
         >
-          <Avatar className="h-8 w-8 rounded-sm bg-primary">
+          <Avatar className="h-8 w-8 rounded-sm bg-primary border">
             <AvatarImage
               src={accountData?.data?.profile_image_url || undefined}
             />
@@ -220,17 +204,6 @@ const UserDropdown: React.FC = () => {
 
 const UtilitiesSection: React.FC = () => (
   <div className="flex items-center space-x-4">
-    <button className="flex items-center space-x-2 bg-green-100 text-green-700 px-3 py-2 rounded-lg hover:bg-green-200 transition-colors">
-      <Monitor size={16} />
-      <span>Live Monitoring</span>
-    </button>
-
-    <StatusBadge count={2}>
-      <button className="p-2 text-gray-700 hover:text-gray-900 transition-colors">
-        <AlertTriangle size={20} />
-      </button>
-    </StatusBadge>
-
     <UserDropdown />
   </div>
 );
