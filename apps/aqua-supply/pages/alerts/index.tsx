@@ -63,17 +63,20 @@ function AlertPageContent() {
               </Button>
             </div>
           ) : (
-            // Expanded state - full settings panel
-            <div className="space-y-6 bg-white dark:bg-background border border-gray-200 rounded-lg p-4 shadow-sm">
-
-
-              <AlertSettings toggleSettings={toggleSettings} />
-              <ThresholdConfiguration />
-
-              <div className="flex gap-2 w-full">
+            // Expanded state - full settings panel with scroll
+            <div className="h-[calc(100vh-8rem)] bg-white dark:bg-background border border-gray-200 rounded-lg shadow-sm flex flex-col">
+              <div className="flex-1 overflow-y-auto p-4">
+                <div className="space-y-6">
+                  <AlertSettings toggleSettings={toggleSettings} />
+                  <ThresholdConfiguration />
+                </div>
+              </div>
+              
+              {/* Fixed footer with save button */}
+              <div className="border-t border-gray-200 dark:border-gray-700 p-4 bg-white dark:bg-background">
                 <Button
                   variant="default"
-                  className="mt-4 flex-1"
+                  className="w-full"
                   onClick={handleSaveSettings}
                   disabled={isSaving}
                 >
@@ -86,13 +89,14 @@ function AlertPageContent() {
 
         {/* Main Content Section */}
         <div className={cn(
-          "transition-all duration-300 ease-in-out  bg-white dark:bg-background",
+          "transition-all duration-300 ease-in-out",
           isSettingsCollapsed
             ? "flex-1"
             : "flex-1 min-w-0"
         )}>
-          <AlertSection />
-          {/* <AlertsHistorySection /> */}
+          <div className="h-[calc(100vh-8rem)] overflow-y-auto">
+            <AlertSection />
+          </div>
         </div>
       </div>
     </div>

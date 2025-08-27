@@ -5,6 +5,7 @@ import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { X, Plus, MessageCircle, Settings, ChevronLeft, PanelRightOpen } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAlertSettings } from "@/hooks/use-alert-settings";
@@ -60,163 +61,170 @@ export default function AlertSettings({ className, toggleSettings }: AlertSettin
         </Button>
       </div>
 
-      {/* Sections */}
-      {sections.map((section: any, sectionIndex: number) => (
-        <div key={sectionIndex} className="space-y-6 px-4 py-3 bg-sidebar  rounded-lg">
-          {/* Section Header */}
-          <div className="flex items-center space-x-3">
-            {section.icon && (
-              <div className="p-2 rounded-lg bg-gray-100">
-                <MessageCircle className="h-5 w-5 text-gray-600" />
+      {/* Sections as Accordion */}
+      <Accordion type="multiple" className="space-y-4">
+        {sections.map((section: any, sectionIndex: number) => (
+          <AccordionItem 
+            key={sectionIndex} 
+            value={`section-${sectionIndex}`}
+            className="bg-sidebar border-b-0 rounded-lg px-4"
+          >
+            <AccordionTrigger className="hover:no-underline">
+              <div className="flex items-center space-x-3">
+             
+                <h3 className="text-base font-semibold text-text">{section.title}</h3>
               </div>
-            )}
-            <h3 className="text-base font-semibold text-text">{section.title}</h3>
-          </div>
+            </AccordionTrigger>
+            
+            <AccordionContent className="space-y-6 pt-4">
+              {/* Alert Type Toggles */}
+              {section.items && (
+                <div className="grid grid-cols-1  gap-5">
+                  {section.items.map((alertType: any) => {
+                    const idLower = alertType.id.toLowerCase();
+                    const IconComponent = getIconComponent(alertType.icon);
 
-          {/* Alert Type Toggles */}
-          {section.items && (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              {section.items.map((alertType: any) => {
-                const idLower = alertType.id.toLowerCase();
-                const IconComponent = getIconComponent(alertType.icon);
-                const iconColor = getIconColor(alertType.icon);
+                    return (
+                      <div
+                        key={alertType.id}
+                        className="flex items-center justify-between "
+                      >
+                        <div className="flex items-center space-x-3">
+                        
+                          <div>
+                        <div className="flex gap-2 items-center">
+                        <IconComponent className="h-4 w-4" />
 
-                return (
-                  <div
-                    key={alertType.id}
-                    className="flex items-center justify-between p-4 bg-background-second rounded-lg border border-border"
-                  >
-                    <div className="flex items-center space-x-3">
-                      <div className={cn("p-2 rounded-lg", iconColor)}>
-                        <IconComponent className="h-5 w-5" />
-                      </div>
-                      <div>
-                        <h4 className="font-medium text-text text-sm">
-                          {alertType.label}
-                        </h4>
-                        <p className="text-sm font-normal text-gray-500 ">
-                          {alertType.description}
-                        </p>
-                      </div>
-                    </div>
-                    <Switch
-                      checked={!!alertTypeStates[idLower]}
-                      onCheckedChange={() => handleAlertTypeToggle(idLower)}
-                    />
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
-          {/* Stage-specific Recipients */}
-          {section.stages && (
-            <div className="space-y-6">
-              {section.stages.map((stage: any) => (
-                <div
-                  key={stage.stage}
-                  className="bg-background-second rounded-lg border border-border p-6"
-                >
-                  <h4 className="text-lg text-text mb-4 font-semibold">
-                    {stage.stage}
-                  </h4>
-
-                  <div className="space-y-6">
-                    {stage.alerts.map((alert: any) => {
-                      const IconComponent = getIconComponent(alert.icon);
-                      const iconColor = getIconColor(alert.icon);
-
-                      const list = displayRecipients(
-                        contextRecipients,
-                        splitAlertId(alert.id)[0],
-                        splitAlertId(alert.id)[1]
-                      );
-
-                      return (
-                        <div
-                          key={alert.id}
-                          className="space-y-3 bg-blue-50 rounded-lg p-4 dark:bg-blue-950"
-                        >
-                          <div className="flex items-center space-x-2">
-                            <div className={cn("p-1.5 rounded-md", iconColor)}>
-                              <IconComponent className="h-4 w-4" />
+                            <h4 className="font-medium text-text text-sm">
+                              {alertType.label}
+                            </h4>
+                           
                             </div>
-                            <h5 className="text-sm font-medium text-text">
-                              {alert.label}
-                            </h5>
-                          </div>
-
-                          {/* Existing recipients (effective view) */}
-                          <div className="flex flex-wrap gap-2">
-                            {list.map((phone) => (
-                              <Badge
-                                key={`${alert.id}-${phone}`}
-                                variant="secondary"
-                                className="bg-blue-100 text-blue-700 border-blue-200 hover:bg-blue-200"
-                              >
-                                {phone}
-                                <button
-                                  onClick={() =>
-                                    removeRecipient(alert.id, phone)
-                                  }
-                                  className="ml-2 hover:bg-blue-300 rounded-full p-0.5"
-                                  aria-label="Remove recipient"
-                                >
-                                  <X className="h-3 w-3" />
-                                </button>
-                              </Badge>
-                            ))}
-                            {list.length === 0 && (
-                              <span className="text-xs text-muted-foreground">
-                                No recipients added yet.
-                              </span>
-                            )}
-                          </div>
-
-                          {/* Add new recipient */}
-                          <div className="space-y-2">
-                            <div className="flex space-x-2">
-                              <Input
-                                type="tel"
-                                placeholder={
-                                  alert.input?.placeholder ||
-                                  "Enter phone number"
-                                }
-                                value={inputValues[alert.id] ?? ""}
-                                onChange={(e) =>
-                                  handleInputChange(alert.id, e.target.value)
-                                }
-                                className={cn(
-                                  "flex-1",
-                                  inputErrors[alert.id] && "border-red-500"
-                                )}
-                              />
-
-                              <Button
-                                onClick={() => addRecipient(alert.id)}
-                                size="sm"
-                                className="bg-primary hover:bg-primary/90"
-                              >
-                                <Plus className="h-4 w-4 mr-1" />
-                                {alert.actions?.[0]?.label || "Add"}
-                              </Button>
-                            </div>
-                            {inputErrors[alert.id] && (
-                              <p className="text-sm text-red-500">
-                                {inputErrors[alert.id]}
-                              </p>
-                            )}
+                            <p className="text-sm font-normal text-gray-500 ">
+                              {alertType.description}
+                            </p>
                           </div>
                         </div>
-                      );
-                    })}
-                  </div>
+                        <Switch
+                          checked={!!alertTypeStates[idLower]}
+                          onCheckedChange={() => handleAlertTypeToggle(idLower)}
+                        />
+                      </div>
+                    );
+                  })}
                 </div>
-              ))}
-            </div>
-          )}
-        </div>
-      ))}
+              )}
+
+              {/* Stage-specific Recipients */}
+              {section.stages && (
+                <div className="space-y-6">
+                  {section.stages.map((stage: any) => (
+                    <div
+                      key={stage.stage}
+                      className="bg-background-second rounded-lg border border-border px-4 py-3"
+                    >
+                      <h4 className="text-lg text-text mb-4 font-semibold">
+                        {stage.stage}
+                      </h4>
+
+                      <div className="space-y-6">
+                        {stage.alerts.map((alert: any) => {
+                          const IconComponent = getIconComponent(alert.icon);
+                          const iconColor = getIconColor(alert.icon);
+
+                          const list = displayRecipients(
+                            contextRecipients,
+                            splitAlertId(alert.id)[0],
+                            splitAlertId(alert.id)[1]
+                          );
+
+                          return (
+                            <div
+                              key={alert.id}
+                              className="space-y-3 bg-sidebar rounded-lg p-4 "
+                            >
+                              <div className="flex items-center space-x-1">
+                                <div className={cn("p-1.5 rounded-md", iconColor)}>
+                                  <IconComponent className="h-4 w-4" />
+                                </div>
+                                <h5 className="text-sm font-medium text-text">
+                                  {alert.label}
+                                </h5>
+                              </div>
+
+                              {/* Existing recipients (effective view) */}
+                              <div className="flex flex-wrap gap-2">
+                                {list.map((phone) => (
+                                  <Badge
+                                    key={`${alert.id}-${phone}`}
+                                    variant="secondary"
+                                    className="bg-lightBrandPurple text-text hover:bg-lightBrandPurple "
+                                  >
+                                    {phone}
+                                    <button
+                                      onClick={() =>
+                                        removeRecipient(alert.id, phone)
+                                      }
+                                      className="ml-2  rounded-full p-0.5"
+                                      aria-label="Remove recipient"
+                                    >
+                                      <X className="h-3 w-3" />
+                                    </button>
+                                  </Badge>
+                                ))}
+                                {list.length === 0 && (
+                                  <span className="text-xs text-muted-foreground">
+                                    No recipients added yet.
+                                  </span>
+                                )}
+                              </div>
+
+                              {/* Add new recipient */}
+                              <div className="space-y-2">
+                                <div className="flex space-x-2">
+                                  <Input
+                                    type="tel"
+                                    placeholder={
+                                      alert.input?.placeholder ||
+                                      "Enter phone number"
+                                    }
+                                    value={inputValues[alert.id] ?? ""}
+                                    onChange={(e) =>
+                                      handleInputChange(alert.id, e.target.value)
+                                    }
+                                    className={cn(
+                                      "flex-1",
+                                      inputErrors[alert.id] && "border-red-500"
+                                    )}
+                                  />
+
+                                  <Button
+                                    onClick={() => addRecipient(alert.id)}
+                                    size="sm"
+                                    className="bg-primary hover:bg-primary/90"
+                                  >
+                                    <Plus className="h-4 w-4 mr-1" />
+                                    {alert.actions?.[0]?.label || "Add"}
+                                  </Button>
+                                </div>
+                                {inputErrors[alert.id] && (
+                                  <p className="text-sm text-red-500">
+                                    {inputErrors[alert.id]}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </AccordionContent>
+          </AccordionItem>
+        ))}
+      </Accordion>
     </div>
   );
 }

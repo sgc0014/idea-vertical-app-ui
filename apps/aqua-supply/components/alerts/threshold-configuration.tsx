@@ -123,7 +123,7 @@ export default function ThresholdConfiguration() {
       );
 
       return (
-        <div className="bg-blue-50 rounded-lg p-4 border border-blue-200 dark:bg-blue-950 dark:border-blue-800">
+        <div className="bg-sidebar rounded-lg p-4 border ">
           <div className="mb-4">
             <h4 className="text-sm font-medium text-text">{title}</h4>
             {subtitle && (
@@ -164,7 +164,7 @@ export default function ThresholdConfiguration() {
       return (
         <div
           key={stage.id}
-          className="bg-background-second rounded-lg border border-border p-6 mb-6"
+          className="bg-background-second rounded-lg border border-border px-4 py-3"
         >
           <div className="mb-6">
             <h3 className="text-lg font-semibold text-text mb-2">
@@ -217,7 +217,7 @@ export default function ThresholdConfiguration() {
                       variant="ghost"
                       size="sm"
                       onClick={() => removeDynamicEntry(stage.id, entry.id)}
-                      className="absolute top-2 right-2 h-6 w-6 p-0 text-red-500 hover:text-red-700"
+                      className="absolute top-2 right-2 h-6 w-6 p-0"
                     >
                       <X className="h-4 w-4" />
                     </Button>
@@ -267,33 +267,34 @@ export default function ThresholdConfiguration() {
   );
 
   return (
-    <div className="space-y-6 py-8">
+    <div className="px-4 py-4 border-b-0 bg-sidebar rounded-lg ">
       {/* Toggle */}
-      <div className="flex items-center justify-between p-4 bg-background-second rounded-lg border border-border">
+      <div className="flex items-center justify-between  ">
         <div className="flex items-center gap-3">
-          <span className="text-2xl">🏭</span>
           <div>
-            <h2 className="text-xl font-bold text-text">
+            <h2 className="text-base font-semibold text-text">
               {stageThresholdConfig?.title}
             </h2>
-            <p className="text-sm text-muted-foreground">
-              {stageThresholdConfig?.label}
-            </p>
+         
           </div>
         </div>
         <div className="flex items-center gap-2">
+          
+          <span className="text-sm text-gray-500 font-medium">
+            {isOverrideEnabled ? "Override" : "Override"}
+          </span>
           <Switch
             checked={isOverrideEnabled}
             onCheckedChange={setIsOverrideEnabled}
           />
-          <span className="text-sm font-medium">
-            {isOverrideEnabled ? "Enabled" : "Disabled"}
-          </span>
         </div>
       </div>
 
       {/* Stages */}
+      <div className={isOverrideEnabled ? "mt-4" : ""}>
+
       {isOverrideEnabled && stageThresholdConfig?.stages.map(renderStage)}
+      </div>
     </div>
   );
 }

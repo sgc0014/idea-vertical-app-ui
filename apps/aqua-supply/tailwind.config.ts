@@ -49,6 +49,15 @@ export default {
         gradientSurface: "hsl(var(--gradient-surface))",
         text: "hsl(var(--text))",
         warning: "hsl(var(--warning))",
+        brandPurple: "hsl(var(--brand-purple))",
+        brandBlue: "hsl(var(--brand-blue))",
+        brandGreen: "hsl(var(--brand-green))",
+        brandPink: "hsl(var(--brand-pink))",
+        lightBrandPurple: "hsl(var(--light-brand-purple))",
+        lightBrandBlue: "hsl(var(--light-brand-blue))",
+        lightBrandGreen: "hsl(var(--light-brand-green))",
+        lightBrandPink: "hsl(var(--light-brand-pink))",
+        graySecondary: "hsl(var(--gray-secondary))",
         brand: {
           primary: "hsl(var(--brand-primary))",
           secondary: "hsl(var(--brand-secondary))",
@@ -97,6 +106,7 @@ export default {
           "500": "hsl(var(--gray-500))",
           "700": "hsl(var(--gray-700))",
           "900": "hsl(var(--gray-900))",
+          "secondary": "hsl(var(--gray-secondary))",
         },
         chart: {
           "1": "hsl(var(--chart-1))",

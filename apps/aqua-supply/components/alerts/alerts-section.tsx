@@ -1,19 +1,15 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  AlertCircle,
-  AlertTriangle,
-  Bell,
-  Check,
-  Clock,
-  X,
-  Sparkles,
-  User,
-  Settings,
-  Timer
-} from "lucide-react";
-import { getAlertTypeStyles, getStageBadgeVariant } from "@/utilities/alert-utils";
 import { useAlertManagement } from "@/hooks/use-alert-management";
+import {
+  Bell,
+  Clock,
+  Settings,
+  Sparkles,
+  Timer,
+  User,
+  X
+} from "lucide-react";
 
 export default function AlertSection() {
   const {
@@ -28,22 +24,10 @@ export default function AlertSection() {
     acknowledgedCount,
   } = useAlertManagement();
 
-  const getAlertIcon = (type: "critical" | "warning" | "info") => {
-    switch (type) {
-      case "critical":
-        return <AlertTriangle className="h-5 w-5 text-destructive" />;
-      case "warning":
-        return <AlertTriangle className="h-5 w-5 text-orange-600 dark:text-orange-400" />;
-      case "info":
-        return <Bell className="h-5 w-5 text-primary" />;
-      default:
-        return <AlertCircle className="h-5 w-5 text-muted-foreground" />;
-    }
-  };
 
 
   return (
-    <div className="rounded-lg border border-border p-6">
+    <div className="rounded-lg  p-6  bg-white dark:bg-background">
       <div className="flex items-center justify-between mb-6">
         <h2 className="text-xl font-semibold text-foreground dark:text-text">
           System Alerts
@@ -95,10 +79,10 @@ export default function AlertSection() {
                   <Badge
                     className={`text-xs px-3 py-1 rounded-md font-medium ${
                       alert.type === "critical" 
-                        ? "bg-red-100 text-red-800 border-red-200" 
+                        ? "bg-error/10 text-error " 
                         : alert.type === "warning"
-                        ? "bg-yellow-100 text-yellow-800 border-yellow-200"
-                        : "bg-blue-100 text-blue-800 border-blue-200"
+                        ? "bg-warning/10 text-warning "
+                        : "bg-success/10 text-success "
                     }`}
                   >
                     {alert.type === "critical" ? "High" : alert.type === "warning" ? "Mid" : "Low"}
@@ -108,8 +92,8 @@ export default function AlertSection() {
                   <Badge
                     className={`text-xs px-3 py-1 rounded-md font-medium flex items-center gap-1 ${
                       alert.stage === "Grading" 
-                        ? "bg-purple-100 text-purple-800 border-purple-200" 
-                        : "bg-blue-100 text-blue-800 border-blue-200"
+                          ? "bg-lightBrandPurple text-brandPurple border-brandPurple" 
+                        : "bg-lightBrandBlue text-brandBlue border-brandBlue"
                     }`}
                   >
                     {alert.stage === "Grading" ? (
@@ -146,9 +130,9 @@ export default function AlertSection() {
               {/* Action Buttons */}
               <div className="flex items-center justify-end gap-2">
                 <Button
-                  variant="outline"
+                  variant="secondary"
                   size="sm"
-                  className="h-8 px-3 text-muted-foreground hover:text-foreground"
+                  className="h-8 bg-gray-secondary px-3 text-foreground"
                 >
                   <Sparkles className="h-3 w-3 mr-1" />
                   Show AI Analysis
@@ -157,7 +141,7 @@ export default function AlertSection() {
                   <Button
                     size="sm"
                     onClick={() => acknowledgeAlert(alert.id)}
-                    className="h-8 px-3 bg-blue-600 hover:bg-blue-700 text-white"
+                    className="h-8 px-3 bg-primary   hover:bg-primary-lighter text-white"
                   >
                     <User className="h-3 w-3 mr-1" />
                     Acknowledge
