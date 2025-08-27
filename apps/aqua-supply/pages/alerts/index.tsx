@@ -1,15 +1,13 @@
-import AlertsHistorySection from "@/components/alerts/alerts-history-section";
 import AlertSection from "@/components/alerts/alerts-section";
 import AlertSettings from "@/components/alerts/alerts-setting";
 import ThresholdConfiguration from "@/components/alerts/threshold-configuration";
 import DashboardLayout from "@/components/layouts/dashboard-layout";
 import { Button } from "@/components/ui/button";
-import { H1 } from "@/components/ui/typography";
 import { useAlert } from "@/contexts/alert-context";
 import { useToast } from "@/hooks/use-toast";
-import { ReactElement, useState } from "react";
-import { ChevronLeft, ChevronRight, Settings } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Settings } from "lucide-react";
+import { ReactElement, useState } from "react";
 
 function AlertPageContent() {
   const { isSaving, saveAlertSettings } = useAlert();

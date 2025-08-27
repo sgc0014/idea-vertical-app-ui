@@ -1,16 +1,16 @@
 "use client";
 
-import { useMemo } from "react";
-import { Switch } from "@/components/ui/switch";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { X, Plus, MessageCircle, Settings, ChevronLeft, PanelRightOpen } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { useAlertSettings } from "@/hooks/use-alert-settings";
-import { getIconComponent, getIconColor, splitAlertId, displayRecipients } from "@/utilities/alert-utils";
+import { Switch } from "@/components/ui/switch";
 import { useAlert } from "@/contexts/alert-context";
+import { useAlertSettings } from "@/hooks/use-alert-settings";
+import { cn } from "@/lib/utils";
+import { displayRecipients, getIconColor, getIconComponent, splitAlertId } from "@/utilities/alert-utils";
+import { PanelRightOpen, Plus, Settings, X } from "lucide-react";
+import { useMemo } from "react";
 
 interface AlertSettingsProps {
   className?: string;
