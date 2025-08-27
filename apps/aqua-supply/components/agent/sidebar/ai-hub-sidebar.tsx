@@ -3,10 +3,9 @@ import { ChatList } from "./chatlist";
 import { Tooltip } from "@/components/ui/tooltip";
 import { Large } from "@/components/ui/typography";
 import { cn } from "@/lib/utils";
-import { PanelRightClose, PanelRightOpen } from "lucide-react";
+import { PanelRightOpen } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import AgentSvg from "@/public/images/agentSvg";
 import SmallAgentSvg from "@/public/images/smallAgentSvg";
 
 export const AIHubSidebar = () => {
@@ -43,7 +42,7 @@ export const AIHubSidebar = () => {
             variant="ghost"
             size="sm"
             onClick={toggleCollapse}
-            className="h-8 w-8 p-0 hover:bg-none"
+            className="h-8 w-8 p-0 hover:bg-transparent"
           >
             {isCollapsed ? (
               <SmallAgentSvg className="h-4 w-4" />
