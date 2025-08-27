@@ -560,6 +560,10 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
       return initialValues;
     }
   );
+  const { data: anamolyData } = useLifeCycleChartAnomalies({
+    customer_po: filterValues?.["Customer PO"],
+    lot_number: filterValues?.["Lot Number"],
+  });
 
   // Function to get the title icon component
   const getTitleIcon = (iconName?: string) => {
