@@ -8,83 +8,23 @@ import {
   Clock,
   X
 } from "lucide-react";
-import { useState } from "react";
-
-interface Alert {
-  id: string;
-  title: string;
-  description: string;
-  type: "critical" | "warning" | "info";
-  time: string;
-  lot?: string;
-  stage: string;
-  acknowledged: boolean;
-}
-
-type AlertFilter = "all" | "active" | "acknowledged";
+import { getAlertTypeStyles, getStageBadgeVariant } from "@/utilities/alert-utils";
+import { useAlertManagement } from "@/hooks/use-alert-management";
 
 export default function AlertSection() {
-  const [alerts, setAlerts] = useState<Alert[]>([
-    {
-      id: "1",
-      title: "Abnormal Weight Loss Detected",
-      description:
-        "Grading stage showing 6.6% yield loss, exceeding 5% threshold",
-      type: "critical",
-      time: "2 mins ago",
-      lot: "5P2-464",
-      stage: "Grading",
-      acknowledged: false,
-    },
-    {
-      id: "2",
-      title: "Process Timing Deviation",
-      description: "Soaking duration extended beyond recommended 17 minutes",
-      type: "warning",
-      time: "15 mins ago",
-      lot: "5P2-464",
-      stage: "Soaking",
-      acknowledged: false,
-    },
-    {
-      id: "3",
-      title: "Equipment Maintenance Due",
-      description: "Laser grading machine requires scheduled calibration",
-      type: "info",
-      time: "1 hour ago",
-      stage: "Grading",
-      acknowledged: false,
-    },
-  ]);
+  const {
+    filter,
+    setFilter,
+    acknowledgeAlert,
+    clearAcknowledgedAlerts,
+    filteredAlerts,
+    criticalCount,
+    warningCount,
+    activeAlerts,
+    acknowledgedCount,
+  } = useAlertManagement();
 
-  const [filter, setFilter] = useState<AlertFilter>("all");
-
-  const acknowledgeAlert = (id: string) => {
-    setAlerts(
-      alerts.map((alert) =>
-        alert.id === id ? { ...alert, acknowledged: true } : alert
-      )
-    );
-  };
-
-  const clearAcknowledgedAlerts = () => {
-    setAlerts(alerts.filter((alert) => !alert.acknowledged));
-  };
-
-  const getAlertTypeStyles = (type: Alert["type"]) => {
-    switch (type) {
-      case "critical":
-        return "bg-destructive/5 border-destructive/30 dark:bg-destructive/10 dark:border-destructive/40";
-      case "warning":
-        return "bg-orange-50 border-orange-200 dark:bg-orange-950/20 dark:border-orange-800/40";
-      case "info":
-        return "bg-primary/5 border-primary/30 dark:bg-primary/10 dark:border-primary/40";
-      default:
-        return "bg-gray-50 border-gray-200 dark:bg-gray-800/50 dark:border-gray-700";
-    }
-  };
-
-  const getAlertIcon = (type: Alert["type"]) => {
+  const getAlertIcon = (type: "critical" | "warning" | "info") => {
     switch (type) {
       case "critical":
         return <AlertTriangle className="h-5 w-5 text-destructive" />;
@@ -97,45 +37,11 @@ export default function AlertSection() {
     }
   };
 
-  const getStageBadgeVariant = (stage: string) => {
-    switch (stage.toLowerCase()) {
-      case "grading":
-        return "bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-950/30 dark:text-blue-300 dark:border-blue-800/40";
-      case "soaking":
-        return "bg-green-100 text-green-800 border-green-200 dark:bg-green-950/30 dark:text-green-300 dark:border-green-800/40";
-      case "sorting":
-        return "bg-purple-100 text-purple-800 border-purple-200 dark:bg-purple-950/30 dark:text-purple-300 dark:border-purple-800/40";
-      case "packaging":
-        return "bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950/30 dark:text-amber-300 dark:border-amber-800/40";
-      default:
-        return "bg-gray-100 text-gray-800 border-gray-200 dark:bg-gray-800/50 dark:text-gray-300 dark:border-gray-700";
-    }
-  };
-
-  const filteredAlerts = alerts.filter((alert) => {
-    switch (filter) {
-      case "active":
-        return !alert.acknowledged;
-      case "acknowledged":
-        return alert.acknowledged;
-      default:
-        return true;
-    }
-  });
-
-  const criticalCount = alerts.filter(
-    (a) => a.type === "critical" && !a.acknowledged
-  ).length;
-  const warningCount = alerts.filter(
-    (a) => a.type === "warning" && !a.acknowledged
-  ).length;
-  const activeAlerts = alerts.filter((a) => !a.acknowledged).length;
-  const acknowledgedCount = alerts.filter((a) => a.acknowledged).length;
 
   return (
     <div className="bg-background rounded-lg border border-border p-6">
       <div className="flex items-center justify-between mb-6">
-        <h2 className="text-xl font-semibold text-foreground">
+        <h2 className="text-xl font-semibold text-foreground dark:text-text">
           System Alerts
         </h2>
         <div className="flex items-center gap-3">
@@ -184,7 +90,7 @@ export default function AlertSection() {
                   <div className="flex items-start justify-between">
                     <div className="flex items-center gap-2">
                       {getAlertIcon(alert.type)}
-                      <h3 className="font-medium text-sm text-foreground">
+                      <h3 className="font-medium text-sm text-foreground dark:text-text">
                         {alert.title}
                       </h3>
                     </div>
@@ -195,7 +101,7 @@ export default function AlertSection() {
                       {alert.stage}
                     </Badge>
                   </div>
-                  <p className="text-sm text-muted-foreground">
+                  <p className="text-sm text-muted-foreground dark:text-text-muted">
                     {alert.description}
                   </p>
                   <div className="flex items-center justify-between">
@@ -232,7 +138,7 @@ export default function AlertSection() {
             size="sm"
             onClick={() => setFilter("all")}
           >
-            All ({alerts.length})
+            All ({filteredAlerts.length})
           </Button>
           <Button 
             variant={filter === "active" ? "default" : "ghost"} 
