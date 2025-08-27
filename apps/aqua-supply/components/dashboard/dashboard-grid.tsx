@@ -10,7 +10,6 @@ import DrilldownDialog from "./charts/drilldown-dialog";
 // Import CSS for react-grid-layout
 import "react-grid-layout/css/styles.css";
 // Import custom dashboard grid styles
-import styles from "../../styles/components/dashboard-grid.module.css";
 
 const ResponsiveGridLayout = WidthProvider(Responsive);
 
@@ -54,7 +53,6 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
 }) => {
   const [selectedWidget, setSelectedWidget] = useState<string | null>(null);
   const [drilldownConfig, setDrilldownConfig] = useState<any>(null);
-  const [drilldownData, setDrilldownData] = useState<any>(null);
   const [isDrilldownOpen, setIsDrilldownOpen] = useState(false);
 
   const handleWidgetClick = useCallback(
@@ -69,7 +67,6 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
   const handleDrilldown = useCallback((config: any, data?: any) => {
     console.log("DashboardGrid handleDrilldown called:", { config, data });
     setDrilldownConfig(config);
-    setDrilldownData(data);
     setIsDrilldownOpen(true);
     console.log("DashboardGrid drilldown state updated:", {
       drilldownConfig: config,
@@ -81,7 +78,6 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
   const handleDrilldownClose = useCallback(() => {
     setIsDrilldownOpen(false);
     setDrilldownConfig(null);
-    setDrilldownData(null);
   }, []);
 
   const handleWidgetDelete = useCallback(
@@ -380,7 +376,6 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
         isOpen={isDrilldownOpen}
         onClose={handleDrilldownClose}
         drilldownConfig={drilldownConfig}
-        data={drilldownData}
       />
     </div>
   );

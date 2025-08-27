@@ -1,11 +1,5 @@
-import React, { useEffect, useState } from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { X } from "lucide-react";
+import React, { useCallback, useEffect, useState } from "react";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import DynamicChartRenderer from "../dynamic-chart-renderer";
 import { executeCubeQuery } from "../../../lib/cubeApi";
 
@@ -13,53 +7,24 @@ interface DrilldownDialogProps {
   isOpen: boolean;
   onClose: () => void;
   drilldownConfig: any;
-  data?: any;
 }
 
 const DrilldownDialog: React.FC<DrilldownDialogProps> = ({
   isOpen,
   onClose,
   drilldownConfig,
-  data,
 }) => {
   const [drilldownData, setDrilldownData] = useState<any>(null);
   const [loading, setLoading] = useState(false);
 
-  // Debug drilldown config
-  console.log("DrilldownDialog received config:", drilldownConfig);
-  console.log("DrilldownDialog isOpen:", isOpen);
-
-  useEffect(() => {
-    console.log("DrilldownDialog useEffect triggered");
-    console.log("drilldownConfig:", drilldownConfig);
-    console.log("isOpen:", isOpen);
-
-    if (isOpen && drilldownConfig?.data) {
-      console.log("Starting to fetch drilldown data...");
-      fetchDrilldownData();
-    }
-  }, [isOpen, drilldownConfig]);
-
-  const fetchDrilldownData = async () => {
+  const fetchDrilldownData = useCallback(async () => {
     if (!drilldownConfig?.data) return;
 
     setLoading(true);
     try {
-      console.log("Drilldown config data:", drilldownConfig.data);
-
       const queryPromises = drilldownConfig.data.map(
         async (dataSource: any) => {
           if (dataSource.source === "cube" && dataSource.cubeQuery) {
-            console.log("Executing drilldown query:", dataSource.cubeQuery);
-            console.log("Query type:", typeof dataSource.cubeQuery);
-            console.log("Query keys:", Object.keys(dataSource.cubeQuery));
-            console.log("Query filters:", dataSource.cubeQuery.filters);
-            console.log("Query measures:", dataSource.cubeQuery.measures);
-            console.log(
-              "Full cubeQuery object:",
-              JSON.stringify(dataSource.cubeQuery, null, 2)
-            );
-
             // Ensure the query has required properties
             const safeQuery = {
               measures: dataSource.cubeQuery.measures || [],
@@ -71,10 +36,7 @@ const DrilldownDialog: React.FC<DrilldownDialogProps> = ({
               limit: dataSource.cubeQuery.limit || 5000,
             };
 
-            console.log("Safe query object:", safeQuery);
-
             const result = await executeCubeQuery(safeQuery);
-            console.log("Drilldown query result:", result);
             return result;
           }
           return dataSource;
@@ -82,7 +44,6 @@ const DrilldownDialog: React.FC<DrilldownDialogProps> = ({
       );
 
       const results = await Promise.all(queryPromises);
-      console.log("All drilldown query results:", results);
 
       // Transform the Cube.js response data for the data table
       let transformedData = [];
@@ -101,62 +62,30 @@ const DrilldownDialog: React.FC<DrilldownDialogProps> = ({
         });
       }
 
-      console.log("Transformed data for table:", transformedData);
-
       // Update the config with the fetched data
       const updatedConfig = {
         ...drilldownConfig.config,
         data: transformedData,
       };
 
-      console.log(
-        "Final updated config for DynamicChartRenderer:",
-        updatedConfig
-      );
-      console.log("Config dataTableConfig:", updatedConfig.dataTableConfig);
-      console.log("Config data length:", updatedConfig.data?.length);
-      console.log("Config chartType:", updatedConfig.chartType);
-      console.log("Config keys:", Object.keys(updatedConfig));
-
       setDrilldownData(updatedConfig);
-    } catch (error) {
-      console.error("Error fetching drilldown data:", error);
-      console.error("Error details:", {
-        message: error instanceof Error ? error.message : String(error),
-        stack: error instanceof Error ? error.stack : undefined,
-        drilldownConfig: drilldownConfig,
-      });
+    } catch {
+      // Handle error silently for now
+      // Could add error state handling here if needed
     } finally {
       setLoading(false);
     }
-  };
+  }, [drilldownConfig]);
+
+  useEffect(() => {
+    if (isOpen && drilldownConfig?.data) {
+      fetchDrilldownData();
+    }
+  }, [isOpen, drilldownConfig, fetchDrilldownData]);
 
   if (!drilldownConfig) return null;
 
-  const {
-    title,
-    description,
-    chartType,
-    config,
-    size = "lg",
-  } = drilldownConfig;
-
-  console.log("DrilldownDialog render - drilldownConfig:", drilldownConfig);
-  console.log("DrilldownDialog render - config:", config);
-  console.log("DrilldownDialog render - drilldownData:", drilldownData);
-
-  // Create a dashboard item structure for the drilldown
-  const drilldownItem = {
-    id: `drilldown-${Date.now()}`,
-    type: chartType,
-    title: title,
-    description: description,
-    config: config,
-    position: { x: 0, y: 0, width: 12, height: 6 },
-    isResizable: false,
-    isDraggable: false,
-    isEditable: false,
-  };
+  const { chartType } = drilldownConfig;
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
@@ -206,16 +135,6 @@ const DrilldownDialog: React.FC<DrilldownDialogProps> = ({
             </div>
           ) : (
             <>
-              {console.log(
-                "About to render DynamicChartRenderer with config:",
-                {
-                  chartType: chartType,
-                  dataTableConfig:
-                    drilldownData?.dataTableConfig ||
-                    drilldownConfig.config.dataTableConfig,
-                  data: drilldownData?.data || [],
-                }
-              )}
               <DynamicChartRenderer
                 config={{
                   chartType: chartType,

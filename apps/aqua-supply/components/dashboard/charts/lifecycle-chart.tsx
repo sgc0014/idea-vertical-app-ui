@@ -10,7 +10,6 @@ import {
   AlertTriangle,
   TrendingUp,
   TrendingDown,
-  Minus,
   BarChart3,
   Package,
 } from "lucide-react";
@@ -111,13 +110,13 @@ export interface LifecycleChartProps {
 const LifecycleCard: React.FC<{
   card: LifecycleCardData;
   displayConfig?: LifecycleChartConfig["displayConfig"];
-  selectedLotNumber?: string;
+  // selectedLotNumber?: string;
   animationDelay?: number;
   stepNumber?: number;
 }> = ({
   card,
   displayConfig,
-  selectedLotNumber,
+  // selectedLotNumber,
   animationDelay,
   stepNumber,
 }) => {
@@ -143,23 +142,6 @@ const LifecycleCard: React.FC<{
       default:
         return <></>;
     }
-  };
-
-  const getValueColor = (value: any, key: string) => {
-    if (typeof value !== "number") return "text-black";
-
-    const colors = displayConfig?.colors;
-    if (!colors) return "text-black";
-
-    if (displayConfig.percentageValues?.includes(key)) {
-      if (value > 0)
-        return colors.positive ? `text-[${colors.positive}]` : "text-green-600";
-      if (value < 0)
-        return colors.negative ? `text-[${colors.negative}]` : "text-red-600";
-      return colors.neutral ? `text-[${colors.neutral}]` : "text-black";
-    }
-
-    return "text-black";
   };
 
   const getValuePrefix = (value: any, key: string) => {
@@ -839,7 +821,7 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
                     key={`${card.id}-${filterValues["Lot Number"] || "no-lot"}-${filterValues["Customer PO"] || "no-po"}`}
                     card={card}
                     displayConfig={config.displayConfig}
-                    selectedLotNumber={filterValues["Lot Number"]}
+                    // selectedLotNumber={filterValues["Lot Number"]}
                     animationDelay={index * 100}
                     stepNumber={index + 1} // Pass step number
                   />
