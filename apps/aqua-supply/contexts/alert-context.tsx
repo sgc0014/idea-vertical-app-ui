@@ -339,7 +339,6 @@ export function AlertProvider({ children }: { children: ReactNode }) {
         },
       };
 
-console.log(settingsData.data.stages.grading.recipients,"recipients");
       setRecipients({
         grading: { recipients: formatRecipientsForStage(settingsData.data.stages.grading.recipients) },
         cooking: { recipients: formatRecipientsForStage(settingsData.data.stages.cooking.recipients) },
@@ -349,7 +348,7 @@ console.log(settingsData.data.stages.grading.recipients,"recipients");
       setAlertSettings(updatedStages);
     }
   }, [settingsData]);
-  console.log(recipients);
+  console.log(recipients,"recipients");
   // Update alert settings
   const updateAlertSettings = (settings: Partial<AlertSettings>) => {
     setAlertSettings({ ...alertSettings, ...settings });
@@ -359,8 +358,8 @@ console.log(settingsData.data.stages.grading.recipients,"recipients");
   const saveAlertSettings = async () => {
     // Format alert_status to match payload structure - dynamically build from all alert types
     const alertStatus = alertSettings.alert_status.reduce((acc, status) => {
-      // Convert alert_type to lowercase and replace underscores with spaces for the key
-      const key = status.alert_type.toLowerCase().replace(/_/g, '_');
+      // Convert alert_type to lowercase for the key
+      const key = status.alert_type.toLowerCase();
       acc[key] = status.status;
       return acc;
     }, {} as Record<string, boolean>);
@@ -655,11 +654,21 @@ console.log(settingsData.data.stages.grading.recipients,"recipients");
       const remove = new Set(entry.value.remove);
 
       if (add.has(phone)) {
-        // was newly added → just undo the add
+        // Remove from add array
         add.delete(phone);
-      } else {
-        // schedule removal
-        remove.add(phone);
+        
+        // Check if this phone was in the initial API data
+        // If it was in the initial data, it should be moved to remove array
+        // If it was newly added, just remove it completely
+        const stageRecipients = settingsData?.data?.stages?.[stage]?.recipients;
+        const wasInInitialData = stageRecipients && 
+          (stageRecipients as any)[alertType]?.includes(phone);
+        
+        if (wasInInitialData) {
+          // It was in initial API data, so move to remove array
+          remove.add(phone);
+        }
+        // If it wasn't in initial data, just leave it removed from add array
       }
 
       const updatedEntry: RecipientEntry = {
