@@ -67,7 +67,7 @@ export default function AlertSettings({ className, toggleSettings }: AlertSettin
           <AccordionItem 
             key={sectionIndex} 
             value={`section-${sectionIndex}`}
-            className="bg-sidebar border-b-0 rounded-lg px-4"
+            className="bg-sidebar border-b-0 rounded-lg px-4 dark:bg-gray-50"
           >
             <AccordionTrigger className="hover:no-underline">
               <div className="flex items-center space-x-3">
@@ -158,7 +158,7 @@ export default function AlertSettings({ className, toggleSettings }: AlertSettin
                                   <Badge
                                     key={`${alert.id}-${phone}`}
                                     variant="secondary"
-                                    className="bg-lightBrandPurple text-text hover:bg-lightBrandPurple "
+                                    className="bg-lightBrandPurple text-text hover:bg-lightBrandPurple dark:bg-gray-100 dark:text-text "
                                   >
                                     {phone}
                                     <button
@@ -201,7 +201,7 @@ export default function AlertSettings({ className, toggleSettings }: AlertSettin
                                   <Button
                                     onClick={() => addRecipient(alert.id)}
                                     size="sm"
-                                    className="bg-gray-secondary hover:bg-gray-secondary/90 text-text"
+                                    className="bg-gray-secondary hover:bg-gray-secondary/90 dark:bg-gray-100 text-text"
                                   >
                                     <Plus className="h-4 w-4 mr-1 text-text" />
                                     {alert.actions?.[0]?.label || "Add"}

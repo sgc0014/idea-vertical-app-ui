@@ -267,7 +267,7 @@ export default function ThresholdConfiguration() {
   );
 
   return (
-    <div className="px-4 py-4 border-b-0 bg-sidebar rounded-lg ">
+    <div className="px-4 py-4 border-b-0 bg-sidebar rounded-lg dark:bg-gray-50 ">
       {/* Toggle */}
       <div className="flex items-center justify-between  ">
         <div className="flex items-center gap-3">
