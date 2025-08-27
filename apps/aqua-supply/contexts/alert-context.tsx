@@ -10,7 +10,6 @@ import {
   useSaveAlertSettings,
   useAlertManifest,
   AlertManifest,
-  AlertSettingsResponse,
 } from "@/hooks/data-fetching/useAlerts";
 
 // Types for alert settings
@@ -166,6 +165,22 @@ export interface AlertSettingsPayload {
       }>;
     };
   };
+  cooking: {
+    threshold: CookingStage[];
+    recipients: RecipientEntry[];
+  };
+  packing: {
+    threshold: PackingStage[];
+    recipients: RecipientEntry[];
+  };
+  soaking: {
+    threshold: SoakingStage[];
+    recipients: RecipientEntry[];
+  };
+}
+export interface AlertSettings {
+  alert_status: AlertType[];
+  stages: AlertStageType;
 }
 
 interface AlertContextType {
@@ -283,21 +298,29 @@ export function AlertProvider({ children }: { children: ReactNode }) {
   // Update local state when data is fetched
   useEffect(() => {
     if (settingsData?.data) {
-      
       // Format and set recipients to ensure correct structure
       const formatRecipientsForStage = (stageRecipients: any) => {
         return [
-          { alert_type: "yield_anomalies", value: { add: stageRecipients.yield_anomalies || [], remove: [] } },
-          { alert_type: "quality_issues", value: { add: stageRecipients.quality_issues || [], remove: [] } },
-          { alert_type: "process_delays", value: { add: stageRecipients.process_delays || [], remove: [] } },
+          {
+            alert_type: "yield_anomalies",
+            value: { add: stageRecipients.yield_anomalies || [], remove: [] },
+          },
+          {
+            alert_type: "quality_issues",
+            value: { add: stageRecipients.quality_issues || [], remove: [] },
+          },
+          {
+            alert_type: "process_delays",
+            value: { add: stageRecipients.process_delays || [], remove: [] },
+          },
         ];
       };
-      
+
       // Add operation field to each threshold with value "update"
       const updatedStages: AlertSettings = {
-        alert_status: settingsData.data.alert_status.map(status => ({
+        alert_status: settingsData.data.alert_status.map((status) => ({
           alert_type: status.alert_type,
-          status: status.status
+          status: status.status,
         })),
         stages: {
           grading: {
@@ -307,7 +330,9 @@ export function AlertProvider({ children }: { children: ReactNode }) {
                 operation: RowOp.Update as RowOp,
               })
             ),
-            recipients: formatRecipientsForStage(settingsData.data.stages.grading.recipients),
+            recipients: formatRecipientsForStage(
+              settingsData.data.stages.grading.recipients
+            ),
           },
           cooking: {
             threshold: settingsData.data.stages.cooking.threshold.map(
@@ -316,7 +341,9 @@ export function AlertProvider({ children }: { children: ReactNode }) {
                 operation: RowOp.Update as RowOp,
               })
             ),
-            recipients: formatRecipientsForStage(settingsData.data.stages.cooking.recipients),
+            recipients: formatRecipientsForStage(
+              settingsData.data.stages.cooking.recipients
+            ),
           },
           packing: {
             threshold: settingsData.data.stages.packing.threshold.map(
@@ -325,7 +352,9 @@ export function AlertProvider({ children }: { children: ReactNode }) {
                 operation: RowOp.Update as RowOp,
               })
             ),
-            recipients: formatRecipientsForStage(settingsData.data.stages.packing.recipients),
+            recipients: formatRecipientsForStage(
+              settingsData.data.stages.packing.recipients
+            ),
           },
           soaking: {
             threshold: settingsData.data.stages.soaking.threshold.map(
@@ -334,21 +363,39 @@ export function AlertProvider({ children }: { children: ReactNode }) {
                 operation: RowOp.Update as RowOp,
               })
             ),
-            recipients: formatRecipientsForStage(settingsData.data.stages.soaking.recipients),
+            recipients: formatRecipientsForStage(
+              settingsData.data.stages.soaking.recipients
+            ),
           },
         },
       };
 
       setRecipients({
-        grading: { recipients: formatRecipientsForStage(settingsData.data.stages.grading.recipients) },
-        cooking: { recipients: formatRecipientsForStage(settingsData.data.stages.cooking.recipients) },
-        packing: { recipients: formatRecipientsForStage(settingsData.data.stages.packing.recipients) },
-        soaking: { recipients: formatRecipientsForStage(settingsData.data.stages.soaking.recipients) },
+        grading: {
+          recipients: formatRecipientsForStage(
+            settingsData.data.stages.grading.recipients
+          ),
+        },
+        cooking: {
+          recipients: formatRecipientsForStage(
+            settingsData.data.stages.cooking.recipients
+          ),
+        },
+        packing: {
+          recipients: formatRecipientsForStage(
+            settingsData.data.stages.packing.recipients
+          ),
+        },
+        soaking: {
+          recipients: formatRecipientsForStage(
+            settingsData.data.stages.soaking.recipients
+          ),
+        },
       });
       setAlertSettings(updatedStages);
     }
   }, [settingsData]);
-  console.log(recipients,"recipients");
+  console.log(recipients, "recipients");
   // Update alert settings
   const updateAlertSettings = (settings: Partial<AlertSettings>) => {
     setAlertSettings({ ...alertSettings, ...settings });
@@ -357,12 +404,15 @@ export function AlertProvider({ children }: { children: ReactNode }) {
   // Save alert settings
   const saveAlertSettings = async () => {
     // Format alert_status to match payload structure - dynamically build from all alert types
-    const alertStatus = alertSettings.alert_status.reduce((acc, status) => {
-      // Convert alert_type to lowercase for the key
-      const key = status.alert_type.toLowerCase();
-      acc[key] = status.status;
-      return acc;
-    }, {} as Record<string, boolean>);
+    const alertStatus = alertSettings.alert_status.reduce(
+      (acc, status) => {
+        // Convert alert_type to lowercase for the key
+        const key = status.alert_type.toLowerCase();
+        acc[key] = status.status;
+        return acc;
+      },
+      {} as Record<string, boolean>
+    );
 
     // Format recipients for each stage
     const formatRecipients = (stageRecipients: RecipientEntry[]) => {
@@ -430,19 +480,31 @@ export function AlertProvider({ children }: { children: ReactNode }) {
       alert_status: alertStatus,
       stages: {
         grading: {
-          threshold: formatThreshold(alertSettings.stages.grading.threshold, "grading"),
+          threshold: formatThreshold(
+            alertSettings.stages.grading.threshold,
+            "grading"
+          ),
           recipients: formatRecipients(recipients.grading.recipients),
         },
         cooking: {
-          threshold: formatThreshold(alertSettings.stages.cooking.threshold, "cooking"),
+          threshold: formatThreshold(
+            alertSettings.stages.cooking.threshold,
+            "cooking"
+          ),
           recipients: formatRecipients(recipients.cooking.recipients),
         },
         packing: {
-          threshold: formatThreshold(alertSettings.stages.packing.threshold, "packing"),
+          threshold: formatThreshold(
+            alertSettings.stages.packing.threshold,
+            "packing"
+          ),
           recipients: formatRecipients(recipients.packing.recipients),
         },
         soaking: {
-          threshold: formatThreshold(alertSettings.stages.soaking.threshold, "soaking"),
+          threshold: formatThreshold(
+            alertSettings.stages.soaking.threshold,
+            "soaking"
+          ),
           recipients: formatRecipients(recipients.soaking.recipients),
         },
       },
@@ -450,8 +512,6 @@ export function AlertProvider({ children }: { children: ReactNode }) {
 
     await saveSettings(payload as AlertSettingsPayload);
   };
-
-
 
   // Toggle alert type
   const toggleAlertType = (alertType: string, isActive: boolean) => {
@@ -656,14 +716,15 @@ export function AlertProvider({ children }: { children: ReactNode }) {
       if (add.has(phone)) {
         // Remove from add array
         add.delete(phone);
-        
+
         // Check if this phone was in the initial API data
         // If it was in the initial data, it should be moved to remove array
         // If it was newly added, just remove it completely
         const stageRecipients = settingsData?.data?.stages?.[stage]?.recipients;
-        const wasInInitialData = stageRecipients && 
+        const wasInInitialData =
+          stageRecipients &&
           (stageRecipients as any)[alertType]?.includes(phone);
-        
+
         if (wasInInitialData) {
           // It was in initial API data, so move to remove array
           remove.add(phone);
