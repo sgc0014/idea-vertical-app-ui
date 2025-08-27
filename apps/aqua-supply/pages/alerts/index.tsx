@@ -7,12 +7,14 @@ import { Button } from "@/components/ui/button";
 import { H1 } from "@/components/ui/typography";
 import { useAlert } from "@/contexts/alert-context";
 import { useToast } from "@/hooks/use-toast";
-import { ReactElement } from "react";
-
+import { ReactElement, useState } from "react";
+import { ChevronLeft, ChevronRight, Settings } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 function AlertPageContent() {
   const { isSaving, saveAlertSettings } = useAlert();
   const { toast } = useToast();
+  const [isSettingsCollapsed, setIsSettingsCollapsed] = useState(false);
 
   const handleSaveSettings = async () => {
     try {
@@ -31,34 +33,66 @@ function AlertPageContent() {
     }
   };
 
+  const toggleSettings = () => {
+    setIsSettingsCollapsed(!isSettingsCollapsed);
+  };
+
   return (
     <div className="space-y-6 py-8 w-full">
-      <div>
-        <H1 className="text-3xl lg:text-3xl font-bold mb-2">
-          Alert Management
-        </H1>
-        <div className="flex items-center gap-2">
-          <span className=" text-muted-foreground">
-            Configure production alerts and notifications
-          </span>
+
+
+      <div className="flex gap-4">
+        {/* Collapsible Settings Section */}
+        <div className={cn(
+          "transition-all duration-300 ease-in-out",
+          isSettingsCollapsed
+            ? "w-12"
+            : "w-[40%] min-w-[400px]"
+        )}>
+          {isSettingsCollapsed ? (
+            // Collapsed state - just an icon button
+            <div className="flex flex-col items-center">
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={toggleSettings}
+                className="h-12 w-12 rounded-lg shadow-sm hover:shadow-md transition-shadow"
+                title="Expand Settings"
+              >
+                <Settings className="h-5 w-5" />
+              </Button>
+            </div>
+          ) : (
+            // Expanded state - full settings panel
+            <div className="space-y-6 bg-white dark:bg-background border border-gray-200 rounded-lg p-4 shadow-sm">
+
+
+              <AlertSettings toggleSettings={toggleSettings} />
+              <ThresholdConfiguration />
+
+              <div className="flex gap-2 w-full">
+                <Button
+                  variant="default"
+                  className="mt-4 flex-1"
+                  onClick={handleSaveSettings}
+                  disabled={isSaving}
+                >
+                  {isSaving ? "Saving..." : "Save Settings"}
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
-      </div>
 
-      <AlertSection />
-      <AlertsHistorySection />
-      <div className="space-y-6 bg-white dark:bg-background border border-gray-200  rounded-lg p-6">
-        <AlertSettings />
-
-        <ThresholdConfiguration />
-        <div className="flex gap-2 w-full">
-          <Button
-            variant="default"
-            className="mt-4 flex-1"
-            onClick={handleSaveSettings}
-            disabled={isSaving}
-          >
-            {isSaving ? "Saving..." : "Save Settings"}
-          </Button>
+        {/* Main Content Section */}
+        <div className={cn(
+          "transition-all duration-300 ease-in-out  bg-white dark:bg-background",
+          isSettingsCollapsed
+            ? "flex-1"
+            : "flex-1 min-w-0"
+        )}>
+          <AlertSection />
+          {/* <AlertsHistorySection /> */}
         </div>
       </div>
     </div>

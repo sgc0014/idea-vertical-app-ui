@@ -5,7 +5,7 @@ import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { X, Plus, MessageCircle, Settings } from "lucide-react";
+import { X, Plus, MessageCircle, Settings, ChevronLeft, PanelRightOpen } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAlertSettings } from "@/hooks/use-alert-settings";
 import { getIconComponent, getIconColor, splitAlertId, displayRecipients } from "@/utilities/alert-utils";
@@ -13,9 +13,10 @@ import { useAlert } from "@/contexts/alert-context";
 
 interface AlertSettingsProps {
   className?: string;
+  toggleSettings?: () => void;
 }
 
-export default function AlertSettings({ className }: AlertSettingsProps) {
+export default function AlertSettings({ className, toggleSettings }: AlertSettingsProps) {
   const {
     alertTypeStates,
     inputValues,
@@ -38,18 +39,30 @@ export default function AlertSettings({ className }: AlertSettingsProps) {
   return (
     <div className={cn("space-y-8", className)}>
       {/* Header */}
-      <div className="flex items-center space-x-3">
-        <div className="p-2 rounded-lg bg-gray-100">
-          <Settings className="h-6 w-6 text-gray-600" />
+      <div className="flex items-center justify-between space-x-3">
+        <div className="flex items-center gap-3">
+          <div className=" rounded-lg ">
+            <Settings className="h-5 w-5 text-gray-900" />
+          </div>
+          <h2 className="text-lg font-semibold text-text">
+            {alertSettingsData?.title || "Alert Settings"}
+          </h2>
         </div>
-        <h2 className="text-2xl font-bold text-text">
-          {alertSettingsData?.title || "Alert Settings"}
-        </h2>
+
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={toggleSettings}
+          className="h-8 w-8"
+          title="Collapse Settings"
+        >
+          <PanelRightOpen className="h-4 w-4" />
+        </Button>
       </div>
 
       {/* Sections */}
       {sections.map((section: any, sectionIndex: number) => (
-        <div key={sectionIndex} className="space-y-6">
+        <div key={sectionIndex} className="space-y-6 px-4 py-3 bg-sidebar  rounded-lg">
           {/* Section Header */}
           <div className="flex items-center space-x-3">
             {section.icon && (
@@ -57,7 +70,7 @@ export default function AlertSettings({ className }: AlertSettingsProps) {
                 <MessageCircle className="h-5 w-5 text-gray-600" />
               </div>
             )}
-            <h3 className="text-lg font-semibold text-text">{section.title}</h3>
+            <h3 className="text-base font-semibold text-text">{section.title}</h3>
           </div>
 
           {/* Alert Type Toggles */}
@@ -78,10 +91,10 @@ export default function AlertSettings({ className }: AlertSettingsProps) {
                         <IconComponent className="h-5 w-5" />
                       </div>
                       <div>
-                        <h4 className="font-medium text-text">
+                        <h4 className="font-medium text-text text-sm">
                           {alertType.label}
                         </h4>
-                        <p className="text-sm text-muted-foreground">
+                        <p className="text-sm font-normal text-gray-500 ">
                           {alertType.description}
                         </p>
                       </div>

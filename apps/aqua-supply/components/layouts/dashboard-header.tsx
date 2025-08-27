@@ -41,7 +41,7 @@ const NAVIGATION_ITEMS: NavigationItem[] = [
   },
   {
     path: "/alerts",
-    label: "Alerts",
+    label: "Alert Management",
     icon: AlertTriangle,
   },
   {
