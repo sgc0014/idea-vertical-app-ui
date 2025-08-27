@@ -1,0 +1,403 @@
+/* Grid layout container fixes */
+:global(.react-grid-layout) {
+  position: relative;
+  transition: height 200ms ease;
+  /* Ensure proper stacking context */
+  z-index: 1;
+}
+
+/* Ensure grid items don't clip content */
+:global(.react-grid-layout .react-grid-item) {
+  transition: all 200ms ease;
+  transition-property: left, top, width, height;
+  /* Allow dropdowns to overflow */
+  overflow: visible !important;
+  /* Remove transform interference completely */
+  transform: none !important;
+  /* Remove any borders */
+  border: none !important;
+  box-shadow: none !important;
+}
+
+:global(.react-grid-item) {
+  transition: all 200ms ease;
+  transition-property: left, top, width, height;
+  /* Ensure dropdowns can overflow */
+  overflow: visible !important;
+  /* Remove transform interference completely */
+  transform: none !important;
+  /* Remove any borders */
+  border: none !important;
+  box-shadow: none !important;
+}
+
+:global(.react-grid-item.react-grid-placeholder) {
+  background: rgba(0, 0, 0, 0.1);
+  border: 2px dashed #ccc;
+  border-radius: 8px;
+}
+
+:global(.react-grid-item.react-draggable-dragging) {
+  transition: none;
+  z-index: 3;
+}
+
+:global(.react-grid-item.react-grid-item.resizing) {
+  z-index: 1;
+  transition: none;
+}
+
+:global(.react-grid-item.react-grid-item.static) {
+  cursor: default;
+}
+
+:global(.react-grid-item.react-grid-item.selected) {
+  z-index: 2;
+}
+
+:global(.react-grid-item .react-resizable-handle) {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  bottom: 0;
+  right: 0;
+  cursor: se-resize;
+  z-index: 10;
+}
+
+:global(.react-grid-layout .react-grid-item.cssTransforms) {
+  transition-property: transform, width, height;
+}
+
+:global(.react-grid-layout .react-grid-item.resizing) {
+  z-index: 1;
+  will-change: width, height;
+}
+
+:global(.react-grid-layout .react-grid-item.react-draggable-dragging) {
+  transition: none;
+  z-index: 3;
+  will-change: transform;
+}
+
+:global(.react-grid-layout .react-grid-item.react-grid-placeholder) {
+  background: rgba(0, 0, 0, 0.1);
+  border: 2px dashed #ccc;
+  border-radius: 8px;
+  transition-duration: 100ms;
+  z-index: -1;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  -o-user-select: none;
+  user-select: none;
+}
+
+:global(.react-grid-layout .react-grid-item > .react-resizable-handle) {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  bottom: 0;
+  right: 0;
+  cursor: se-resize;
+  z-index: 10;
+}
+
+:global(.react-grid-layout .react-grid-item > .react-resizable-handle::after) {
+  content: "";
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  width: 5px;
+  height: 5px;
+  border-right: 2px solid rgba(0, 0, 0, 0.4);
+  border-bottom: 2px solid rgba(0, 0, 0, 0.4);
+}
+
+/* Ensure proper widget sizing */
+:global(.react-grid-item > div) {
+  width: 100%;
+  height: 100%;
+}
+
+/* Fix dropdown z-index issues */
+:global(.react-grid-item .filter-panel),
+:global(.react-grid-item .filter-popover),
+:global(.react-grid-item .dropdown-menu),
+:global(.react-grid-item .popover),
+:global(.react-grid-item .tooltip) {
+  z-index: 9999 !important;
+}
+
+/* Ensure dropdowns are not clipped by grid layout */
+:global(.react-grid-item) {
+  overflow: visible !important;
+}
+
+/* Fix for any nested dropdowns or popovers */
+:global(.react-grid-item [data-radix-popper-content-wrapper]),
+:global(.react-grid-item [data-radix-tooltip-content]),
+:global(.react-grid-item [data-radix-popover-content]),
+:global(.react-grid-item [data-radix-dropdown-menu-content]) {
+  z-index: 9999 !important;
+}
+
+/* Ensure filter panels have proper stacking context */
+:global(.react-grid-item .filter-panel) {
+  position: relative;
+  z-index: 1000;
+}
+
+/* Fix for any floating elements inside widgets */
+:global(.react-grid-item .floating-element),
+:global(.react-grid-item .dropdown),
+:global(.react-grid-item .popover-content) {
+  z-index: 9999 !important;
+  position: relative;
+}
+
+/* Additional fixes for Radix UI components */
+:global(.react-grid-item [data-radix-popper-content-wrapper]) {
+  z-index: 9999 !important;
+  position: relative;
+}
+
+/* Ensure dropdowns render above grid items */
+:global(.react-grid-item .filter-panel .dropdown-menu),
+:global(.react-grid-item .filter-panel .popover),
+:global(.react-grid-item .filter-panel .tooltip) {
+  z-index: 10000 !important;
+  position: relative;
+}
+
+/* Fix for any portal-rendered dropdowns */
+:global(body > [data-radix-popper-content-wrapper]),
+:global(body > [data-radix-tooltip-content]),
+:global(body > [data-radix-popover-content]),
+:global(body > [data-radix-dropdown-menu-content]) {
+  z-index: 9999 !important;
+}
+
+/* Ensure the portal container is above everything */
+:global(#dashboard-dropdown-portal) {
+  z-index: 9999 !important;
+  position: relative;
+}
+
+/* Fix dropdown positioning - ensure they're positioned correctly relative to triggers */
+:global(.react-grid-item .filter-panel .dropdown),
+:global(.react-grid-item .filter-panel .popover),
+:global(.react-grid-item .filter-panel .tooltip),
+:global(.react-grid-item .filter-panel .dropdown-menu) {
+  position: absolute !important;
+  /* Remove transform interference completely */
+  transform: none !important;
+  /* Reset positioning to let the dropdown library handle it */
+  top: auto !important;
+  left: auto !important;
+  /* Ensure proper z-index */
+  z-index: 10000 !important;
+}
+
+/* Fix for Radix UI positioning - use absolute positioning for better anchor calculation */
+:global(.react-grid-item [data-radix-popper-content-wrapper]),
+:global(.react-grid-item [data-radix-dropdown-menu-content]) {
+  position: absolute !important;
+  /* Remove transform interference completely */
+  transform: none !important;
+  /* Reset positioning to let Radix handle it */
+  top: auto !important;
+  left: auto !important;
+  /* Ensure proper z-index */
+  z-index: 10000 !important;
+}
+
+/* Ensure filter panels don't interfere with dropdown positioning */
+:global(.react-grid-item .filter-panel) {
+  position: relative !important;
+  /* Remove transform interference for dropdown positioning */
+  transform: none !important;
+  /* Ensure proper stacking context */
+  z-index: 1;
+}
+
+/* Override any grid positioning that might interfere */
+:global(.react-grid-item) {
+  /* Ensure proper positioning context */
+  position: relative !important;
+  /* Remove transform interference for dropdown positioning */
+  transform: none !important;
+  /* Allow proper overflow for dropdowns */
+  overflow: visible !important;
+}
+
+/* Ensure dropdowns render at the correct position */
+:global(.react-grid-item .filter-panel .dropdown-menu),
+:global(.react-grid-item .filter-panel .popover-content),
+:global(.react-grid-item .filter-panel .tooltip-content) {
+  /* Use absolute positioning for accurate placement */
+  position: absolute !important;
+  /* Remove transform interference completely */
+  transform: none !important;
+  /* Ensure high z-index */
+  z-index: 10000 !important;
+  /* Reset positioning to let dropdown library handle it */
+  top: auto !important;
+  left: auto !important;
+}
+
+/* Additional positioning fixes for dropdowns */
+:global(.react-grid-item .filter-panel) {
+  /* Ensure proper positioning context for dropdowns */
+  position: relative !important;
+  /* Remove transform interference for dropdown positioning */
+  transform: none !important;
+  /* Ensure proper stacking context */
+  z-index: 1;
+  /* Allow dropdowns to position correctly */
+  overflow: visible !important;
+}
+
+/* Fix for dropdown positioning relative to their triggers */
+:global(.react-grid-item .filter-panel .dropdown),
+:global(.react-grid-item .filter-panel .popover),
+:global(.react-grid-item .filter-panel .tooltip) {
+  /* Ensure proper positioning relative to trigger */
+  position: absolute !important;
+  /* Remove transform interference completely */
+  transform: none !important;
+  /* Reset positioning to let dropdown library handle it */
+  top: auto !important;
+  left: auto !important;
+  /* Ensure proper z-index */
+  z-index: 10000 !important;
+}
+
+/* Ensure Radix UI components position correctly */
+:global(.react-grid-item [data-radix-popper-content-wrapper]) {
+  /* Use absolute positioning for better anchor calculation */
+  position: absolute !important;
+  /* Remove transform interference completely */
+  transform: none !important;
+  /* Reset positioning to let Radix handle it */
+  top: auto !important;
+  left: auto !important;
+  /* Ensure proper z-index */
+  z-index: 10000 !important;
+}
+
+/* Additional fixes for clean positioning context */
+:global(.react-grid-item) {
+  /* Ensure clean positioning context for dropdowns */
+  position: relative !important;
+  /* Remove all transform interference */
+  transform: none !important;
+  /* Allow proper overflow for dropdowns */
+  overflow: visible !important;
+  /* Ensure proper stacking context */
+  isolation: isolate;
+}
+
+/* Ensure dropdowns have clean positioning context */
+:global(.react-grid-item .filter-panel),
+:global(.react-grid-item .filter-popover),
+:global(.react-grid-item .dropdown-menu),
+:global(.react-grid-item .popover),
+:global(.react-grid-item .tooltip) {
+  /* Ensure clean positioning context */
+  position: relative !important;
+  /* Remove transform interference */
+  transform: none !important;
+  /* Ensure proper z-index */
+  z-index: 10000 !important;
+}
+
+/* Fix for any nested positioning issues */
+:global(.react-grid-item *) {
+  /* Ensure no transform interference in child elements */
+  transform: none !important;
+}
+
+/* Ensure proper stacking context without transforms */
+:global(.react-grid-layout) {
+  position: relative;
+  transition: height 200ms ease;
+  /* Ensure proper stacking context without transforms */
+  z-index: 1;
+  /* Remove any transform interference */
+  transform: none !important;
+}
+
+/* Dashboard Grid Custom Styles */
+
+/* Grid container */
+:global(.layout) {
+  background: transparent;
+}
+
+/* Grid items (widgets) */
+:global(.react-grid-item.cssTransforms) {
+  transition-property: transform, width, height;
+}
+
+/* Resize handles */
+:global(.react-resizable-handle) {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  background-repeat: no-repeat;
+  background-origin: content-box;
+  box-sizing: border-box;
+  cursor: se-resize;
+  padding: 0 3px 3px 0;
+}
+
+:global(.react-resizable-handle-se) {
+  bottom: 0;
+  right: 0;
+  cursor: se-resize;
+  background-image: url("data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAiIGhlaWdodD0iMjAiIHZpZXdCb3g9IjAgMCAyMCAyMCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTE4IDE4SDE2VjE2SDE4VjE4Wk0xOCAxNEgxNlYxMkgxOFYxNFpNMTQgMThIMTJWMThIMTRaTTE4IDEwSDE2VjhIMThWMThaIiBmaWxsPSJjdXJyZW50Q29sb3IiLz4KPC9zdmc+");
+}
+
+/* Widget styling */
+:global(.widget-drag-handle) {
+  cursor: move;
+  user-select: none;
+}
+
+:global(.widget-drag-handle:hover) {
+  background-color: hsl(var(--muted) / 0.5);
+}
+
+/* Responsive breakpoints */
+@media (max-width: 1200px) {
+  :global(.layout) {
+    margin: 0 8px;
+  }
+}
+
+@media (max-width: 768px) {
+  :global(.layout) {
+    margin: 0 4px;
+  }
+
+  :global(.react-grid-item) {
+    margin-bottom: 8px;
+  }
+}
+
+/* Animation for widget selection */
+:global(.react-grid-item.selected) {
+  box-shadow: 0 0 0 2px hsl(var(--primary) / 0.5);
+}
+
+/* Smooth transitions for all interactive elements */
+:global(.react-grid-item *) {
+  transition: all 150ms ease;
+}
+
+/* Better focus states for accessibility */
+:global(.react-grid-item:focus-within) {
+  outline: 2px solid hsl(var(--primary));
+  outline-offset: 2px;
+}

@@ -139,12 +139,13 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
           ...prev,
           [filterLabel]: "",
         }));
+        // Set loading state to show loading indicator
         setFilterSearchLoading((prev) => ({
           ...prev,
-          [filterLabel]: false,
+          [filterLabel]: true,
         }));
-        // Load initial options
-        loadMoreFilterOptions(filterLabel, true);
+        // Load initial options with empty search term
+        loadMoreFilterOptions(filterLabel, true, "");
       }
     }
 
@@ -189,7 +190,8 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
   // Load more filter options for lazy loading
   const loadMoreFilterOptions = async (
     filterLabel: string,
-    resetPagination: boolean = false
+    resetPagination: boolean = false,
+    searchTermOverride?: string
   ) => {
     if (!onLoadMoreFilterOptions) return;
 
@@ -216,7 +218,11 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
 
     try {
       const limit = 50; // Default page size
-      const searchTerm = filterSearchTerms[filterLabel] || "";
+      // Use the override search term if provided, otherwise fall back to state
+      const searchTerm =
+        searchTermOverride !== undefined
+          ? searchTermOverride
+          : filterSearchTerms[filterLabel] || "";
       const result = await onLoadMoreFilterOptions(
         filterLabel,
         resetPagination ? 1 : currentPagination.page,
@@ -288,14 +294,15 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
 
     // Load more when user scrolls to 80% of the dropdown
     if (scrollTop + clientHeight >= scrollHeight * 0.8) {
-      loadMoreFilterOptions(filterLabel);
+      loadMoreFilterOptions(filterLabel, false);
     }
   };
 
-  // Debounced search handler
+  // Debounced search handler with minimal delay to prevent character lag
   const debouncedSearchRef = useRef<Record<string, NodeJS.Timeout>>({});
 
   const handleFilterSearch = (filterLabel: string, searchTerm: string) => {
+    // Update search term immediately for responsive UI
     setFilterSearchTerms((prev) => ({
       ...prev,
       [filterLabel]: searchTerm,
@@ -308,25 +315,27 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
 
     // If search term is empty, reset to initial options immediately
     if (!searchTerm.trim()) {
+      // Set loading state to show loading indicator
       setFilterSearchLoading((prev) => ({
         ...prev,
-        [filterLabel]: false,
+        [filterLabel]: true,
       }));
       // Load initial options without search immediately (no debounce for clearing)
-      loadMoreFilterOptions(filterLabel, true);
+      loadMoreFilterOptions(filterLabel, true, "");
       return;
     }
 
-    // Set search loading state
+    // Set search loading state immediately for better UX
     setFilterSearchLoading((prev) => ({
       ...prev,
       [filterLabel]: true,
     }));
 
-    // Debounce search to avoid too many API calls
+    // Use minimal debounce delay to prevent character lag while still avoiding excessive API calls
     debouncedSearchRef.current[filterLabel] = setTimeout(() => {
-      loadMoreFilterOptions(filterLabel, true);
-    }, 300);
+      // Pass the search term directly to avoid stale closure issues
+      loadMoreFilterOptions(filterLabel, true, searchTerm);
+    }, 50);
   };
 
   // Prevent body scroll when dropdown is open
@@ -538,9 +547,11 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                                   ...prev,
                                   [filter.label]: "",
                                 }));
+
+                                // Set loading state to show loading indicator
                                 setFilterSearchLoading((prev) => ({
                                   ...prev,
-                                  [filter.label]: false,
+                                  [filter.label]: true,
                                 }));
 
                                 // Clear the current filter options first to show loading state
@@ -548,29 +559,8 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                                   onFilterOptionsUpdate(filter.label, []);
                                 }
 
-                                // Directly call the API to load initial options with empty search
-                                if (onLoadMoreFilterOptions) {
-                                  onLoadMoreFilterOptions(
-                                    filter.label,
-                                    1,
-                                    50,
-                                    ""
-                                  )
-                                    .then((result) => {
-                                      if (onFilterOptionsUpdate) {
-                                        onFilterOptionsUpdate(
-                                          filter.label,
-                                          result.options
-                                        );
-                                      }
-                                    })
-                                    .catch((error) => {
-                                      console.error(
-                                        `Failed to load initial options for ${filter.label}:`,
-                                        error
-                                      );
-                                    });
-                                }
+                                // Use the consistent loadMoreFilterOptions function to reload initial options
+                                loadMoreFilterOptions(filter.label, true, "");
                               }}
                               className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
                               type="button"
@@ -650,7 +640,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                             !filterPagination[filter.label]?.loading && (
                               <button
                                 onClick={() =>
-                                  loadMoreFilterOptions(filter.label)
+                                  loadMoreFilterOptions(filter.label, false)
                                 }
                                 className="w-full text-left px-3 py-2 text-sm text-blue-600 hover:bg-blue-50 transition-colors border-t border-border"
                               >
