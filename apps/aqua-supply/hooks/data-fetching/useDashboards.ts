@@ -585,15 +585,29 @@ const mockDashboards: Dashboard[] = [
                 columns: [
                   {
                     key: "plant_lot_number",
-                    title: "Plant Lot Number",
+                    title: "Lot ID",
                     type: "text",
                     sortable: true,
                     width: "150px",
                   },
                   {
-                    key: "grn_id",
-                    title: "GRN ID",
+                    key: "grn_count",
+                    title: "GRN Count",
                     type: "text",
+                    sortable: true,
+                    width: "120px",
+                  },
+                  {
+                    key: "grn_quantity",
+                    title: "GRN Weight",
+                    type: "text",
+                    sortable: true,
+                    width: "120px",
+                  },
+                  {
+                    key: "grn_date",
+                    title: "GRN Date",
+                    type: "date",
                     sortable: true,
                     width: "120px",
                   },
@@ -623,8 +637,10 @@ const mockDashboards: Dashboard[] = [
                   measures: ["OPEN_GRN_STATUS.total_records"],
                   dimensions: [
                     "OPEN_GRN_STATUS.plant_lot_number",
-                    "OPEN_GRN_STATUS.grn_id",
+                    "OPEN_GRN_STATUS.grn_count",
+                    "OPEN_GRN_STATUS.grn_quantity",
                     "OPEN_GRN_STATUS.product_name",
+                    "OPEN_GRN_STATUS.grn_date"
                   ],
                   filters: [],
                   order: {
