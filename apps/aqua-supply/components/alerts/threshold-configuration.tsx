@@ -11,7 +11,13 @@ import {
   SelectValue,
 } from "@/components/ui/select/select";
 import { Switch } from "@/components/ui/switch";
-import { CookingStage, GradingStage, PackingStage, RowOp, SoakingStage } from "@/contexts/alert-context";
+import {
+  CookingStage,
+  GradingStage,
+  PackingStage,
+  RowOp,
+  SoakingStage,
+} from "@/contexts/alert-context";
 import { Field, Section, Stage } from "@/hooks/data-fetching/useAlerts";
 import { useThresholdConfiguration } from "@/hooks/use-threshold-configuration";
 import { mockSKUOptions, mockSpeciesOptions } from "@/utilities/alert-utils";
@@ -226,7 +232,6 @@ export default function ThresholdConfiguration() {
               )}
             </div>
           )}
-
           {/* Action buttons */}
           <div className="flex gap-2">
             {stage.actions.map((action) => (
@@ -275,11 +280,9 @@ export default function ThresholdConfiguration() {
             <h2 className="text-base font-semibold text-text">
               {stageThresholdConfig?.title}
             </h2>
-         
           </div>
         </div>
         <div className="flex items-center gap-2">
-          
           <span className="text-sm text-gray-500 font-medium">
             {isOverrideEnabled ? "Override" : "Override"}
           </span>
@@ -292,8 +295,7 @@ export default function ThresholdConfiguration() {
 
       {/* Stages */}
       <div className={isOverrideEnabled ? "mt-4" : ""}>
-
-      {isOverrideEnabled && stageThresholdConfig?.stages.map(renderStage)}
+        {isOverrideEnabled && stageThresholdConfig?.stages.map(renderStage)}
       </div>
     </div>
   );
