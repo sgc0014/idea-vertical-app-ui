@@ -2,21 +2,28 @@
 
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import InputWithLabel, {
-  InputType,
-} from "@workspace/ui/components/input-with-label";
 import {
   CookingStage,
   GradingStage,
   PackingStage,
   RowOp,
   SoakingStage,
+  useAlert,
 } from "@/contexts/alert-context";
-import { Field, Section, Stage } from "@/hooks/data-fetching/useAlerts";
+import {
+  Field,
+  Section,
+  Stage,
+  useSaveAlertSettings,
+} from "@/hooks/data-fetching/useAlerts";
+import { useCubeQuery } from "@/hooks/data-fetching/useCubeQuery";
 import { useThresholdConfiguration } from "@/hooks/use-threshold-configuration";
-import { mockSKUOptions, mockSpeciesOptions } from "@/utilities/alert-utils";
+import { toast } from "@/hooks/use-toast";
+import InputWithLabel, {
+  InputType,
+} from "@workspace/ui/components/input-with-label";
 import { Plus, X } from "lucide-react";
-import { useCallback } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 export default function ThresholdConfiguration() {
   const {
@@ -32,18 +39,101 @@ export default function ThresholdConfiguration() {
     listForStage,
   } = useThresholdConfiguration();
 
-  const getFieldOptions = useCallback((field: Field) => {
-    if (field.inputType !== "dropdown") return undefined;
+  const { alertSettings } = useAlert();
 
-    const options = field.id.includes("sku")
-      ? mockSKUOptions
-      : mockSpeciesOptions;
+  const { mutateAsync: saveSettings, isPending: isSaving } =
+    useSaveAlertSettings();
+  const [savingSection, setSavingSection] = useState<string | null>(null);
 
-    return options.map((option) => ({
-      label: option,
-      value: option,
-    }));
-  }, []);
+  // Component for fields with dynamic options from Cube.js
+  const DynamicFieldWithOptions = ({
+    field,
+    value,
+    onChange,
+    error,
+  }: {
+    field: Field;
+    value: any;
+    onChange: (value: any) => void;
+    error?: string;
+  }) => {
+    const shouldFetch = !!field.query && field.inputType === "dropdown";
+
+    const cubeQueryConfig = useMemo(() => {
+      if (!shouldFetch || !field.query) return null;
+
+      const dimensions = field.query.dimensions || [];
+      const timeDimensions = field.query.timeDimensions || [];
+
+      // Ensure we have at least one dimension or timeDimension
+      if (dimensions.length === 0 && timeDimensions.length === 0) {
+        console.warn(
+          `Field ${field.id} has no dimensions or timeDimensions in query`,
+          field.query
+        );
+        return null;
+      }
+
+      return {
+        measures: [],
+        dimensions: dimensions,
+        filters: [],
+        timeDimensions: timeDimensions.map((td: any) => ({
+          dimension: td,
+          dateRange: undefined,
+          granularity: "day", // Add default granularity for timeDimensions
+        })),
+        order: (field.query.order || {}) as Record<string, "asc" | "desc">,
+        limit: 1000,
+      };
+    }, [shouldFetch, field.query, field.id]);
+
+    const { data, loading } = useCubeQuery(
+      cubeQueryConfig,
+      undefined,
+      !!cubeQueryConfig
+    );
+
+    const options = useMemo(() => {
+      if (!shouldFetch || !cubeQueryConfig) {
+        // Return empty options for fields without valid query
+        return [];
+      }
+
+      // Transform Cube.js data to dropdown options
+      return (
+        data?.map((item) => {
+          const dimensionKey = field.query?.dimensions?.[0];
+          const value = dimensionKey
+            ? item[dimensionKey]
+            : Object.values(item)[0];
+          return {
+            label: String(value),
+            value: String(value),
+          };
+        }) || []
+      );
+    }, [shouldFetch, cubeQueryConfig, data, field.query]);
+    return (
+      <div className="space-y-2">
+        <InputWithLabel
+          label={field.label}
+          type={field.inputType as InputType}
+          isRequired={field.required}
+          options={options}
+          value={value}
+          onChange={onChange}
+          className={error ? "border-red-500" : ""}
+          isDisabled={loading && !!cubeQueryConfig}
+        />
+        {error && <p className="text-sm text-red-500">{error}</p>}
+
+        {loading && cubeQueryConfig && (
+          <p className="text-sm text-gray-500">Loading options...</p>
+        )}
+      </div>
+    );
+  };
 
   const renderField = useCallback(
     (
@@ -52,13 +142,25 @@ export default function ThresholdConfiguration() {
       onChange: (value: any) => void,
       error?: string
     ) => {
+      // Use dynamic component for dropdown fields (with or without queries)
+      if (field.inputType === "dropdown") {
+        return (
+          <DynamicFieldWithOptions
+            field={field}
+            value={value}
+            onChange={onChange}
+            error={error}
+          />
+        );
+      }
+
+      // Use standard component for non-dropdown fields
       return (
         <div className="space-y-2">
           <InputWithLabel
             label={field.label}
             type={field.inputType as InputType}
             isRequired={field.required}
-            options={getFieldOptions(field)}
             value={value}
             onChange={onChange}
             className={error ? "border-red-500" : ""}
@@ -67,7 +169,7 @@ export default function ThresholdConfiguration() {
         </div>
       );
     },
-    [getFieldOptions]
+    []
   );
 
   const renderSection = useCallback(
@@ -94,7 +196,7 @@ export default function ThresholdConfiguration() {
         .replace("{min_count}-{max_count}", range || "range")
         .replace("{min_count}", minC || "min")
         .replace("{max_count}", maxC || "max");
-
+      console.log("entry", entry, subtitle);
       subtitle = subtitle.replace(
         "{species_name}",
         entry.species_name || "Species"
@@ -131,6 +233,108 @@ export default function ThresholdConfiguration() {
     },
     [renderField, updateDynamicEntry, validationErrors]
   );
+
+  // Save function for thresholds
+  const saveThresholds = async () => {
+    setSavingSection("thresholds");
+    try {
+      const formatThreshold = (thresholds: any[], stageType: string) => {
+        return thresholds.map((threshold) => {
+          const baseThreshold = {
+            operation: threshold.operation || "add",
+            id: threshold.id?.includes("temp_id") ? undefined : threshold.id,
+          };
+
+          switch (stageType) {
+            case "grading":
+              return {
+                ...baseThreshold,
+                grading_count: threshold.grading_count,
+                species_name: threshold.species_name,
+                yield_loss_threshold: threshold.yield_loss_threshold,
+                accepted_yield: threshold.accepted_yield,
+              };
+            case "cooking":
+              return {
+                ...baseThreshold,
+                cooking_sku: threshold.cooking_sku,
+                min_time: threshold.min_time,
+                max_time: threshold.max_time,
+                min_temp: threshold.min_temp,
+                max_temp: threshold.max_temp,
+              };
+            case "packing":
+              return {
+                ...baseThreshold,
+                packing_sku: threshold.packing_sku,
+                yield_loss_threshold: threshold.yield_loss_threshold,
+                accepted_yield: threshold.accepted_yield,
+              };
+            case "soaking":
+              return {
+                ...baseThreshold,
+                soaking_sku: threshold.soaking_sku,
+                min_time: threshold.min_time,
+                max_time: threshold.max_time,
+                min_temp: threshold.min_temp,
+                max_temp: threshold.max_temp,
+                yield_loss_threshold: threshold.yield_loss_threshold,
+                accepted_yield: threshold.accepted_yield,
+              };
+            default:
+              return baseThreshold;
+          }
+        });
+      };
+
+      await saveSettings({
+        alert_status: {},
+        stages: {
+          grading: {
+            threshold: formatThreshold(
+              alertSettings.stages.grading.threshold,
+              "grading"
+            ) as any,
+            recipients: [],
+          },
+          cooking: {
+            threshold: formatThreshold(
+              alertSettings.stages.cooking.threshold,
+              "cooking"
+            ) as any,
+            recipients: [],
+          },
+          packing: {
+            threshold: formatThreshold(
+              alertSettings.stages.packing.threshold,
+              "packing"
+            ) as any,
+            recipients: [],
+          },
+          soaking: {
+            threshold: formatThreshold(
+              alertSettings.stages.soaking.threshold,
+              "soaking"
+            ) as any,
+            recipients: [],
+          },
+        },
+      });
+      toast({
+        title: "Success",
+        description: "Threshold settings saved successfully",
+      });
+    } catch (error) {
+      console.error(error);
+      toast({
+        title: "Error",
+        description: "Failed to save threshold settings",
+        variant: "destructive",
+      });
+    } finally {
+      setSavingSection(null);
+    }
+  };
 
   const renderStage = useCallback(
     (stage: Stage) => {
@@ -269,6 +473,20 @@ export default function ThresholdConfiguration() {
       <div className={isOverrideEnabled ? "mt-4" : ""}>
         {isOverrideEnabled && stageThresholdConfig?.stages.map(renderStage)}
       </div>
+
+      {/* Save button for Threshold Configuration */}
+      {isOverrideEnabled && (
+        <div className="flex justify-end mt-6 pt-4 border-t border-border">
+          <Button
+            onClick={saveThresholds}
+            disabled={isSaving && savingSection === "thresholds"}
+            className="bg-primary hover:bg-primary/90"
+            size="sm"
+          >
+            {isSaving && savingSection === "thresholds" ? "Saving..." : "Save"}
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

@@ -11,7 +11,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { useAlert } from "@/contexts/alert-context";
+import { useSaveAlertSettings } from "@/hooks/data-fetching/useAlerts";
 import { useAlertSettings } from "@/hooks/use-alert-settings";
+import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { displayRecipients, splitAlertId } from "@/utilities/alert-utils";
 import { PanelRightOpen, Plus, Settings, X } from "lucide-react";
@@ -37,7 +39,14 @@ export default function AlertSettings({
     removeRecipient,
   } = useAlertSettings();
 
-  const { recipients: contextRecipients } = useAlert();
+  const {
+    recipients: contextRecipients,
+    alertSettings,
+    recipients,
+  } = useAlert();
+  const { mutateAsync: saveSettings, isPending: isSaving } =
+    useSaveAlertSettings();
+  const [savingSection, setSavingSection] = useState<string | null>(null);
 
   // State to track expanded/collapsed state for each alert
   const [expandedAlerts, setExpandedAlerts] = useState<Set<string>>(new Set());
@@ -56,6 +65,78 @@ export default function AlertSettings({
   };
 
   const isExpanded = (alertId: string) => expandedAlerts.has(alertId);
+
+  // Save functions for each section
+  const saveAlertStatus = async () => {
+    setSavingSection("alert_status");
+    try {
+      const alertStatus = alertSettings.alert_status.reduce(
+        (acc, status) => {
+          const key = status.alert_type.toLowerCase();
+          acc[key] = status.status;
+          return acc;
+        },
+        {} as Record<string, boolean>
+      );
+
+      await saveSettings({
+        alert_status: alertStatus,
+      });
+      toast({
+        title: "Success",
+        description: "Alert settings saved successfully",
+      });
+    } catch (error) {
+      console.error(error);
+      toast({
+        title: "Error",
+        description: "Failed to save alert settings",
+        variant: "destructive",
+      });
+    } finally {
+      setSavingSection(null);
+    }
+  };
+
+  const saveRecipients = async () => {
+    setSavingSection("recipients");
+    try {
+      const formatRecipients = (stageRecipients: any[]) => {
+        return stageRecipients.map((recipient) => ({
+          alert_type: recipient.alert_type,
+          value: {
+            add: recipient.value.add,
+            remove: recipient.value.remove,
+          },
+        }));
+      };
+
+      await saveSettings({
+        stages: {
+          grading: {
+            threshold: [],
+            recipients: formatRecipients(recipients.grading.recipients),
+          },
+          cooking: {
+            threshold: [],
+            recipients: formatRecipients(recipients.cooking.recipients),
+          },
+          packing: {
+            threshold: [],
+            recipients: formatRecipients(recipients.packing.recipients),
+          },
+          soaking: {
+            threshold: [],
+            recipients: formatRecipients(recipients.soaking.recipients),
+          },
+        },
+      });
+    } catch (error) {
+      console.error(error);
+    } finally {
+      setSavingSection(null);
+    }
+  };
 
   // Precompute sections from manifest for stable rendering
   const sections = useMemo(
@@ -106,40 +187,58 @@ export default function AlertSettings({
             <AccordionContent className="space-y-6 pt-4">
               {/* Alert Type Toggles */}
               {section.items && (
-                <div className="grid grid-cols-1  gap-5">
-                  {section.items.map((alertType: any) => {
-                    const idLower = alertType.id.toLowerCase();
+                <div className="space-y-4">
+                  <div className="grid grid-cols-1  gap-5">
+                    {section.items.map((alertType: any) => {
+                      const idLower = alertType.id.toLowerCase();
 
-                    return (
-                      <div
-                        key={alertType.id}
-                        className="flex items-center justify-between "
-                      >
-                        <div className="flex items-center space-x-3">
-                          <div>
-                            <div className="flex gap-2 items-center">
-                              {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img
-                                src={alertType.icon}
-                                alt="icon"
-                                className="w-4 h-4"
-                              />
-                              <h4 className="font-medium text-text text-sm">
-                                {alertType.label}
-                              </h4>
+                      return (
+                        <div
+                          key={alertType.id}
+                          className="flex items-center justify-between "
+                        >
+                          <div className="flex items-center space-x-3">
+                            <div>
+                              <div className="flex gap-2 items-center">
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img
+                                  src={alertType.icon}
+                                  alt="icon"
+                                  className="w-4 h-4"
+                                />
+                                <h4 className="font-medium text-text text-sm">
+                                  {alertType.label}
+                                </h4>
+                              </div>
+                              <p className="text-sm font-normal text-gray-500 ">
+                                {alertType.description}
+                              </p>
                             </div>
-                            <p className="text-sm font-normal text-gray-500 ">
-                              {alertType.description}
-                            </p>
                           </div>
+                          <Switch
+                            checked={!!alertTypeStates[idLower]}
+                            onCheckedChange={() =>
+                              handleAlertTypeToggle(idLower)
+                            }
+                          />
                         </div>
-                        <Switch
-                          checked={!!alertTypeStates[idLower]}
-                          onCheckedChange={() => handleAlertTypeToggle(idLower)}
-                        />
-                      </div>
-                    );
-                  })}
+                      );
+                    })}
+                  </div>
+
+                  {/* Save button for Alert Type Toggles */}
+                  <div className="flex justify-end pt-2">
+                    <Button
+                      onClick={saveAlertStatus}
+                      disabled={isSaving && savingSection === "alert_status"}
+                      className="bg-primary hover:bg-primary/90"
+                      size="sm"
+                    >
+                      {isSaving && savingSection === "alert_status"
+                        ? "Saving..."
+                        : "Save"}
+                    </Button>
+                  </div>
                 </div>
               )}
 
@@ -287,6 +386,20 @@ export default function AlertSettings({
                       </div>
                     </div>
                   ))}
+
+                  {/* Save button for Stage-specific Recipients */}
+                  <div className="flex justify-end pt-2">
+                    <Button
+                      onClick={saveRecipients}
+                      disabled={isSaving && savingSection === "recipients"}
+                      className="bg-primary hover:bg-primary/90"
+                      size="sm"
+                    >
+                      {isSaving && savingSection === "recipients"
+                        ? "Saving..."
+                        : "Save "}
+                    </Button>
+                  </div>
                 </div>
               )}
             </AccordionContent>

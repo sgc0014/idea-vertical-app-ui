@@ -91,10 +91,10 @@ export interface AlertSettings {
 
 // Interface for the API payload structure
 export interface AlertSettingsPayload {
-  alert_status: Record<string, boolean>;
-  stages: {
+  alert_status?: Record<string, boolean>;
+  stages?: {
     grading: {
-      threshold: Array<{
+      threshold?: Array<{
         operation: string;
         id?: string;
         grading_count: string;
@@ -102,7 +102,7 @@ export interface AlertSettingsPayload {
         yield_loss_threshold: number;
         accepted_yield: number;
       }>;
-      recipients: Array<{
+      recipients?: Array<{
         alert_type: string;
         value: {
           add: string[];
@@ -111,7 +111,7 @@ export interface AlertSettingsPayload {
       }>;
     };
     cooking: {
-      threshold: Array<{
+      threshold?: Array<{
         operation: string;
         id?: string;
         cooking_sku: string;
@@ -120,7 +120,7 @@ export interface AlertSettingsPayload {
         min_temp: number;
         max_temp: number;
       }>;
-      recipients: Array<{
+      recipients?: Array<{
         alert_type: string;
         value: {
           add: string[];
@@ -129,14 +129,14 @@ export interface AlertSettingsPayload {
       }>;
     };
     packing: {
-      threshold: Array<{
+      threshold?: Array<{
         operation: string;
         id?: string;
         packing_sku: string;
         yield_loss_threshold: number;
         accepted_yield: number;
       }>;
-      recipients: Array<{
+      recipients?: Array<{
         alert_type: string;
         value: {
           add: string[];
@@ -145,7 +145,7 @@ export interface AlertSettingsPayload {
       }>;
     };
     soaking: {
-      threshold: Array<{
+      threshold?: Array<{
         operation: string;
         id?: string;
         soaking_sku: string;
@@ -156,7 +156,7 @@ export interface AlertSettingsPayload {
         yield_loss_threshold: number;
         accepted_yield: number;
       }>;
-      recipients: Array<{
+      recipients?: Array<{
         alert_type: string;
         value: {
           add: string[];
@@ -164,18 +164,6 @@ export interface AlertSettingsPayload {
         };
       }>;
     };
-  };
-  cooking: {
-    threshold: CookingStage[];
-    recipients: RecipientEntry[];
-  };
-  packing: {
-    threshold: PackingStage[];
-    recipients: RecipientEntry[];
-  };
-  soaking: {
-    threshold: SoakingStage[];
-    recipients: RecipientEntry[];
   };
 }
 export interface AlertSettings {

@@ -3,33 +3,14 @@ import AlertSettings from "@/components/alerts/alerts-setting";
 import ThresholdConfiguration from "@/components/alerts/threshold-configuration";
 import DashboardLayout from "@/components/layouts/dashboard-layout";
 import { Button } from "@/components/ui/button";
-import { useAlert } from "@/contexts/alert-context";
-import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { Settings } from "lucide-react";
 import { ReactElement, useState } from "react";
 
 function AlertPageContent() {
-  const { isSaving, saveAlertSettings } = useAlert();
-  const { toast } = useToast();
   const [isSettingsCollapsed, setIsSettingsCollapsed] = useState(false);
 
-  const handleSaveSettings = async () => {
-    try {
-      await saveAlertSettings();
-      toast({
-        title: "Success",
-        description: "Alert settings saved successfully",
-      });
-    } catch (error: any) {
-      console.log("error==>", error);
-      toast({
-        title: "Error",
-        description: "Failed to save alert settings",
-        variant: "destructive",
-      });
-    }
-  };
+
 
   const toggleSettings = () => {
     setIsSettingsCollapsed(!isSettingsCollapsed);
@@ -70,17 +51,7 @@ function AlertPageContent() {
                 </div>
               </div>
               
-              {/* Fixed footer with save button */}
-              <div className="border-t border-gray-200 dark:border-gray-700 p-4 bg-white dark:bg-background">
-                <Button
-                  variant="default"
-                  className="w-full"
-                  onClick={handleSaveSettings}
-                  disabled={isSaving}
-                >
-                  {isSaving ? "Saving..." : "Save Settings"}
-                </Button>
-              </div>
+             
             </div>
           )}
         </div>
