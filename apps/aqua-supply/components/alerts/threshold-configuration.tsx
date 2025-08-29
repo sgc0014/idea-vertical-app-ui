@@ -1,16 +1,10 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select/select";
 import { Switch } from "@/components/ui/switch";
+import InputWithLabel, {
+  InputType,
+} from "@workspace/ui/components/input-with-label";
 import {
   CookingStage,
   GradingStage,
@@ -38,6 +32,19 @@ export default function ThresholdConfiguration() {
     listForStage,
   } = useThresholdConfiguration();
 
+  const getFieldOptions = useCallback((field: Field) => {
+    if (field.inputType !== "dropdown") return undefined;
+
+    const options = field.id.includes("sku")
+      ? mockSKUOptions
+      : mockSpeciesOptions;
+
+    return options.map((option) => ({
+      label: option,
+      value: option,
+    }));
+  }, []);
+
   const renderField = useCallback(
     (
       field: Field,
@@ -45,57 +52,22 @@ export default function ThresholdConfiguration() {
       onChange: (value: any) => void,
       error?: string
     ) => {
-      switch (field.inputType) {
-        case "dropdown":
-          const options = field.id.includes("sku")
-            ? mockSKUOptions
-            : mockSpeciesOptions;
-          return (
-            <div className="space-y-2">
-              <Label className="text-sm font-medium">
-                {field.label}
-                {field.required && <span className="text-red-500 ml-1">*</span>}
-              </Label>
-              <Select value={value} onValueChange={onChange}>
-                <SelectTrigger className={error ? "border-red-500" : ""}>
-                  <SelectValue
-                    placeholder={`Select ${field.label.toLowerCase()}`}
-                  />
-                </SelectTrigger>
-                <SelectContent>
-                  {options.map((option) => (
-                    <SelectItem key={option} value={option}>
-                      {option}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {error && <p className="text-sm text-red-500">{error}</p>}
-            </div>
-          );
-
-        default:
-          return (
-            <div className="space-y-2">
-              <Label className="text-sm font-medium">
-                {field.label}
-                {field.required && <span className="text-red-500 ml-1">*</span>}
-              </Label>
-              <Input
-                type={field.inputType}
-                value={value}
-                onChange={(e) => onChange(e.target.value)}
-                min={field.minLimit}
-                max={field.maxLimit}
-                placeholder={`Enter ${field.label.toLowerCase()}`}
-                className={error ? "border-red-500" : ""}
-              />
-              {error && <p className="text-sm text-red-500">{error}</p>}
-            </div>
-          );
-      }
+      return (
+        <div className="space-y-2">
+          <InputWithLabel
+            label={field.label}
+            type={field.inputType as InputType}
+            isRequired={field.required}
+            options={getFieldOptions(field)}
+            value={value}
+            onChange={onChange}
+            className={error ? "border-red-500" : ""}
+          />
+          {error && <p className="text-sm text-red-500">{error}</p>}
+        </div>
+      );
     },
-    []
+    [getFieldOptions]
   );
 
   const renderSection = useCallback(
@@ -176,7 +148,7 @@ export default function ThresholdConfiguration() {
             <h3 className="text-lg font-semibold text-text mb-2">
               {stage.label}
             </h3>
-            <p className="text-sm text-muted-foreground">{stage.description}</p>
+            <p className="text-xs text-muted-foreground">{stage.description}</p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">

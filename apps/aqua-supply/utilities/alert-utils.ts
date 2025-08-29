@@ -97,7 +97,10 @@ export const validateField = (
   },
   value: any
 ): { isValid: boolean; error?: string } => {
-  if (field.required && (!value || value === "")) {
+  if (
+    field.required &&
+    (value === "" || value === null || value === undefined)
+  ) {
     return { isValid: false, error: `${field.label} is required` };
   }
 

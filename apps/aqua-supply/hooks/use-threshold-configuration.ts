@@ -166,7 +166,7 @@ export const useThresholdConfiguration = () => {
     (stageId: string) => {
       const stage = stageThresholdConfig?.stages.find((s) => s.id === stageId);
       if (!stage) return;
-      
+
       const entries = listForStage(stageId);
       const nextIndex = entries.length;
       const base: Record<string, any> = {};
