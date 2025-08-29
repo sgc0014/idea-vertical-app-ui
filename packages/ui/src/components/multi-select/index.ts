@@ -1,2 +1,2 @@
-export { MultiSelect } from './multi-select.js';
-export type { Option } from './multi-select.js';
+export { MultiSelect } from "./multi-select";
+export type { Option } from "./multi-select";

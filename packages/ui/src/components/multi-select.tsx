@@ -1,11 +1,18 @@
 // src/components/multi-select.tsx
 
-import { cva, type VariantProps } from 'class-variance-authority';
-import { CheckIcon, ChevronDown, Loader2, Plus, WandSparkles, XIcon } from 'lucide-react';
-import * as React from 'react';
+import { cva, type VariantProps } from "class-variance-authority";
+import {
+  CheckIcon,
+  ChevronDown,
+  Loader2,
+  Plus,
+  WandSparkles,
+  XIcon,
+} from "lucide-react";
+import * as React from "react";
 
-import { Badge } from '@/components/badge';
-import { Button } from '@/components/button';
+import { Badge } from "../components/badge";
+import { Button } from "../components/button";
 import {
   Command,
   CommandEmpty,
@@ -13,34 +20,35 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
-} from '@/components/command';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/popover';
-import { Separator } from '@/components/separator';
-import { cn } from '@/lib/utils';
-import { useEffect } from 'react';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/avatar';
+} from "../components/command";
+import { Popover, PopoverContent, PopoverTrigger } from "../components/popover";
+import { Separator } from "../components/separator";
+import { cn } from "../lib/utils";
+import { useEffect } from "react";
+import { Avatar, AvatarFallback, AvatarImage } from "../components/avatar";
 import {
   useInfiniteMultiSelect,
   InfiniteMultiSelectConfig,
   UseInfiniteMultiSelectReturn,
-} from '@/hooks/use-infinite-multi-select'
-import { Label } from '@/components/label';
+} from "../hooks/use-infinite-multi-select";
+import { Label } from "../components/label";
 
 /**
  * Variants for the multi-select component to handle different styles.
  * Uses class-variance-authority (cva) to define different styles based on "variant" prop.
  */
-const multiSelectVariants = cva('m-1 transition-colors duration-200', {
+const multiSelectVariants = cva("m-1 transition-colors duration-200", {
   variants: {
     variant: {
-      default: 'bg-gray-100 text-foreground hover:bg-gray-100/80',
-      secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80',
-      destructive: 'bg-destructive text-destructive-foreground hover:bg-destructive/80',
-      inverted: 'inverted',
+      default: "bg-gray-100 text-foreground hover:bg-gray-100/80",
+      secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
+      destructive:
+        "bg-destructive text-destructive-foreground hover:bg-destructive/80",
+      inverted: "inverted",
     },
   },
   defaultVariants: {
-    variant: 'default',
+    variant: "default",
   },
 });
 
@@ -56,7 +64,7 @@ interface MultiSelectProps
    * 'multiple' - Multiple options can be selected
    * Optional, defaults to 'multiple'.
    */
-  mode?: 'single' | 'multiple';
+  mode?: "single" | "multiple";
 
   /**
    * Configuration for the create new option.
@@ -116,7 +124,7 @@ interface MultiSelectProps
    *Popover content Side shows in which position the popover content will be displayed relative to the trigger.
    * Optional, defaults to undefined.
    */
-  popoverContentSide?: 'top' | 'right' | 'bottom' | 'left' | undefined;
+  popoverContentSide?: "top" | "right" | "bottom" | "left" | undefined;
 
   /**
    * If true, renders the multi-select component as a child of another component.
@@ -161,17 +169,20 @@ interface MultiSelectProps
   label?: string;
 }
 
-export const MultiSelect = React.forwardRef<HTMLButtonElement, MultiSelectProps>(
+export const MultiSelect = React.forwardRef<
+  HTMLButtonElement,
+  MultiSelectProps
+>(
   (
     {
       options: optionsProp,
       onValueChange,
       variant,
       defaultValue = [],
-      placeholder = 'Select options',
+      placeholder = "Select options",
       animation = 0,
       modalPopover = false,
-      mode = 'multiple',
+      mode = "multiple",
       createOption,
       className,
       value,
@@ -193,7 +204,9 @@ export const MultiSelect = React.forwardRef<HTMLButtonElement, MultiSelectProps>
 
     // Always call the hook to avoid conditional hook calls
     const infiniteHookResult = useInfiniteMultiSelect(
-      infiniteConfig || { fetchData: async () => ({ data: [], hasMore: false }) }
+      infiniteConfig || {
+        fetchData: async () => ({ data: [], hasMore: false }),
+      }
     );
 
     const {
@@ -211,7 +224,7 @@ export const MultiSelect = React.forwardRef<HTMLButtonElement, MultiSelectProps>
           hasMore: false,
           isLoading: false,
           isLoadingMore: false,
-          searchTerm: '',
+          searchTerm: "",
           setSearchTerm: () => {},
           loadMore: async () => {},
         }
@@ -220,7 +233,7 @@ export const MultiSelect = React.forwardRef<HTMLButtonElement, MultiSelectProps>
           hasMore: false,
           isLoading: false,
           isLoadingMore: false,
-          searchTerm: '',
+          searchTerm: "",
           setSearchTerm: () => {},
           loadMore: async () => {},
         };
@@ -228,13 +241,16 @@ export const MultiSelect = React.forwardRef<HTMLButtonElement, MultiSelectProps>
 
     // Validate that options are provided when not using infinite mode
     if (!infinite && !optionsProp) {
-      console.warn('MultiSelect: options prop is required when not using infiniteConfig');
+      console.warn(
+        "MultiSelect: options prop is required when not using infiniteConfig"
+      );
     }
 
-    const [selectedValues, setSelectedValues] = React.useState<string[]>(defaultValue);
+    const [selectedValues, setSelectedValues] =
+      React.useState<string[]>(defaultValue);
     const [isPopoverOpen, setIsPopoverOpen] = React.useState(false);
     const [isAnimating, setIsAnimating] = React.useState(false);
-    const [searchValue, setSearchValue] = React.useState('');
+    const [searchValue, setSearchValue] = React.useState("");
 
     const selectedValuesProp: {
       label: string;
@@ -248,15 +264,21 @@ export const MultiSelect = React.forwardRef<HTMLButtonElement, MultiSelectProps>
     const handleListScroll = React.useCallback(() => {
       if (!listRef.current || !infinite) return;
       const { scrollTop, scrollHeight, clientHeight } = listRef.current;
-      if (scrollHeight - scrollTop - clientHeight < 40 && hasMore && !isLoadingMore) {
+      if (
+        scrollHeight - scrollTop - clientHeight < 40 &&
+        hasMore &&
+        !isLoadingMore
+      ) {
         loadMore();
       }
     }, [hasMore, isLoadingMore, loadMore, infinite]);
 
-    const handleInputKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-      if (event.key === 'Enter') {
+    const handleInputKeyDown = (
+      event: React.KeyboardEvent<HTMLInputElement>
+    ) => {
+      if (event.key === "Enter") {
         setIsPopoverOpen(true);
-      } else if (event.key === 'Backspace' && !event.currentTarget.value) {
+      } else if (event.key === "Backspace" && !event.currentTarget.value) {
         const newSelectedValues = [...selectedValues];
         newSelectedValues.pop();
         setSelectedValues(newSelectedValues);
@@ -266,12 +288,12 @@ export const MultiSelect = React.forwardRef<HTMLButtonElement, MultiSelectProps>
 
     const toggleOption = (option: string) => {
       let newSelectedValues: string[];
-      if (mode === 'single') {
+      if (mode === "single") {
         newSelectedValues = selectedValues.includes(option) ? [] : [option];
         setIsPopoverOpen(false);
       } else {
         newSelectedValues = selectedValues.includes(option)
-          ? selectedValues.filter(value => value !== option)
+          ? selectedValues.filter((value) => value !== option)
           : [...selectedValues, option];
       }
       setSelectedValues(newSelectedValues);
@@ -313,7 +335,7 @@ export const MultiSelect = React.forwardRef<HTMLButtonElement, MultiSelectProps>
       if (newOpenState && infinite && options.length === 0 && !isLoading) {
         // Reset search term when opening
         if (setSearchTerm) {
-          setSearchTerm('');
+          setSearchTerm("");
         }
         loadMore();
       }
@@ -322,33 +344,40 @@ export const MultiSelect = React.forwardRef<HTMLButtonElement, MultiSelectProps>
     const id = React.useId();
 
     const multiSelectContent = (
-      <Popover open={isPopoverOpen} onOpenChange={setIsPopoverOpen} modal={modalPopover}>
+      <Popover
+        open={isPopoverOpen}
+        onOpenChange={setIsPopoverOpen}
+        modal={modalPopover}
+      >
         <PopoverTrigger asChild>
           <Button
             ref={ref}
             {...props}
             onClick={handleTogglePopover}
             className={cn(
-              'flex w-full p-2 rounded-md border min-h-10 max-h-32 h-auto items-start justify-between bg-inherit hover:bg-inherit [&_svg]:pointer-events-auto focus:outline-none focus:border-primary focus:border-[1.5px] data-[state=open]:border-primary data-[state=open]:border-[1.5px] relative',
+              "flex w-full p-2 rounded-md border min-h-10 max-h-32 h-auto items-start justify-between bg-inherit hover:bg-inherit [&_svg]:pointer-events-auto focus:outline-none focus:border-primary focus:border-[1.5px] data-[state=open]:border-primary data-[state=open]:border-[1.5px] relative",
               className
             )}
           >
             {selectedValues.length > 0 ? (
               <div className="flex justify-between items-start w-full">
                 <div className="flex-1 pr-10 overflow-y-auto max-h-28 scrollbar-thin scrollbar-thumb-gray-300 hover:scrollbar-thumb-gray-400">
-                  {mode === 'single' ? (
+                  {mode === "single" ? (
                     <div className="flex font-normal items-center text-sm  mx-3 text-text">
                       {(() => {
                         // Use selectedOption if provided, otherwise find in options
                         const option =
-                          selectedOption || options.find(o => o.value === selectedValues[0]);
+                          selectedOption ||
+                          options.find((o) => o.value === selectedValues[0]);
                         const IconComponent = option?.icon;
                         return (
                           <>
                             {showAvatars ? (
                               <Avatar className="h-5 w-5 mr-2">
                                 <AvatarImage src={option?.imageUrl} />
-                                <AvatarFallback>{option?.label.charAt(0)}</AvatarFallback>
+                                <AvatarFallback>
+                                  {option?.label.charAt(0)}
+                                </AvatarFallback>
                               </Avatar>
                             ) : (
                               IconComponent && (
@@ -362,33 +391,41 @@ export const MultiSelect = React.forwardRef<HTMLButtonElement, MultiSelectProps>
                     </div>
                   ) : (
                     <div className="flex flex-wrap gap-1">
-                      {selectedValues.map(value => {
+                      {selectedValues.map((value) => {
                         const option =
                           options.find((o: any) => o.value === value) ||
-                          selectedValuesProp.find((o: any) => o.value === value);
+                          selectedValuesProp.find(
+                            (o: any) => o.value === value
+                          );
                         const IconComponent = option?.icon;
                         return (
                           <Badge
                             key={value}
                             className={cn(
-                              isAnimating ? 'animate-bounce' : 'rounded-md py-1',
+                              isAnimating
+                                ? "animate-bounce"
+                                : "rounded-md py-1",
                               multiSelectVariants({ variant }),
-                              '!text-gray-700 flex items-center'
+                              "!text-gray-700 flex items-center"
                             )}
                             style={{ animationDuration: `${animation}s` }}
                           >
                             {showAvatars ? (
                               <Avatar className="h-4 w-4 mr-2">
                                 <AvatarImage src={option?.imageUrl} />
-                                <AvatarFallback>{option?.label?.charAt(0)}</AvatarFallback>
+                                <AvatarFallback>
+                                  {option?.label?.charAt(0)}
+                                </AvatarFallback>
                               </Avatar>
                             ) : (
-                              IconComponent && <IconComponent className="h-4 w-4 mr-2" />
+                              IconComponent && (
+                                <IconComponent className="h-4 w-4 mr-2" />
+                              )
                             )}
                             {option?.label || value}
                             <XIcon
                               className="ml-2 h-3 w-3 cursor-pointer"
-                              onClick={event => {
+                              onClick={(event) => {
                                 event.stopPropagation();
                                 toggleOption(value);
                               }}
@@ -400,16 +437,19 @@ export const MultiSelect = React.forwardRef<HTMLButtonElement, MultiSelectProps>
                   )}
                 </div>
                 <div className="flex items-center justify-between">
-                  {mode === 'multiple' && !hideClearAllIcon && (
+                  {mode === "multiple" && !hideClearAllIcon && (
                     <>
                       <XIcon
                         className="h-4 mx-2 cursor-pointer text-muted-foreground"
-                        onClick={event => {
+                        onClick={(event) => {
                           event.stopPropagation();
                           handleClear();
                         }}
                       />
-                      <Separator orientation="vertical" className="flex min-h-6 h-full" />
+                      <Separator
+                        orientation="vertical"
+                        className="flex min-h-6 h-full"
+                      />
                     </>
                   )}
                   <ChevronDown className="h-4 mx-2 cursor-pointer text-muted-foreground" />
@@ -417,7 +457,9 @@ export const MultiSelect = React.forwardRef<HTMLButtonElement, MultiSelectProps>
               </div>
             ) : (
               <div className="flex items-center justify-between w-full mx-auto">
-                <span className="text-sm text-muted-foreground mx-3">{placeholder}</span>
+                <span className="text-sm text-muted-foreground mx-3">
+                  {placeholder}
+                </span>
                 {isLoading ? (
                   <Loader2 className="h-4 w-4 ml-2 animate-spin text-gray-500" />
                 ) : (
@@ -441,7 +483,10 @@ export const MultiSelect = React.forwardRef<HTMLButtonElement, MultiSelectProps>
               value={infinite ? searchTerm : searchValue}
               onValueChange={infinite ? setSearchTerm : setSearchValue}
             />
-            <CommandList onScroll={handleListScroll} style={{ maxHeight: 300, overflowY: 'auto' }}>
+            <CommandList
+              onScroll={handleListScroll}
+              style={{ maxHeight: 300, overflowY: "auto" }}
+            >
               <CommandEmpty>No results found.</CommandEmpty>
               <CommandGroup>
                 {createOption &&
@@ -451,12 +496,15 @@ export const MultiSelect = React.forwardRef<HTMLButtonElement, MultiSelectProps>
                       !createOption.showOnlyForNewValues ||
                       (searchValue.trim() &&
                         !options.some(
-                          option =>
-                            option.label.toLowerCase() === searchValue.toLowerCase() ||
-                            option.value.toLowerCase() === searchValue.toLowerCase()
+                          (option) =>
+                            option.label.toLowerCase() ===
+                              searchValue.toLowerCase() ||
+                            option.value.toLowerCase() ===
+                              searchValue.toLowerCase()
                         ) &&
                         !selectedValues.some(
-                          value => value.toLowerCase() === searchValue.toLowerCase()
+                          (value) =>
+                            value.toLowerCase() === searchValue.toLowerCase()
                         ));
 
                     if (!shouldShowCreateOption) return null;
@@ -466,7 +514,7 @@ export const MultiSelect = React.forwardRef<HTMLButtonElement, MultiSelectProps>
                         key="create-new"
                         onSelect={() => {
                           createOption.onCreate(searchValue.trim()).then(() => {
-                            setSearchValue('');
+                            setSearchValue("");
                             setIsPopoverOpen(false);
                           });
                         }}
@@ -479,7 +527,7 @@ export const MultiSelect = React.forwardRef<HTMLButtonElement, MultiSelectProps>
                       </CommandItem>
                     );
                   })()}
-                {options.map(option => {
+                {options.map((option) => {
                   const isSelected = selectedValues.includes(option.value);
                   return (
                     <CommandItem
@@ -491,7 +539,9 @@ export const MultiSelect = React.forwardRef<HTMLButtonElement, MultiSelectProps>
                       {showAvatars ? (
                         <Avatar className="h-5 w-5 mr-2">
                           <AvatarImage src={option?.imageUrl} />
-                          <AvatarFallback>{option?.label.charAt(0)}</AvatarFallback>
+                          <AvatarFallback>
+                            {option?.label.charAt(0)}
+                          </AvatarFallback>
                         </Avatar>
                       ) : (
                         option.icon && (
@@ -501,8 +551,8 @@ export const MultiSelect = React.forwardRef<HTMLButtonElement, MultiSelectProps>
                       <span className="text-text">{option.label}</span>
                       <div
                         className={cn(
-                          'ml-auto flex h-4 w-4 items-center justify-center rounded-sm',
-                          isSelected ? 'text-primary' : 'opacity-0'
+                          "ml-auto flex h-4 w-4 items-center justify-center rounded-sm",
+                          isSelected ? "text-primary" : "opacity-0"
                         )}
                       >
                         <CheckIcon className="h-4 w-4" />
@@ -522,8 +572,8 @@ export const MultiSelect = React.forwardRef<HTMLButtonElement, MultiSelectProps>
         {animation > 0 && selectedValues.length > 0 && (
           <WandSparkles
             className={cn(
-              'cursor-pointer my-2 text-foreground bg-background w-3 h-3',
-              isAnimating ? '' : 'text-muted-foreground'
+              "cursor-pointer my-2 text-foreground bg-background w-3 h-3",
+              isAnimating ? "" : "text-muted-foreground"
             )}
             onClick={() => setIsAnimating(!isAnimating)}
           />
@@ -534,16 +584,16 @@ export const MultiSelect = React.forwardRef<HTMLButtonElement, MultiSelectProps>
     // If label is provided, wrap with label container
     if (label) {
       return (
-        <div className={cn('relative w-full', className)}>
+        <div className={cn("relative w-full", className)}>
           <Label
             htmlFor={id}
             className={cn(
-              'absolute left-2.5 transition-all duration-150 ease-out pointer-events-none text-sm h-5 font-normal',
-              'px-1 !py-0 !m-0 z-50',
-              'bg-background-second',
-              '-top-2.5',
-              props.disabled && 'opacity-100',
-              'text-gray-500'
+              "absolute left-2.5 transition-all duration-150 ease-out pointer-events-none text-sm h-5 font-normal",
+              "px-1 !py-0 !m-0 z-50",
+              "bg-background-second",
+              "-top-2.5",
+              props.disabled && "opacity-100",
+              "text-gray-500"
             )}
           >
             {label}
@@ -558,4 +608,4 @@ export const MultiSelect = React.forwardRef<HTMLButtonElement, MultiSelectProps>
   }
 );
 
-MultiSelect.displayName = 'MultiSelect';
+MultiSelect.displayName = "MultiSelect";
