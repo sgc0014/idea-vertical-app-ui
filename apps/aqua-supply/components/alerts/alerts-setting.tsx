@@ -15,7 +15,7 @@ import { useAlertSettings } from "@/hooks/use-alert-settings";
 import { cn } from "@/lib/utils";
 import { displayRecipients, splitAlertId } from "@/utilities/alert-utils";
 import { PanelRightOpen, Plus, Settings, X } from "lucide-react";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
 interface AlertSettingsProps {
   className?: string;
@@ -38,6 +38,24 @@ export default function AlertSettings({
   } = useAlertSettings();
 
   const { recipients: contextRecipients } = useAlert();
+
+  // State to track expanded/collapsed state for each alert
+  const [expandedAlerts, setExpandedAlerts] = useState<Set<string>>(new Set());
+
+  // Helper functions for expand/collapse functionality
+  const toggleExpanded = (alertId: string) => {
+    setExpandedAlerts((prev) => {
+      const newSet = new Set(prev);
+      if (newSet.has(alertId)) {
+        newSet.delete(alertId);
+      } else {
+        newSet.add(alertId);
+      }
+      return newSet;
+    });
+  };
+
+  const isExpanded = (alertId: string) => expandedAlerts.has(alertId);
 
   // Precompute sections from manifest for stable rendering
   const sections = useMemo(
@@ -165,25 +183,65 @@ export default function AlertSettings({
                               </div>
 
                               {/* Existing recipients (effective view) */}
-                              <div className="flex flex-wrap gap-2">
-                                {list.map((phone) => (
-                                  <Badge
-                                    key={`${alert.id}-${phone}`}
-                                    variant="secondary"
-                                    className="bg-lightBrandPurple text-sm text-text hover:bg-lightBrandPurple dark:bg-gray-100 dark:text-text "
-                                  >
-                                    {phone}
-                                    <button
-                                      onClick={() =>
-                                        removeRecipient(alert.id, phone)
-                                      }
-                                      className="ml-2  rounded-full p-0.5"
-                                      aria-label="Remove recipient"
-                                    >
-                                      <X className="h-3 w-3" />
-                                    </button>
-                                  </Badge>
-                                ))}
+                              <div
+                                className={
+                                  list.length > 0 ? "space-y-2" : "hidden"
+                                }
+                              >
+                                <div className="flex flex-wrap gap-2">
+                                  {(() => {
+                                    const isAlertExpanded = isExpanded(
+                                      alert.id
+                                    );
+                                    const maxVisible = 3;
+                                    const visibleRecipients = isAlertExpanded
+                                      ? list
+                                      : list.slice(0, maxVisible);
+                                    const hiddenCount =
+                                      list.length - maxVisible;
+
+                                    return (
+                                      <>
+                                        {visibleRecipients.map((phone) => (
+                                          <Badge
+                                            key={`${alert.id}-${phone}`}
+                                            variant="secondary"
+                                            className="bg-lightBrandPurple text-sm text-text hover:bg-lightBrandPurple dark:bg-gray-100 dark:text-text "
+                                          >
+                                            {phone}
+                                            <button
+                                              onClick={() =>
+                                                removeRecipient(alert.id, phone)
+                                              }
+                                              className="ml-2  rounded-full p-0.5"
+                                              aria-label="Remove recipient"
+                                            >
+                                              <X className="h-3 w-3" />
+                                            </button>
+                                          </Badge>
+                                        ))}
+
+                                        {/* Expand/Collapse button */}
+                                        {list.length > maxVisible && (
+                                          <Button
+                                            size="sm"
+                                            variant="secondary"
+                                            onClick={() =>
+                                              toggleExpanded(alert.id)
+                                            }
+                                            className="h-6 px-2 rounded-full text-xs "
+                                          >
+                                            {isAlertExpanded ? (
+                                              <>Show Less</>
+                                            ) : (
+                                              <>+{hiddenCount}</>
+                                            )}
+                                          </Button>
+                                        )}
+                                      </>
+                                    );
+                                  })()}
+                                </div>
                               </div>
 
                               {/* Add new recipient */}
