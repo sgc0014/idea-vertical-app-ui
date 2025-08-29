@@ -607,6 +607,20 @@ const mockDashboards: Dashboard[] = [
                     width: "150px",
                   },
                   {
+                    key: "grading_count",
+                    title: "Grading Count",
+                    type: "number",
+                    sortable: true,
+                    width: "120px",
+                  },
+                  {
+                    key: "status",
+                    title: "Status",
+                    type: "text",
+                    sortable: true,
+                    width: "120px",
+                  },
+                  {
                     key: "last_reading_date",
                     title: "Last Reading Date",
                     type: "date",
@@ -639,6 +653,8 @@ const mockDashboards: Dashboard[] = [
                   measures: ["ACTIVE_LOT_IN_GRADING.total_records"],
                   dimensions: [
                     "ACTIVE_LOT_IN_GRADING.lot_name",
+                    "ACTIVE_LOT_IN_GRADING.grading_count",
+                    "ACTIVE_LOT_IN_GRADING.status",
                     "ACTIVE_LOT_IN_GRADING.last_reading_date",
                     "ACTIVE_LOT_IN_GRADING.total_weight",
                   ],
