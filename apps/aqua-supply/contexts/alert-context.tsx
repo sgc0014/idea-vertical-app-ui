@@ -380,7 +380,6 @@ export function AlertProvider({ children }: { children: ReactNode }) {
       setAlertSettings(updatedStages);
     }
   }, [settingsData]);
-  console.log(recipients, "recipients", alertSettings);
   // Update alert settings
   const updateAlertSettings = (settings: Partial<AlertSettings>) => {
     setAlertSettings({ ...alertSettings, ...settings });

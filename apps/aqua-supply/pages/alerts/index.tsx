@@ -10,24 +10,20 @@ import { ReactElement, useState } from "react";
 function AlertPageContent() {
   const [isSettingsCollapsed, setIsSettingsCollapsed] = useState(false);
 
-
-
   const toggleSettings = () => {
     setIsSettingsCollapsed(!isSettingsCollapsed);
   };
 
   return (
     <div className="space-y-6 py-8 w-full">
-
-
       <div className="flex gap-4">
         {/* Collapsible Settings Section */}
-        <div className={cn(
-          "transition-all duration-300 ease-in-out",
-          isSettingsCollapsed
-            ? "w-12"
-            : "w-[40%] min-w-[400px]"
-        )}>
+        <div
+          className={cn(
+            "transition-all duration-300 ease-in-out",
+            isSettingsCollapsed ? "w-12" : "w-[40%] min-w-[400px]"
+          )}
+        >
           {isSettingsCollapsed ? (
             // Collapsed state - just an icon button
             <div className="flex flex-col items-center">
@@ -50,19 +46,17 @@ function AlertPageContent() {
                   <ThresholdConfiguration />
                 </div>
               </div>
-              
-             
             </div>
           )}
         </div>
 
         {/* Main Content Section */}
-        <div className={cn(
-          "transition-all duration-300 ease-in-out",
-          isSettingsCollapsed
-            ? "flex-1"
-            : "flex-1 min-w-0"
-        )}>
+        <div
+          className={cn(
+            "transition-all duration-300 ease-in-out",
+            isSettingsCollapsed ? "flex-1" : "flex-1 min-w-0"
+          )}
+        >
           <div className="h-[calc(100vh-10rem)] overflow-y-auto border border-gray-secondary rounded-lg shadow-none">
             <AlertSection />
           </div>

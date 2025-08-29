@@ -9,6 +9,7 @@ import {
   Content,
   Arrow,
 } from "@radix-ui/react-tooltip";
+import { MessageSquare } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/router";
 
@@ -16,22 +17,24 @@ const ListItem = ({ agent }: { agent: Agent }) => {
   const router = useRouter();
 
   const { agent: agentId } = router.query;
+
   return (
     <Provider>
       <Root>
         <Trigger asChild>
-          <div className="min-w-xs px-3">
+          <Link href={`/agents/${agent.id}`} className="min-w-xs px-2 block">
             <div className="space-y-1">
-              <Link href={`/agents/${agent.id}`}>
-                <div
-                  className={cn(
-                    `p-3 rounded-lg ${
-                      agentId === agent.id
-                        ? "bg-primary/5 border-primary/30"
-                        : "bg-white dark:bg-background border-gray-400"
-                    } border cursor-pointer`
-                  )}
-                >
+              <div
+                className={cn(
+                  `p-3 rounded-lg flex flex-col gap-1 ${
+                    agentId === agent.id
+                      ? "bg-primary/20 border-primary/30"
+                      : "bg-background-second"
+                  } cursor-pointer`
+                )}
+              >
+                <div className="flex items-center gap-2">
+                  <MessageSquare className="min-w-4 h-4" />
                   <h3
                     className={cn(
                       `font-medium text-sm ${agentId === agent.id ? "text-primary" : ""} truncate`
@@ -39,13 +42,13 @@ const ListItem = ({ agent }: { agent: Agent }) => {
                   >
                     {agent.name}
                   </h3>
-                  <p className="text-xs text-muted-foreground mt-1 truncate">
-                    {agent.description}
-                  </p>
                 </div>
-              </Link>
+                <p className="text-sm text-muted-foreground mt-1 truncate">
+                  {agent.description}
+                </p>
+              </div>
             </div>
-          </div>
+          </Link>
         </Trigger>
 
         <Portal>
@@ -62,7 +65,7 @@ const ListItem = ({ agent }: { agent: Agent }) => {
   );
 };
 
-export function ChatList() {
+export function ChatList({ isCollapsed = false }: { isCollapsed?: boolean }) {
   const { data: agentResponse, isLoading } = useGetAgents({
     page: 1,
     pageSize: 20,
@@ -74,7 +77,7 @@ export function ChatList() {
 
   if (isLoading) {
     return (
-      <div className="space-y-2 min-w-96 h-[90vh] overflow-clip ml-2">
+      <div className={cn("space-y-2", isCollapsed ? "ml-1" : "min-w-96 ml-2")}>
         <div className="space-y-2">
           <Skeleton className="h-8 w-1/4 bg-gray-300" />
           <Skeleton className="h-8 w-7/12 bg-gray-300" />
@@ -89,7 +92,7 @@ export function ChatList() {
   }
 
   return (
-    <div className="space-y-3 group-data-[collapsible=icon]:hidden">
+    <div className="space-y-2">
       {agents?.map((item) => (
         <ListItem key={item.id} agent={item} />
       ))}

@@ -13,12 +13,14 @@ export default function DashboardLayout({
 }) {
   return (
     <ProjectProvider>
-      <div className={cn("bg-background overflow-y-auto ", className)}>
-        <DashboardHeader />
+      <div className={cn("min-h-screen bg-background", className)}>
+        <div className="sticky top-0 z-50 bg-background border-b border-border">
+          <DashboardHeader />
+        </div>
         <div className="">
           <div
             className={cn(
-              " min-h-[90vh] flex w-full ",
+              "h-full flex w-full",
               centerChildren && "container mx-auto"
             )}
           >

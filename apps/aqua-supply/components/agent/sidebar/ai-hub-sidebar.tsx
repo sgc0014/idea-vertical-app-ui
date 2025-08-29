@@ -1,48 +1,66 @@
-import React from "react";
+import React, { useState } from "react";
 import { ChatList } from "./chatlist";
-import {
-  Sidebar,
-  SidebarContent,
-  SidebarHeader,
-  SidebarProvider,
-  SidebarTrigger,
-  useSidebar,
-} from "@/components/ui/sidebar";
 import { Tooltip } from "@/components/ui/tooltip";
 import { Large } from "@/components/ui/typography";
 import { cn } from "@/lib/utils";
+import { PanelRightOpen } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import SmallAgentSvg from "@/public/images/smallAgentSvg";
 
 export const AIHubSidebar = () => {
-  return (
-    <SidebarProvider className="w-fit bg-background">
-      <AIHub />
-    </SidebarProvider>
-  );
-};
-const AIHub = () => {
-  const { state, isMobile } = useSidebar();
-  const isCollapsed = !isMobile && state === "collapsed";
+  const [isCollapsed, setIsCollapsed] = useState(false);
+
+  const toggleCollapse = () => {
+    setIsCollapsed(!isCollapsed);
+  };
 
   return (
-    <Sidebar
-      collapsible="icon"
-      className="left-auto z-0 h-full border border-gray-300"
+    <div
+      className={cn(
+        "bg-background-second border border-gray-200 transition-all duration-300 ease-in-out rounded-2xl flex flex-col overflow-hidden",
+        isCollapsed ? "w-16" : "w-64 h-full"
+      )}
     >
-      <SidebarHeader className={cn("mt-20 mb-2", isCollapsed && "pt-4")}>
-        <div className="flex justify-between">
-          {!isCollapsed && <Large className="ml-4">Agents</Large>}
-          <Tooltip
-            side="right"
-            message={<p>{isCollapsed ? "Expand" : "Minimize"}</p>}
+      {/* Header */}
+      <div
+        className={cn(
+          "flex items-center justify-between p-4 flex-shrink-0",
+          isCollapsed && "justify-center p-2 py-3"
+        )}
+      >
+        {!isCollapsed && (
+          <Large className="text-lg font-semibold flex items-center gap-2">
+            <SmallAgentSvg /> Agents
+          </Large>
+        )}
+        <Tooltip
+          side="right"
+          message={<p>{isCollapsed ? "Expand" : "Minimize"}</p>}
+        >
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={toggleCollapse}
+            className="h-8 w-8 p-0 hover:bg-transparent"
           >
-            <SidebarTrigger className="mt-0.5" />
-          </Tooltip>
-        </div>
-      </SidebarHeader>
+            {isCollapsed ? (
+              <SmallAgentSvg className="h-4 w-4" />
+            ) : (
+              <PanelRightOpen className="h-4 w-4" />
+            )}
+          </Button>
+        </Tooltip>
+      </div>
 
-      <SidebarContent className="p-2 pt-0">
-        <ChatList />
-      </SidebarContent>
-    </Sidebar>
+      {/* Content */}
+      {!isCollapsed && (
+        <div className="flex-1 overflow-y-auto min-h-0">
+          <div className={cn("p-2", isCollapsed && "px-1")}>
+            <ChatList isCollapsed={isCollapsed} />
+          </div>
+        </div>
+      )}
+    </div>
   );
 };

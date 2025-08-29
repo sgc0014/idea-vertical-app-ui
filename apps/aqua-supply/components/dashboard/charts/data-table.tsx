@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from "react";
 import { cn } from "@/lib/utils";
 import { isNumber } from "@/utilities/string";
+import scrollStyles from "@/styles/components/ui/scrollbar.module.css";
 
 // Types for data table
 export interface DataTableColumn {
@@ -328,7 +329,7 @@ const TableCell: React.FC<{
 
       case "number":
         return (
-          <span className="font-mono text-sm text-text">
+          <span className="text-sm text-text">
             {isNumberValue ? value.toLocaleString() : value}
           </span>
         );
@@ -355,17 +356,11 @@ const TableCell: React.FC<{
   const cellStyle = {
     width: column.width,
     color: dynamicStyle.textColor,
-    fontSize: dynamicStyle.fontSize,
     padding: dynamicStyle.padding,
     borderRadius: dynamicStyle.borderRadius,
     borderColor: dynamicStyle.borderColor,
     borderWidth: dynamicStyle.borderWidth,
   };
-
-  // Get font weight class
-  const fontWeightClass = dynamicStyle.fontWeight
-    ? `font-${dynamicStyle.fontWeight}`
-    : "";
 
   return (
     <td
@@ -373,8 +368,7 @@ const TableCell: React.FC<{
         "p-4 align-middle bg-background-second [&:has([role=checkbox])]:pr-0",
         column.align === "center" && "text-center",
         column.align === "right" && "text-right",
-        column.align === "left" && "text-left",
-        fontWeightClass
+        column.align === "left" && "text-left"
       )}
       style={{
         ...cellStyle,
@@ -396,7 +390,7 @@ export const DataTable: React.FC<DataTableProps> = ({
     direction: "asc" | "desc";
   } | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(config.pagination?.pageSize || 10);
+  const [pageSize, setPageSize] = useState(10); // Always use 10 as default
 
   // Sort data
   const sortedData = useMemo(() => {
@@ -415,12 +409,11 @@ export const DataTable: React.FC<DataTableProps> = ({
 
   // Paginate data
   const paginatedData = useMemo(() => {
-    if (!config.pagination?.enabled) return sortedData;
-
+    // Always enable pagination for now to debug
     const startIndex = (currentPage - 1) * pageSize;
     const endIndex = startIndex + pageSize;
     return sortedData.slice(startIndex, endIndex);
-  }, [sortedData, currentPage, pageSize, config.pagination?.enabled]);
+  }, [sortedData, currentPage, pageSize]);
 
   const totalPages = Math.ceil(sortedData.length / pageSize);
 
@@ -546,14 +539,16 @@ export const DataTable: React.FC<DataTableProps> = ({
   return (
     <div
       className={cn(
-        "rounded-lg overflow-hidden border border-border shadow-sm",
+        "rounded-lg border border-border shadow-sm", // Removed overflow-hidden
         className
       )}
-      style={style}
+      style={{
+        ...style,
+      }}
     >
       {/* Header */}
       {(config.title || config.subtitle) && (
-        <div className="px-4 py-3 border-b border-border bg-background-second">
+        <div className="px-4 py-3 rounded-lg border-b border-border bg-background-second">
           <div className="flex items-center gap-2">
             <svg
               className="w-5 h-5 text-muted-foreground"
@@ -583,130 +578,144 @@ export const DataTable: React.FC<DataTableProps> = ({
       )}
 
       {/* Table */}
-      <div className="mt-0">
-        <div className="rounded-md border border-border bg-background-second">
-          <table className="w-full bg-background">
-            <thead className="bg-muted/30">
-              <tr className="bg-background-second">
-                {config.columns.map((column, index) => (
-                  <th
-                    key={column.key}
-                    className={cn(
-                      "h-12 px-4 text-left bg-background-second align-middle font-medium text-muted-foreground bg-muted/30 [&:has([role=checkbox])]:pr-0",
-                      index === 0 && "rounded-tl-md",
-                      index === config.columns.length - 1 && "rounded-tr-md"
-                    )}
-                    style={{
-                      color: config.tableStyle?.headerStyle?.textColor,
-                      fontSize: config.tableStyle?.headerStyle?.fontSize,
-                      fontWeight: config.tableStyle?.headerStyle?.fontWeight,
-                      textAlign: column.align || "left",
-                    }}
-                  >
-                    {column.sortable ? (
-                      <SortableHeader
-                        column={column}
-                        currentSort={sortConfig || undefined}
-                        onSort={handleSort}
-                      />
-                    ) : (
-                      <div className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                        {column.title}
-                      </div>
-                    )}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="bg-background divide-y divide-border/60">
-              {paginatedData.length === 0 ? (
-                <tr className="bg-background-second transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted">
-                  <td
-                    colSpan={config.columns.length}
-                    className="h-24 px-4 text-center text-muted-foreground bg-background-second "
-                  >
-                    {config.emptyMessage || "No data available"}
-                  </td>
-                </tr>
-              ) : (
-                paginatedData.map((row, index) => (
-                  <tr
-                    key={index}
-                    className={cn(
-                      "bg-background-second transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted",
-                      config.onRowClick && "cursor-pointer"
-                    )}
-                    onClick={() => handleRowClick(row, index)}
-                  >
-                    {config.columns.map((column) => (
-                      <TableCell
+      <div className="mt-0 flex flex-col">
+        <div className="rounded-md border border-border bg-background-second flex flex-col">
+          {/* Single Horizontal Scroll Container for Header and Body */}
+          <div
+            className={cn("overflow-auto", scrollStyles.scrollbarStyle)}
+            style={{ maxHeight: "650px" }}
+          >
+            <div className="min-w-full">
+              <table
+                className="w-full bg-background table-fixed"
+                style={{
+                  minWidth: `${Math.max(1200, config.columns.length * 150)}px`,
+                }}
+              >
+                <thead className="bg-muted/30 sticky top-0 z-10">
+                  <tr className="bg-background-second">
+                    {config.columns.map((column, index) => (
+                      <th
                         key={column.key}
-                        column={column}
-                        value={row[column.key]}
-                        row={row}
-                        index={index}
-                      />
+                        className={cn(
+                          "h-12 px-4 text-left bg-background-second align-middle font-medium text-muted-foreground bg-muted/30 [&:has([role=checkbox])]:pr-0",
+                          index === 0 && "rounded-tl-md",
+                          index === config.columns.length - 1 && "rounded-tr-md"
+                        )}
+                        style={{
+                          color: config.tableStyle?.headerStyle?.textColor,
+                          fontSize: config.tableStyle?.headerStyle?.fontSize,
+                          fontWeight:
+                            config.tableStyle?.headerStyle?.fontWeight,
+                          textAlign: column.align || "left",
+                        }}
+                      >
+                        {column.sortable ? (
+                          <SortableHeader
+                            column={column}
+                            currentSort={sortConfig || undefined}
+                            onSort={handleSort}
+                          />
+                        ) : (
+                          <div className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                            {column.title}
+                          </div>
+                        )}
+                      </th>
                     ))}
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* Pagination */}
-      {config.pagination?.enabled && totalPages > 1 && (
-        <div className="flex items-center justify-end space-x-2 py-4 bg-background">
-          <div className="flex items-center space-x-2 text-sm text-muted-foreground">
-            <span>
-              Showing {(currentPage - 1) * pageSize + 1} to{" "}
-              {Math.min(currentPage * pageSize, sortedData.length)} of{" "}
-              {sortedData.length} results
-            </span>
-            {config.pagination.pageSizeOptions && (
-              <select
-                value={pageSize}
-                onChange={(e) => {
-                  setPageSize(Number(e.target.value));
-                  setCurrentPage(1);
-                }}
-                className="h-8 w-[70px] border border-border bg-background px-3 py-1 text-sm"
-              >
-                {config.pagination.pageSizeOptions.map((size) => (
-                  <option key={size} value={size}>
-                    {size}
-                  </option>
-                ))}
-              </select>
-            )}
+                </thead>
+                <tbody className="bg-background divide-y divide-border/60">
+                  {paginatedData.length === 0 ? (
+                    <tr className="bg-background-second transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted">
+                      <td
+                        colSpan={config.columns.length}
+                        className="h-24 px-4 text-center text-muted-foreground bg-background-second"
+                      >
+                        {config.emptyMessage || "No data available"}
+                      </td>
+                    </tr>
+                  ) : (
+                    paginatedData.map((row, index) => (
+                      <tr
+                        key={index}
+                        className={cn(
+                          "bg-background-second transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted",
+                          config.onRowClick && "cursor-pointer"
+                        )}
+                        onClick={() => handleRowClick(row, index)}
+                      >
+                        {config.columns.map((column) => (
+                          <TableCell
+                            key={column.key}
+                            column={column}
+                            value={row[column.key]}
+                            row={row}
+                            index={index}
+                          />
+                        ))}
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
 
-          <div className="flex items-center space-x-2">
-            <button
-              onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
-              disabled={currentPage === 1}
-              className="flex h-8 w-8 items-center justify-center rounded-md border border-border bg-background text-sm font-medium text-text hover:bg-muted disabled:pointer-events-none disabled:opacity-50"
-            >
-              ‹
-            </button>
-
-            <div className="border border-border bg-background py-1 px-3 rounded text-sm text-text">
-              {currentPage}
+          {/* Pagination - Inside Table Container */}
+          <div className="flex items-center justify-end space-x-2 py-4 bg-background-second text-text border-t border-border flex-shrink-0 pr-4 rounded-b-lg">
+            <div className="flex items-center space-x-2 text-sm text-text">
+              <span>
+                {totalPages > 1
+                  ? `Showing ${(currentPage - 1) * pageSize + 1} to ${Math.min(currentPage * pageSize, sortedData.length)} of ${sortedData.length} results`
+                  : `Showing ${sortedData.length} results`}
+              </span>
+              {config.pagination?.pageSizeOptions && (
+                <select
+                  value={pageSize}
+                  onChange={(e) => {
+                    setPageSize(Number(e.target.value));
+                    setCurrentPage(1);
+                  }}
+                  className="h-8 w-[70px] border border-border bg-background px-3 py-1 text-sm"
+                >
+                  {config.pagination.pageSizeOptions.map((size) => (
+                    <option key={size} value={size}>
+                      {size}
+                    </option>
+                  ))}
+                </select>
+              )}
             </div>
 
-            <button
-              onClick={() =>
-                setCurrentPage(Math.min(totalPages, currentPage + 1))
-              }
-              disabled={currentPage === totalPages}
-              className="flex h-8 w-8 items-center justify-center rounded-md border border-border bg-background text-sm font-medium text-text hover:bg-muted disabled:pointer-events-none disabled:opacity-50"
-            >
-              ›
-            </button>
+            {totalPages > 1 && (
+              <div className="flex items-center space-x-2">
+                <button
+                  onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
+                  disabled={currentPage === 1}
+                  className="flex h-8 w-8 items-center justify-center rounded-md border border-border bg-background text-sm font-medium text-text hover:bg-muted disabled:pointer-events-none disabled:opacity-50"
+                >
+                  ‹
+                </button>
+
+                <div className="border border-border bg-background py-1 px-3 rounded text-sm text-text">
+                  {currentPage}
+                </div>
+
+                <button
+                  onClick={() =>
+                    setCurrentPage(Math.min(totalPages, currentPage + 1))
+                  }
+                  disabled={currentPage === totalPages}
+                  className="flex h-8 w-8 items-center justify-center rounded-md border border-border bg-background text-sm font-medium text-text hover:bg-muted disabled:pointer-events-none disabled:opacity-50"
+                >
+                  ›
+                </button>
+              </div>
+            )}
           </div>
         </div>
-      )}
+      </div>
     </div>
   );
 };

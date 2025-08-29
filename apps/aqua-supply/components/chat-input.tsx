@@ -516,7 +516,7 @@ export function ChatInput({
   };
 
   return (
-    <div className="rounded-xl border bg-gray-50 border-gray-300 p-3 space-y-4 max-w-3xl xl:max-w-[800px] 2xl:max-w-6xl w-full mx-auto ">
+    <div className="rounded-xl border bg-gray-50 border-gray-300 p-3 space-y-4 w-full max-w-4xl mx-auto">
       <form
         onSubmit={(e) => {
           e.preventDefault();

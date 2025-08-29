@@ -9,11 +9,11 @@
 /* Ensure grid items don't clip content */
 :global(.react-grid-layout .react-grid-item) {
   transition: all 200ms ease;
-  transition-property: left, top, width, height;
+  transition-property: transform, width, height;
   /* Allow dropdowns to overflow */
   overflow: visible !important;
-  /* Remove transform interference completely */
-  transform: none !important;
+  /* Enable CSS transforms for proper positioning */
+  transform: translate3d(0, 0, 0);
   /* Remove any borders */
   border: none !important;
   box-shadow: none !important;
@@ -21,11 +21,11 @@
 
 :global(.react-grid-item) {
   transition: all 200ms ease;
-  transition-property: left, top, width, height;
+  transition-property: transform, width, height;
   /* Ensure dropdowns can overflow */
   overflow: visible !important;
-  /* Remove transform interference completely */
-  transform: none !important;
+  /* Enable CSS transforms for proper positioning */
+  transform: translate3d(0, 0, 0);
   /* Remove any borders */
   border: none !important;
   box-shadow: none !important;
@@ -189,7 +189,7 @@
 :global(.react-grid-item .filter-panel .popover),
 :global(.react-grid-item .filter-panel .tooltip),
 :global(.react-grid-item .filter-panel .dropdown-menu) {
-  position: absolute !important;
+  position: relative !important;
   /* Remove transform interference completely */
   transform: none !important;
   /* Reset positioning to let the dropdown library handle it */
@@ -199,10 +199,10 @@
   z-index: 10000 !important;
 }
 
-/* Fix for Radix UI positioning - use absolute positioning for better anchor calculation */
+/* Fix for Radix UI positioning - use relative positioning for better height calculation */
 :global(.react-grid-item [data-radix-popper-content-wrapper]),
 :global(.react-grid-item [data-radix-dropdown-menu-content]) {
-  position: absolute !important;
+  position: relative !important;
   /* Remove transform interference completely */
   transform: none !important;
   /* Reset positioning to let Radix handle it */
@@ -225,8 +225,8 @@
 :global(.react-grid-item) {
   /* Ensure proper positioning context */
   position: relative !important;
-  /* Remove transform interference for dropdown positioning */
-  transform: none !important;
+  /* Allow CSS transforms for grid positioning */
+  transform: translate3d(0, 0, 0);
   /* Allow proper overflow for dropdowns */
   overflow: visible !important;
 }
@@ -235,8 +235,8 @@
 :global(.react-grid-item .filter-panel .dropdown-menu),
 :global(.react-grid-item .filter-panel .popover-content),
 :global(.react-grid-item .filter-panel .tooltip-content) {
-  /* Use absolute positioning for accurate placement */
-  position: absolute !important;
+  /* Use relative positioning for better height calculation */
+  position: relative !important;
   /* Remove transform interference completely */
   transform: none !important;
   /* Ensure high z-index */
@@ -263,7 +263,7 @@
 :global(.react-grid-item .filter-panel .popover),
 :global(.react-grid-item .filter-panel .tooltip) {
   /* Ensure proper positioning relative to trigger */
-  position: absolute !important;
+  position: relative !important;
   /* Remove transform interference completely */
   transform: none !important;
   /* Reset positioning to let dropdown library handle it */
@@ -275,8 +275,8 @@
 
 /* Ensure Radix UI components position correctly */
 :global(.react-grid-item [data-radix-popper-content-wrapper]) {
-  /* Use absolute positioning for better anchor calculation */
-  position: absolute !important;
+  /* Use relative positioning for better height calculation */
+  position: relative !important;
   /* Remove transform interference completely */
   transform: none !important;
   /* Reset positioning to let Radix handle it */
@@ -290,8 +290,8 @@
 :global(.react-grid-item) {
   /* Ensure clean positioning context for dropdowns */
   position: relative !important;
-  /* Remove all transform interference */
-  transform: none !important;
+  /* Allow CSS transforms for grid positioning */
+  transform: translate3d(0, 0, 0);
   /* Allow proper overflow for dropdowns */
   overflow: visible !important;
   /* Ensure proper stacking context */
@@ -318,13 +318,13 @@
   transform: none !important;
 }
 
-/* Ensure proper stacking context without transforms */
+/* Ensure proper stacking context with CSS transforms */
 :global(.react-grid-layout) {
   position: relative;
   transition: height 200ms ease;
-  /* Ensure proper stacking context without transforms */
+  /* Ensure proper stacking context with CSS transforms */
   z-index: 1;
-  /* Remove any transform interference */
+  /* Allow CSS transforms for grid positioning */
   transform: none !important;
 }
 

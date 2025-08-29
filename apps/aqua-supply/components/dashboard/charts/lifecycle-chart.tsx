@@ -232,16 +232,6 @@ const LifecycleCard: React.FC<{
   const isPercentageValue = (key: string, value: any) => {
     const unit = card.metadata?.measureUnits?.[key] || "";
 
-    // Debug logging
-    console.log("isPercentageValue debug:", {
-      key,
-      value,
-      unit,
-      measureUnits: card.metadata?.measureUnits,
-      hasYield: key.toLowerCase().includes("yield"),
-      isNumeric: typeof value === "number",
-    });
-
     // Exclude temperature values (they have degree symbols and shouldn't show trend icons)
     if (
       key.toLowerCase().includes("temperature") ||
@@ -253,7 +243,6 @@ const LifecycleCard: React.FC<{
 
     // Check if unit is explicitly "%" - this is the primary indicator
     if (unit === "%") {
-      console.log("Detected as percentage by unit:", key);
       return true;
     }
 
@@ -267,24 +256,12 @@ const LifecycleCard: React.FC<{
     if (!unit && isNumericValue && key.toLowerCase().includes("yield")) {
       // Check if the value falls within percentage range (0-100)
       if (numericValue >= 0 && numericValue <= 100) {
-        console.log("Detected as percentage by yield logic (no unit):", key);
         return true;
       }
     }
 
-    console.log("Not detected as percentage:", key, value, unit);
     return false;
   };
-
-  // Debug: Log card data structure
-  console.log("LifecycleCard render debug:", {
-    cardId: card.id,
-    cardTitle: card.title,
-    values: card.values,
-    metadata: card.metadata,
-    measureUnits: card.metadata?.measureUnits,
-    measureLabels: card.metadata?.measureLabels,
-  });
 
   return (
     <div
@@ -327,14 +304,6 @@ const LifecycleCard: React.FC<{
                 key;
               const { value: formattedValue, unit } = formatValue(value, key);
               const isPercentage = isPercentageValue(key, value);
-
-              console.log(
-                "IS PERCENTAGE",
-                isPercentage,
-                key,
-                value,
-                typeof value
-              );
 
               return (
                 <div key={key} className="flex items-end justify-between">
@@ -567,9 +536,7 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
 
   // Function to get the title icon component
   const getTitleIcon = (iconName?: string) => {
-    console.log("getTitleIcon called with:", iconName);
     if (!iconName) {
-      console.log("No icon name provided");
       return null;
     }
 
@@ -579,24 +546,17 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
       // Add more icons as needed
     };
 
-    console.log("Available icons:", Object.keys(iconMap));
-    console.log("Looking for icon:", iconName);
     const IconComponent = iconMap[iconName];
-    console.log("IconComponent found:", IconComponent);
 
     if (IconComponent) {
       const iconElement = <IconComponent className="w-5 h-5 mr-2" />;
-      console.log("Icon element created:", iconElement);
       return iconElement;
     } else {
-      console.log("No icon component found for:", iconName);
       return null;
     }
   };
 
   const handleFilterChange = (filterLabel: string, newValue: string) => {
-    console.log(`Lifecycle chart: filter changed ${filterLabel} = ${newValue}`);
-
     // Update local state
     setFilterValues((prev) => {
       const newValues = {
@@ -608,7 +568,6 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
 
     // Call the onFilterChange callback from the renderer to update queries
     if (config.onFilterChange) {
-      console.log("Lifecycle chart: calling onFilterChange callback");
       config.onFilterChange(filterLabel, newValue);
     }
   };
@@ -621,27 +580,6 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
     });
     setFilterValues(newFilterValues);
   }, [config.filters]);
-
-  // Don't set default filter values - let user choose
-  // useEffect(() => {
-  //   if (config.filterOptions) {
-  //     console.log(
-  //       "Lifecycle chart: filter options updated:",
-  //       config.filterOptions
-  //     );
-  //     const newFilterValues: Record<string, string> = {};
-  //     Object.entries(config.filterOptions).forEach(([filterLabel, options]) => {
-  //       if (options.length > 0) {
-  //         newFilterValues[filterLabel] = options[0].value;
-  //       }
-  //     });
-  //     console.log(
-  //       "Lifecycle chart: setting new filter values:",
-  //       newFilterValues
-  //     );
-  //     setFilterValues(newFilterValues);
-  //   }
-  // }, [config.filterOptions]);
 
   return (
     <div className={cn("w-full overflow-visible", className)} style={style}>
@@ -656,25 +594,20 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
       >
         {/* Header */}
         <div className="mb-4 flex items-center justify-between">
-          <div>
+          <div className="min-w-0 flex-1 overflow-hidden">
             {config.title && (
-              <h2 className="text-lg font-semibold text-text flex items-center">
+              <h2 className="text-lg font-semibold text-text flex items-center overflow-hidden">
                 {(() => {
-                  console.log(
-                    "About to call getTitleIcon with:",
-                    config.titleIcon
-                  );
                   const icon = getTitleIcon(config.titleIcon);
-                  console.log("Icon returned from getTitleIcon:", icon);
-                  console.log("Icon type:", typeof icon);
-                  console.log("Icon props:", icon?.props);
                   return icon;
                 })()}
-                {config.title}
+                <span className="truncate block overflow-hidden text-ellipsis whitespace-nowrap">
+                  {config.title}
+                </span>
               </h2>
             )}
             {config.subtitle && (
-              <p className="text-sm text-text">
+              <p className="text-sm text-text truncate overflow-hidden text-ellipsis whitespace-nowrap">
                 {config.subtitle.replace(
                   "{{lotNumber}}",
                   filterValues["Lot Number"] || "(No Lot Selected)"
@@ -685,7 +618,7 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
 
           {/* Filters */}
           {config.filters && config.filters.length > 0 && (
-            <div className="max-w-full overflow-hidden">
+            <div className="max-w-full overflow-visible flex-shrink-0 relative">
               <FilterPanel
                 filters={config.filters}
                 filterOptions={config.filterOptions}
