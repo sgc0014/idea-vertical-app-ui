@@ -277,7 +277,6 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         ...prev,
         [filterLabel]: newValue,
       };
-      console.log("New selectedFilterValues:", newValues);
       return newValues;
     });
 
@@ -651,12 +650,6 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
 
   // Extract main chart cube queries (excluding filter queries)
   const cubeQueryConfigs = React.useMemo(() => {
-    console.log("cubeQueryConfigs recalculating:", {
-      configData: config.data,
-      selectedFilterValues,
-      chartType: config.chartType,
-    });
-
     if (config.data && Array.isArray(config.data)) {
       return config.data
         .filter(
@@ -782,9 +775,6 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                   );
 
                   if (nonEmptyValues.length === 0) {
-                    console.log(
-                      `Number chart: Removing filter ${filter.member} - all values are empty`
-                    );
                     return null; // Mark this filter for removal
                   }
 
@@ -821,11 +811,6 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
               // Use the member values from the card query filters directly
               // Don't append additional filter queries - just use what's already defined
               const appliedFilters = [...(ds.cubeQuery!.filters || [])];
-
-              console.log(
-                `Lifecycle chart card ${card.id}: Using card query filters directly:`,
-                appliedFilters
-              );
 
               // Replace placeholders in filters with actual filter values
               const processedFilters = appliedFilters
@@ -870,9 +855,6 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                     );
 
                     if (nonEmptyValues.length === 0) {
-                      console.log(
-                        `Lifecycle chart card ${card.id}: Removing filter ${filter.member} - all values are empty`
-                      );
                       return null; // Mark this filter for removal
                     }
 
@@ -891,11 +873,6 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                 limit: ds.cubeQuery!.limit,
                 dataElement: undefined, // Lifecycle cards don't use dataElement
               };
-
-              console.log(
-                `Lifecycle chart card ${card.id}: Final processed filters (after removing empty):`,
-                processedFilters
-              );
 
               return queryConfig;
             });
@@ -926,15 +903,11 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
 
       const filtersLoaded = Object.keys(filterOptions).length > 0;
       if (!filtersLoaded) {
-        console.log("Filters not loaded yet, disabling card queries");
         return false;
       }
 
       // Allow card queries to run even without filter selections
       // Only apply filters when user explicitly selects values
-      console.log(
-        `Filters loaded, allowing card queries to run (no filter selection required)`
-      );
 
       // For number charts, also check if this is a card query (not a filter query)
       if (config.chartType === "number") {
@@ -956,13 +929,12 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       filterLabel: config?.filterLabel || `Filter ${index}`,
     })) || [];
 
-  const { results: filterQueryResults, allLoading: filterQueriesLoading } =
-    useFilterQueries(
-      filterQueryConfigsWithLabels,
-      config.chartType,
-      filterQueryConfigsWithLabels.length > 0,
-      [config.chartType, config.lifecycleConfig?.filters, config.filters]
-    );
+  const { results: filterQueryResults } = useFilterQueries(
+    filterQueryConfigsWithLabels,
+    config.chartType,
+    filterQueryConfigsWithLabels.length > 0,
+    [config.chartType, config.lifecycleConfig?.filters, config.filters]
+  );
 
   // Execute main chart Cube.js queries only after filters are loaded
   // Use the new useCubeQueries hook for dynamic cube queries
@@ -985,16 +957,11 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
   ]);
 
   // Debug when useCubeQueries is triggered
-  React.useEffect(() => {
-    console.log("useCubeQueries hook triggered:", {
-      selectedFilterValues,
-      filtersLoaded,
-      cubeQueryConfigsWithEnable: cubeQueryConfigsWithEnable.map((c) => ({
-        measures: c.config?.measures,
-        shouldEnable: c.shouldEnable,
-      })),
-    });
-  }, [selectedFilterValues, filtersLoaded, cubeQueryConfigsWithEnable]);
+  React.useEffect(() => {}, [
+    selectedFilterValues,
+    filtersLoaded,
+    cubeQueryConfigsWithEnable,
+  ]);
 
   // Reset filter state when chart type or config changes
   useEffect(() => {
@@ -1094,16 +1061,8 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       const expectedFilterCount = currentFilters.length;
       const successfulFilterCount = Object.keys(newFilterOptions).length;
 
-      console.log(
-        `Filter options processing: ${successfulFilterCount}/${expectedFilterCount} filters have options`
-      );
-
       if (successfulFilterCount === expectedFilterCount) {
         // Don't set any default filter values - let user choose
-        console.log(
-          "Setting filter options (no default selection):",
-          newFilterOptions
-        );
 
         setFilterOptions(newFilterOptions);
         // Don't set selectedFilterValues - start with empty selection
@@ -1126,17 +1085,6 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
   // Results are now combined from the hooks above
   const isLoading = cubeQueriesLoading;
   const hasError = cubeQueriesError;
-
-  console.log("Loading states:", {
-    filtersLoaded,
-    filterQueriesLoading,
-    cubeQueriesLoading,
-    selectedFilterValues,
-    filterOptions: Object.keys(filterOptions),
-    cardQueriesEnabled: cubeQueryConfigsWithEnable.filter((c) => c.shouldEnable)
-      .length,
-    totalCardQueries: cubeQueryConfigsWithEnable.length,
-  });
 
   // Use the first response for morphing (or combine them if needed)
   const primaryResponse = allResponses[0];
@@ -1212,30 +1160,6 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                         dataSource.cubeQuery!.dimensions.join(",")
                     );
                   });
-
-                  // Debug logging for packing card
-                  if (cardConfig.title === "Packing & Pouches") {
-                    console.log("Packing card cube query debug:", {
-                      cardConfig,
-                      dataSource,
-                      cubeQueryConfigs,
-                      cubeQueryResults,
-                      foundCubeResult: cubeResult,
-                      matchingIndex: cubeQueryConfigs.findIndex(
-                        (config, index) => {
-                          const result = cubeQueryResults[index];
-                          return (
-                            config &&
-                            result &&
-                            config.measures.join(",") ===
-                              dataSource.cubeQuery!.measures.join(",") &&
-                            config.dimensions.join(",") ===
-                              dataSource.cubeQuery!.dimensions.join(",")
-                          );
-                        }
-                      ),
-                    });
-                  }
 
                   if (
                     cubeResult &&
@@ -1566,43 +1490,6 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         );
       }
 
-      console.log("Rendering number chart:", {
-        hasNumberConfig: !!config.numberConfig,
-        filtersLoaded,
-        selectedFilterValues,
-        cardQueriesLoading,
-        filterQueriesLoading,
-      });
-
-      console.log("Number chart loading state:", {
-        cardQueriesLoading,
-        hasFilters,
-        filtersLoaded,
-        selectedFilterValues,
-        filterOptions: Object.keys(filterOptions),
-        cubeQueryResults: cubeQueryResults.map((r) => ({
-          loading: r?.loading,
-          isCardQuery: r?.isCardQuery,
-        })),
-        filterQueriesLoading, // Add this to see if filter queries are loading
-      });
-
-      console.log("Passing to DynamicNumberChart:", {
-        selectedFilterValues,
-        filterOptions: Object.keys(filterOptions),
-        configFilters: config.filters?.map((f) => ({
-          label: f.label,
-          value: f.value,
-        })),
-        cardQueriesLoading,
-        hasFilters,
-        loadingProp: hasFilters ? cardQueriesLoading : false,
-        filtersLoaded,
-        filterQueriesLoading,
-        mainValue,
-        dataSource: config.data,
-      });
-
       return (
         <DynamicNumberChart
           data={mainValue}
@@ -1643,7 +1530,27 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         cubeQueryResults[0]?.data &&
         cubeQueryResults[0].data.length > 0
       ) {
-        tableData = cubeQueryResults[0].data;
+        // Transform Cube.js data to match expected column keys
+        const cubeData = cubeQueryResults[0].data;
+        tableData = cubeData.map((row: any) => {
+          const transformedRow: any = {};
+
+          // Map Cube.js keys (e.g., "FARMER_RANK.farmer") to column keys (e.g., "farmer")
+          config.dataTableConfig!.columns.forEach((column) => {
+            // Try to find the corresponding Cube.js key
+            const cubeKey = Object.keys(row).find(
+              (key) => key.endsWith(`.${column.key}`) || key === column.key
+            );
+
+            if (cubeKey) {
+              transformedRow[column.key] = row[cubeKey];
+            } else {
+              transformedRow[column.key] = null; // Set to null if key not found
+            }
+          });
+
+          return transformedRow;
+        });
       } else if (Array.isArray(config.data) && config.data.length > 0) {
         // Use data from config (for drilldown dialogs)
         tableData = config.data;

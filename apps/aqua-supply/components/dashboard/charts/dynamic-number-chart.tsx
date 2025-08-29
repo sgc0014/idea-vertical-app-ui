@@ -160,64 +160,14 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
   // Remove onValueClick from isClickable since it's not a drilldown feature
   const isClickable = hasDrilldown;
 
-  // Debug drilldown configuration
-  console.log("DynamicNumberChart drilldown debug:", {
-    hasDrilldown,
-    isClickable,
-    drilldownConfig: config.drilldownConfig,
-    onDrilldown: !!onDrilldown,
-    drilldownEnabled: config.drilldownConfig?.enabled,
-    onValueClick: !!onValueClick,
-    willShowCursor: isClickable,
-  });
-
   // Handle chart click for drilldown or value click
   const handleChartClick = () => {
-    console.log("DynamicNumberChart clicked:", {
-      hasDrilldown,
-      drilldownConfig: config.drilldownConfig,
-      onDrilldown: !!onDrilldown,
-      onValueClick: !!onValueClick,
-    });
-
     if (hasDrilldown && config.drilldownConfig && onDrilldown) {
-      console.log("Triggering drilldown:", config.drilldownConfig);
       onDrilldown(config.drilldownConfig, { value: data, config });
     } else if (onValueClick) {
       onValueClick(data);
     }
   };
-
-  // Debug filter props and component re-renders
-  React.useEffect(() => {
-    console.log("DynamicNumberChart render/update:", {
-      data,
-      loading,
-      filters: config.filters,
-      filterOptions: Object.keys(filterOptions || {}),
-      filterValues,
-      selectedFilterValues:
-        filterValues ||
-        (config.filters
-          ? config.filters.reduce(
-              (acc, filter) => {
-                acc[filter.label] = filter.value;
-                return acc;
-              },
-              {} as Record<string, string>
-            )
-          : {}),
-    });
-  }, [data, loading, config.filters, filterOptions, filterValues]);
-
-  // Debug when loading state changes
-  React.useEffect(() => {
-    console.log("DynamicNumberChart loading state changed:", {
-      loading,
-      data,
-      hasFilters: config.filters && config.filters.length > 0,
-    });
-  }, [loading, data, config.filters]);
 
   // Merge config with defaults - wrapped in useMemo to fix dependency issue
   const finalConfig = useMemo(

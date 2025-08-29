@@ -13,9 +13,11 @@ export default function DashboardLayout({
 }) {
   return (
     <ProjectProvider>
-      <div className={cn("bg-background h-screen flex flex-col", className)}>
-        <DashboardHeader />
-        <div className="bg-background p-5 pb-4 flex-1 min-h-0">
+      <div className={cn("min-h-screen bg-background", className)}>
+        <div className="sticky top-0 z-50 bg-background border-b border-border">
+          <DashboardHeader />
+        </div>
+        <div className="">
           <div
             className={cn(
               "h-full flex w-full",

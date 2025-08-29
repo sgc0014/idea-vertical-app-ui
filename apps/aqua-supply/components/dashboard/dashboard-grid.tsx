@@ -64,15 +64,9 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
     [isEditable]
   );
 
-  const handleDrilldown = useCallback((config: any, data?: any) => {
-    console.log("DashboardGrid handleDrilldown called:", { config, data });
+  const handleDrilldown = useCallback((config: any) => {
     setDrilldownConfig(config);
     setIsDrilldownOpen(true);
-    console.log("DashboardGrid drilldown state updated:", {
-      drilldownConfig: config,
-      drilldownData: data,
-      isDrilldownOpen: true,
-    });
   }, []);
 
   const handleDrilldownClose = useCallback(() => {
@@ -107,33 +101,6 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
       static: false,
     }));
   }, [widgets]);
-
-  // Handle layout changes (if needed in the future)
-  const onLayoutChange = useCallback((currentLayout: any) => {
-    // This can be used to save layout changes if needed
-    console.log("Layout changed:", currentLayout);
-  }, []);
-
-  // Debug layout information
-  console.log("Dashboard Grid Layout:", {
-    widgetsCount: widgets.length,
-    layout,
-    isEditable,
-  });
-
-  // Debug dropdown and filter issues
-  console.log("Dashboard Grid Debug:", {
-    hasReactGridLayout: typeof ResponsiveGridLayout !== "undefined",
-    cssImported: true,
-    zIndexStrategy: "Using high z-index values for dropdowns",
-    overflowStrategy: "Setting overflow: visible on grid items",
-    positioningStrategy:
-      "Allowing grid transforms while preventing dropdown interference",
-    dropdownFix:
-      "Using translateZ(0) for stacking context, overriding top/left positioning",
-    layoutStrategy: "Using original widget positions as provided",
-    stylingStrategy: "Removed all borders and shadows for clean appearance",
-  });
 
   // Early return if no widgets
   if (!widgets || widgets.length === 0) {
@@ -207,27 +174,14 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
     );
 
     const renderChart = () => {
-      // Pass the entire config to DynamicChartRenderer and let it handle chart type switching
-      console.log("DashboardGrid renderChart - widget config:", {
-        id,
-        type,
-        config,
-        hasDrilldown: config.drilldownConfig?.enabled,
-        drilldownConfig: config.drilldownConfig,
-      });
-
       return (
         <DynamicChartRenderer
           config={{
             chartType: type as any,
             ...config,
-            // Add any additional callbacks if needed
-            onNumberChartClick: (value: number) =>
-              console.log(`Widget ${id} clicked:`, value),
-            onAdvancedMetricsClick: (config: any) =>
-              console.log(`Widget ${id} clicked:`, config),
-            onDataTableRowClick: (row: any, index: number) =>
-              console.log(`Widget ${id} row clicked:`, row, index),
+            onNumberChartClick: () => {},
+            onAdvancedMetricsClick: () => {},
+            onDataTableRowClick: () => {},
           }}
           onDrilldown={handleDrilldown}
           style={{ width: "100%" }}
@@ -298,7 +252,8 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
         <div
           className={cn(
             "w-full p-0 overflow-visible",
-            type === "number" && "h-full"
+            type === "number" && "h-full",
+            type === "data-table" && "h-full"
           )}
         >
           {renderChart()}
@@ -337,24 +292,22 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
           layouts={{ lg: layout }}
           breakpoints={{ lg: 1200, md: 996, sm: 768, xs: 480, xxs: 0 }}
           cols={{ lg: 12, md: 10, sm: 6, xs: 4, xxs: 2 }}
-          rowHeight={100}
-          onLayoutChange={onLayoutChange}
           // Disable dragging and resizing as requested
           isDraggable={false}
           isResizable={false}
-          // Prevent layout changes from user interaction
+          // Allow layout changes from user interaction
           preventCollision={true}
-          // Maintain aspect ratios
-          compactType={null}
+          // Enable vertical compacting to eliminate unwanted spaces
+          // compactType="vertical"
           // Ensure widgets don't overlap
           margin={[16, 16]}
           // Additional styling props
           containerPadding={[0, 0]}
-          useCSSTransforms={false}
+          useCSSTransforms={true}
           // Additional configuration for better performance
           transformScale={1}
           // Ensure proper widget positioning
-          autoSize={false}
+          autoSize={true}
           // Handle responsive behavior
           measureBeforeMount={false}
           // Prevent any automatic layout changes

@@ -391,7 +391,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
 
   return (
     <div
-      className={`flex items-center gap-4 max-w-full overflow-hidden ${className}`}
+      className={`filter-panel flex items-center gap-4 max-w-full overflow-visible ${className}`}
       style={style}
     >
       {loading
@@ -487,41 +487,12 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                   {/* Dropdown Menu */}
                   {openDropdowns[filter.label] && (
                     <div
-                      className="fixed bg-background border border-border rounded-lg shadow-lg z-[9999] min-w-[200px] max-w-[300px] max-h-60 overflow-y-auto"
+                      className="dropdown-menu absolute bg-background border border-border rounded-lg shadow-lg z-[9999] min-w-[200px] max-w-[300px] max-h-60 overflow-y-auto"
                       style={{
-                        top:
-                          (filterRefs.current[
-                            filter.label
-                          ]?.getBoundingClientRect()?.bottom ?? 0) + 4,
-                        left: (() => {
-                          const rect =
-                            filterRefs.current[
-                              filter.label
-                            ]?.getBoundingClientRect();
-                          if (!rect) return 0;
-
-                          // Calculate available space on left and right
-                          const viewportWidth = window.innerWidth;
-                          const dropdownWidth = 300; // max-w-[300px]
-                          const filterLeft = rect.left;
-                          const filterWidth = rect.width;
-
-                          // Try to center the dropdown on the filter button
-                          let left =
-                            filterLeft + filterWidth / 2 - dropdownWidth / 2;
-
-                          // Ensure dropdown doesn't go off the left edge
-                          if (left < 8) {
-                            left = 8;
-                          }
-
-                          // Ensure dropdown doesn't go off the right edge
-                          if (left + dropdownWidth > viewportWidth - 8) {
-                            left = viewportWidth - dropdownWidth - 8;
-                          }
-
-                          return left;
-                        })(),
+                        top: "100%",
+                        left: 0,
+                        marginTop: "4px",
+                        minWidth: "200px",
                       }}
                       onScroll={(e) =>
                         handleFilterDropdownScroll(filter.label, e)

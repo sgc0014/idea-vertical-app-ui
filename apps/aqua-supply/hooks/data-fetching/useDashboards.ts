@@ -408,6 +408,130 @@ const mockDashboards: Dashboard[] = [
     name: "Production Dashboard",
     items: [
       {
+        id: "chart-1753948142522",
+        type: "number",
+        title: "Open Intents",
+        description: "Total number of open intents awaiting processing",
+        config: {
+          hideTitle: false,
+          appearance: {
+            style: "seamless",
+            borderStyle: "curved",
+          },
+          numberConfig: {
+            title: "Open Intents",
+            subtitle: "Awaiting GRN",
+            prefix: "",
+            suffix: "",
+            unit: "",
+            decimalPlaces: 0,
+            showTrend: false,
+            size: "md",
+            alignment: "left",
+            color: "#3637FF", // Purple
+            backgroundColor: "#ffffff",
+            borderColor: "#e5e7eb",
+            borderRadius: 8,
+            titleFontSize: "14px",
+            valueFontSize: "28px",
+            subtitleFontSize: "13px",
+            fontWeight: "bold",
+            icon: {
+              name: "hourglass",
+              position: "top-right",
+              size: 28,
+              color: "#3637FF", // Purple
+            },
+            animateOnLoad: true,
+            animationDuration: 800,
+            padding: "1.25rem",
+            margin: "0",
+            width: "100%",
+            height: "100%",
+          },
+          drilldownConfig: {
+            enabled: true,
+            title: "Open Indent Details",
+            description: "Detailed view of open indents awaiting GRN",
+            chartType: "data-table",
+            config: {
+              dataTableConfig: {
+                title: "Open Indent Status Details",
+                subtitle: "Detailed breakdown of open indents",
+                columns: [
+                  {
+                    key: "indent_id",
+                    title: "Indent ID",
+                    type: "text",
+                    sortable: true,
+                    width: "120px",
+                  },
+                  {
+                    key: "indent_count",
+                    title: "Indent Count",
+                    type: "number",
+                    sortable: true,
+                    width: "120px",
+                  },
+                  {
+                    key: "indent_quantity",
+                    title: "Indent Quantity",
+                    type: "number",
+                    sortable: true,
+                    width: "140px",
+                  },
+                ],
+                data: [],
+                sortable: true,
+                filterable: true,
+                pagination: {
+                  enabled: true,
+                  pageSize: 10,
+                  pageSizeOptions: [5, 10, 25, 50],
+                },
+                emptyMessage: "No open indent data found",
+              },
+            },
+            data: [
+              {
+                source: "cube",
+                cubeQuery: {
+                  measures: ["OPEN_INDENT_STATUS.total_records"],
+                  dimensions: [
+                    "OPEN_INDENT_STATUS.indent_id",
+                    "OPEN_INDENT_STATUS.indent_count",
+                    "OPEN_INDENT_STATUS.indent_quantity",
+                  ],
+                  filters: [],
+                  order: {
+                    "OPEN_INDENT_STATUS.indent_id": "asc",
+                  },
+                  limit: 5000,
+                },
+              },
+            ],
+          },
+          data: [
+            {
+              source: "cube",
+              cubeQuery: {
+                measures: ["OPEN_INDENT_STATUS.total_records"],
+                dimensions: [],
+                filters: [],
+                timeDimensions: [],
+                order: {},
+                limit: 5000,
+                dataElement: "mainValue",
+              },
+            },
+          ],
+        },
+        position: { x: 0, y: 0, width: 2.4, height: 1.04 },
+        isResizable: true,
+        isDraggable: true,
+        isEditable: true,
+      },
+      {
         id: "chart-1753948142232322",
         type: "number",
         title: "Open GRN",
@@ -516,7 +640,7 @@ const mockDashboards: Dashboard[] = [
                     "OPEN_GRN_STATUS.grn_count",
                     "OPEN_GRN_STATUS.grn_quantity",
                     "OPEN_GRN_STATUS.product_name",
-                    "OPEN_GRN_STATUS.grn_date"
+                    "OPEN_GRN_STATUS.grn_date",
                   ],
                   filters: [],
                   order: {
@@ -542,7 +666,7 @@ const mockDashboards: Dashboard[] = [
             },
           ],
         },
-        position: { x: 0, y: 0, width: 2.4, height: 1.5 },
+        position: { x: 2.4, y: 0, width: 2.4, height: 1.04 },
         isResizable: true,
         isDraggable: true,
         isEditable: true,
@@ -686,7 +810,7 @@ const mockDashboards: Dashboard[] = [
             },
           ],
         },
-        position: { x: 2.4, y: 0, width: 2.4, height: 1.5 },
+        position: { x: 4.8, y: 0, width: 2.4, height: 1.04 },
         isResizable: true,
         isDraggable: true,
         isEditable: true,
@@ -774,7 +898,7 @@ const mockDashboards: Dashboard[] = [
             },
           ],
         },
-        position: { x: 4.8, y: 0, width: 2.4, height: 1.5 },
+        position: { x: 7.2, y: 0, width: 2.4, height: 1.04 },
         isResizable: true,
         isDraggable: true,
         isEditable: true,
@@ -840,142 +964,7 @@ const mockDashboards: Dashboard[] = [
             },
           ],
         },
-        position: { x: 7.2, y: 0, width: 2.4, height: 1.5 },
-        isResizable: true,
-        isDraggable: true,
-        isEditable: true,
-      },
-      {
-        id: "chart-1753948142522",
-        type: "number",
-        title: "Unassigned Packing SKUs",
-        description: "Total number of unassigned packing SKUs",
-        config: {
-          hideTitle: false,
-          appearance: {
-            style: "seamless",
-            borderStyle: "curved",
-          },
-          numberConfig: {
-            title: "Unassigned Packing SKUs",
-            subtitle: "Ready for Customer PO",
-            prefix: "",
-            suffix: "",
-            unit: "",
-            decimalPlaces: 0,
-            showTrend: false,
-            size: "md",
-            alignment: "left",
-            color: "#3637FF", // Purple
-            backgroundColor: "#ffffff",
-            borderColor: "#e5e7eb",
-            borderRadius: 8,
-            titleFontSize: "14px",
-            valueFontSize: "28px",
-            subtitleFontSize: "13px",
-            fontWeight: "bold",
-            icon: {
-              name: "hourglass",
-              position: "top-right",
-              size: 28,
-              color: "#3637FF", // Purple
-            },
-            animateOnLoad: true,
-            animationDuration: 800,
-            padding: "1.25rem",
-            margin: "0",
-            width: "100%",
-            height: "100%",
-          },
-          drilldownConfig: {
-            enabled: true,
-            title: "Unassigned Packing SKUs",
-            description: "Detailed view of unassigned packing SKUs",
-            chartType: "data-table",
-            config: {
-              dataTableConfig: {
-                title: "Unassigned Packing SKUs",
-                subtitle: "Ready for Customer PO",
-                columns: [
-                  {
-                    key: "sku",
-                    title: "Packing SKU",
-                    type: "text",
-                    sortable: true,
-                    width: "120px",
-                  },
-                  {
-                    key: "total_packing_weight",
-                    title: "Total Packing Weight",
-                    type: "number",
-                    sortable: true,
-                    width: "120px",
-                  },
-                  {
-                    key: "pack_sale_order",
-                    title: "Pack Sale Order",
-                    type: "number",
-                    sortable: true,
-                    width: "140px",
-                  },
-                ],
-                data: [],
-                sortable: true,
-                filterable: true,
-                pagination: {
-                  enabled: true,
-                  pageSize: 10,
-                  pageSizeOptions: [5, 10, 25, 50],
-                },
-                emptyMessage: "No unassigned packing SKUs data found",
-              },
-            },
-            data: [
-              {
-                source: "cube",
-                cubeQuery: {
-                  measures: ["PACKING_YIELD.total_packing_weight"],
-                  dimensions: [
-                    "PACKING_YIELD.sku",
-                    "PACKING_YIELD.pack_sale_order"
-                  ],
-                  filters: [
-                    {
-                      member: "PACKING_YIELD.pack_sale_order",
-                      operator: "equals",
-                      values: ["Dummy"],
-                    },
-                  ],
-                  order: {
-                    "PACKING_YIELD.sku": "asc",
-                  },
-                  limit: 5000,
-                },
-              },
-            ],
-          },
-          data: [
-            {
-              source: "cube",
-              cubeQuery: {
-                measures: ["PACKING_YIELD.count_of_distict_skus"],
-                dimensions: [],
-                filters: [
-                  {
-                    member: "PACKING_YIELD.pack_sale_order",
-                    operator: "equals",
-                    values: ["Dummy"],
-                  },
-                ],
-                timeDimensions: [],
-                order: {},
-                limit: 5000,
-                dataElement: "mainValue",
-              },
-            },
-          ],
-        },
-        position: { x: 9.6, y: 0, width: 2.4, height: 1.5 },
+        position: { x: 9.6, y: 0, width: 2.4, height: 1.04 },
         isResizable: true,
         isDraggable: true,
         isEditable: true,
@@ -1098,7 +1087,7 @@ const mockDashboards: Dashboard[] = [
             },
           ],
         },
-        position: { x: 4, y: 6, width: 16, height: 6 },
+        position: { x: 0, y: 14, width: 12, height: 4 },
         isResizable: true,
         isDraggable: true,
         isEditable: true,
@@ -1125,7 +1114,7 @@ const mockDashboards: Dashboard[] = [
               {
                 label: "SKU",
                 value: "",
-                onChange: (value: string) => console.log("SKU changed:", value),
+                onChange: (value: string) => {},
                 options: [],
                 data: [
                   {
@@ -1147,8 +1136,7 @@ const mockDashboards: Dashboard[] = [
               {
                 label: "Customer PO",
                 value: "",
-                onChange: (value: string) =>
-                  console.log("Customer PO changed:", value),
+                onChange: (value: string) => {},
                 options: [],
                 data: [
                   {
@@ -1170,8 +1158,7 @@ const mockDashboards: Dashboard[] = [
               {
                 label: "Lot Number",
                 value: "",
-                onChange: (value: string) =>
-                  console.log("Lot Number changed:", value),
+                onChange: (value: string) => {},
                 // dependsOn: {
                 //   filterLabel: "Customer PO",
                 //   applyAsFilter: true, // Apply Customer PO value as a filter in Lot Number query
@@ -1552,7 +1539,151 @@ const mockDashboards: Dashboard[] = [
             },
           },
         },
-        position: { x: 0, y: 1.75, width: 12, height: 4 },
+        position: { x: 0, y: 1.75, width: 12, height: 2.35 },
+        isResizable: true,
+        isDraggable: true,
+        isEditable: true,
+      },
+      {
+        id: "chart-farmer-performance-rankings",
+        type: "data-table",
+        title: "Farmer Performance Rankings",
+        description:
+          "Comprehensive ranking of farmers based on performance metrics",
+        config: {
+          hideTitle: false,
+          appearance: {
+            style: "seamless",
+            borderStyle: "curved",
+          },
+          dataTableConfig: {
+            title: "Farmer Performance Rankings",
+            subtitle:
+              "24-month moving average rankings using TOPSIS methodology",
+            columns: [
+              {
+                key: "farmer",
+                title: "Farmer",
+                type: "text",
+                sortable: true,
+                width: "150px",
+              },
+              {
+                key: "service_period_in_months",
+                title: "Service Period (Months)",
+                type: "number",
+                sortable: true,
+                width: "180px",
+              },
+              {
+                key: "avg_time_to_grn_in_hrs",
+                title: "Avg Time to GRN (hrs)",
+                type: "number",
+                sortable: true,
+                width: "160px",
+              },
+              {
+                key: "avg_grading_yield_percentage",
+                title: "Avg Grading Yield (%)",
+                type: "percentage",
+                sortable: true,
+                width: "160px",
+              },
+              {
+                key: "total_actual_quantity_in_kg",
+                title: "Total Quantity (kg)",
+                type: "number",
+                sortable: true,
+                width: "150px",
+              },
+              {
+                key: "indent_count",
+                title: "Indent Count",
+                type: "number",
+                sortable: true,
+                width: "120px",
+              },
+              {
+                key: "avg_abs_count_variance_indent_grn_per_kg",
+                title: "Avg Count Variance Indent-GRN (per kg)",
+                type: "number",
+                sortable: true,
+                width: "220px",
+              },
+              {
+                key: "avg_count_variance_grn_grading_per_kg",
+                title: "Avg Count Variance GRN-Grading (per kg)",
+                type: "number",
+                sortable: true,
+                width: "220px",
+              },
+              {
+                key: "score",
+                title: "Score",
+                type: "number",
+                sortable: true,
+                width: "100px",
+              },
+              {
+                key: "rank",
+                title: "Rank",
+                type: "number",
+                sortable: true,
+                width: "80px",
+              },
+            ],
+            data: [], // Empty initially, will be populated by Cube query
+            sortable: true,
+            filterable: true,
+            pagination: {
+              enabled: true,
+              pageSize: 10,
+              pageSizeOptions: [5, 10, 25, 50],
+            },
+            emptyMessage: "No farmer performance data found",
+          },
+          // Add data source configuration at widget level for Cube queries
+          data: [
+            {
+              source: "cube",
+              cubeQuery: {
+                measures: [], // Add a measure for Cube query execution
+                dimensions: [
+                  "FARMER_RANK.farmer",
+                  "FARMER_RANK.service_period_in_months",
+                  "FARMER_RANK.avg_time_to_grn_in_hrs",
+                  "FARMER_RANK.avg_grading_yield_percentage",
+                  "FARMER_RANK.total_actual_quantity_in_kg",
+                  "FARMER_RANK.indent_count",
+                  "FARMER_RANK.avg_abs_count_variance_indent_grn_per_kg",
+                  "FARMER_RANK.avg_count_variance_grn_grading_per_kg",
+                  "FARMER_RANK.metric",
+                  "FARMER_RANK.score",
+                  "FARMER_RANK.moving_average",
+                  "FARMER_RANK.rank",
+                  "FARMER_RANK.created_at",
+                  "FARMER_RANK.updated_at",
+                ],
+                order: { "FARMER_RANK.rank": "asc" },
+                timeDimensions: [], // No time dimensions for this query
+                filters: [
+                  {
+                    member: "FARMER_RANK.moving_average",
+                    operator: "equals",
+                    values: ["24 MONTH"],
+                  },
+                  {
+                    member: "FARMER_RANK.metric",
+                    operator: "equals",
+                    values: ["topsis"],
+                  },
+                ],
+                limit: 5000,
+              },
+            },
+          ],
+        },
+        position: { x: 0, y: 4, width: 12, height: 5.2 },
         isResizable: true,
         isDraggable: true,
         isEditable: true,
