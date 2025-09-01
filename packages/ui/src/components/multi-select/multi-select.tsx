@@ -1,23 +1,24 @@
-import * as React from 'react';
-import { X, Check, ChevronsUpDown } from 'lucide-react';
-import { Badge } from '../badge';
-import { Button } from '../button';
+import * as React from "react";
+import { X, Check, ChevronsUpDown } from "lucide-react";
+import { Badge } from "../badge";
+import { Button } from "../button";
 import {
   Command,
   CommandEmpty,
   CommandGroup,
   CommandInput,
   CommandItem,
-} from '../command';
-import { Popover, PopoverContent, PopoverTrigger } from '../popover';
-import { cn } from '@/lib/utils';
+} from "../command";
+import { Popover, PopoverContent, PopoverTrigger } from "../popover";
+import { cn } from "../../lib/utils";
 
 export interface Option {
   value: string;
   label: string;
 }
 
-export interface MultiSelectProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+export interface MultiSelectProps
+  extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   options: Option[];
   value: string[];
   onValueChange: (values: string[]) => void;
@@ -26,16 +27,19 @@ export interface MultiSelectProps extends React.ButtonHTMLAttributes<HTMLButtonE
   emptySelectionMessage?: string;
 }
 
-export const MultiSelect = React.forwardRef<HTMLButtonElement, MultiSelectProps>(
+export const MultiSelect = React.forwardRef<
+  HTMLButtonElement,
+  MultiSelectProps
+>(
   (
     {
       options,
       value,
       onValueChange,
-      placeholder = 'Select options',
+      placeholder = "Select options",
       className,
-      searchPlaceholder = 'Search...',
-      emptySelectionMessage = 'No options found.',
+      searchPlaceholder = "Search...",
+      emptySelectionMessage = "No options found.",
       ...props
     },
     ref
@@ -43,12 +47,12 @@ export const MultiSelect = React.forwardRef<HTMLButtonElement, MultiSelectProps>
     const [open, setOpen] = React.useState(false);
 
     const handleUnselect = (optionValue: string) => {
-      onValueChange(value.filter(item => item !== optionValue));
+      onValueChange(value.filter((item) => item !== optionValue));
     };
 
     const handleSelect = (optionValue: string) => {
       if (value.includes(optionValue)) {
-        onValueChange(value.filter(item => item !== optionValue));
+        onValueChange(value.filter((item) => item !== optionValue));
       } else {
         onValueChange([...value, optionValue]);
       }
@@ -62,34 +66,42 @@ export const MultiSelect = React.forwardRef<HTMLButtonElement, MultiSelectProps>
             variant="outline"
             role="combobox"
             aria-expanded={open}
-            className={cn('w-full justify-between min-h-[2.5rem] h-auto', className)}
+            className={cn(
+              "w-full justify-between min-h-[2.5rem] h-auto",
+              className
+            )}
             {...props}
           >
             <div className="flex gap-1 flex-wrap max-h-24 overflow-y-auto">
-              {value.length === 0 && <span className="text-muted-foreground">{placeholder}</span>}
-              {value.map(optionValue => (
+              {value.length === 0 && (
+                <span className="text-muted-foreground">{placeholder}</span>
+              )}
+              {value.map((optionValue) => (
                 <Badge
                   key={optionValue}
                   variant="secondary"
                   className="mr-1 mb-1 font-normal"
-                  onClick={e => {
+                  onClick={(e) => {
                     e.stopPropagation();
                     handleUnselect(optionValue);
                   }}
                 >
-                  {options.find(option => option.value === optionValue)?.label}
+                  {
+                    options.find((option) => option.value === optionValue)
+                      ?.label
+                  }
                   <button
                     className="ml-1 ring-offset-background rounded-full outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
-                    onKeyDown={e => {
-                      if (e.key === 'Enter') {
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
                         handleUnselect(optionValue);
                       }
                     }}
-                    onMouseDown={e => {
+                    onMouseDown={(e) => {
                       e.preventDefault();
                       e.stopPropagation();
                     }}
-                    onClick={e => {
+                    onClick={(e) => {
                       e.preventDefault();
                       e.stopPropagation();
                       handleUnselect(optionValue);
@@ -108,7 +120,7 @@ export const MultiSelect = React.forwardRef<HTMLButtonElement, MultiSelectProps>
             <CommandInput placeholder={searchPlaceholder} />
             <CommandEmpty>{emptySelectionMessage}</CommandEmpty>
             <CommandGroup className="max-h-64 overflow-auto">
-              {options.map(option => (
+              {options.map((option) => (
                 <CommandItem
                   key={option.value}
                   onSelect={() => handleSelect(option.value)}
@@ -116,8 +128,8 @@ export const MultiSelect = React.forwardRef<HTMLButtonElement, MultiSelectProps>
                 >
                   <Check
                     className={cn(
-                      'mr-2 h-4 w-4',
-                      value.includes(option.value) ? 'opacity-100' : 'opacity-0'
+                      "mr-2 h-4 w-4",
+                      value.includes(option.value) ? "opacity-100" : "opacity-0"
                     )}
                   />
                   {option.label}
@@ -131,4 +143,4 @@ export const MultiSelect = React.forwardRef<HTMLButtonElement, MultiSelectProps>
   }
 );
 
-MultiSelect.displayName = 'MultiSelect';
+MultiSelect.displayName = "MultiSelect";

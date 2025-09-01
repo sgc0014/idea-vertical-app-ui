@@ -1,5 +1,15 @@
-import { AlertTriangle, Zap, Clock, MessageCircle, Settings } from "lucide-react";
-import { StageKey, RecipientsState, RecipientEntry } from "@/contexts/alert-context";
+import {
+  AlertTriangle,
+  Zap,
+  Clock,
+  MessageCircle,
+  Settings,
+} from "lucide-react";
+import {
+  StageKey,
+  RecipientsState,
+  RecipientEntry,
+} from "@/contexts/alert-context";
 
 // Icon mapping utilities
 export const getIconComponent = (iconUrl?: string) => {
@@ -10,14 +20,6 @@ export const getIconComponent = (iconUrl?: string) => {
   if (iconUrl.includes("message-circle")) return MessageCircle;
   if (iconUrl.includes("settings")) return Settings;
   return AlertTriangle;
-};
-
-export const getIconColor = (iconUrl?: string) => {
-  if (!iconUrl) return "text-gray-600 bg-gray-100";
-  if (iconUrl.includes("triangle-alert")) return "text-orange-600 bg-orange-100";
-  if (iconUrl.includes("zap")) return "text-blue-600 bg-blue-100";
-  if (iconUrl.includes("clock")) return "text-purple-600 bg-purple-100";
-  return "text-gray-600 bg-gray-100";
 };
 
 // Alert ID parsing utilities
@@ -33,13 +35,21 @@ export const validatePhoneNumber = (phone: string): boolean => {
 };
 
 // Recipients management utilities
-export const getBucket = (recipients: RecipientsState, stage: StageKey, alertType: string) => {
+export const getBucket = (
+  recipients: RecipientsState,
+  stage: StageKey,
+  alertType: string
+) => {
   const entries = recipients?.[stage]?.recipients ?? [];
   const entry = entries.find((r: RecipientEntry) => r.alert_type === alertType);
   return entry?.value ?? { add: [], remove: [] };
 };
 
-export const displayRecipients = (recipients: RecipientsState, stage: StageKey, alertType: string) => {
+export const displayRecipients = (
+  recipients: RecipientsState,
+  stage: StageKey,
+  alertType: string
+) => {
   const { add, remove } = getBucket(recipients, stage, alertType);
   const addSet = new Set(add);
   (remove ?? []).forEach((p: string) => addSet.delete(p));
@@ -78,10 +88,19 @@ export const getStageBadgeVariant = (stage: string) => {
 
 // Field validation utilities
 export const validateField = (
-  field: { required?: boolean; inputType?: string; minLimit?: number; maxLimit?: number; label: string },
+  field: {
+    required?: boolean;
+    inputType?: string;
+    minLimit?: number;
+    maxLimit?: number;
+    label: string;
+  },
   value: any
 ): { isValid: boolean; error?: string } => {
-  if (field.required && (!value || value === "")) {
+  if (
+    field.required &&
+    (value === "" || value === null || value === undefined)
+  ) {
     return { isValid: false, error: `${field.label} is required` };
   }
 
@@ -124,8 +143,16 @@ export const mockSKUOptions = [
 export const mockSpeciesOptions = ["Vannamei", "Black Tiger", "Other"];
 
 // Section title/subtitle templating
-export const renderSectionTitle = (title: string, entry: Record<string, any>) => {
-  const entrySku = entry.sku || entry.cooking_sku || entry.packing_sku || entry.soaking_sku || "SKU";
+export const renderSectionTitle = (
+  title: string,
+  entry: Record<string, any>
+) => {
+  const entrySku =
+    entry.sku ||
+    entry.cooking_sku ||
+    entry.packing_sku ||
+    entry.soaking_sku ||
+    "SKU";
   const range = entry.grading_count || "";
   const [minC, maxC] = range.includes("-") ? range.split("-") : ["", ""];
 
@@ -136,6 +163,9 @@ export const renderSectionTitle = (title: string, entry: Record<string, any>) =>
     .replace("{max_count}", maxC || "max");
 };
 
-export const renderSectionSubtitle = (subtitle: string, entry: Record<string, any>) => {
+export const renderSectionSubtitle = (
+  subtitle: string,
+  entry: Record<string, any>
+) => {
   return subtitle.replace("{species_name}", entry.species_name || "Species");
 };

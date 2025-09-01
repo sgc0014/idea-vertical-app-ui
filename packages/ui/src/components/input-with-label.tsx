@@ -1,12 +1,12 @@
-import { Input } from "@/components/input";
+import { Input } from "../components/input";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/select/select";
-import { Tooltip } from "@/components/tooltip";
+} from "../components/select/select";
+import { Tooltip } from "../components/tooltip";
 import { Eye, EyeOff, Info } from "lucide-react";
 import { useState } from "react";
 import { MultiSelect } from "./multi-select";

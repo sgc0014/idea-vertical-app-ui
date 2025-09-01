@@ -91,10 +91,10 @@ export interface AlertSettings {
 
 // Interface for the API payload structure
 export interface AlertSettingsPayload {
-  alert_status: Record<string, boolean>;
-  stages: {
+  alert_status?: Record<string, boolean>;
+  stages?: {
     grading: {
-      threshold: Array<{
+      threshold?: Array<{
         operation: string;
         id?: string;
         grading_count: string;
@@ -102,7 +102,7 @@ export interface AlertSettingsPayload {
         yield_loss_threshold: number;
         accepted_yield: number;
       }>;
-      recipients: Array<{
+      recipients?: Array<{
         alert_type: string;
         value: {
           add: string[];
@@ -111,7 +111,7 @@ export interface AlertSettingsPayload {
       }>;
     };
     cooking: {
-      threshold: Array<{
+      threshold?: Array<{
         operation: string;
         id?: string;
         cooking_sku: string;
@@ -120,7 +120,7 @@ export interface AlertSettingsPayload {
         min_temp: number;
         max_temp: number;
       }>;
-      recipients: Array<{
+      recipients?: Array<{
         alert_type: string;
         value: {
           add: string[];
@@ -129,14 +129,14 @@ export interface AlertSettingsPayload {
       }>;
     };
     packing: {
-      threshold: Array<{
+      threshold?: Array<{
         operation: string;
         id?: string;
         packing_sku: string;
         yield_loss_threshold: number;
         accepted_yield: number;
       }>;
-      recipients: Array<{
+      recipients?: Array<{
         alert_type: string;
         value: {
           add: string[];
@@ -145,7 +145,7 @@ export interface AlertSettingsPayload {
       }>;
     };
     soaking: {
-      threshold: Array<{
+      threshold?: Array<{
         operation: string;
         id?: string;
         soaking_sku: string;
@@ -156,7 +156,7 @@ export interface AlertSettingsPayload {
         yield_loss_threshold: number;
         accepted_yield: number;
       }>;
-      recipients: Array<{
+      recipients?: Array<{
         alert_type: string;
         value: {
           add: string[];
@@ -164,18 +164,6 @@ export interface AlertSettingsPayload {
         };
       }>;
     };
-  };
-  cooking: {
-    threshold: CookingStage[];
-    recipients: RecipientEntry[];
-  };
-  packing: {
-    threshold: PackingStage[];
-    recipients: RecipientEntry[];
-  };
-  soaking: {
-    threshold: SoakingStage[];
-    recipients: RecipientEntry[];
   };
 }
 export interface AlertSettings {
@@ -198,11 +186,7 @@ interface AlertContextType {
   toggleAlertType: (alertType: string, isActive: boolean) => void;
 
   // Stage management
-  updateGradingStage: (stage: GradingStage) => void;
-  updateCookingStage: (stage: CookingStage) => void;
-  updatePackingStage: (stage: PackingStage) => void;
-  updateSoakingStage: (stage: SoakingStage) => void;
-
+  updateGenericThresholdStage: (stage: any, stageType: string) => void;
   // Recipients management
   addRecipient: (stage: StageKey, alertType: string, phone: string) => void;
   removeRecipient: (stage: StageKey, alertType: string, phone: string) => void;
@@ -210,6 +194,7 @@ interface AlertContextType {
 
   // Alert manifest
   alertManifest: AlertManifest | null;
+  isManifestLoading: boolean;
 }
 
 export type StageKey = "grading" | "cooking" | "packing" | "soaking";
@@ -522,119 +507,31 @@ export function AlertProvider({ children }: { children: ReactNode }) {
     setAlertSettings({ ...alertSettings, alert_status: updatedTypes });
   };
 
-  // Update grading stage
-  const updateGradingStage = (stage: GradingStage) => {
-    const existingIndex = alertSettings.stages.grading.threshold.findIndex(
-      (s) => s.id === stage.id
-    );
-    let updatedGrading;
+  const updateGenericThresholdStage = (stage: any, stageType: string) => {
+    const thresholdStage =
+      alertSettings.stages[stageType as keyof AlertStageType]?.threshold ?? [];
+    const existingIndex = thresholdStage.findIndex((s) => s.id === stage.id);
+    let updatedThreshold;
 
     if (existingIndex >= 0) {
       // Update existing stage
-      updatedGrading = alertSettings.stages.grading.threshold.map((s) =>
+      updatedThreshold = thresholdStage.map((s) =>
         s.id === stage.id ? stage : s
       );
     } else {
       // Add new stage
-      updatedGrading = [...alertSettings.stages.grading.threshold, stage];
+      updatedThreshold = [...thresholdStage, stage];
     }
     setAlertSettings((prev) => ({
       ...prev,
       stages: {
         ...alertSettings.stages,
-        grading: {
-          threshold: updatedGrading,
-          recipients: recipients.grading.recipients,
+        [stageType]: {
+          threshold: updatedThreshold,
+          recipients: recipients[stageType as keyof RecipientsState].recipients,
         },
       },
     }));
-  };
-
-  // Update cooking stage
-  const updateCookingStage = (stage: CookingStage) => {
-    const existingIndex = alertSettings.stages.cooking.threshold.findIndex(
-      (s) => s.id === stage.id
-    );
-    let updatedCooking;
-
-    if (existingIndex >= 0) {
-      // Update existing stage
-      updatedCooking = alertSettings.stages.cooking.threshold.map((s) =>
-        s.id === stage.id ? stage : s
-      );
-    } else {
-      // Add new stage
-      updatedCooking = [...alertSettings.stages.cooking.threshold, stage];
-    }
-
-    setAlertSettings((prev) => ({
-      ...prev,
-      stages: {
-        ...prev.stages,
-        cooking: {
-          threshold: updatedCooking,
-          recipients: recipients.cooking.recipients,
-        },
-      },
-    }));
-  };
-
-  // Update packing stage
-  const updatePackingStage = (stage: PackingStage) => {
-    const existingIndex = alertSettings.stages.packing.threshold.findIndex(
-      (s) => s.id === stage.id
-    );
-    let updatedPacking;
-
-    if (existingIndex >= 0) {
-      // Update existing stage
-      updatedPacking = alertSettings.stages.packing.threshold.map((s) =>
-        s.id === stage.id ? stage : s
-      );
-    } else {
-      // Add new stage
-      updatedPacking = [...alertSettings.stages.packing.threshold, stage];
-    }
-
-    setAlertSettings((prev) => ({
-      ...prev,
-      stages: {
-        ...prev.stages,
-        packing: {
-          threshold: updatedPacking,
-          recipients: recipients.packing.recipients,
-        },
-      },
-    }));
-  };
-
-  // Update soaking stage
-  const updateSoakingStage = (stage: SoakingStage) => {
-    const existingIndex = alertSettings.stages.soaking.threshold.findIndex(
-      (s) => s.id === stage.id
-    );
-    let updatedSoaking;
-
-    if (existingIndex >= 0) {
-      // Update existing stage
-      updatedSoaking = alertSettings.stages.soaking.threshold.map((s) =>
-        s.id === stage.id ? stage : s
-      );
-    } else {
-      // Add new stage
-      updatedSoaking = [...alertSettings.stages.soaking.threshold, stage];
-    }
-
-    setAlertSettings({
-      ...alertSettings,
-      stages: {
-        ...alertSettings.stages,
-        soaking: {
-          threshold: updatedSoaking,
-          recipients: recipients.soaking.recipients,
-        },
-      },
-    });
   };
 
   const ensureEntryIndex = (
@@ -760,14 +657,12 @@ export function AlertProvider({ children }: { children: ReactNode }) {
         updateAlertSettings,
         saveAlertSettings,
         toggleAlertType,
-        updateGradingStage,
-        updateCookingStage,
-        updatePackingStage,
-        updateSoakingStage,
         addRecipient,
         removeRecipient,
         updateRecipients,
         alertManifest,
+        updateGenericThresholdStage,
+        isManifestLoading,
       }}
     >
       {children}
