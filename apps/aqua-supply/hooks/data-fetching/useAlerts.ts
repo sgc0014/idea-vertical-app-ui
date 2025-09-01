@@ -2,7 +2,8 @@ import { get, post, put } from "@/lib/http-client";
 import queryClient from "@/lib/query-client";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { MainResponse } from "./types";
-import {  AlertSettingsPayload } from "@/contexts/alert-context";
+import { AlertSettingsPayload } from "@/contexts/alert-context";
+import { useCubeQuery } from "./useCubeQuery";
 
 // TypeScript types based on the API response structure
 export interface AlertTypeResponse {
@@ -74,6 +75,20 @@ export interface AlertStages {
 export interface AlertSettingsResponse {
   alert_status: AlertTypeResponse[];
   stages: AlertStages;
+}
+
+// Cube.js alert data interface
+export interface AlertData {
+  "ANOMALY_NUMBER.title": string;
+  "ANOMALY_NUMBER.status": string;
+  "ANOMALY_NUMBER.anomaly_type": string;
+  "ANOMALY_NUMBER.anomaly_root_cause": string;
+  "ANOMALY_NUMBER.lot_number": string;
+  "ANOMALY_NUMBER.customer_po": string;
+  "ANOMALY_NUMBER.anomaly_severity": string;
+  "ANOMALY_NUMBER.process_stage": string;
+  "ANOMALY_NUMBER.message": string;
+  "ANOMALY_NUMBER.sku": string;
 }
 
 // Get alert settings
@@ -217,6 +232,7 @@ export const useAlertManifest = () => {
     },
   });
 };
+
 // Acknowledge alert
 export const useAcknowledgeAlert = () => {
   return useMutation<MainResponse<void>, Error, { alertId: string }>({
@@ -227,4 +243,220 @@ export const useAcknowledgeAlert = () => {
       queryClient.invalidateQueries({ queryKey: ["alert-history"] });
     },
   });
+};
+
+// Get alerts by lot number using useCubeQuery
+export const useAlertsByLot = (lotNumber: string) => {
+  const queryConfig = lotNumber
+    ? {
+        measures: [],
+        dimensions: [
+          "ANOMALY_NUMBER.title",
+          "ANOMALY_NUMBER.status",
+          "ANOMALY_NUMBER.anomaly_type",
+          "ANOMALY_NUMBER.anomaly_root_cause",
+          "ANOMALY_NUMBER.lot_number",
+          "ANOMALY_NUMBER.customer_po",
+          "ANOMALY_NUMBER.anomaly_severity",
+          "ANOMALY_NUMBER.process_stage",
+          "ANOMALY_NUMBER.message",
+          "ANOMALY_NUMBER.sku",
+        ],
+        filters: [
+          {
+            member: "ANOMALY_NUMBER.status",
+            operator: "equals",
+            values: ["ACTIVE"],
+          },
+          {
+            member: "ANOMALY_NUMBER.lot_number",
+            operator: "equals",
+            values: [lotNumber],
+          },
+        ],
+        timeDimensions: [],
+        order: {
+          "ANOMALY_NUMBER.total_records": "desc" as const,
+        },
+      }
+    : null;
+
+  const { data, loading, error } = useCubeQuery(
+    queryConfig,
+    undefined,
+    !!lotNumber,
+    [lotNumber]
+  );
+
+  return {
+    data: data as AlertData[],
+    isLoading: loading,
+    error: error ? new Error(error) : null,
+  };
+};
+
+// Get alert count by lot number using useCubeQuery
+export const useAlertCountByLot = (lotNumber: string) => {
+  const queryConfig = lotNumber
+    ? {
+        measures: ["ANOMALY_NUMBER.total_records"],
+        dimensions: [],
+        filters: [
+          {
+            member: "ANOMALY_NUMBER.status",
+            operator: "equals",
+            values: ["ACTIVE"],
+          },
+          {
+            member: "ANOMALY_NUMBER.lot_number",
+            operator: "equals",
+            values: [lotNumber],
+          },
+        ],
+        timeDimensions: [],
+        order: {
+          "ANOMALY_NUMBER.created_at": "asc" as const,
+        },
+      }
+    : null;
+
+  const { data, loading, error } = useCubeQuery(
+    queryConfig,
+    undefined,
+    !!lotNumber,
+    [lotNumber]
+  );
+
+  return {
+    data: data?.[0]?.["ANOMALY_NUMBER.total_records"] || 0,
+    isLoading: loading,
+    error: error ? new Error(error) : null,
+  };
+};
+
+// Get alerts by customer PO using useCubeQuery
+export const useAlertsByCustomerPO = (customerPO: string) => {
+  const queryConfig = customerPO
+    ? {
+        measures: [],
+        dimensions: [
+          "ANOMALY_NUMBER.title",
+          "ANOMALY_NUMBER.status",
+          "ANOMALY_NUMBER.anomaly_type",
+          "ANOMALY_NUMBER.anomaly_root_cause",
+          "ANOMALY_NUMBER.lot_number",
+          "ANOMALY_NUMBER.customer_po",
+          "ANOMALY_NUMBER.anomaly_severity",
+          "ANOMALY_NUMBER.process_stage",
+          "ANOMALY_NUMBER.message",
+          "ANOMALY_NUMBER.sku",
+        ],
+        filters: [
+          {
+            member: "ANOMALY_NUMBER.status",
+            operator: "equals",
+            values: ["ACTIVE"],
+          },
+          {
+            member: "ANOMALY_NUMBER.customer_po",
+            operator: "equals",
+            values: [customerPO],
+          },
+        ],
+        timeDimensions: [],
+        order: {
+          "ANOMALY_NUMBER.total_records": "desc" as const,
+        },
+      }
+    : null;
+
+  const { data, loading, error } = useCubeQuery(
+    queryConfig,
+    undefined,
+    !!customerPO,
+    [customerPO]
+  );
+
+  return {
+    data: data as AlertData[],
+    isLoading: loading,
+    error: error ? new Error(error) : null,
+  };
+};
+
+// Get alert count by customer PO using useCubeQuery
+export const useAlertCountByCustomerPO = (customerPO: string) => {
+  const queryConfig = customerPO
+    ? {
+        measures: ["ANOMALY_NUMBER.total_records"],
+        dimensions: [],
+        filters: [
+          {
+            member: "ANOMALY_NUMBER.status",
+            operator: "equals",
+            values: ["ACTIVE"],
+          },
+          {
+            member: "ANOMALY_NUMBER.customer_po",
+            operator: "equals",
+            values: [customerPO],
+          },
+        ],
+        timeDimensions: [],
+        order: {
+          "ANOMALY_NUMBER.created_at": "asc" as const,
+        },
+      }
+    : null;
+
+  const { data, loading, error } = useCubeQuery(
+    queryConfig,
+    undefined,
+    !!customerPO,
+    [customerPO]
+  );
+
+  return {
+    data: data?.[0]?.["ANOMALY_NUMBER.total_records"] || 0,
+    isLoading: loading,
+    error: error ? new Error(error) : null,
+  };
+};
+
+// Get all active alerts using useCubeQuery
+export const useActiveAlerts = () => {
+  const queryConfig = {
+    measures: [],
+    dimensions: [
+      "ANOMALY_NUMBER.title",
+      "ANOMALY_NUMBER.status",
+      "ANOMALY_NUMBER.anomaly_type",
+      "ANOMALY_NUMBER.anomaly_root_cause",
+      "ANOMALY_NUMBER.lot_number",
+      "ANOMALY_NUMBER.customer_po",
+      "ANOMALY_NUMBER.anomaly_severity",
+      "ANOMALY_NUMBER.process_stage",
+      "ANOMALY_NUMBER.message",
+      "ANOMALY_NUMBER.sku",
+    ],
+    filters: [
+      {
+        member: "ANOMALY_NUMBER.status",
+        operator: "equals",
+        values: ["ACTIVE"],
+      },
+    ],
+    timeDimensions: [],
+    order: {
+      "ANOMALY_NUMBER.total_records": "desc" as const,
+    },
+  };
+
+  const { data, loading, error } = useCubeQuery(queryConfig);
+
+  return {
+    data: data as AlertData[],
+    isLoading: loading,
+    error: error ? new Error(error) : null,
+  };
 };
