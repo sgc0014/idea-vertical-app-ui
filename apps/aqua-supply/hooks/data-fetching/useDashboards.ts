@@ -499,7 +499,7 @@ const mockDashboards: Dashboard[] = [
             alignment: "left",
             color: "#1984FF", // Blue
             backgroundColor: "#ffffff",
-            borderColor: "#e5e7eb",
+            borderColor: "hsl(var(--border))",
             borderRadius: 8,
             titleFontSize: "14px",
             valueFontSize: "28px",
@@ -639,7 +639,7 @@ const mockDashboards: Dashboard[] = [
             alignment: "left",
             color: "#1CDBC7", // Green
             backgroundColor: "#ffffff",
-            borderColor: "#e5e7eb",
+            borderColor: "hsl(var(--border))",
             borderRadius: 8,
             titleFontSize: "14px",
             valueFontSize: "28px",
@@ -830,7 +830,7 @@ const mockDashboards: Dashboard[] = [
             alignment: "left",
             color: "#FF617D", // Pink
             backgroundColor: "#ffffff",
-            borderColor: "#e5e7eb",
+            borderColor: "hsl(var(--border))",
             borderRadius: 8,
             titleFontSize: "14px",
             valueFontSize: "28px",
@@ -907,7 +907,7 @@ const mockDashboards: Dashboard[] = [
             alignment: "left",
             color: "#8b5cf6",
             backgroundColor: "#ffffff",
-            borderColor: "#e5e7eb",
+            borderColor: "hsl(var(--border))",
             borderRadius: 8,
             titleFontSize: "14px",
             valueFontSize: "28px",
@@ -973,7 +973,7 @@ const mockDashboards: Dashboard[] = [
             alignment: "left",
             color: "#3637FF", // Purple
             backgroundColor: "#ffffff",
-            borderColor: "#e5e7eb",
+            borderColor: "hsl(var(--border))",
             borderRadius: 8,
             titleFontSize: "14px",
             valueFontSize: "28px",
@@ -1281,7 +1281,7 @@ const mockDashboards: Dashboard[] = [
               rowStyle: {
                 backgroundColor: "#ffffff",
                 hoverBackgroundColor: "#f9fafb",
-                borderColor: "#e5e7eb",
+                borderColor: "hsl(var(--border))",
               },
             },
           },
@@ -1333,7 +1333,7 @@ const mockDashboards: Dashboard[] = [
             titleIcon: "Package", // Icon to display beside the title
             subtitle: "Real-time metrics for Lot: {{lotNumber}}",
             lotNumber: "5P2-464",
-            borderColor: "#e5e7eb", // Very thin border color matching number charts
+            borderColor: "hsl(var(--border))", // Very thin border color matching number charts
             filters: [
               {
                 label: "SKU",
