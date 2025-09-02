@@ -129,6 +129,7 @@ export interface DashboardItem {
           key: string;
           label: string;
           icon?: string;
+          type?: "custom" | "suggestPO";
           variant?:
             | "default"
             | "destructive"
@@ -149,7 +150,7 @@ export interface DashboardItem {
               | "isNotNull";
             value?: any;
           };
-          onClick: (row: any, index: number) => void;
+          onClick?: (row: any, index: number) => void;
         }>;
       };
       columns: Array<{
@@ -581,22 +582,13 @@ const mockDashboards: Dashboard[] = [
                       key: "suggest-po",
                       label: "Suggest PO",
                       icon: "package",
+                      type: "suggestPO",
                       variant: "outline",
                       size: "sm",
                       condition: {
                         field: "grn_count",
                         operator: "equals",
                         value: 62,
-                      },
-                      onClick: (row: any, index: number) => {
-                        console.log(
-                          "Suggest PO clicked for row:",
-                          row,
-                          "at index:",
-                          index
-                        );
-                        // TODO: Implement suggest PO functionality
-                        alert(`Suggest PO for Lot ID: ${row.plant_lot_number}`);
                       },
                     },
                   ],
