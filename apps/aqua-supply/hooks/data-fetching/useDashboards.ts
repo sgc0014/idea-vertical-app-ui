@@ -763,9 +763,6 @@ const mockDashboards: Dashboard[] = [
                 dimensions: [],
                 filters: [],
                 timeDimensions: [
-                  {
-                    dimension: "SOAKING_AVERAGE.soaking_date",
-                  },
                 ],
                 order: {},
                 limit: 5000,
@@ -779,9 +776,6 @@ const mockDashboards: Dashboard[] = [
                 dimensions: [],
                 filters: [],
                 timeDimensions: [
-                  {
-                    dimension: "SOAKING_AVERAGE.soaking_date",
-                  },
                 ],
                 order: {},
                 limit: 5000,
