@@ -30,6 +30,13 @@ export const SuggestPODialog: React.FC<SuggestPODialogProps> = ({
   const [result, setResult] = useState<PORecommendation[] | null>(null);
   const [apiError, setApiError] = useState<string | null>(null);
 
+  // Auto-trigger API call when dialog opens
+  React.useEffect(() => {
+    if (isOpen && !result && !apiError) {
+      handleSuggestPO();
+    }
+  }, [isOpen]);
+
   const handleSuggestPO = async () => {
     setApiError(null);
     setResult(null);
@@ -93,6 +100,14 @@ export const SuggestPODialog: React.FC<SuggestPODialogProps> = ({
     onClose();
   };
 
+  // Reset state when dialog closes
+  React.useEffect(() => {
+    if (!isOpen) {
+      setResult(null);
+      setApiError(null);
+    }
+  }, [isOpen]);
+
   const getConfidenceColor = (confidence: string) => {
     switch (confidence.toLowerCase()) {
       case "high":
@@ -119,33 +134,43 @@ export const SuggestPODialog: React.FC<SuggestPODialogProps> = ({
         </DialogHeader>
 
         <div className="space-y-4">
-          {/* Action Button - Show only when no results */}
-          {!result && !apiError && (
-            <div className="flex justify-center">
-              <Button
-                onClick={handleSuggestPO}
-                disabled={isLoading}
-                className="w-full"
-              >
-                {isLoading ? (
-                  <>
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    Getting AI PO Recommendations...
-                  </>
-                ) : (
-                  <>
-                    <Brain className="w-4 h-4 mr-2" />
-                    Get AI PO Recommendations
-                  </>
-                )}
-              </Button>
-            </div>
-          )}
-
-          {/* Loading State */}
+          {/* Loading State with Skeleton */}
           {isLoading && (
-            <div className="flex items-center justify-center py-8">
-              <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+            <div className="space-y-4">
+              <div className="flex items-center justify-center py-4">
+                <Loader2 className="w-6 h-6 animate-spin text-muted-foreground mr-2" />
+                <span className="text-sm text-muted-foreground">
+                  Getting AI PO Recommendations...
+                </span>
+              </div>
+
+              {/* Skeleton Cards */}
+              <div className="space-y-3">
+                {[1, 2, 3].map((i) => (
+                  <div
+                    key={i}
+                    className="bg-white border border-gray-200 rounded-lg p-4 animate-pulse"
+                  >
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="flex items-center gap-2">
+                        <div className="bg-gray-200 h-6 w-20 rounded-full"></div>
+                        <div className="bg-gray-200 h-6 w-24 rounded-full"></div>
+                      </div>
+                      <div className="bg-gray-200 h-6 w-16 rounded-full"></div>
+                    </div>
+                    <div className="flex items-start gap-2 mb-4">
+                      <div className="bg-gray-200 h-4 w-4 rounded mt-0.5"></div>
+                      <div className="space-y-2 flex-1">
+                        <div className="bg-gray-200 h-3 w-full rounded"></div>
+                        <div className="bg-gray-200 h-3 w-3/4 rounded"></div>
+                      </div>
+                    </div>
+                    <div className="flex justify-end">
+                      <div className="bg-gray-200 h-8 w-32 rounded"></div>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
           )}
 
