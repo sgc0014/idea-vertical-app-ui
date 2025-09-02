@@ -121,6 +121,37 @@ export interface DashboardItem {
         color?: string;
         size?: number;
       };
+      actions?: {
+        enabled: boolean;
+        title?: string;
+        width?: string;
+        buttons: Array<{
+          key: string;
+          label: string;
+          icon?: string;
+          variant?:
+            | "default"
+            | "destructive"
+            | "outline"
+            | "secondary"
+            | "ghost"
+            | "link";
+          size?: "default" | "sm" | "lg" | "icon";
+          condition?: {
+            field: string;
+            operator:
+              | "equals"
+              | "notEquals"
+              | "greaterThan"
+              | "lessThan"
+              | "contains"
+              | "isNull"
+              | "isNotNull";
+            value?: any;
+          };
+          onClick: (row: any, index: number) => void;
+        }>;
+      };
       columns: Array<{
         key: string;
         title: string;
@@ -541,6 +572,35 @@ const mockDashboards: Dashboard[] = [
                   pageSizeOptions: [5, 10, 25, 50],
                 },
                 emptyMessage: "No open GRN data found",
+                actions: {
+                  enabled: true,
+                  title: "Actions",
+                  width: "120px",
+                  buttons: [
+                    {
+                      key: "suggest-po",
+                      label: "Suggest PO",
+                      icon: "package",
+                      variant: "outline",
+                      size: "sm",
+                      condition: {
+                        field: "grn_count",
+                        operator: "equals",
+                        value: 62,
+                      },
+                      onClick: (row: any, index: number) => {
+                        console.log(
+                          "Suggest PO clicked for row:",
+                          row,
+                          "at index:",
+                          index
+                        );
+                        // TODO: Implement suggest PO functionality
+                        alert(`Suggest PO for Lot ID: ${row.plant_lot_number}`);
+                      },
+                    },
+                  ],
+                },
               },
             },
             data: [
@@ -799,8 +859,7 @@ const mockDashboards: Dashboard[] = [
                 ],
                 dimensions: [],
                 filters: [],
-                timeDimensions: [
-                ],
+                timeDimensions: [],
                 order: {},
                 limit: 5000,
                 dataElement: "mainValue",
@@ -812,8 +871,7 @@ const mockDashboards: Dashboard[] = [
                 measures: ["SOAKING_AVERAGE.soaking_time_percentage_change"],
                 dimensions: [],
                 filters: [],
-                timeDimensions: [
-                ],
+                timeDimensions: [],
                 order: {},
                 limit: 5000,
                 dataElement: "trendValue",
