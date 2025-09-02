@@ -237,7 +237,6 @@ export default function ThresholdConfiguration() {
     },
     [renderField, updateDynamicEntry, validationErrors]
   );
-  console.log("rerender check");
   // Save function for thresholds
   const saveThresholds = async () => {
     setSavingSection("thresholds");

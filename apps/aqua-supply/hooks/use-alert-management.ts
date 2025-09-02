@@ -81,16 +81,9 @@ export const useAlertManagement = (
   const [filter, setFilter] = useState<AlertFilter>("all");
   const [alertStage, setAlertStage] = useState<string>("all");
   const [selectedTab, setSelectedTab] = useState<string>("active");
-  const acknowledgeAlert = useCallback((id: string) => {
-    // This would need to be implemented with your backend API
-    // For now, we'll just log the acknowledgment
-    console.log(`Alert ${id} acknowledged`);
-  }, []);
+  const acknowledgeAlert = useCallback((id: string) => {}, []);
 
-  const clearAcknowledgedAlerts = useCallback(() => {
-    // This would need to be implemented with your backend API
-    console.log("Clearing acknowledged alerts");
-  }, []);
+  const clearAcknowledgedAlerts = useCallback(() => {}, []);
 
   // Memoize filtered alerts to prevent unnecessary recalculations
   const filteredAlerts = useMemo(() => {
