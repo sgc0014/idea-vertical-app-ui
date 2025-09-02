@@ -1,3 +1,4 @@
+import { AgentAvatar } from "@/components/agent/agent-description";
 import { AIHubSidebar } from "@/components/agent/sidebar/ai-hub-sidebar";
 import { ChatInput } from "@/components/chat-input";
 import { ChatMessages, Message } from "@/components/chat-messages";
@@ -6,6 +7,7 @@ import ResourceSidebar from "@/components/resource-sidebar";
 import AgentQuestionSidebar from "@/components/ui/agent-question-sidebar";
 import ChatStepsSidebar from "@/components/ui/chat-steps-sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Large, Small } from "@/components/ui/typography";
 import {
   AttachmentProvider,
   useAttachmentIds,
@@ -453,14 +455,21 @@ export default function AgentChatPage() {
           <div className="w-[90%] mx-auto p-5 px-0">
             <div className="flex flex-col gap-7">
               {messages.length === 0 ? (
-                <div className="flex flex-col gap-7 items-center justify-center h-full">
-                  <div className="text-center space-y-4">
-                    <h2 className="text-2xl font-semibold">
-                      Start a conversation
-                    </h2>
-                    <p className="text-gray-500">
-                      Send a message to begin chatting with the agent
-                    </p>
+                <div className="flex items-center justify-center min-h-[60vh]">
+                  <div className="border border-gray-300 p-3 rounded-xl gap-3 flex flex-col max-w-3xl w-[90%] xl:max-w-[800px] 2xl:max-w-6xl">
+                    <div className="flex justify-between items-center">
+                      <AgentAvatar agent={agent} />
+
+                      <span className="text-gray-400 text-xs text-right">
+                        Builder
+                        <br />
+                        {agent?.created_by_display_name}
+                      </span>
+                    </div>
+                    <Large>{agent?.name}</Large>
+                    <Small className="text-gray-700">
+                      {agent?.description}
+                    </Small>
                   </div>
                 </div>
               ) : (
@@ -552,7 +561,7 @@ export default function AgentChatPage() {
 
 AgentChatPage.getLayout = function getLayout(page: ReactElement) {
   return (
-    <DashboardLayout className="flex flex-col h-screen w-full overflow-hidden">
+    <DashboardLayout className="flex flex-col h-screen w-full overflow-hidden min-h-full">
       <div className="flex w-full flex-1 gap-3 overflow-hidden">
         <div className="h-full z-0">
           <AIHubSidebar />

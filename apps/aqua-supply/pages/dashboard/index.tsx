@@ -38,7 +38,7 @@ export default function DashboardsPage() {
   return (
     <div className="w-full">
       {/* Dashboard Grid */}
-      <div className="w-full px-16 py-8">
+      <div className="w-full px-12 py-6">
         <DashboardGrid
           widgets={dashboard.items}
           isEditable={false}

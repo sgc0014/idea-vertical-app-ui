@@ -15,7 +15,7 @@ function AlertPageContent() {
   };
 
   return (
-    <div className="space-y-6 py-8 w-full">
+    <div className="space-y-6 py-4 w-full">
       <div className="flex gap-4">
         {/* Collapsible Settings Section */}
         <div
