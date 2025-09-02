@@ -529,7 +529,7 @@ const mockDashboards: Dashboard[] = [
                 subtitle: "Detailed breakdown of open GRNs",
                 columns: [
                   {
-                    key: "lot_number",
+                    key: "plant_lot_number",
                     title: "Lot ID",
                     type: "text",
                     sortable: true,

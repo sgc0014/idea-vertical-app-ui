@@ -35,24 +35,52 @@ export const SuggestPODialog: React.FC<SuggestPODialogProps> = ({
     setResult(null);
 
     try {
+      // Debug: Log the entire row data to see what's available
+      console.log("Row data:", rowData);
+      console.log("Available keys:", Object.keys(rowData));
+      console.log("lot_number value:", rowData.lot_number);
+
       // Extract parameters from row data - only use exact column key matches
       const params: any = {};
 
       // Only add lot_number if the exact column key exists
-      if (rowData.lot_number && rowData.lot_number.toString().trim() !== "") {
+      if (
+        rowData.plant_lot_number &&
+        rowData.plant_lot_number.toString().trim() !== ""
+      ) {
+        params.lot_number = rowData.plant_lot_number.toString().trim();
+        console.log(
+          "Added lot_number to params from plant_lot_number:",
+          params.lot_number
+        );
+      } else if (
+        rowData.lot_number &&
+        rowData.lot_number.toString().trim() !== ""
+      ) {
         params.lot_number = rowData.lot_number.toString().trim();
+        console.log(
+          "Added lot_number to params from lot_number:",
+          params.lot_number
+        );
+      } else {
+        console.log(
+          "Neither plant_lot_number nor lot_number found or empty in row data"
+        );
       }
 
       // Only add sku if the exact column key exists
       if (rowData.sku && rowData.sku.toString().trim() !== "") {
         params.sku = rowData.sku.toString().trim();
+        console.log("Added sku to params:", params.sku);
       }
 
       // Only add stage if the exact column key exists
       if (rowData.stage && rowData.stage.toString().trim() !== "") {
         params.stage = rowData.stage.toString().trim();
+        console.log("Added stage to params:", params.stage);
       }
 
+      console.log("Final params being sent to API:", params);
       const response = await suggestPO(params);
 
       if (response.success && response.data?.recommendations) {
@@ -73,7 +101,7 @@ export const SuggestPODialog: React.FC<SuggestPODialogProps> = ({
 
   const handleAssignPO = (poNumber: string) => {
     console.log(
-      `Assigning PO: ${poNumber} for lot: ${rowData.plant_lot_number || rowData.lot_number}`
+      `Assigning PO: ${poNumber} for lot: ${rowData.plant_lot_number || "N/A"}`
     );
     // TODO: Implement PO assignment logic
     alert(`PO ${poNumber} assigned successfully!`);
@@ -98,7 +126,7 @@ export const SuggestPODialog: React.FC<SuggestPODialogProps> = ({
     }
   };
 
-  const lotNumber = rowData.plant_lot_number || rowData.lot_number || "N/A";
+  const lotNumber = rowData.plant_lot_number || "N/A";
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
