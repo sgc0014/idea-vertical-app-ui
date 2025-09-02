@@ -35,27 +35,22 @@ export const SuggestPODialog: React.FC<SuggestPODialogProps> = ({
     setResult(null);
 
     try {
-      // Extract parameters from row data - only include if they exist and have values
+      // Extract parameters from row data - only use exact column key matches
       const params: any = {};
 
-      // Check for lot_number in various possible column names
-      const lotNumber =
-        rowData.plant_lot_number || rowData.lot_number || rowData.lot_id;
-      if (lotNumber && lotNumber.toString().trim() !== "") {
-        params.lot_number = lotNumber.toString().trim();
+      // Only add lot_number if the exact column key exists
+      if (rowData.lot_number && rowData.lot_number.toString().trim() !== "") {
+        params.lot_number = rowData.lot_number.toString().trim();
       }
 
-      // Check for sku in various possible column names
-      const sku = rowData.sku || rowData.product_name || rowData.product_sku;
-      if (sku && sku.toString().trim() !== "") {
-        params.sku = sku.toString().trim();
+      // Only add sku if the exact column key exists
+      if (rowData.sku && rowData.sku.toString().trim() !== "") {
+        params.sku = rowData.sku.toString().trim();
       }
 
-      // Check for stage in various possible column names
-      const stage =
-        rowData.stage || rowData.process_stage || rowData.current_stage;
-      if (stage && stage.toString().trim() !== "") {
-        params.stage = stage.toString().trim();
+      // Only add stage if the exact column key exists
+      if (rowData.stage && rowData.stage.toString().trim() !== "") {
+        params.stage = rowData.stage.toString().trim();
       }
 
       const response = await suggestPO(params);
