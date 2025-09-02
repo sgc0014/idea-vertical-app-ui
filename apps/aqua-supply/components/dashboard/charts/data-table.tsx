@@ -401,8 +401,7 @@ const ActionsCell: React.FC<{
     evaluateCondition(button.condition, row)
   );
 
-  if (visibleButtons.length === 0) return null;
-
+  // Always render the cell, even if no buttons are visible
   return (
     <td
       className="p-4 align-middle bg-background-second [&:has([role=checkbox])]:pr-0"
