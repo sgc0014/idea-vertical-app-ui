@@ -4,6 +4,7 @@ import { getIconComponent } from "@/lib/icon-mapper";
 import { isNumber } from "@/utilities/string";
 import scrollStyles from "@/styles/components/ui/scrollbar.module.css";
 import { ColumnFilter } from "./column-filter";
+import SuggestPODialog from "./suggest-po-dialog";
 
 // Types for data table
 export interface DataTableColumn {
@@ -118,6 +119,7 @@ export interface DataTableConfig {
       key: string;
       label: string;
       icon?: string; // key from icon-mapper
+      type?: "custom" | "suggestPO";
       variant?:
         | "default"
         | "destructive"
@@ -138,7 +140,7 @@ export interface DataTableConfig {
           | "isNotNull";
         value?: any;
       };
-      onClick: (row: any, index: number) => void;
+      onClick?: (row: any, index: number) => void; // Made optional since suggestPO type doesn't need it
     }>;
   };
   pagination?: {
@@ -334,6 +336,8 @@ const ActionsCell: React.FC<{
   row: any;
   index: number;
 }> = ({ actions, row, index }) => {
+  const [suggestPODialogOpen, setSuggestPODialogOpen] = useState(false);
+
   if (!actions?.enabled || !actions.buttons) return null;
 
   const evaluateCondition = (condition: any, row: any) => {
@@ -397,47 +401,68 @@ const ActionsCell: React.FC<{
     }
   };
 
+  const handleButtonClick = (button: any) => {
+    if (button.type === "suggestPO") {
+      setSuggestPODialogOpen(true);
+    } else if (button.onClick) {
+      button.onClick(row, index);
+    }
+  };
+
   const visibleButtons = actions.buttons.filter((button) =>
     evaluateCondition(button.condition, row)
   );
 
   // Always render the cell, even if no buttons are visible
   return (
-    <td
-      className="p-4 align-middle bg-background-second [&:has([role=checkbox])]:pr-0"
-      style={{
-        width: actions.width || "120px",
-        textAlign: "center",
-      }}
-    >
-      <div className="flex items-center justify-center gap-1">
-        {visibleButtons.map((button) => {
-          const IconComponent = button.icon
-            ? getIconComponent(button.icon)
-            : null;
+    <>
+      <td
+        className="p-4 align-middle bg-background-second [&:has([role=checkbox])]:pr-0"
+        style={{
+          width: actions.width || "120px",
+          textAlign: "center",
+        }}
+      >
+        <div className="flex items-center justify-center gap-1">
+          {visibleButtons.map((button) => {
+            const IconComponent = button.icon
+              ? getIconComponent(button.icon)
+              : null;
 
-          return (
-            <button
-              key={button.key}
-              onClick={() => button.onClick(row, index)}
-              className={cn(
-                "inline-flex items-center justify-center rounded-md font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
-                getButtonVariantClasses(button.variant),
-                getButtonSizeClasses(button.size)
-              )}
-              title={button.label}
-            >
-              {IconComponent && <IconComponent className="w-3 h-3" />}
-              {button.size !== "icon" && (
-                <span className={cn(IconComponent && "ml-1")}>
-                  {button.label}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
-    </td>
+            return (
+              <button
+                key={button.key}
+                onClick={() => handleButtonClick(button)}
+                className={cn(
+                  "inline-flex items-center justify-center rounded-md font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+                  getButtonVariantClasses(button.variant),
+                  getButtonSizeClasses(button.size)
+                )}
+                title={button.label}
+              >
+                {IconComponent && <IconComponent className="w-3 h-3" />}
+                {button.size !== "icon" && (
+                  <span className={cn(IconComponent && "ml-1")}>
+                    {button.label}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </td>
+
+      {/* SuggestPO Dialog */}
+      <SuggestPODialog
+        isOpen={suggestPODialogOpen}
+        onClose={() => setSuggestPODialogOpen(false)}
+        rowData={row}
+        onSuccess={(result) => {
+          console.log("PO recommendation successful:", result);
+          // You can add additional success handling here
+        }}
+      />
+    </>
   );
 };
 
