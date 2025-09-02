@@ -9,11 +9,12 @@ export interface PORecommendation {
 }
 
 export interface SuggestPOResponse {
-  success: boolean;
+  status: number;
+  message: string;
   data?: {
-    lot_number: string;
-    recommendations: PORecommendation[];
+    results: PORecommendation[];
   };
+  success?: boolean;
   error?: string;
 }
 
@@ -51,7 +52,12 @@ export const useSuggestPO = () => {
         `/po-recommendation/recommend-po?${queryParams.toString()}`
       );
 
-      return response;
+      // Transform the response to match our expected format
+      return {
+        success: response.status === 200,
+        data: response.data,
+        error: response.status !== 200 ? response.message : undefined,
+      };
     } catch (err) {
       const errorMessage =
         err instanceof Error ? err.message : "An unexpected error occurred";

@@ -56,6 +56,11 @@ export const SuggestPODialog: React.FC<SuggestPODialogProps> = ({
         rowData.lot_number.toString().trim() !== ""
       ) {
         params.lot_number = rowData.lot_number.toString().trim();
+      } else if (
+        rowData.lot_name &&
+        rowData.lot_name.toString().trim() !== ""
+      ) {
+        params.lot_number = rowData.lot_name.toString().trim();
       }
 
       // Only add sku if the exact column key exists
@@ -70,10 +75,18 @@ export const SuggestPODialog: React.FC<SuggestPODialogProps> = ({
 
       const response = await suggestPO(params);
 
-      if (response.success && response.data?.recommendations) {
-        setResult(response.data.recommendations);
-        if (onSuccess) {
-          onSuccess(response);
+      if (response.success) {
+        // Check if we have recommendations in the response
+        const recommendations = response.data?.results || [];
+
+        if (recommendations.length > 0) {
+          setResult(recommendations);
+          if (onSuccess) {
+            onSuccess(response);
+          }
+        } else {
+          // No recommendations found - this is not an error
+          setResult([]);
         }
       } else {
         setApiError(response.error || "Failed to get PO recommendations");
@@ -87,9 +100,12 @@ export const SuggestPODialog: React.FC<SuggestPODialogProps> = ({
   };
 
   const handleAssignPO = (poNumber: string) => {
-    console.log(
-      `Assigning PO: ${poNumber} for lot: ${rowData.plant_lot_number || "N/A"}`
-    );
+    const lotNumber =
+      rowData.plant_lot_number ||
+      rowData.lot_number ||
+      rowData.lot_name ||
+      "N/A";
+    console.log(`Assigning PO: ${poNumber} for lot: ${lotNumber}`);
     // TODO: Implement PO assignment logic
     alert(`PO ${poNumber} assigned successfully!`);
   };
@@ -121,7 +137,8 @@ export const SuggestPODialog: React.FC<SuggestPODialogProps> = ({
     }
   };
 
-  const lotNumber = rowData.plant_lot_number || "N/A";
+  const lotNumber =
+    rowData.plant_lot_number || rowData.lot_number || rowData.lot_name || "N/A";
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
@@ -137,13 +154,6 @@ export const SuggestPODialog: React.FC<SuggestPODialogProps> = ({
           {/* Loading State with Skeleton */}
           {isLoading && (
             <div className="space-y-4">
-              <div className="flex items-center justify-center py-4">
-                <Loader2 className="w-6 h-6 animate-spin text-muted-foreground mr-2" />
-                <span className="text-sm text-muted-foreground">
-                  Getting AI PO Recommendations...
-                </span>
-              </div>
-
               {/* Skeleton Cards */}
               <div className="space-y-3">
                 {[1, 2, 3].map((i) => (
