@@ -456,7 +456,7 @@ export const ColumnFilter: React.FC<ColumnFilterProps> = ({
                       onClick={() => handleFilterSelect(option.value)}
                       className={cn(
                         "w-full text-left px-3 py-2 text-xs hover:bg-muted transition-colors flex items-center gap-2",
-                        isSelected && "bg-blue-50 text-blue-700 font-medium"
+                        isSelected && "bg-background text-blue-700 font-medium"
                       )}
                     >
                       <div
