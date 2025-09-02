@@ -696,6 +696,13 @@ const mockDashboards: Dashboard[] = [
                     width: "150px",
                   },
                   {
+                    key: "sale_orders",
+                    title: "Customer PO",
+                    type: "text",
+                    sortable: true,
+                    width: "150px",
+                  },
+                  {
                     key: "grading_count",
                     title: "Grading Count",
                     type: "number",
@@ -746,9 +753,9 @@ const mockDashboards: Dashboard[] = [
                       variant: "outline",
                       size: "sm",
                       condition: {
-                        field: "grading_count",
+                        field: "sale_orders",
                         operator: "equals",
-                        value: 3,
+                        value: null,
                       },
                     },
                   ],
@@ -766,6 +773,7 @@ const mockDashboards: Dashboard[] = [
                     "ACTIVE_LOT_IN_GRADING.status",
                     "ACTIVE_LOT_IN_GRADING.last_reading_date",
                     "ACTIVE_LOT_IN_GRADING.total_weight",
+                    "ACTIVE_LOT_IN_GRADING.sale_orders",
                   ],
                   filters: [],
                   order: {
