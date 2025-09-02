@@ -23,11 +23,20 @@ const AIHub = () => {
 
 AIHub.getLayout = function getLayout(page: ReactElement) {
   return (
-    <DashboardLayout>
-      <div className="h-full z-0">
-        <AIHubSidebar />
+    <DashboardLayout className="flex flex-col h-screen w-full overflow-hidden min-h-full">
+      <div className="flex w-full flex-1 gap-3 overflow-hidden">
+        <div className="h-full z-0">
+          <AIHubSidebar />
+        </div>
+
+        <div className="flex-1 h-full w-full bg-background-second  overflow-hidden rounded-2xl">
+          <main className="flex flex-col h-full ">
+            <div className="rounded-2xl flex-1 flex flex-col overflow-hidden">
+              {page}
+            </div>
+          </main>
+        </div>
       </div>
-      <div className="w-full">{page}</div>
     </DashboardLayout>
   );
 };

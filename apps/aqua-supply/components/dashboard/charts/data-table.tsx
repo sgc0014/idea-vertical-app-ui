@@ -1,17 +1,34 @@
 import React, { useState, useMemo } from "react";
 import { cn } from "@/lib/utils";
+import { getIconComponent } from "@/lib/icon-mapper";
 import { isNumber } from "@/utilities/string";
 import scrollStyles from "@/styles/components/ui/scrollbar.module.css";
+import { ColumnFilter } from "./column-filter";
 
 // Types for data table
 export interface DataTableColumn {
   key: string;
   title: string;
-  type?: "text" | "number" | "percentage" | "status" | "badge" | "date";
+  type?:
+    | "text"
+    | "number"
+    | "percentage"
+    | "status"
+    | "badge"
+    | "date"
+    | "rank";
   sortable?: boolean;
+  filterable?: boolean;
+  multiSelect?: boolean; // Enable multi-select for filters
   width?: string;
   align?: "left" | "center" | "right";
   render?: (value: any, row: any, index: number) => React.ReactNode;
+  icon?: {
+    name: string; // key from icon-mapper
+    color?: string;
+    size?: number;
+    position?: "left" | "right";
+  };
   colorMapping?: {
     [key: string]: string;
   };
@@ -24,6 +41,29 @@ export interface DataTableColumn {
     badgeStyle?: "pill" | "rounded" | "square";
     textColor?: string;
     backgroundColor?: string;
+  };
+  // Filter configuration
+  filterQuery?: {
+    source: "cube" | "api" | "static";
+    cubeQuery?: {
+      measures: string[];
+      dimensions: string[];
+      filters: Array<{
+        member: string;
+        operator: string;
+        values?: string[];
+      }>;
+      timeDimensions: Array<{
+        dimension: string;
+        dateRange?: [string, string];
+        granularity?: string;
+      }>;
+      order?: Record<string, "asc" | "desc">;
+      limit?: number;
+      dataElement?: string;
+    };
+    apiEndpoint?: string;
+    staticData?: Array<{ label: string; value: string | number }>;
   };
   // Dynamic styling options
   style?: {
@@ -61,14 +101,19 @@ export interface DataTableColumn {
 export interface DataTableConfig {
   title?: string;
   subtitle?: string;
+  titleIcon?: {
+    name: string; // key from icon-mapper
+    color?: string;
+    size?: number;
+  };
   columns: DataTableColumn[];
   data: any[];
   sortable?: boolean;
   filterable?: boolean;
   pagination?: {
     enabled: boolean;
-    pageSize?: number;
-    pageSizeOptions?: number[];
+    pageSize: number;
+    pageSizeOptions: number[];
   };
   loading?: boolean;
   error?: string | null;
@@ -78,6 +123,23 @@ export interface DataTableConfig {
   onRowClick?: (row: any, index: number) => void;
   onSort?: (column: string, direction: "asc" | "desc") => void;
   onFilter?: (filters: any) => void;
+  onLoadMoreFilterOptions?: (
+    columnKey: string,
+    page: number,
+    limit: number,
+    searchTerm?: string
+  ) => Promise<{
+    options: Array<{ label: string; value: string | number }>;
+    hasMore: boolean;
+    total?: number;
+  }>;
+  columnFilters?: Record<
+    string,
+    string | number | Array<string | number> | null
+  >;
+  onColumnFilterChange?: (
+    filters: Record<string, string | number | Array<string | number> | null>
+  ) => void;
   // Table-level styling
   tableStyle?: {
     headerStyle?: {
@@ -185,7 +247,11 @@ const SortableHeader: React.FC<{
       onClick={handleSort}
       disabled={!column.sortable}
       className={cn(
-        "flex items-center gap-1 text-xs font-medium text-muted-foreground uppercase tracking-wider",
+        "flex items-start gap-1 text-xs font-medium text-muted-foreground uppercase tracking-wider w-full text-left",
+        column.align === "center" && "justify-center text-center",
+        column.align === "right" && "justify-end text-right",
+        column.align === "left" && "justify-start text-left",
+        !column.align && "justify-start text-left",
         column.sortable && "hover:text-text cursor-pointer",
         !column.sortable && "cursor-default"
       )}
@@ -282,6 +348,38 @@ const TableCell: React.FC<{
     return {};
   };
 
+  const renderRankBadge = (rankValue: number) => {
+    const colorMap: Record<number, { color: string }> = {
+      1: { color: "#FFD700" }, // Gold
+      2: { color: "#C0C0C0" }, // Silver
+      3: { color: "#CD7F32" }, // Bronze
+    };
+
+    const colors = colorMap[rankValue];
+
+    if (!colors) {
+      return (
+        <span className="text-sm font-semibold text-text">{rankValue}</span>
+      );
+    }
+
+    const CrownIcon = getIconComponent("crown");
+
+    return (
+      <div className="relative inline-flex items-center justify-center">
+        {CrownIcon && (
+          <CrownIcon size={32} color={colors.color} fill={colors.color} />
+        )}
+        <span
+          className="absolute inset-0 flex items-center justify-center text-white text-[12px] font-bold leading-none"
+          style={{ paddingTop: "2px" }}
+        >
+          {rankValue}
+        </span>
+      </div>
+    );
+  };
+
   const cellContent = () => {
     // Custom render function
     if (column.render) {
@@ -334,6 +432,11 @@ const TableCell: React.FC<{
           </span>
         );
 
+      case "rank": {
+        const rankNum = isNumberValue ? Number(value) : Number(value);
+        return <>{renderRankBadge(rankNum)}</>;
+      }
+
       case "date":
         return (
           <span className="text-sm text-muted-foreground">
@@ -373,9 +476,52 @@ const TableCell: React.FC<{
       style={{
         ...cellStyle,
         textAlign: column.align || "left",
+        width: column.width || "auto",
       }}
     >
-      {cellContent()}
+      <div
+        className={cn(
+          "flex items-center gap-2 w-full",
+          column.align === "right" && "justify-end",
+          column.align === "center" && "justify-center",
+          column.align === "left" && "justify-start",
+          !column.align && "justify-start"
+        )}
+      >
+        {/* Optional left icon */}
+        {column.icon &&
+          (column.icon.position === "left" || !column.icon.position) &&
+          (() => {
+            const IconComp = column.icon?.name
+              ? getIconComponent(column.icon.name)
+              : null;
+            return IconComp ? (
+              <IconComp
+                className="shrink-0"
+                size={column.icon.size || 22}
+                color={column.icon.color || "currentColor"}
+              />
+            ) : null;
+          })()}
+
+        {cellContent()}
+
+        {/* Optional right icon */}
+        {column.icon &&
+          column.icon.position === "right" &&
+          (() => {
+            const IconComp = column.icon?.name
+              ? getIconComponent(column.icon.name)
+              : null;
+            return IconComp ? (
+              <IconComp
+                className="shrink-0"
+                size={column.icon.size || 22}
+                color={column.icon.color || "currentColor"}
+              />
+            ) : null;
+          })()}
+      </div>
     </td>
   );
 };
@@ -385,6 +531,13 @@ export const DataTable: React.FC<DataTableProps> = ({
   className,
   style,
 }) => {
+  // Use passed columnFilters if available, otherwise use local state
+  const [localColumnFilters, setLocalColumnFilters] = useState<
+    Record<string, string | number | Array<string | number> | null>
+  >({});
+
+  const columnFilters = config.columnFilters || localColumnFilters;
+
   const [sortConfig, setSortConfig] = useState<{
     column: string;
     direction: "asc" | "desc";
@@ -392,9 +545,66 @@ export const DataTable: React.FC<DataTableProps> = ({
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10); // Always use 10 as default
 
-  // Sort data
-  const sortedData = useMemo(() => {
-    if (!sortConfig) return config.data;
+  // Filter state
+  const [filterOptions, setFilterOptions] = useState<
+    Record<string, Array<{ label: string; value: string | number }>>
+  >({});
+
+  // Filter handlers
+  const handleColumnFilterChange = (
+    columnKey: string,
+    value: string | number | Array<string | number> | null
+  ) => {
+    const newFilters = { ...columnFilters, [columnKey]: value };
+    setLocalColumnFilters(newFilters);
+    config.onColumnFilterChange?.(newFilters);
+  };
+
+  const handleLoadMoreFilterOptions = async (
+    columnKey: string,
+    page: number,
+    limit: number,
+    searchTerm?: string
+  ): Promise<{
+    options: Array<{ label: string; value: string | number }>;
+    hasMore: boolean;
+    total?: number;
+  }> => {
+    // Use the callback from config if available, otherwise return empty result
+    if (config.onLoadMoreFilterOptions) {
+      return await config.onLoadMoreFilterOptions(
+        columnKey,
+        page,
+        limit,
+        searchTerm
+      );
+    }
+    return {
+      options: [],
+      hasMore: false,
+      total: 0,
+    };
+  };
+
+  const handleFilterOptionsUpdate = (
+    columnKey: string,
+    options: Array<{ label: string; value: string | number }>
+  ) => {
+    setFilterOptions((prev) => ({
+      ...prev,
+      [columnKey]: options,
+    }));
+  };
+
+  // Filter and sort data
+  const filteredAndSortedData = useMemo(() => {
+    const filteredData = config.data;
+
+    // Server-side filtering is now handled in DynamicChartRenderer
+    // Only apply sorting here
+
+    // Apply sorting
+    if (!sortConfig) return filteredData;
 
     return [...config.data].sort((a, b) => {
       const aValue = a[sortConfig.column];
@@ -412,10 +622,10 @@ export const DataTable: React.FC<DataTableProps> = ({
     // Always enable pagination for now to debug
     const startIndex = (currentPage - 1) * pageSize;
     const endIndex = startIndex + pageSize;
-    return sortedData.slice(startIndex, endIndex);
-  }, [sortedData, currentPage, pageSize]);
+    return filteredAndSortedData.slice(startIndex, endIndex);
+  }, [filteredAndSortedData, currentPage, pageSize]);
 
-  const totalPages = Math.ceil(sortedData.length / pageSize);
+  const totalPages = Math.ceil(filteredAndSortedData.length / pageSize);
 
   const handleSort = (column: string, direction: "asc" | "desc") => {
     setSortConfig({ column, direction });
@@ -425,87 +635,6 @@ export const DataTable: React.FC<DataTableProps> = ({
   const handleRowClick = (row: any, index: number) => {
     config.onRowClick?.(row, index);
   };
-
-  if (config.loading) {
-    return (
-      <div
-        className={cn("rounded-lg overflow-hidden shadow-sm", className)}
-        style={style}
-      >
-        {/* Header Skeleton */}
-        {(config.title || config.subtitle) && (
-          <div className="px-4 py-3 border-b border-border">
-            <div>
-              <div className="flex items-center gap-2">
-                <div className="w-5 h-5 bg-muted rounded" />
-                <div className="h-6 bg-muted rounded w-1/4" />
-              </div>
-              {config.subtitle && (
-                <div className="h-4 bg-muted rounded w-1/2 mt-2" />
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* Table Skeleton */}
-        <div className="mt-0">
-          <div className="rounded-md bg-background">
-            <table className="w-full bg-background">
-              <thead className="bg-muted/30">
-                <tr className="bg-muted/30">
-                  {config.columns.map((column, index) => (
-                    <th
-                      key={column.key}
-                      className={cn(
-                        "h-12 px-4 text-left align-middle font-medium text-muted-foreground bg-muted/30 [&:has([role=checkbox])]:pr-0",
-                        index === 0 && "rounded-tl-md",
-                        index === config.columns.length - 1 && "rounded-tr-md"
-                      )}
-                    >
-                      <div>
-                        <div className="h-4 bg-muted rounded w-3/4" />
-                      </div>
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="bg-background divide-y divide-border/60">
-                {[...Array(5)].map((_, rowIndex) => (
-                  <tr key={rowIndex} className="bg-background">
-                    {config.columns.map((column, colIndex) => (
-                      <td
-                        key={colIndex}
-                        className="p-4 align-middle bg-background [&:has([role=checkbox])]:pr-0"
-                      >
-                        <div className="h-4 bg-muted rounded w-full" />
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        {/* Pagination Skeleton */}
-        {config.pagination?.enabled && (
-          <div className="flex items-center justify-end space-x-2 py-4">
-            <div className="flex items-center space-x-2 text-sm text-muted-foreground">
-              <div className="h-4 bg-muted rounded w-48" />
-              {config.pagination.pageSizeOptions && (
-                <div className="h-8 w-[70px] bg-muted rounded" />
-              )}
-            </div>
-            <div className="flex items-center space-x-2">
-              <div className="h-8 w-8 bg-muted rounded" />
-              <div className="h-8 w-12 bg-muted rounded" />
-              <div className="h-8 w-8 bg-muted rounded" />
-            </div>
-          </div>
-        )}
-      </div>
-    );
-  }
 
   if (config.error) {
     return (
@@ -539,7 +668,7 @@ export const DataTable: React.FC<DataTableProps> = ({
   return (
     <div
       className={cn(
-        "rounded-lg border border-border shadow-sm", // Removed overflow-hidden
+        "rounded-lg border border-border shadow-sm h-full flex flex-col", // Fill parent and use flex layout
         className
       )}
       style={{
@@ -550,19 +679,46 @@ export const DataTable: React.FC<DataTableProps> = ({
       {(config.title || config.subtitle) && (
         <div className="px-4 py-3 rounded-lg border-b border-border bg-background-second">
           <div className="flex items-center gap-2">
-            <svg
-              className="w-5 h-5 text-muted-foreground"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
-              />
-            </svg>
+            {config.titleIcon ? (
+              (() => {
+                const IconComponent = getIconComponent(config.titleIcon.name);
+                return IconComponent ? (
+                  <IconComponent
+                    size={config.titleIcon.size || 20}
+                    color={config.titleIcon.color || "currentColor"}
+                    className="text-muted-foreground"
+                  />
+                ) : (
+                  <svg
+                    className="w-5 h-5 text-muted-foreground"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
+                    />
+                  </svg>
+                );
+              })()
+            ) : (
+              <svg
+                className="w-5 h-5 text-muted-foreground"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
+                />
+              </svg>
+            )}
             {config.title && (
               <h3 className="text-lg font-semibold text-text">
                 {config.title}
@@ -578,12 +734,14 @@ export const DataTable: React.FC<DataTableProps> = ({
       )}
 
       {/* Table */}
-      <div className="mt-0 flex flex-col">
-        <div className="rounded-md border border-border bg-background-second flex flex-col">
+      <div className="mt-0 flex flex-col flex-1 min-h-0">
+        <div className="rounded-md border border-border bg-background-second flex flex-col flex-1 min-h-0">
           {/* Single Horizontal Scroll Container for Header and Body */}
           <div
-            className={cn("overflow-auto", scrollStyles.scrollbarStyle)}
-            style={{ maxHeight: "650px" }}
+            className={cn(
+              "flex-1 min-h-0 overflow-auto",
+              scrollStyles.scrollbarStyle
+            )}
           >
             <div className="min-w-full">
               <table
@@ -593,12 +751,17 @@ export const DataTable: React.FC<DataTableProps> = ({
                 }}
               >
                 <thead className="bg-muted/30 sticky top-0 z-10">
+                  {/* Column Title Row */}
                   <tr className="bg-background-second">
                     {config.columns.map((column, index) => (
                       <th
                         key={column.key}
                         className={cn(
-                          "h-12 px-4 text-left bg-background-second align-middle font-medium text-muted-foreground bg-muted/30 [&:has([role=checkbox])]:pr-0",
+                          "h-12 px-4 pt-3 pb-2 bg-background-second align-top font-medium text-muted-foreground bg-muted/30 [&:has([role=checkbox])]:pr-0",
+                          column.align === "center" && "text-center",
+                          column.align === "right" && "text-right",
+                          column.align === "left" && "text-left",
+                          !column.align && "text-left",
                           index === 0 && "rounded-tl-md",
                           index === config.columns.length - 1 && "rounded-tr-md"
                         )}
@@ -608,6 +771,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                           fontWeight:
                             config.tableStyle?.headerStyle?.fontWeight,
                           textAlign: column.align || "left",
+                          width: column.width || "auto",
                         }}
                       >
                         {column.sortable ? (
@@ -617,16 +781,89 @@ export const DataTable: React.FC<DataTableProps> = ({
                             onSort={handleSort}
                           />
                         ) : (
-                          <div className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                          <div
+                            className={cn(
+                              "text-xs font-medium text-muted-foreground uppercase tracking-wider w-full",
+                              column.align === "center" && "text-center",
+                              column.align === "right" && "text-right",
+                              column.align === "left" && "text-left",
+                              !column.align && "text-left"
+                            )}
+                          >
                             {column.title}
                           </div>
                         )}
                       </th>
                     ))}
                   </tr>
+
+                  {/* Filter Row */}
+                  {config.filterable && (
+                    <tr className="bg-muted">
+                      {config.columns.map((column, index) => (
+                        <th
+                          key={`filter-${column.key}`}
+                          className={cn(
+                            "h-10 px-4 bg-muted align-middle [&:has([role=checkbox])]:pr-0",
+                            column.align === "center" && "text-center",
+                            column.align === "right" && "text-right",
+                            column.align === "left" && "text-left",
+                            !column.align && "text-left",
+                            index === 0 && "rounded-tl-md",
+                            index === config.columns.length - 1 &&
+                              "rounded-tr-md"
+                          )}
+                          style={{
+                            width: column.width || "auto",
+                            textAlign: column.align || "left",
+                          }}
+                        >
+                          <div className="flex flex-col gap-2">
+                            <ColumnFilter
+                              column={{
+                                key: column.key,
+                                title: column.title,
+                                type: column.type,
+                                filterable: column.filterable,
+                                multiSelect: column.multiSelect,
+                                filterOptions: filterOptions[column.key],
+                                filterQuery: column.filterQuery,
+                              }}
+                              currentValue={
+                                columnFilters[column.key] || undefined
+                              }
+                              onFilterChange={handleColumnFilterChange}
+                              onLoadMoreFilterOptions={
+                                handleLoadMoreFilterOptions
+                              }
+                              onFilterOptionsUpdate={handleFilterOptionsUpdate}
+                              loading={config.loading}
+                            />
+                          </div>
+                        </th>
+                      ))}
+                    </tr>
+                  )}
                 </thead>
                 <tbody className="bg-background divide-y divide-border/60">
-                  {paginatedData.length === 0 ? (
+                  {config.loading ? (
+                    // Show loading skeleton rows only for table body
+                    [...Array(5)].map((_, rowIndex) => (
+                      <tr
+                        key={`loading-${rowIndex}`}
+                        className="bg-background-second"
+                      >
+                        {config.columns.map((column, colIndex) => (
+                          <td
+                            key={`loading-${rowIndex}-${colIndex}`}
+                            className="p-4 align-middle bg-background-second [&:has([role=checkbox])]:pr-0"
+                          >
+                            <div className="h-4 bg-muted rounded w-full animate-pulse" />
+                          </td>
+                        ))}
+                      </tr>
+                    ))
+                  ) : paginatedData.length === 0 ? (
                     <tr className="bg-background-second transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted">
                       <td
                         colSpan={config.columns.length}
@@ -667,8 +904,8 @@ export const DataTable: React.FC<DataTableProps> = ({
             <div className="flex items-center space-x-2 text-sm text-text">
               <span>
                 {totalPages > 1
-                  ? `Showing ${(currentPage - 1) * pageSize + 1} to ${Math.min(currentPage * pageSize, sortedData.length)} of ${sortedData.length} results`
-                  : `Showing ${sortedData.length} results`}
+                  ? `Showing ${(currentPage - 1) * pageSize + 1} to ${Math.min(currentPage * pageSize, filteredAndSortedData.length)} of ${filteredAndSortedData.length} results`
+                  : `Showing ${filteredAndSortedData.length} results`}
               </span>
               {config.pagination?.pageSizeOptions && (
                 <select

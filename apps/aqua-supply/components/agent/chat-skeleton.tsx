@@ -2,7 +2,7 @@ import { Skeleton } from "../ui/skeleton";
 
 export const ChatSkeleton = () => {
   return (
-    <div className="flex flex-col h-full overflow-hidden pb-6 w-full ml-4 justify-center bg-white dark:bg-background rounded-2xl border border-gray-200">
+    <div className="flex flex-col h-screen overflow-hidden pb-6 w-full justify-center bg-white dark:bg-background rounded-2xl border border-gray-200">
       <div className={"flex-1 overflow-y-auto mb-4 scroll-contain"}>
         <div className="max-w-3xl xl:max-w-[800px] 2xl:max-w-6xl mx-auto p-5 px-0">
           <div className="flex flex-col gap-7">

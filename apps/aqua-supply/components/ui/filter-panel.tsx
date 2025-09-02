@@ -335,7 +335,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
     debouncedSearchRef.current[filterLabel] = setTimeout(() => {
       // Pass the search term directly to avoid stale closure issues
       loadMoreFilterOptions(filterLabel, true, searchTerm);
-    }, 50);
+    }, 5); // Minimal delay for near-instantaneous search
   };
 
   // Prevent body scroll when dropdown is open

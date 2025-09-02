@@ -2,30 +2,23 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useAlertManagement } from "@/hooks/use-alert-management";
 import {
-  AlertCircle,
-  Bell,
-  Clock,
-  Cog,
-  Grid3X3,
-  Loader2,
-  ShieldCheck,
-  Sparkles,
-  Timer,
-  User,
-  Filter,
-  ChevronDown,
-} from "lucide-react";
-import { DateRangePicker } from "../ui/date-range-picker";
-import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
 } from "@workspace/ui/components/select/select";
-import { Tabs } from "@workspace/ui/components/tabs";
-import { TabsList } from "@workspace/ui/components/tabs";
-import { TabsTrigger } from "@workspace/ui/components/tabs";
+import { Tabs, TabsList, TabsTrigger } from "@workspace/ui/components/tabs";
+import {
+  AlertCircle,
+  Bell,
+  Clock,
+  Grid3X3,
+  Loader2,
+  Sparkles,
+  User,
+} from "lucide-react";
+import { DateRangePicker } from "../ui/date-range-picker";
 const RenderIcon = ({
   icon: IconComponent,
   className,
@@ -44,8 +37,6 @@ export default function AlertSection() {
     filter,
     acknowledgeAlert,
     filteredAlerts,
-    criticalCount,
-    warningCount,
     isLoading,
     error,
     alertStage,
@@ -89,13 +80,7 @@ export default function AlertSection() {
       {filteredAlerts.length === 0 ? (
         <div className="text-center py-8 text-muted-foreground">
           <Bell className="h-12 w-12 mx-auto mb-3 opacity-50" />
-          <p className="text-sm">
-            {filter === "active"
-              ? "No active alerts"
-              : filter === "acknowledged"
-                ? "No acknowledged alerts"
-                : "No alerts found"}
-          </p>
+          <p className="text-sm">{"No alerts found"}</p>
         </div>
       ) : (
         <div className="space-y-4">

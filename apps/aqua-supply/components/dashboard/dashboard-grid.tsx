@@ -84,26 +84,75 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
 
   // Convert widgets to react-grid-layout format
   const layout = useMemo(() => {
-    if (!widgets || widgets.length === 0) {
+    // Ensure widgets is an array and has content
+    if (!Array.isArray(widgets) || widgets.length === 0) {
       return [];
     }
 
-    return widgets.map((widget) => ({
-      i: widget.id,
-      x: Math.max(0, widget.position.x), // Ensure x is not negative
-      y: Math.max(0, widget.position.y), // Ensure y is not negative
-      w: Math.max(1, Math.min(12, widget.position.width)), // Ensure width is between 1 and 12
-      h: Math.max(1, widget.position.height), // Ensure height is at least 1
-      // Disable dragging and resizing as requested
-      isDraggable: false,
-      isResizable: false,
-      // Add static flag to prevent any movement
-      static: false,
-    }));
+    try {
+      // Create a Set to track processed IDs and prevent duplicates
+      const processedIds = new Set();
+
+      return widgets.map((widget, index) => {
+        // Only extract the necessary position data to avoid circular references
+        const { id, position } = widget;
+
+        // Validate that we have the required data
+        if (!id || !position) {
+          console.warn(`Widget at index ${index} is missing required data:`, {
+            id,
+            position,
+          });
+          return {
+            i: `fallback-${index}`,
+            x: 0,
+            y: 0,
+            w: 1,
+            h: 1,
+            isDraggable: false,
+            isResizable: false,
+            static: false,
+          };
+        }
+
+        // Check for duplicate IDs
+        if (processedIds.has(id)) {
+          console.warn(`Duplicate widget ID found: ${id}`);
+          return {
+            i: `${id}-${index}`,
+            x: Math.max(0, position?.x || 0),
+            y: Math.max(0, position?.y || 0),
+            w: Math.max(1, Math.min(12, position?.width || 1)),
+            h: Math.max(1, position?.height || 1),
+            isDraggable: false,
+            isResizable: false,
+            static: false,
+          };
+        }
+
+        processedIds.add(id);
+
+        return {
+          i: id,
+          x: Math.max(0, position?.x || 0), // Ensure x is not negative
+          y: Math.max(0, position?.y || 0), // Ensure y is not negative
+          w: Math.max(1, Math.min(12, position?.width || 1)), // Ensure width is between 1 and 12
+          h: Math.max(1, position?.height || 1), // Ensure height is at least 1
+          // Disable dragging and resizing as requested
+          isDraggable: false,
+          isResizable: false,
+          // Add static flag to prevent any movement
+          static: false,
+        };
+      });
+    } catch (error) {
+      console.error("Error processing widgets layout:", error);
+      return [];
+    }
   }, [widgets]);
 
   // Early return if no widgets
-  if (!widgets || widgets.length === 0) {
+  if (!Array.isArray(widgets) || widgets.length === 0) {
     return (
       <div className={cn("w-full", className)}>
         {/* Dashboard Header */}
@@ -112,7 +161,7 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
             <div>
               <h1 className="text-2xl font-bold text-text">Dashboard</h1>
               <p className="text-sm text-muted-foreground">
-                {widgets.length} widgets
+                {Array.isArray(widgets) ? widgets.length : 0} widgets
               </p>
             </div>
 
@@ -164,6 +213,12 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
   }
 
   const renderWidget = (widget: DashboardWidget) => {
+    // Safety check to prevent rendering issues
+    if (!widget || !widget.id) {
+      console.warn("Invalid widget data:", widget);
+      return null;
+    }
+
     const { id, type, config } = widget;
 
     const widgetClasses = cn(
@@ -270,7 +325,7 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
           <div>
             <h1 className="text-2xl font-bold text-text">Dashboard</h1>
             <p className="text-sm text-muted-foreground">
-              {widgets.length} widgets
+              {Array.isArray(widgets) ? widgets.length : 0} widgets
             </p>
           </div>
 
@@ -317,7 +372,9 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
           // Ensure proper stacking context
           style={{ position: "relative", zIndex: 1 }}
         >
-          {widgets.map(renderWidget)}
+          {Array.isArray(widgets)
+            ? widgets.map(renderWidget).filter(Boolean)
+            : []}
         </ResponsiveGridLayout>
 
         {/* Portal container for dropdowns to ensure proper z-index */}
