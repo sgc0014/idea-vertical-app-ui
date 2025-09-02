@@ -45,27 +45,26 @@ export const SuggestPODialog: React.FC<SuggestPODialogProps> = ({
       // Extract parameters from row data - only use exact column key matches
       const params: any = {};
 
-      // Only add lot_number if the exact column key exists
-      if (
-        rowData.plant_lot_number &&
-        rowData.plant_lot_number.toString().trim() !== ""
-      ) {
-        params.lot_number = rowData.plant_lot_number.toString().trim();
-      } else if (
-        rowData.lot_number &&
-        rowData.lot_number.toString().trim() !== ""
-      ) {
-        params.lot_number = rowData.lot_number.toString().trim();
-      } else if (
-        rowData.lot_name &&
-        rowData.lot_name.toString().trim() !== ""
-      ) {
-        params.lot_number = rowData.lot_name.toString().trim();
+      // Check for lot_number - look for any column key that contains "lot"
+      const lotKey = Object.keys(rowData).find(
+        (key) =>
+          key.toLowerCase().includes("lot") &&
+          rowData[key] &&
+          rowData[key].toString().trim() !== ""
+      );
+      if (lotKey) {
+        params.lot_number = rowData[lotKey].toString().trim();
       }
 
-      // Only add sku if the exact column key exists
-      if (rowData.sku && rowData.sku.toString().trim() !== "") {
-        params.sku = rowData.sku.toString().trim();
+      // Check for sku - look for any column key that contains "sku"
+      const skuKey = Object.keys(rowData).find(
+        (key) =>
+          key.toLowerCase().includes("sku") &&
+          rowData[key] &&
+          rowData[key].toString().trim() !== ""
+      );
+      if (skuKey) {
+        params.sku = rowData[skuKey].toString().trim();
       }
 
       // Only add stage if the exact column key exists
