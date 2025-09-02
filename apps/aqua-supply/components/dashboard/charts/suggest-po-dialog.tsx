@@ -127,13 +127,13 @@ export const SuggestPODialog: React.FC<SuggestPODialogProps> = ({
   const getConfidenceColor = (confidence: string) => {
     switch (confidence.toLowerCase()) {
       case "high":
-        return "bg-blue-100 text-blue-800";
+        return "bg-blue-600 text-white";
       case "medium":
-        return "bg-green-100 text-green-800";
+        return "bg-green-500 text-white";
       case "low":
-        return "bg-yellow-100 text-yellow-800";
+        return "bg-yellow-500 text-white";
       default:
-        return "bg-gray-100 text-gray-800";
+        return "bg-gray-500 text-white";
     }
   };
 
@@ -159,24 +159,24 @@ export const SuggestPODialog: React.FC<SuggestPODialogProps> = ({
                 {[1, 2, 3].map((i) => (
                   <div
                     key={i}
-                    className="bg-white border border-gray-200 rounded-lg p-4 animate-pulse"
+                    className="bg-background-second border border-gray-200 rounded-lg p-4"
                   >
                     <div className="flex items-center justify-between mb-3">
                       <div className="flex items-center gap-2">
-                        <div className="bg-gray-200 h-6 w-20 rounded-full"></div>
-                        <div className="bg-gray-200 h-6 w-24 rounded-full"></div>
+                        <div className="h-6 w-20 bg-muted rounded-full animate-pulse"></div>
+                        <div className="h-6 w-24 bg-muted rounded-full animate-pulse"></div>
                       </div>
-                      <div className="bg-gray-200 h-6 w-16 rounded-full"></div>
+                      <div className="h-6 w-16 bg-muted rounded-full animate-pulse"></div>
                     </div>
                     <div className="flex items-start gap-2 mb-4">
-                      <div className="bg-gray-200 h-4 w-4 rounded mt-0.5"></div>
+                      <div className="h-4 w-4 bg-muted rounded mt-0.5 animate-pulse"></div>
                       <div className="space-y-2 flex-1">
-                        <div className="bg-gray-200 h-3 w-full rounded"></div>
-                        <div className="bg-gray-200 h-3 w-3/4 rounded"></div>
+                        <div className="h-3 w-full bg-muted rounded animate-pulse"></div>
+                        <div className="h-3 w-3/4 bg-muted rounded animate-pulse"></div>
                       </div>
                     </div>
-                    <div className="flex justify-end">
-                      <div className="bg-gray-200 h-8 w-32 rounded"></div>
+                    <div className="w-full">
+                      <div className="h-8 w-full bg-muted rounded animate-pulse"></div>
                     </div>
                   </div>
                 ))}
@@ -190,7 +190,7 @@ export const SuggestPODialog: React.FC<SuggestPODialogProps> = ({
               {result.map((recommendation, index) => (
                 <div
                   key={index}
-                  className="bg-white border border-gray-200 rounded-lg p-4 shadow-sm"
+                  className="bg-background-second border border-gray-200 rounded-lg p-4 shadow-sm"
                 >
                   {/* Header with PO Number and Badges */}
                   <div className="flex items-center justify-between mb-3">
@@ -200,7 +200,7 @@ export const SuggestPODialog: React.FC<SuggestPODialogProps> = ({
                       </span>
                       <span
                         className={cn(
-                          "px-3 py-1 rounded-full text-sm font-medium",
+                          "px-3 py-1 rounded-full text-sm font-medium text-white",
                           getConfidenceColor(recommendation.confidence)
                         )}
                       >
@@ -208,27 +208,25 @@ export const SuggestPODialog: React.FC<SuggestPODialogProps> = ({
                       </span>
                     </div>
                     <span className="bg-gray-100 text-gray-700 px-3 py-1 rounded-full text-sm">
-                      {recommendation.match_type}
+                      {recommendation.reason_for_confidence}
                     </span>
                   </div>
 
-                  {/* Reasoning */}
+                  {/* Message */}
                   <div className="flex items-start gap-2 mb-4">
                     <Check className="w-4 h-4 text-green-600 mt-0.5 flex-shrink-0" />
                     <p className="text-sm text-gray-700">
-                      {recommendation.reasoning}
+                      {recommendation.message}
                     </p>
                   </div>
 
                   {/* Assign Button */}
-                  <div className="flex justify-end">
-                    <Button
-                      onClick={() => handleAssignPO(recommendation.po_number)}
-                      className="bg-blue-600 hover:bg-blue-700 text-white"
-                    >
-                      Assign PO {recommendation.po_number}
-                    </Button>
-                  </div>
+                  {/* <Button
+                    onClick={() => handleAssignPO(recommendation.po_number)}
+                    className="w-full bg-blue-600 hover:bg-blue-700 text-white px-4 py-1.5 rounded-md text-sm font-medium"
+                  >
+                    Assign PO {recommendation.po_number}
+                  </Button> */}
                 </div>
               ))}
             </div>
@@ -254,13 +252,6 @@ export const SuggestPODialog: React.FC<SuggestPODialogProps> = ({
               <p className="text-sm text-red-700">{apiError || error}</p>
             </div>
           )}
-
-          {/* Close Button */}
-          <div className="flex justify-end pt-4 border-t">
-            <Button variant="outline" onClick={handleClose}>
-              {result ? "Close" : "Cancel"}
-            </Button>
-          </div>
         </div>
       </DialogContent>
     </Dialog>

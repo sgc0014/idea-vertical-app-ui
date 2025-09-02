@@ -4,8 +4,8 @@ import { get } from "@/lib/http-client";
 export interface PORecommendation {
   po_number: string;
   confidence: "High" | "Medium" | "Low";
-  match_type: string;
-  reasoning: string;
+  reason_for_confidence: string;
+  message: string;
 }
 
 export interface SuggestPOResponse {
