@@ -116,11 +116,25 @@ export interface DashboardItem {
     dataTableConfig?: {
       title?: string;
       subtitle?: string;
+      titleIcon?: {
+        name: string;
+        color?: string;
+        size?: number;
+      };
       columns: Array<{
         key: string;
         title: string;
-        type?: "text" | "number" | "percentage" | "status" | "badge" | "date";
+        type?:
+          | "text"
+          | "number"
+          | "percentage"
+          | "status"
+          | "badge"
+          | "date"
+          | "rank";
         sortable?: boolean;
+        filterable?: boolean;
+        multiSelect?: boolean; // Enable multi-select for filters
         width?: string;
         align?: "left" | "center" | "right";
         colorMapping?: { [key: string]: string };
@@ -164,6 +178,29 @@ export interface DashboardItem {
               fontSize?: string;
             };
           }>;
+        };
+        // Filter configuration
+        filterQuery?: {
+          source: "cube" | "api" | "static";
+          cubeQuery?: {
+            measures: string[];
+            dimensions: string[];
+            filters: Array<{
+              member: string;
+              operator: string;
+              values?: string[];
+            }>;
+            timeDimensions: Array<{
+              dimension: string;
+              dateRange?: [string, string];
+              granularity?: string;
+            }>;
+            order?: Record<string, "asc" | "desc">;
+            limit?: number;
+            dataElement?: string;
+          };
+          apiEndpoint?: string;
+          staticData?: Array<{ label: string; value: string | number }>;
         };
       }>;
       data: any[];
@@ -408,6 +445,130 @@ const mockDashboards: Dashboard[] = [
     name: "Production Dashboard",
     items: [
       {
+        id: "chart-1753948142522",
+        type: "number",
+        title: "Open Intents",
+        description: "Total number of open intents awaiting processing",
+        config: {
+          hideTitle: false,
+          appearance: {
+            style: "seamless",
+            borderStyle: "curved",
+          },
+          numberConfig: {
+            title: "Open Intents",
+            subtitle: "Awaiting GRN",
+            prefix: "",
+            suffix: "",
+            unit: "",
+            decimalPlaces: 0,
+            showTrend: false,
+            size: "md",
+            alignment: "left",
+            color: "#3637FF", // Purple
+            backgroundColor: "#ffffff",
+            borderColor: "#e5e7eb",
+            borderRadius: 8,
+            titleFontSize: "14px",
+            valueFontSize: "28px",
+            subtitleFontSize: "13px",
+            fontWeight: "bold",
+            icon: {
+              name: "hourglass",
+              position: "top-right",
+              size: 28,
+              color: "#3637FF", // Purple
+            },
+            animateOnLoad: true,
+            animationDuration: 800,
+            padding: "1.25rem",
+            margin: "0",
+            width: "100%",
+            height: "100%",
+          },
+          drilldownConfig: {
+            enabled: true,
+            title: "Open Indent Details",
+            description: "Detailed view of open indents awaiting GRN",
+            chartType: "data-table",
+            config: {
+              dataTableConfig: {
+                title: "Open Indent Status Details",
+                subtitle: "Detailed breakdown of open indents",
+                columns: [
+                  {
+                    key: "indent_id",
+                    title: "Indent ID",
+                    type: "text",
+                    sortable: true,
+                    width: "120px",
+                  },
+                  {
+                    key: "indent_count",
+                    title: "Indent Count",
+                    type: "number",
+                    sortable: true,
+                    width: "120px",
+                  },
+                  {
+                    key: "indent_quantity",
+                    title: "Indent Quantity",
+                    type: "number",
+                    sortable: true,
+                    width: "140px",
+                  },
+                ],
+                data: [],
+                sortable: true,
+                filterable: true,
+                pagination: {
+                  enabled: true,
+                  pageSize: 10,
+                  pageSizeOptions: [5, 10, 25, 50],
+                },
+                emptyMessage: "No open indent data found",
+              },
+            },
+            data: [
+              {
+                source: "cube",
+                cubeQuery: {
+                  measures: ["OPEN_INDENT_STATUS.total_records"],
+                  dimensions: [
+                    "OPEN_INDENT_STATUS.indent_id",
+                    "OPEN_INDENT_STATUS.indent_count",
+                    "OPEN_INDENT_STATUS.indent_quantity",
+                  ],
+                  filters: [],
+                  order: {
+                    "OPEN_INDENT_STATUS.indent_id": "asc",
+                  },
+                  limit: 5000,
+                },
+              },
+            ],
+          },
+          data: [
+            {
+              source: "cube",
+              cubeQuery: {
+                measures: ["OPEN_INDENT_STATUS.total_records"],
+                dimensions: [],
+                filters: [],
+                timeDimensions: [],
+                order: {},
+                limit: 5000,
+                dataElement: "mainValue",
+              },
+            },
+          ],
+        },
+        position: { x: 0, y: 0, width: 2.4, height: 1.04 },
+        isResizable: true,
+        isDraggable: true,
+        isEditable: true,
+      },
+      {
         id: "chart-1753948142232322",
         type: "number",
         title: "Open GRN",
@@ -542,7 +703,7 @@ const mockDashboards: Dashboard[] = [
             },
           ],
         },
-        position: { x: 0, y: 0, width: 2.4, height: 1.04 },
+        position: { x: 2.4, y: 0, width: 2.4, height: 1.04 },
         isResizable: true,
         isDraggable: true,
         isEditable: true,
@@ -702,7 +863,7 @@ const mockDashboards: Dashboard[] = [
             },
           ],
         },
-        position: { x: 2.4, y: 0, width: 2.4, height: 1.04 },
+        position: { x: 4.8, y: 0, width: 2.4, height: 1.04 },
         isResizable: true,
         isDraggable: true,
         isEditable: true,
@@ -784,7 +945,7 @@ const mockDashboards: Dashboard[] = [
             },
           ],
         },
-        position: { x: 4.8, y: 0, width: 2.4, height: 1.04 },
+        position: { x: 7.2, y: 0, width: 2.4, height: 1.04 },
         isResizable: true,
         isDraggable: true,
         isEditable: true,
@@ -850,7 +1011,7 @@ const mockDashboards: Dashboard[] = [
             },
           ],
         },
-        position: { x: 7.2, y: 0, width: 2.4, height: 1.04 },
+        position: { x: 10.2, y: 0, width: 2.4, height: 1.04 },
         isResizable: true,
         isDraggable: true,
         isEditable: true,
@@ -947,7 +1108,7 @@ const mockDashboards: Dashboard[] = [
                   measures: ["PACKING_YIELD.total_packing_weight"],
                   dimensions: [
                     "PACKING_YIELD.sku",
-                    "PACKING_YIELD.pack_sale_order"
+                    "PACKING_YIELD.pack_sale_order",
                   ],
                   filters: [
                     {
@@ -1008,39 +1169,104 @@ const mockDashboards: Dashboard[] = [
               "Production lots with significant deviations from target yield",
             columns: [
               {
-                key: "LOTS_WITH_ABNORMAL_YIELD.lot_number", 
+                key: "LOTS_WITH_ABNORMAL_YIELD.lot_number",
                 title: "Lot Number",
                 type: "text",
                 sortable: true,
+                filterable: true,
+                multiSelect: true,
                 width: "120px",
+                filterQuery: {
+                  source: "cube",
+                  cubeQuery: {
+                    measures: ["LOTS_WITH_ABNORMAL_YIELD.total_records"],
+                    dimensions: ["LOTS_WITH_ABNORMAL_YIELD.lot_number"],
+                    filters: [],
+                    timeDimensions: [],
+                    order: { "LOTS_WITH_ABNORMAL_YIELD.lot_number": "asc" },
+                    limit: 1000,
+                  },
+                },
               },
               {
                 key: "LOTS_WITH_ABNORMAL_YIELD.mf_unit",
                 title: "Manufacturing Unit",
                 type: "text",
                 sortable: true,
+                filterable: true,
+                multiSelect: true,
                 width: "180px",
+                filterQuery: {
+                  source: "cube",
+                  cubeQuery: {
+                    measures: ["LOTS_WITH_ABNORMAL_YIELD.total_records"],
+                    dimensions: ["LOTS_WITH_ABNORMAL_YIELD.mf_unit"],
+                    filters: [],
+                    timeDimensions: [],
+                    order: { "LOTS_WITH_ABNORMAL_YIELD.mf_unit": "asc" },
+                    limit: 1000,
+                  },
+                },
               },
               {
                 key: "LOTS_WITH_ABNORMAL_YIELD.sku",
                 title: "SKU",
                 type: "text",
                 sortable: true,
+                filterable: true,
+                multiSelect: true,
                 width: "120px",
+                filterQuery: {
+                  source: "cube",
+                  cubeQuery: {
+                    measures: ["LOTS_WITH_ABNORMAL_YIELD.total_records"],
+                    dimensions: ["LOTS_WITH_ABNORMAL_YIELD.sku"],
+                    filters: [],
+                    timeDimensions: [],
+                    order: { "LOTS_WITH_ABNORMAL_YIELD.sku": "asc" },
+                    limit: 1000,
+                  },
+                },
               },
               {
                 key: "LOTS_WITH_ABNORMAL_YIELD.customer_po",
                 title: "Customer PO",
                 type: "text",
                 sortable: true,
+                filterable: true,
+                multiSelect: true,
                 width: "120px",
+                filterQuery: {
+                  source: "cube",
+                  cubeQuery: {
+                    measures: ["LOTS_WITH_ABNORMAL_YIELD.total_records"],
+                    dimensions: ["LOTS_WITH_ABNORMAL_YIELD.customer_po"],
+                    filters: [],
+                    timeDimensions: [],
+                    order: { "LOTS_WITH_ABNORMAL_YIELD.customer_po": "asc" },
+                    limit: 1000,
+                  },
+                },
               },
               {
                 key: "LOTS_WITH_ABNORMAL_YIELD.process_stage",
                 title: "Current Stage",
                 type: "text",
                 sortable: true,
+                filterable: true,
+                multiSelect: true,
                 width: "150px",
+                filterQuery: {
+                  source: "cube",
+                  cubeQuery: {
+                    measures: ["LOTS_WITH_ABNORMAL_YIELD.total_records"],
+                    dimensions: ["LOTS_WITH_ABNORMAL_YIELD.process_stage"],
+                    filters: [],
+                    timeDimensions: [],
+                    order: { "LOTS_WITH_ABNORMAL_YIELD.process_stage": "asc" },
+                    limit: 1000,
+                  },
+                },
               },
               {
                 key: "LOTS_WITH_ABNORMAL_YIELD.yield_deviation",
@@ -1109,9 +1335,7 @@ const mockDashboards: Dashboard[] = [
             {
               source: "cube",
               cubeQuery: {
-                measures: [
-                  "LOTS_WITH_ABNORMAL_YIELD.yield_deviation"
-                ],
+                measures: ["LOTS_WITH_ABNORMAL_YIELD.yield_deviation"],
                 dimensions: [
                   "LOTS_WITH_ABNORMAL_YIELD.lot_number",
                   "LOTS_WITH_ABNORMAL_YIELD.process_stage",
@@ -1606,76 +1830,262 @@ const mockDashboards: Dashboard[] = [
             title: "Farmer Performance Rankings",
             subtitle:
               "24-month moving average rankings using TOPSIS methodology",
+            titleIcon: {
+              name: "trophy",
+              size: 20,
+            },
             columns: [
               {
                 key: "farmer",
                 title: "Farmer",
                 type: "text",
                 sortable: true,
-                width: "150px",
+                filterable: true,
+                multiSelect: true,
+                filterQuery: {
+                  source: "cube",
+                  cubeQuery: {
+                    measures: ["FARMER_RANK.total_records"],
+                    dimensions: ["FARMER_RANK.farmer"],
+                    filters: [
+                      {
+                        member: "FARMER_RANK.moving_average",
+                        operator: "equals",
+                        values: ["24 MONTH"],
+                      },
+                      {
+                        member: "FARMER_RANK.metric",
+                        operator: "equals",
+                        values: ["topsis"],
+                      },
+                    ],
+                    timeDimensions: [],
+                    order: { "FARMER_RANK.farmer": "asc" },
+                    limit: 1000,
+                  },
+                },
+              },
+              {
+                key: "rank",
+                title: "Rank",
+                type: "rank",
+                sortable: true,
+                filterable: true,
+                multiSelect: true,
+                filterQuery: {
+                  source: "cube",
+                  cubeQuery: {
+                    measures: ["FARMER_RANK.total_records"],
+                    dimensions: ["FARMER_RANK.rank"],
+                    filters: [
+                      {
+                        member: "FARMER_RANK.moving_average",
+                        operator: "equals",
+                        values: ["24 MONTH"],
+                      },
+                      {
+                        member: "FARMER_RANK.metric",
+                        operator: "equals",
+                        values: ["topsis"],
+                      },
+                    ],
+                    timeDimensions: [],
+                    order: { "FARMER_RANK.rank": "asc" },
+                    limit: 1000,
+                  },
+                },
               },
               {
                 key: "service_period_in_months",
                 title: "Service Period (Months)",
                 type: "number",
                 sortable: true,
+                filterable: true,
+                multiSelect: true,
                 width: "180px",
+                filterQuery: {
+                  source: "cube",
+                  cubeQuery: {
+                    measures: ["FARMER_RANK.total_records"],
+                    dimensions: ["FARMER_RANK.service_period_in_months"],
+                    filters: [],
+                    timeDimensions: [],
+                    order: {
+                      "FARMER_RANK.service_period_in_months": "desc",
+                    },
+                    limit: 5000,
+                    dataElement: "FARMER_RANK.service_period_in_months",
+                  },
+                },
               },
               {
                 key: "avg_time_to_grn_in_hrs",
                 title: "Avg Time to GRN (hrs)",
                 type: "number",
                 sortable: true,
+                filterable: true,
+                multiSelect: true,
                 width: "160px",
+                filterQuery: {
+                  source: "cube",
+                  cubeQuery: {
+                    measures: ["FARMER_RANK.total_records"],
+                    dimensions: ["FARMER_RANK.avg_time_to_grn_in_hrs"],
+                    filters: [],
+                    timeDimensions: [],
+                    order: {
+                      "FARMER_RANK.avg_time_to_grn_in_hrs": "desc",
+                    },
+                    limit: 5000,
+                    dataElement: "FARMER_RANK.avg_time_to_grn_in_hrs",
+                  },
+                },
               },
               {
                 key: "avg_grading_yield_percentage",
                 title: "Avg Grading Yield (%)",
                 type: "percentage",
                 sortable: true,
+                filterable: true,
+                multiSelect: true,
                 width: "160px",
+                filterQuery: {
+                  source: "cube",
+                  cubeQuery: {
+                    measures: ["FARMER_RANK.total_records"],
+                    dimensions: ["FARMER_RANK.avg_grading_yield_percentage"],
+                    filters: [],
+                    timeDimensions: [],
+                    order: {
+                      "FARMER_RANK.avg_grading_yield_percentage": "desc",
+                    },
+                    limit: 5000,
+                    dataElement: "FARMER_RANK.avg_grading_yield_percentage",
+                  },
+                },
               },
               {
                 key: "total_actual_quantity_in_kg",
                 title: "Total Quantity (kg)",
                 type: "number",
                 sortable: true,
+                filterable: true,
+                multiSelect: true,
                 width: "150px",
+                filterQuery: {
+                  source: "cube",
+                  cubeQuery: {
+                    measures: ["FARMER_RANK.total_records"],
+                    dimensions: ["FARMER_RANK.total_actual_quantity_in_kg"],
+                    filters: [],
+                    timeDimensions: [],
+                    order: {
+                      "FARMER_RANK.total_actual_quantity_in_kg": "desc",
+                    },
+                    limit: 5000,
+                    dataElement: "FARMER_RANK.total_actual_quantity_in_kg",
+                  },
+                },
               },
               {
                 key: "indent_count",
                 title: "Indent Count",
                 type: "number",
                 sortable: true,
+                filterable: true,
+                multiSelect: true,
                 width: "120px",
+                filterQuery: {
+                  source: "cube",
+                  cubeQuery: {
+                    measures: ["FARMER_RANK.total_records"],
+                    dimensions: ["FARMER_RANK.indent_count"],
+                    filters: [],
+                    timeDimensions: [],
+                    order: {
+                      "FARMER_RANK.indent_count": "desc",
+                    },
+                    limit: 5000,
+                    dataElement: "FARMER_RANK.indent_count",
+                  },
+                },
               },
               {
                 key: "avg_abs_count_variance_indent_grn_per_kg",
                 title: "Avg Count Variance Indent-GRN (per kg)",
                 type: "number",
                 sortable: true,
+                filterable: true,
+                multiSelect: true,
                 width: "220px",
+                filterQuery: {
+                  source: "cube",
+                  cubeQuery: {
+                    measures: ["FARMER_RANK.total_records"],
+                    dimensions: [
+                      "FARMER_RANK.avg_abs_count_variance_indent_grn_per_kg",
+                    ],
+                    filters: [],
+                    timeDimensions: [],
+                    order: {
+                      "FARMER_RANK.avg_abs_count_variance_indent_grn_per_kg":
+                        "desc",
+                    },
+                    limit: 5000,
+                    dataElement:
+                      "FARMER_RANK.avg_abs_count_variance_indent_grn_per_kg",
+                  },
+                },
               },
               {
                 key: "avg_count_variance_grn_grading_per_kg",
                 title: "Avg Count Variance GRN-Grading (per kg)",
                 type: "number",
                 sortable: true,
+                filterable: true,
+                multiSelect: true,
                 width: "220px",
+                filterQuery: {
+                  source: "cube",
+                  cubeQuery: {
+                    measures: ["FARMER_RANK.total_records"],
+                    dimensions: [
+                      "FARMER_RANK.avg_count_variance_grn_grading_per_kg",
+                    ],
+                    filters: [],
+                    timeDimensions: [],
+                    order: {
+                      "FARMER_RANK.avg_count_variance_grn_grading_per_kg":
+                        "desc",
+                    },
+                    limit: 5000,
+                    dataElement:
+                      "FARMER_RANK.avg_count_variance_grn_grading_per_kg",
+                  },
+                },
               },
               {
                 key: "score",
                 title: "Score",
                 type: "number",
                 sortable: true,
+                filterable: true,
+                multiSelect: true,
                 width: "100px",
-              },
-              {
-                key: "rank",
-                title: "Rank",
-                type: "number",
-                sortable: true,
-                width: "80px",
+                filterQuery: {
+                  source: "cube",
+                  cubeQuery: {
+                    measures: ["FARMER_RANK.total_records"],
+                    dimensions: ["FARMER_RANK.score"],
+                    filters: [],
+                    timeDimensions: [],
+                    order: {
+                      "FARMER_RANK.score": "desc",
+                    },
+                    limit: 5000,
+                    dataElement: "FARMER_RANK.score",
+                  },
+                },
               },
             ],
             data: [], // Empty initially, will be populated by Cube query

@@ -265,6 +265,11 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
   const [filterLoadingStates, setFilterLoadingStates] = useState<
     Record<string, boolean>
   >({});
+  // Column filters for data tables
+  const [columnFilters, setColumnFilters] = useState<
+    Record<string, string | number | Array<string | number> | null>
+  >({});
+
   // Removed forceUpdate to prevent infinite loops
   const filterValuesRef = useRef<Record<string, string>>({});
 
@@ -350,6 +355,35 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
             }
           });
         }
+      }
+    }
+
+    // For data tables, append the selected filter values as dimensions to the main table query
+    if (
+      config.chartType === "data-table" &&
+      config.dataTableConfig &&
+      config.filters
+    ) {
+      // Find the filter configuration for this filter label
+      const filterConfig = config.filters.find(
+        (f: any) => f.label === filterLabel
+      );
+
+      if (filterConfig?.data?.[0]?.cubeQuery?.dimensions) {
+        const newFilterValues = {
+          ...selectedFilterValues,
+          [filterLabel]: newValue,
+        };
+        setSelectedFilterValues(newFilterValues);
+
+        // Also update the ref to ensure immediate access
+        filterValuesRef.current = { ...newFilterValues };
+
+        // Force a re-render by updating the state with a new reference
+        // This ensures that the cubeQueryConfigs are regenerated and queries re-execute
+        setTimeout(() => {
+          setSelectedFilterValues((prev) => ({ ...prev }));
+        }, 0);
       }
     }
   };
@@ -650,6 +684,215 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
 
   // Extract main chart cube queries (excluding filter queries)
   const cubeQueryConfigs = React.useMemo(() => {
+    // Handle data tables first
+    if (config.chartType === "data-table" && config.dataTableConfig) {
+      if (config.data && Array.isArray(config.data)) {
+        // Find the main data source for the table
+        const mainDataSource = config.data.find(
+          (dataSource) => dataSource.source === "cube" && dataSource.cubeQuery
+        );
+
+        if (mainDataSource) {
+          // Apply column filters to the main data table query
+          const baseFilters = mainDataSource.cubeQuery!.filters || [];
+          const appliedFilters = [...baseFilters];
+
+          // Add filter panel values as additional filters for data tables
+          if (config.filters) {
+            Object.entries(selectedFilterValues).forEach(
+              ([filterLabel, filterValue]) => {
+                // Only apply filter if user has explicitly selected a value
+                if (!filterValue || filterValue.toString().trim() === "") {
+                  return; // Skip this filter - no selection made
+                }
+
+                // Find the corresponding filter configuration to get the dimension
+                const filterConfig = config.filters!.find(
+                  (f) => f.label === filterLabel
+                );
+
+                if (filterConfig?.data?.[0]?.cubeQuery?.dimensions) {
+                  // Get the dimension from the filter query
+                  const filterDimension =
+                    filterConfig.data[0].cubeQuery!.dimensions[0];
+
+                  // Extract the field name without cube prefix (e.g., "farmer_name" from "FARMER_RANK.farmer_name")
+                  const fieldName = filterDimension.split(".")[1];
+
+                  // Get the cube name from the main query
+                  const firstDimension =
+                    mainDataSource.cubeQuery!.dimensions[0];
+                  const cubeName = firstDimension
+                    ? firstDimension.split(".")[0]
+                    : mainDataSource.cubeQuery!.measures[0]?.split(".")[0] ||
+                      "FARMER_RANK";
+
+                  // Create the dimension key for the main table query
+                  const mainTableDimension = `${cubeName}.${fieldName}`;
+
+                  // Add the filter if it's not already present
+                  const existingFilter = appliedFilters.find(
+                    (f) => f.member === mainTableDimension
+                  );
+
+                  if (!existingFilter) {
+                    appliedFilters.push({
+                      member: mainTableDimension,
+                      operator: "equals",
+                      values: Array.isArray(filterValue)
+                        ? filterValue
+                        : [filterValue], // Handle both single values and arrays
+                    });
+                  } else {
+                    // Update existing filter value
+                    existingFilter.values = Array.isArray(filterValue)
+                      ? filterValue
+                      : [filterValue]; // Handle both single values and arrays
+                  }
+                }
+              }
+            );
+          }
+
+          // Add column filters as additional filters
+          Object.entries(columnFilters).forEach(([columnKey, filterValue]) => {
+            if (
+              filterValue !== null &&
+              filterValue !== undefined &&
+              filterValue !== "" &&
+              !(Array.isArray(filterValue) && filterValue.length === 0)
+            ) {
+              // Find the corresponding column to get the Cube.js dimension
+              const column = config.dataTableConfig!.columns.find(
+                (col) => col.key === columnKey
+              );
+
+              if (column) {
+                let cubeDimension: string;
+
+                if (column.filterQuery?.cubeQuery?.dimensions?.[0]) {
+                  // Use the dimension from the column's filter query configuration
+                  const filterDimension =
+                    column.filterQuery.cubeQuery.dimensions[0];
+
+                  // Extract the field name from the filter dimension
+                  const fieldName = filterDimension.split(".")[1];
+
+                  // Get the cube name from the main query
+                  const firstDimension =
+                    mainDataSource.cubeQuery!.dimensions[0];
+                  const cubeName = firstDimension
+                    ? firstDimension.split(".")[0]
+                    : mainDataSource.cubeQuery!.measures[0]?.split(".")[0] ||
+                      "FARMER_RANK";
+
+                  // Create the Cube.js dimension key using the correct field name
+                  cubeDimension = `${cubeName}.${fieldName}`;
+                } else {
+                  // Fallback: use column key directly
+                  const firstDimension =
+                    mainDataSource.cubeQuery!.dimensions[0];
+                  const cubeName = firstDimension
+                    ? firstDimension.split(".")[0]
+                    : mainDataSource.cubeQuery!.measures[0]?.split(".")[0] ||
+                      "FARMER_RANK";
+
+                  cubeDimension = `${cubeName}.${columnKey}`;
+                }
+
+                // Check if this filter already exists
+                const existingFilter = appliedFilters.find(
+                  (f) => f.member === cubeDimension
+                );
+
+                if (existingFilter) {
+                  // Update existing filter
+                  if (Array.isArray(filterValue)) {
+                    existingFilter.operator = "in";
+                    existingFilter.values = filterValue;
+                  } else {
+                    existingFilter.operator = "equals";
+                    existingFilter.values = [filterValue];
+                  }
+                } else {
+                  // Add new filter
+                  if (Array.isArray(filterValue)) {
+                    appliedFilters.push({
+                      member: cubeDimension,
+                      operator: "in",
+                      values: filterValue, // Don't wrap in array if it's already an array
+                    });
+                  } else {
+                    appliedFilters.push({
+                      member: cubeDimension,
+                      operator: "equals",
+                      values: [filterValue], // Wrap single value in array
+                    });
+                  }
+                }
+              }
+            }
+          });
+
+          // Add filter dimensions to the main table query dimensions
+          const appliedDimensions = [...mainDataSource.cubeQuery!.dimensions];
+
+          if (config.filters) {
+            config.filters.forEach((filterConfig) => {
+              if (filterConfig.data?.[0]?.cubeQuery?.dimensions) {
+                const filterDimension =
+                  filterConfig.data[0].cubeQuery!.dimensions[0];
+                const fieldName = filterDimension.split(".")[1];
+                const cubeName =
+                  mainDataSource.cubeQuery!.measures[0]?.split(".")[0] ||
+                  "FARMER_RANK";
+                const filterDimensionKey = `${cubeName}.${fieldName}`;
+
+                // Add the filter dimension if it's not already present
+                if (!appliedDimensions.includes(filterDimensionKey)) {
+                  appliedDimensions.push(filterDimensionKey);
+                }
+              }
+            });
+          }
+
+          const queryConfig = {
+            measures: mainDataSource.cubeQuery!.measures,
+            dimensions: appliedDimensions,
+            filters: appliedFilters.filter((filter) => {
+              // Validate filter values to ensure they're properly formatted
+              if (!filter.values || !Array.isArray(filter.values)) {
+                console.warn("Invalid filter values:", filter);
+                return false;
+              }
+              // Filter out empty values
+              const validValues = filter.values.filter(
+                (v: any) => v !== null && v !== undefined && v !== ""
+              );
+              if (validValues.length === 0) {
+                console.warn("Filter has no valid values:", filter);
+                return false;
+              }
+              // Update filter with valid values
+              filter.values = validValues;
+              return true;
+            }),
+            timeDimensions: mainDataSource.cubeQuery!.timeDimensions,
+            order: mainDataSource.cubeQuery!.order,
+            limit: mainDataSource.cubeQuery!.limit,
+            dataElement: mainDataSource.cubeQuery!.dataElement,
+            // Add a unique identifier to force query re-execution when column filters change
+            columnFiltersHash: JSON.stringify(columnFilters),
+            // Add a unique identifier to force query re-execution when filter panel values change
+            filterPanelHash: JSON.stringify(selectedFilterValues),
+          };
+
+          return [queryConfig];
+        }
+      }
+      return [];
+    }
+
     if (config.data && Array.isArray(config.data)) {
       return config.data
         .filter(
@@ -660,9 +903,13 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
           const baseFilters = dataSource.cubeQuery!.filters || [];
           const appliedFilters = [...baseFilters];
 
-          // Add selected filter values as additional filters for number charts
+          // Add selected filter values as additional filters for number charts and data tables
           // Only apply filters when user has explicitly selected values
-          if (config.chartType === "number" && config.filters) {
+          if (
+            (config.chartType === "number" ||
+              config.chartType === "data-table") &&
+            config.filters
+          ) {
             // First, remove any existing dynamic filters that might have been applied previously
             // This ensures that when a filter is cleared, it's properly removed
             const dynamicFilterDimensions = new Set<string>();
@@ -687,7 +934,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
             appliedFilters.push(...filteredAppliedFilters);
 
             // Now apply only the filters that have actual values
-            Object.entries(filterValuesRef.current).forEach(
+            Object.entries(selectedFilterValues).forEach(
               ([filterLabel, filterValue]) => {
                 // Only apply filter if user has explicitly selected a value
                 if (!filterValue || filterValue.toString().trim() === "") {
@@ -723,11 +970,15 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                     appliedFilters.push({
                       member: cardDimension,
                       operator: "equals",
-                      values: [filterValue],
+                      values: Array.isArray(filterValue)
+                        ? filterValue
+                        : [filterValue], // Handle both single values and arrays
                     });
                   } else {
                     // Update existing filter value
-                    existingFilter.values = [filterValue];
+                    existingFilter.values = Array.isArray(filterValue)
+                      ? filterValue
+                      : [filterValue]; // Handle both single values and arrays
                   }
                 }
               }
@@ -786,6 +1037,37 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
 
             appliedFilters.length = 0;
             appliedFilters.push(...processedFilters);
+          }
+
+          // For data tables, ensure filter dimensions are added to the main query dimensions
+          if (config.chartType === "data-table" && config.filters) {
+            const appliedDimensions = [...dataSource.cubeQuery!.dimensions];
+
+            config.filters.forEach((filterConfig) => {
+              if (filterConfig.data?.[0]?.cubeQuery?.dimensions) {
+                const filterDimension =
+                  filterConfig.data[0].cubeQuery!.dimensions[0];
+                const fieldName = filterDimension.split(".")[1];
+                const cardCubeName =
+                  dataSource.cubeQuery!.measures[0].split(".")[0];
+                const cardDimension = `${cardCubeName}.${fieldName}`;
+
+                // Add the filter dimension if it's not already present
+                if (!appliedDimensions.includes(cardDimension)) {
+                  appliedDimensions.push(cardDimension);
+                }
+              }
+            });
+
+            return {
+              measures: dataSource.cubeQuery!.measures,
+              dimensions: appliedDimensions,
+              filters: appliedFilters,
+              timeDimensions: dataSource.cubeQuery!.timeDimensions,
+              order: dataSource.cubeQuery!.order,
+              limit: dataSource.cubeQuery!.limit,
+              dataElement: dataSource.cubeQuery!.dataElement,
+            };
           }
 
           return {
@@ -877,49 +1159,268 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
               return queryConfig;
             });
         });
+    } else if (config.chartType === "data-table" && config.dataTableConfig) {
+      // Handle data table cube queries - create a single consolidated query
+      if (config.data && Array.isArray(config.data)) {
+        // Find the main data source for the table
+        const mainDataSource = config.data.find(
+          (dataSource) => dataSource.source === "cube" && dataSource.cubeQuery
+        );
+
+        if (mainDataSource) {
+          // Apply column filters to the main data table query
+          const baseFilters = mainDataSource.cubeQuery!.filters || [];
+          const appliedFilters = [...baseFilters];
+
+          // Add filter panel values as additional filters for data tables
+          if (config.filters) {
+            Object.entries(selectedFilterValues).forEach(
+              ([filterLabel, filterValue]) => {
+                // Only apply filter if user has explicitly selected a value
+                if (!filterValue || filterValue.toString().trim() === "") {
+                  return; // Skip this filter - no selection made
+                }
+
+                // Find the corresponding filter configuration to get the dimension
+                const filterConfig = config.filters!.find(
+                  (f) => f.label === filterLabel
+                );
+
+                if (filterConfig?.data?.[0]?.cubeQuery?.dimensions) {
+                  // Get the dimension from the filter query
+                  const filterDimension =
+                    filterConfig.data[0].cubeQuery!.dimensions[0];
+
+                  // Extract the field name without cube prefix (e.g., "farmer_name" from "FARMER_RANK.farmer_name")
+                  const fieldName = filterDimension.split(".")[1];
+
+                  // Get the cube name from the main query
+                  const firstDimension =
+                    mainDataSource.cubeQuery!.dimensions[0];
+                  const cubeName = firstDimension
+                    ? firstDimension.split(".")[0]
+                    : mainDataSource.cubeQuery!.measures[0]?.split(".")[0] ||
+                      "FARMER_RANK";
+
+                  // Create the dimension key for the main table query
+                  const mainTableDimension = `${cubeName}.${fieldName}`;
+
+                  // Add the filter if it's not already present
+                  const existingFilter = appliedFilters.find(
+                    (f) => f.member === mainTableDimension
+                  );
+
+                  if (!existingFilter) {
+                    appliedFilters.push({
+                      member: mainTableDimension,
+                      operator: "equals",
+                      values: Array.isArray(filterValue)
+                        ? filterValue
+                        : [filterValue], // Handle both single values and arrays
+                    });
+                  } else {
+                    // Update existing filter value
+                    existingFilter.values = Array.isArray(filterValue)
+                      ? filterValue
+                      : [filterValue]; // Handle both single values and arrays
+                  }
+                }
+              }
+            );
+          }
+
+          // Add column filters as additional filters
+          Object.entries(columnFilters).forEach(([columnKey, filterValue]) => {
+            if (
+              filterValue !== null &&
+              filterValue !== undefined &&
+              filterValue !== "" &&
+              !(Array.isArray(filterValue) && filterValue.length === 0)
+            ) {
+              // Find the corresponding column to get the Cube.js dimension
+              const column = config.dataTableConfig!.columns.find(
+                (col) => col.key === columnKey
+              );
+
+              if (column) {
+                let cubeDimension: string;
+
+                if (column.filterQuery?.cubeQuery?.dimensions?.[0]) {
+                  // Use the dimension from the column's filter query configuration
+                  const filterDimension =
+                    column.filterQuery.cubeQuery.dimensions[0];
+
+                  // Extract the field name from the filter dimension
+                  const fieldName = filterDimension.split(".")[1];
+
+                  // Get the cube name from the main query
+                  const firstDimension =
+                    mainDataSource.cubeQuery!.dimensions[0];
+                  const cubeName = firstDimension
+                    ? firstDimension.split(".")[0]
+                    : mainDataSource.cubeQuery!.measures[0]?.split(".")[0] ||
+                      "FARMER_RANK";
+
+                  // Create the Cube.js dimension key using the correct field name
+                  cubeDimension = `${cubeName}.${fieldName}`;
+                } else {
+                  // Fallback: use column key directly
+                  const firstDimension =
+                    mainDataSource.cubeQuery!.dimensions[0];
+                  const cubeName = firstDimension
+                    ? firstDimension.split(".")[0]
+                    : mainDataSource.cubeQuery!.measures[0]?.split(".")[0] ||
+                      "FARMER_RANK";
+
+                  cubeDimension = `${cubeName}.${columnKey}`;
+                }
+
+                // Check if this filter already exists
+                const existingFilter = appliedFilters.find(
+                  (f) => f.member === cubeDimension
+                );
+
+                if (existingFilter) {
+                  // Update existing filter
+                  if (Array.isArray(filterValue)) {
+                    existingFilter.operator = "in";
+                    existingFilter.values = filterValue;
+                  } else {
+                    existingFilter.operator = "equals";
+                    existingFilter.values = [filterValue];
+                  }
+                } else {
+                  // Add new filter
+                  if (Array.isArray(filterValue)) {
+                    appliedFilters.push({
+                      member: cubeDimension,
+                      operator: "in",
+                      values: filterValue, // Don't wrap in array if it's already an array
+                    });
+                  } else {
+                    appliedFilters.push({
+                      member: cubeDimension,
+                      operator: "equals",
+                      values: [filterValue], // Wrap single value in array
+                    });
+                  }
+                }
+              }
+            }
+          });
+
+          // Add filter dimensions to the main table query dimensions
+          const appliedDimensions = [...mainDataSource.cubeQuery!.dimensions];
+
+          if (config.filters) {
+            config.filters.forEach((filterConfig) => {
+              if (filterConfig.data?.[0]?.cubeQuery?.dimensions) {
+                const filterDimension =
+                  filterConfig.data[0].cubeQuery!.dimensions[0];
+                const fieldName = filterDimension.split(".")[1];
+                const cubeName =
+                  mainDataSource.cubeQuery!.measures[0]?.split(".")[0] ||
+                  "FARMER_RANK";
+                const filterDimensionKey = `${cubeName}.${fieldName}`;
+
+                // Add the filter dimension if it's not already present
+                if (!appliedDimensions.includes(filterDimensionKey)) {
+                  appliedDimensions.push(filterDimensionKey);
+                }
+              }
+            });
+          }
+
+          const queryConfig = {
+            measures: mainDataSource.cubeQuery!.measures,
+            dimensions: appliedDimensions,
+            filters: appliedFilters.filter((filter) => {
+              // Validate filter values to ensure they're properly formatted
+              if (!filter.values || !Array.isArray(filter.values)) {
+                return false;
+              }
+              // Filter out empty values
+              const validValues = filter.values.filter(
+                (v: any) => v !== null && v !== undefined && v !== ""
+              );
+              if (validValues.length === 0) {
+                return false;
+              }
+              // Update filter with valid values
+              filter.values = validValues;
+              return true;
+            }),
+            timeDimensions: mainDataSource.cubeQuery!.timeDimensions,
+            order: mainDataSource.cubeQuery!.order,
+            limit: mainDataSource.cubeQuery!.limit,
+            dataElement: mainDataSource.cubeQuery!.dataElement,
+            // Add a unique identifier to force query re-execution when column filters change
+            columnFiltersHash: JSON.stringify(columnFilters),
+            // Add a unique identifier to force query re-execution when filter panel values change
+            filterPanelHash: JSON.stringify(selectedFilterValues),
+          };
+          return [queryConfig];
+        }
+      }
     }
     return [];
   }, [
     config.data,
     config.chartType,
     config.lifecycleConfig,
+    config.dataTableConfig,
     selectedFilterValues, // Use state instead of ref to trigger re-renders
     config.filters,
+    columnFilters, // Add columnFilters dependency
   ]);
 
   // Helper function to determine if a cube query should be enabled
-  const shouldEnableCubeQuery = (queryConfig: any) => {
-    if (
-      (config.chartType === "lifecycle" && config.lifecycleConfig?.filters) ||
-      (config.chartType === "number" && config.filters)
-    ) {
-      // Check if filters are loaded and have options
-      const currentFilters =
-        config.chartType === "lifecycle"
-          ? config.lifecycleConfig?.filters
-          : config.filters;
+  const shouldEnableCubeQuery = React.useCallback(
+    (queryConfig: any) => {
+      if (
+        (config.chartType === "lifecycle" && config.lifecycleConfig?.filters) ||
+        (config.chartType === "number" && config.filters)
+      ) {
+        // Check if filters are loaded and have options
+        const currentFilters =
+          config.chartType === "lifecycle"
+            ? config.lifecycleConfig?.filters
+            : config.filters;
 
-      if (!currentFilters) return !!queryConfig;
+        if (!currentFilters) return !!queryConfig;
 
-      const filtersLoaded = Object.keys(filterOptions).length > 0;
-      if (!filtersLoaded) {
-        return false;
+        const filtersLoaded = Object.keys(filterOptions).length > 0;
+        if (!filtersLoaded) {
+          return false;
+        }
+
+        // Allow card queries to run even without filter selections
+        // Only apply filters when user explicitly selects values
+
+        // For number charts, also check if this is a card query (not a filter query)
+        if (config.chartType === "number") {
+          const isCardQuery =
+            queryConfig?.measures && queryConfig.measures.length > 0;
+          return isCardQuery; // Allow card queries regardless of filter selection
+        }
+
+        return !!queryConfig; // Allow all queries when filters are loaded
       }
 
-      // Allow card queries to run even without filter selections
-      // Only apply filters when user explicitly selects values
-
-      // For number charts, also check if this is a card query (not a filter query)
-      if (config.chartType === "number") {
-        const isCardQuery =
-          queryConfig?.measures && queryConfig.measures.length > 0;
-        return isCardQuery; // Allow card queries regardless of filter selection
+      // For data tables, always enable queries and ensure they respond to column filter changes
+      if (config.chartType === "data-table") {
+        return !!queryConfig;
       }
 
-      return !!queryConfig; // Allow all queries when filters are loaded
-    }
-    return !!queryConfig; // For charts without filters, allow immediate loading
-  };
+      return !!queryConfig; // For charts without filters, allow immediate loading
+    },
+    [
+      config.chartType,
+      config.lifecycleConfig?.filters,
+      config.filters,
+      filterOptions,
+    ]
+  );
 
   // Execute filter queries first (for charts with filters) - call hooks at top level
   // Use the new useFilterQueries hook for dynamic filter queries
@@ -938,13 +1439,15 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
 
   // Execute main chart Cube.js queries only after filters are loaded
   // Use the new useCubeQueries hook for dynamic cube queries
-  const cubeQueryConfigsWithEnable = cubeQueryConfigs.map((config) => {
-    const shouldEnable = shouldEnableCubeQuery(config);
-    return {
-      config,
-      shouldEnable,
-    };
-  });
+  const cubeQueryConfigsWithEnable = React.useMemo(() => {
+    return cubeQueryConfigs.map((config) => {
+      const shouldEnable = shouldEnableCubeQuery(config);
+      return {
+        config,
+        shouldEnable,
+      };
+    });
+  }, [cubeQueryConfigs, shouldEnableCubeQuery, selectedFilterValues]);
 
   const {
     results: cubeQueryResults,
@@ -954,14 +1457,16 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
   } = useCubeQueries(cubeQueryConfigsWithEnable, config.chartType, [
     selectedFilterValues,
     filtersLoaded,
+    columnFilters, // Add columnFilters dependency to trigger re-queries
+    // Add a more explicit dependency to ensure the hook detects changes
+    JSON.stringify(columnFilters), // Stringify to ensure reference changes are detected
+    // Add a more explicit dependency for filter panel values to ensure the hook detects changes
+    JSON.stringify(selectedFilterValues), // Stringify to ensure reference changes are detected
+    // Add a more explicit dependency for the cubeQueryConfigs to ensure the hook detects changes
+    JSON.stringify(cubeQueryConfigs), // Stringify to ensure reference changes are detected
   ]);
 
-  // Debug when useCubeQueries is triggered
-  React.useEffect(() => {}, [
-    selectedFilterValues,
-    filtersLoaded,
-    cubeQueryConfigsWithEnable,
-  ]);
+  // Debug logging for hook dependencies
 
   // Reset filter state when chart type or config changes
   useEffect(() => {
@@ -1120,9 +1625,6 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
     // For lifecycle charts, process data through DataMorphingLayer
     if (config.chartType === "lifecycle") {
       if (!config.lifecycleConfig) {
-        console.warn(
-          "Lifecycle chart type specified but no lifecycleConfig provided"
-        );
         return (
           <div className="flex items-center justify-center w-full h-full min-h-[200px] text-gray-500 bg-background  rounded-lg border border-gray-200 dark:border-gray-700">
             Missing lifecycle chart configuration
@@ -1559,13 +2061,192 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         tableData = config.dataTableConfig.data;
       }
 
+      // Server-side filtering is now handled in cubeQueryConfigs
+      const filteredData = tableData;
+
+      // Handle column filter queries
+      const handleColumnFilterQuery = async (
+        columnKey: string,
+        page: number,
+        limit: number,
+        searchTerm?: string
+      ): Promise<{
+        options: Array<{ label: string; value: string | number }>;
+        hasMore: boolean;
+        total?: number;
+      }> => {
+        try {
+          // Find the column configuration
+          const column = config.dataTableConfig!.columns.find(
+            (col) => col.key === columnKey
+          );
+          if (!column?.filterQuery) {
+            return { options: [], hasMore: false, total: 0 };
+          }
+
+          // Execute the filter query
+          if (
+            column.filterQuery.source === "cube" &&
+            column.filterQuery.cubeQuery
+          ) {
+            // Build search filters based on column type and search term
+            const searchFilters: Array<{
+              member: string;
+              operator: string;
+              values?: string[];
+            }> = [];
+
+            // Apply existing column filters to the filter query context
+            // This ensures filter options reflect the current filtered data context
+            Object.entries(columnFilters).forEach(
+              ([filterColumnKey, filterValue]) => {
+                if (
+                  filterColumnKey !== columnKey && // Don't apply the current column's filter to itself
+                  filterValue !== null &&
+                  filterValue !== undefined &&
+                  filterValue !== "" &&
+                  !(Array.isArray(filterValue) && filterValue.length === 0)
+                ) {
+                  // Find the corresponding column to get the Cube.js dimension
+                  const filterColumn = config.dataTableConfig!.columns.find(
+                    (col) => col.key === filterColumnKey
+                  );
+
+                  if (filterColumn && column.filterQuery?.cubeQuery) {
+                    // Get the cube name from the first dimension or measure
+                    const firstDimension =
+                      column.filterQuery.cubeQuery.dimensions[0];
+                    const cubeName = firstDimension
+                      ? firstDimension.split(".")[0]
+                      : "FARMER_RANK";
+
+                    // Create the Cube.js dimension key
+                    const cubeDimension = `${cubeName}.${filterColumnKey}`;
+
+                    // Add the filter to the filter query context
+                    searchFilters.push({
+                      member: cubeDimension,
+                      operator: Array.isArray(filterValue) ? "in" : "equals",
+                      values: Array.isArray(filterValue)
+                        ? filterValue.map((v) => String(v))
+                        : [String(filterValue)],
+                    });
+                  }
+                }
+              }
+            );
+
+            if (searchTerm && searchTerm.trim() !== "") {
+              const dimensionKey = column.filterQuery.cubeQuery.dimensions[0];
+
+              // Determine the appropriate search operator based on the column type
+              const columnType = column.type || "text";
+
+              if (
+                columnType === "number" ||
+                columnType === "percentage" ||
+                columnType === "rank"
+              ) {
+                // For numeric columns, only allow numeric search terms
+                if (searchTerm.match(/^\d+$/)) {
+                  // If search term is purely numeric, use equals for exact match
+                  searchFilters.push({
+                    member: dimensionKey,
+                    operator: "equals",
+                    values: [searchTerm],
+                  });
+                }
+                // If search term is not numeric, don't add any filter (no results)
+              } else {
+                // For text columns (text, status, badge, date), use contains
+                searchFilters.push({
+                  member: dimensionKey,
+                  operator: "contains",
+                  values: [searchTerm],
+                });
+              }
+            }
+
+            const query: CubeQuery = {
+              measures: column.filterQuery.cubeQuery.measures || [],
+              dimensions: column.filterQuery.cubeQuery.dimensions || [],
+              segments: [],
+              filters: [
+                ...(column.filterQuery.cubeQuery.filters || []),
+                ...searchFilters,
+              ].filter((filter) => {
+                // Validate filter structure to prevent malformed queries
+                return (
+                  filter &&
+                  filter.member &&
+                  filter.operator &&
+                  Array.isArray(filter.values) &&
+                  filter.values.length > 0 &&
+                  filter.values.every(
+                    (v) => v !== null && v !== undefined && v !== ""
+                  )
+                );
+              }),
+              timeDimensions: column.filterQuery.cubeQuery.timeDimensions || [],
+              order: column.filterQuery.cubeQuery.order || {},
+              limit: column.filterQuery.cubeQuery.limit || 50,
+            };
+
+            const result = await executeCubeQuery(query);
+
+            if (result.data && result.data.length > 0) {
+              const options = result.data.map((row: any) => {
+                const dimensionKey =
+                  column.filterQuery!.cubeQuery!.dimensions[0];
+                const value = row[dimensionKey];
+                return {
+                  label: String(value),
+                  value: value,
+                };
+              });
+
+              // Apply pagination
+              const startIndex = (page - 1) * limit;
+              const endIndex = startIndex + limit;
+              const paginatedOptions = options.slice(startIndex, endIndex);
+              const hasMore = endIndex < options.length;
+
+              return {
+                options: paginatedOptions,
+                hasMore,
+                total: options.length,
+              };
+            }
+          }
+
+          return { options: [], hasMore: false, total: 0 };
+        } catch (error) {
+          console.error(
+            `Failed to execute column filter query for ${columnKey}:`,
+            error
+          );
+          return { options: [], hasMore: false, total: 0 };
+        }
+      };
+
       // Use static data if available, otherwise use Cube.js data
       const tableConfig = {
         ...config.dataTableConfig,
         columns: config.dataTableConfig.columns,
-        data: tableData,
-        loading: cubeQueryResults.some((r) => r?.loading),
+        data: filteredData,
+        loading: cubeQueryResults.length > 0 && cubeQueryResults[0]?.loading,
         error: hasError ? "One or more queries failed" : null,
+        onLoadMoreFilterOptions: handleColumnFilterQuery,
+        columnFilters,
+        onColumnFilterChange: (
+          filters: Record<
+            string,
+            string | number | Array<string | number> | null
+          >
+        ) => {
+          // Update column filters state - this will trigger useCubeQueries to re-run
+          setColumnFilters(filters);
+        },
       };
 
       return (
@@ -1635,16 +2316,17 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
   }
 
   // Show main skeleton while any queries are loading
-  // For charts with filters, let them handle their own loading states
+  // For charts with filters and data-tables, let them handle their own loading states
   // For charts without filters, show the main skeleton
   if (isLoading) {
-    // Check if this chart has filters
+    // Check if this chart has filters or is a data-table
     const hasFilters =
       (config.chartType === "lifecycle" && config.lifecycleConfig?.filters) ||
       (config.chartType === "number" && config.filters);
+    const isDataTable = config.chartType === "data-table";
 
-    // If chart has filters, don't show main skeleton - let chart handle loading
-    if (hasFilters) {
+    // If chart has filters or is a data-table, don't show main skeleton - let chart handle loading
+    if (hasFilters || isDataTable) {
       // Continue to renderChart() which will handle data element-wise loading
     } else {
       // For charts without filters, show the main skeleton

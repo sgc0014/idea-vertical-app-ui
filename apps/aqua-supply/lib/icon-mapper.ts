@@ -6,6 +6,7 @@ import {
   BarChart3,
   Calendar,
   Clock,
+  Crown,
   Database,
   Factory,
   FileText,
@@ -21,6 +22,7 @@ import {
   PackageSearch,
   Timer,
   Hourglass,
+  Trophy,
   // Add more icons as needed
 } from "lucide-react";
 
@@ -44,6 +46,7 @@ export const iconMap: Record<string, React.ComponentType<any>> = {
   barChart3: BarChart3,
   calendar: Calendar,
   clock: Clock,
+  crown: Crown,
   database: Database,
   factory: Factory,
   fileText: FileText,
@@ -59,6 +62,7 @@ export const iconMap: Record<string, React.ComponentType<any>> = {
   packageSearch: PackageSearch,
   timer: Timer,
   hourglass: Hourglass,
+  trophy: Trophy,
 };
 
 export const getIconComponent = (

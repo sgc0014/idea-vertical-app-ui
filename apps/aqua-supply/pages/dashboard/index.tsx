@@ -25,6 +25,16 @@ export default function DashboardsPage() {
   // For now, let's display the first dashboard
   const dashboard = dashboards[0];
 
+  // Add safety check for dashboard items
+  if (!dashboard.items || !Array.isArray(dashboard.items)) {
+    console.warn("Dashboard items is not an array:", dashboard.items);
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-gray-500">Invalid dashboard data</div>
+      </div>
+    );
+  }
+
   return (
     <div className="w-full">
       {/* Dashboard Grid */}
