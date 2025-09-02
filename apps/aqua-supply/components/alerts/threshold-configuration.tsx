@@ -23,7 +23,7 @@ import InputWithLabel, {
   InputType,
 } from "@workspace/ui/components/input-with-label";
 import { Plus, X } from "lucide-react";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState, memo } from "react";
 
 export default function ThresholdConfiguration() {
   const {
@@ -46,94 +46,98 @@ export default function ThresholdConfiguration() {
   const [savingSection, setSavingSection] = useState<string | null>(null);
 
   // Component for fields with dynamic options from Cube.js
-  const DynamicFieldWithOptions = ({
-    field,
-    value,
-    onChange,
-    error,
-  }: {
-    field: Field;
-    value: any;
-    onChange: (value: any) => void;
-    error?: string;
-  }) => {
-    const shouldFetch = !!field.query && field.inputType === "dropdown";
+  const DynamicFieldWithOptions = memo(
+    ({
+      field,
+      value,
+      onChange,
+      error,
+    }: {
+      field: Field;
+      value: any;
+      onChange: (value: any) => void;
+      error?: string;
+    }) => {
+      const shouldFetch = !!field.query && field.inputType === "dropdown";
 
-    const cubeQueryConfig = useMemo(() => {
-      if (!shouldFetch || !field.query) return null;
+      const cubeQueryConfig = useMemo(() => {
+        if (!shouldFetch || !field.query) return null;
 
-      const dimensions = field.query.dimensions || [];
-      const timeDimensions = field.query.timeDimensions || [];
+        const dimensions = field.query.dimensions || [];
+        const timeDimensions = field.query.timeDimensions || [];
 
-      // Ensure we have at least one dimension or timeDimension
-      if (dimensions.length === 0 && timeDimensions.length === 0) {
-        console.warn(
-          `Field ${field.id} has no dimensions or timeDimensions in query`,
-          field.query
-        );
-        return null;
-      }
+        // Ensure we have at least one dimension or timeDimension
+        if (dimensions.length === 0 && timeDimensions.length === 0) {
+          console.warn(
+            `Field ${field.id} has no dimensions or timeDimensions in query`,
+            field.query
+          );
+          return null;
+        }
 
-      return {
-        measures: [],
-        dimensions: dimensions,
-        filters: [],
-        timeDimensions: timeDimensions.map((td: any) => ({
-          dimension: td,
-          dateRange: undefined,
-          granularity: "day", // Add default granularity for timeDimensions
-        })),
-        order: (field.query.order || {}) as Record<string, "asc" | "desc">,
-        limit: 1000,
-      };
-    }, [shouldFetch, field.query, field.id]);
+        return {
+          measures: [],
+          dimensions: dimensions,
+          filters: [],
+          timeDimensions: timeDimensions.map((td: any) => ({
+            dimension: td,
+            dateRange: undefined,
+            granularity: "day", // Add default granularity for timeDimensions
+          })),
+          order: (field.query.order || {}) as Record<string, "asc" | "desc">,
+          limit: 1000,
+        };
+      }, [shouldFetch, field.query, field.id]);
 
-    const { data, loading } = useCubeQuery(
-      cubeQueryConfig,
-      undefined,
-      !!cubeQueryConfig
-    );
-
-    const options = useMemo(() => {
-      if (!shouldFetch || !cubeQueryConfig) {
-        // Return empty options for fields without valid query
-        return [];
-      }
-
-      // Transform Cube.js data to dropdown options
-      return (
-        data?.map((item) => {
-          const dimensionKey = field.query?.dimensions?.[0];
-          const value = dimensionKey
-            ? item[dimensionKey]
-            : Object.values(item)[0];
-          return {
-            label: String(value),
-            value: String(value),
-          };
-        }) || []
+      const { data, loading } = useCubeQuery(
+        cubeQueryConfig,
+        undefined,
+        !!cubeQueryConfig
       );
-    }, [shouldFetch, cubeQueryConfig, data, field.query]);
-    return (
-      <div className="space-y-2">
-        <InputWithLabel
-          label={field.label}
-          type={field.inputType as InputType}
-          isRequired={field.required}
-          options={options}
-          value={value}
-          onChange={onChange}
-          className={error ? "border-red-500" : ""}
-          isDisabled={loading && !!cubeQueryConfig}
-        />
-        {error && <p className="text-sm text-red-500">{error}</p>}
 
-        {loading && cubeQueryConfig && (
-          <p className="text-sm text-gray-500">Loading options...</p>
-        )}
-      </div>
-    );
-  };
+      const options = useMemo(() => {
+        if (!shouldFetch || !cubeQueryConfig) {
+          // Return empty options for fields without valid query
+          return [];
+        }
+
+        // Transform Cube.js data to dropdown options
+        return (
+          data?.map((item) => {
+            const dimensionKey = field.query?.dimensions?.[0];
+            const value = dimensionKey
+              ? item[dimensionKey]
+              : Object.values(item)[0];
+            return {
+              label: String(value),
+              value: String(value),
+            };
+          }) || []
+        );
+      }, [shouldFetch, cubeQueryConfig, data, field.query]);
+      return (
+        <div className="space-y-2">
+          <InputWithLabel
+            label={field.label}
+            type={field.inputType as InputType}
+            isRequired={field.required}
+            options={options}
+            value={value}
+            onChange={onChange}
+            className={error ? "border-red-500" : ""}
+            isDisabled={loading && !!cubeQueryConfig}
+          />
+          {error && <p className="text-sm text-red-500">{error}</p>}
+
+          {loading && cubeQueryConfig && (
+            <p className="text-sm text-gray-500">Loading options...</p>
+          )}
+        </div>
+      );
+    }
+  );
+
+  DynamicFieldWithOptions.displayName = "DynamicFieldWithOptions";
 
   const renderField = useCallback(
     (
@@ -169,7 +173,7 @@ export default function ThresholdConfiguration() {
         </div>
       );
     },
-    []
+    [DynamicFieldWithOptions]
   );
 
   const renderSection = useCallback(
@@ -196,7 +200,7 @@ export default function ThresholdConfiguration() {
         .replace("{min_count}-{max_count}", range || "range")
         .replace("{min_count}", minC || "min")
         .replace("{max_count}", maxC || "max");
-      console.log("entry", entry, subtitle);
+
       subtitle = subtitle.replace(
         "{species_name}",
         entry.species_name || "Species"
@@ -233,7 +237,7 @@ export default function ThresholdConfiguration() {
     },
     [renderField, updateDynamicEntry, validationErrors]
   );
-
+  console.log("rerender check");
   // Save function for thresholds
   const saveThresholds = async () => {
     setSavingSection("thresholds");

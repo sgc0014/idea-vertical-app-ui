@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useMemo } from "react";
 import { useActiveAlerts, AlertData } from "./data-fetching/useAlerts";
 import { Cog, Grid3X3, ShieldCheck, Sparkles, Timer } from "lucide-react";
 
@@ -15,19 +15,25 @@ export interface Alert {
 }
 
 export type AlertFilter = "all" | "active" | "acknowledged";
-    const alertStageOptions = [
-      { label: "All Types", value: "all",icon:Grid3X3 },
-      { label: "Yield Anomalies", value: "yield_anomalies",icon:Cog },
-      { label: "Process Anomalies", value: "process_anomalies",icon:ShieldCheck },
-      { label: "Quality Anomalies", value: "quality_anomalies",icon:Timer },
-    ];
-    const tabOptions = [
-      { label: "Active", value: "active" },
-      { label: "Acknowledged", value: "acknowledged" },
-    ];
+const alertStageOptions = [
+  { label: "All Types", value: "all", icon: Grid3X3 },
+  { label: "Yield Anomalies", value: "yield_anomalies", icon: Cog },
+  { label: "Process Anomalies", value: "process_anomalies", icon: ShieldCheck },
+  { label: "Quality Anomalies", value: "quality_anomalies", icon: Timer },
+];
+const tabOptions = [
+  { label: "Active", value: "active" },
+  { label: "Acknowledged", value: "acknowledged" },
+];
 
-export const useAlertManagement = (filterBy?: { value: string }) => {
-  // Fetch alerts based on filter type
+export const useAlertManagement = (
+  filterBy?: { value: string },
+  paginationOptions?: {
+    page?: number;
+    pageSize?: number;
+  }
+) => {
+  // Fetch alerts with pagination support
   const {
     data: allAlerts,
     isLoading: isLoadingAll,
@@ -42,7 +48,7 @@ export const useAlertManagement = (filterBy?: { value: string }) => {
   // Handle errors gracefully - provide fallback data
   const error = errorAll;
 
-  // Transform Cube.js data to our Alert interface
+  // Transform Cube.js data to our Alert interface - memoized for performance
   const transformCubeDataToAlerts = useCallback(
     (cubeData: AlertData[]): Alert[] => {
       return cubeData.map((item, index) => ({
@@ -66,10 +72,11 @@ export const useAlertManagement = (filterBy?: { value: string }) => {
 
   // Use transformed Cube.js data or fallback to empty array
   // Handle errors gracefully by providing empty array when data is unavailable
-  const alerts =
-    cubeAlerts && Array.isArray(cubeAlerts)
+  const alerts = useMemo(() => {
+    return cubeAlerts && Array.isArray(cubeAlerts)
       ? transformCubeDataToAlerts(cubeAlerts)
       : [];
+  }, [cubeAlerts, transformCubeDataToAlerts]);
 
   const [filter, setFilter] = useState<AlertFilter>("all");
   const [alertStage, setAlertStage] = useState<string>("all");
@@ -85,27 +92,35 @@ export const useAlertManagement = (filterBy?: { value: string }) => {
     console.log("Clearing acknowledged alerts");
   }, []);
 
-  const filteredAlerts = alerts.filter((alert) => {
-    switch (filter) {
-      case "active":
-        return !alert.acknowledged;
-      case "acknowledged":
-        return alert.acknowledged;
-      default:
-        return true;
-    }
-  });
+  // Memoize filtered alerts to prevent unnecessary recalculations
+  const filteredAlerts = useMemo(() => {
+    return alerts.filter((alert) => {
+      switch (filter) {
+        case "active":
+          return !alert.acknowledged;
+        case "acknowledged":
+          return alert.acknowledged;
+        default:
+          return true;
+      }
+    });
+  }, [alerts, filter]);
 
-  const criticalCount = alerts.filter(
-    (a) => a.type === "critical" && !a.acknowledged
-  ).length;
+  // Memoize counts to prevent unnecessary recalculations
+  const counts = useMemo(() => {
+    const criticalCount = alerts.filter(
+      (a) => a.type === "critical" && !a.acknowledged
+    ).length;
 
-  const warningCount = alerts.filter(
-    (a) => a.type === "warning" && !a.acknowledged
-  ).length;
+    const warningCount = alerts.filter(
+      (a) => a.type === "warning" && !a.acknowledged
+    ).length;
 
-  const activeAlerts = alerts.filter((a) => !a.acknowledged).length;
-  const acknowledgedCount = alerts.filter((a) => a.acknowledged).length;
+    const activeAlerts = alerts.filter((a) => !a.acknowledged).length;
+    const acknowledgedCount = alerts.filter((a) => a.acknowledged).length;
+
+    return { criticalCount, warningCount, activeAlerts, acknowledgedCount };
+  }, [alerts]);
 
   // Get total count based on filter type
   const totalCount = alerts.length;
@@ -117,10 +132,10 @@ export const useAlertManagement = (filterBy?: { value: string }) => {
     acknowledgeAlert,
     clearAcknowledgedAlerts,
     filteredAlerts,
-    criticalCount,
-    warningCount,
-    activeAlerts,
-    acknowledgedCount,
+    criticalCount: counts.criticalCount,
+    warningCount: counts.warningCount,
+    activeAlerts: counts.activeAlerts,
+    acknowledgedCount: counts.acknowledgedCount,
     totalCount,
     isLoading,
     error,
