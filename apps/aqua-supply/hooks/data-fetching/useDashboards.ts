@@ -733,6 +733,26 @@ const mockDashboards: Dashboard[] = [
                   pageSizeOptions: [5, 10, 25, 50],
                 },
                 emptyMessage: "No active lot data found",
+                actions: {
+                  enabled: true,
+                  title: "Actions",
+                  width: "120px",
+                  buttons: [
+                    {
+                      key: "suggest-po",
+                      label: "Suggest PO",
+                      icon: "package",
+                      type: "suggestPO",
+                      variant: "outline",
+                      size: "sm",
+                      condition: {
+                        field: "grading_count",
+                        operator: "equals",
+                        value: 3,
+                      },
+                    },
+                  ],
+                },
               },
             },
             data: [
@@ -1025,6 +1045,26 @@ const mockDashboards: Dashboard[] = [
                   pageSizeOptions: [5, 10, 25, 50],
                 },
                 emptyMessage: "No unassigned packing SKUs data found",
+                actions: {
+                  enabled: true,
+                  title: "Actions",
+                  width: "120px",
+                  buttons: [
+                    {
+                      key: "suggest-po",
+                      label: "Suggest PO",
+                      icon: "package",
+                      type: "suggestPO",
+                      variant: "outline",
+                      size: "sm",
+                      condition: {
+                        field: "pack_sale_order",
+                        operator: "equals",
+                        value: null,
+                      },
+                    },
+                  ],
+                },
               },
             },
             data: [
