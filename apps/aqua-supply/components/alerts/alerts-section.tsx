@@ -34,7 +34,6 @@ const RenderIcon = ({
 };
 export default function AlertSection() {
   const {
-    filter,
     acknowledgeAlert,
     filteredAlerts,
     isLoading,

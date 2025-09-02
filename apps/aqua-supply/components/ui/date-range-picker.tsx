@@ -300,6 +300,7 @@ export const DateRangePicker: FC<DateRangePickerProps> = ({
       openedRangeRef.current = range;
       openedRangeCompareRef.current = rangeCompare;
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
 
   return (
