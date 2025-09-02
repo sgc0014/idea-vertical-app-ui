@@ -345,7 +345,7 @@ export const ColumnFilter: React.FC<ColumnFilterProps> = ({
         className={cn(
           "flex items-center gap-1 px-2 py-1 rounded text-xs transition-colors",
           hasActiveFilter
-            ? "bg-blue-100 text-blue-700 border border-blue-300"
+            ? "bg-blue-100 dark:bg-background-second text-blue-700 dark:text-blue-500 border border-blue-300"
             : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
         )}
         title={`Filter ${column.title}`}
