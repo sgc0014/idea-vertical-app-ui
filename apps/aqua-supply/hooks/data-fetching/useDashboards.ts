@@ -573,26 +573,6 @@ const mockDashboards: Dashboard[] = [
                   pageSizeOptions: [5, 10, 25, 50],
                 },
                 emptyMessage: "No open GRN data found",
-                actions: {
-                  enabled: true,
-                  title: "Actions",
-                  width: "120px",
-                  buttons: [
-                    {
-                      key: "suggest-po",
-                      label: "Suggest PO",
-                      icon: "package",
-                      type: "suggestPO",
-                      variant: "outline",
-                      size: "sm",
-                      condition: {
-                        field: "grn_count",
-                        operator: "equals",
-                        value: 62,
-                      },
-                    },
-                  ],
-                },
               },
             },
             data: [
