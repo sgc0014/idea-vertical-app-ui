@@ -1,8 +1,16 @@
 import { useState, useCallback, useMemo } from "react";
-import { useActiveAlerts, AlertData } from "./data-fetching/useAlerts";
-import { Cog, Grid3X3, ShieldCheck,  Timer } from "lucide-react";
-import { DateRange } from "@/components/ui/date-range-picker";
+import {
+  useActiveAlerts,
+  AlertData,
+  useUpdateAlertStatus,
+  AlertStatusFilter,
+} from "./data-fetching/useAlerts";
 
+// Re-export AlertStatusFilter for external use
+export type { AlertStatusFilter };
+import { Cog, Grid3X3, ShieldCheck, Timer } from "lucide-react";
+import { DateRange } from "@/components/ui/date-range-picker";
+import { useToast } from "@/hooks/use-toast";
 export interface Alert {
   id: string;
   title: string;
@@ -13,9 +21,9 @@ export interface Alert {
   lot?: string;
   stage: string;
   acknowledged: boolean;
+  status: string;
 }
 
-export type AlertStatusFilter = "all" | "active" | "acknowledged";
 const alertStageOptions = [
   { label: "All Types", value: "all", icon: Grid3X3 },
   { label: "Yield Anomalies", value: "yield_anomalies", icon: Cog },
@@ -27,15 +35,29 @@ const tabOptions = [
   { label: "Acknowledged", value: "acknowledged" },
 ];
 
-export const useAlertManagement = (
-  filterBy?: { value: string },
-) => {
-  // Fetch alerts with pagination support
+export const useAlertManagement = (filterBy?: { value: string }) => {
+  const { toast } = useToast();
+  const [alertStatusFilter, setAlertStatusFilter] =
+    useState<AlertStatusFilter>("active");
+  const [alertStage, setAlertStage] = useState<string>("all");
+  const [selectedAlertStatusTab, setSelectedAlertStatusTab] =
+    useState<string>("active");
+  const [dateRange, setDateRange] = useState<DateRange>({
+    from: new Date(),
+    to: new Date(),
+  });
+  const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+  // Fetch alerts with dynamic filters
   const {
     data: allAlerts,
     isLoading: isLoadingAll,
     error: errorAll,
-  } = useActiveAlerts();
+    refetch,
+  } = useActiveAlerts({
+    dateRange,
+    alertStage,
+    selectedAlertStatusTab,
+  });
 
   // Determine which data to use based on filter
   const cubeAlerts = allAlerts;
@@ -48,8 +70,8 @@ export const useAlertManagement = (
   // Transform Cube.js data to our Alert interface - memoized for performance
   const transformCubeDataToAlerts = useCallback(
     (cubeData: AlertData[]): Alert[] => {
-      return cubeData.map((item, index) => ({
-        id: `${item["ANOMALY_NUMBER.lot_number"]}-${index}`,
+      return cubeData.map((item) => ({
+        id: `${item["ANOMALY_NUMBER.id"]}`,
         title: item["ANOMALY_NUMBER.title"] || "Anomaly Detected",
         description:
           item["ANOMALY_NUMBER.message"] || "Anomaly detected in the process",
@@ -59,6 +81,7 @@ export const useAlertManagement = (
           | "info",
         type: item["ANOMALY_NUMBER.anomaly_type"]?.toLowerCase(),
         time: "Recent", // You might want to add a timestamp field to your Cube.js data
+        status: item["ANOMALY_NUMBER.status"],
         lot: item["ANOMALY_NUMBER.lot_number"],
         stage: item["ANOMALY_NUMBER.process_stage"] || "Unknown",
         acknowledged: false, // This would need to be managed separately
@@ -75,15 +98,51 @@ export const useAlertManagement = (
       : [];
   }, [cubeAlerts, transformCubeDataToAlerts]);
 
-  const [alertStatusFilter, setAlertStatusFilter] = useState<AlertStatusFilter>("all");
-  const [alertStage, setAlertStage] = useState<string>("all");
-  const [selectedAlertStatusTab, setSelectedAlertStatusTab] = useState<string>("active");
-  const [dateRange, setDateRange] = useState<DateRange>({ from: new Date(), to: new Date() });
-  const acknowledgeAlert = useCallback(() => {}, []);
+  const updateAlertStatusMutation = useUpdateAlertStatus();
+
+  const updateAlertStatus = useCallback(
+    (alert: Alert, status: AlertStatusFilter) => {
+      setIsUpdatingStatus(true);
+      updateAlertStatusMutation.mutate(
+        {
+          alertId: alert.id,
+          status,
+        },
+        {
+          onSuccess: () => {
+            setIsUpdatingStatus(false);
+
+            refetch();
+            toast({
+              title: "Success",
+              description: "Alert updated successfully",
+            });
+          },
+          onError: (error) => {
+            setIsUpdatingStatus(false);
+
+            console.error(`Failed to update alert status to ${status}:`, error);
+            // You can add toast notification here if needed
+            toast({
+              title: "Error",
+              description: "Failed to update alert status",
+              variant: "destructive",
+            });
+          },
+        }
+      );
+    },
+    [updateAlertStatusMutation, refetch, toast]
+  );
+
+  const acknowledgeAlert = useCallback(
+    (alert: Alert) => {
+      updateAlertStatus(alert, "acknowledged");
+    },
+    [updateAlertStatus]
+  );
 
   const clearAcknowledgedAlerts = useCallback(() => {}, []);
-
-
 
   // Memoize counts to prevent unnecessary recalculations
   const counts = useMemo(() => {
@@ -109,6 +168,7 @@ export const useAlertManagement = (
     alertStatusFilter,
     setAlertStatusFilter,
     acknowledgeAlert,
+    updateAlertStatus, // Generic function to update alert status
     clearAcknowledgedAlerts,
     criticalCount: counts.criticalCount,
     warningCount: counts.warningCount,
@@ -126,5 +186,8 @@ export const useAlertManagement = (
     tabOptions,
     dateRange,
     setDateRange,
+    refetch, // Add refetch function to trigger manual refresh
+    isUpdatingStatus,
+    updateAlertStatusError: updateAlertStatusMutation.error,
   };
 };

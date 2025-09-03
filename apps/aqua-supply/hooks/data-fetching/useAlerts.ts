@@ -1,6 +1,7 @@
 import { get, post, put } from "@/lib/http-client";
 import queryClient from "@/lib/query-client";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMemo } from "react";
 import { MainResponse } from "./types";
 import { AlertSettingsPayload } from "@/contexts/alert-context";
 import { useCubeQuery } from "./useCubeQuery";
@@ -89,6 +90,8 @@ export interface AlertData {
   "ANOMALY_NUMBER.process_stage": string;
   "ANOMALY_NUMBER.message": string;
   "ANOMALY_NUMBER.sku": string;
+  "ANOMALY_NUMBER.id": string;
+  "ANOMALY_NUMBER.updated_at": string;
 }
 
 // Get alert settings
@@ -245,52 +248,134 @@ export const useAcknowledgeAlert = () => {
   });
 };
 
-// Get all active alerts using useCubeQuery
-export const useActiveAlerts = () => {
-  const queryConfig = {
-    measures: [],
-    dimensions: [
-      "ANOMALY_NUMBER.title",
-      "ANOMALY_NUMBER.status",
-      "ANOMALY_NUMBER.anomaly_type",
-      "ANOMALY_NUMBER.anomaly_root_cause",
-      "ANOMALY_NUMBER.lot_number",
-      "ANOMALY_NUMBER.customer_po",
-      "ANOMALY_NUMBER.anomaly_severity",
-      "ANOMALY_NUMBER.process_stage",
-      "ANOMALY_NUMBER.message",
-      "ANOMALY_NUMBER.sku",
-      "ANOMALY_NUMBER.updated_at",
-      "ANOMALY_NUMBER.id",
-    ],
-    filters: [
-      {
-        member: "ANOMALY_NUMBER.status",
-        operator: "equals",
-        values: ["ACTIVE"],
-      },
-      {
-        member: "ANOMALY_NUMBER.anomaly_type",
-        operator: "equals",
-        values: ["PROCESS_ISSUES", "QUALITY_ISSUES", "YIELD_ANOMALIES"],
-      },
-      {
-        member: "ANOMALY_NUMBER.updated_at",
-        operator: "inDateRange",
-        values: ["2025-09-01", "2025-09-03"],
-      },
-    ],
-    timeDimensions: [],
-    order: {
-      "ANOMALY_NUMBER.total_records": "desc" as const,
-    },
-  };
+// Update alert status
+export type AlertStatusFilter = "active" | "acknowledged";
 
-  const { data, loading, error } = useCubeQuery(queryConfig);
+export const useUpdateAlertStatus = () => {
+  return useMutation<
+    MainResponse<void>,
+    Error,
+    { alertId: string; status: AlertStatusFilter }
+  >({
+    mutationFn: async ({ alertId, status }) => {
+      const capitalizedStatus = status.toUpperCase();
+      return await put(`/alerts/system-alerts/${alertId}`, {
+        status: capitalizedStatus,
+      });
+    },
+    onSuccess: () => {},
+  });
+};
+
+// Helper function to map alert stage to anomaly type values
+const mapAlertStageToAnomalyTypes = (alertStage: string): string[] => {
+  switch (alertStage) {
+    case "yield_anomalies":
+      return ["YIELD_ANOMALIES"];
+    case "process_anomalies":
+      return ["PROCESS_ISSUES"];
+    case "quality_anomalies":
+      return ["QUALITY_ISSUES"];
+    case "all":
+    default:
+      return ["PROCESS_ISSUES", "QUALITY_ISSUES", "YIELD_ANOMALIES"];
+  }
+};
+
+// Helper function to map selected alert status tab to status values
+const mapAlertStatusTabToStatus = (selectedTab: string): string[] => {
+  switch (selectedTab) {
+    case "active":
+      return ["ACTIVE"];
+    case "acknowledged":
+      return ["ACKNOWLEDGED"];
+    case "all":
+    default:
+      return ["ACTIVE", "ACKNOWLEDGED"];
+  }
+};
+
+// Get all active alerts using useCubeQuery with dynamic filters
+export const useActiveAlerts = (filters?: {
+  dateRange?: { from?: Date; to?: Date };
+  alertStage?: string;
+  selectedAlertStatusTab?: string;
+}) => {
+  // Memoize filter values to ensure stable references and prevent unnecessary re-renders
+  const alertStage = useMemo(
+    () => filters?.alertStage || "all",
+    [filters?.alertStage]
+  );
+  const selectedAlertStatusTab = useMemo(
+    () => filters?.selectedAlertStatusTab || "active",
+    [filters?.selectedAlertStatusTab]
+  );
+
+  // Memoize date range strings to prevent object reference changes
+  const fromDateString = filters?.dateRange?.from?.toISOString().split("T")[0];
+  const toDateString = filters?.dateRange?.to?.toISOString().split("T")[0];
+
+  const dateRangeValues = useMemo(() => {
+    const fromDate = fromDateString || "2025-01-01";
+    const toDate = toDateString || "2025-12-31";
+    return [fromDate, toDate];
+  }, [fromDateString, toDateString]);
+
+  // Memoize the complete query configuration
+  const queryConfig = useMemo(
+    () => ({
+      measures: [],
+      dimensions: [
+        "ANOMALY_NUMBER.title",
+        "ANOMALY_NUMBER.status",
+        "ANOMALY_NUMBER.anomaly_type",
+        "ANOMALY_NUMBER.anomaly_root_cause",
+        "ANOMALY_NUMBER.lot_number",
+        "ANOMALY_NUMBER.customer_po",
+        "ANOMALY_NUMBER.anomaly_severity",
+        "ANOMALY_NUMBER.process_stage",
+        "ANOMALY_NUMBER.message",
+        "ANOMALY_NUMBER.sku",
+        "ANOMALY_NUMBER.updated_at",
+        "ANOMALY_NUMBER.id",
+      ],
+      filters: [
+        {
+          member: "ANOMALY_NUMBER.status",
+          operator: "equals",
+          values: mapAlertStatusTabToStatus(selectedAlertStatusTab),
+        },
+        {
+          member: "ANOMALY_NUMBER.anomaly_type",
+          operator: "equals",
+          values: mapAlertStageToAnomalyTypes(alertStage),
+        },
+        {
+          member: "ANOMALY_NUMBER.updated_at",
+          operator: "inDateRange",
+          values: dateRangeValues,
+        },
+      ],
+      timeDimensions: [],
+      order: {
+        "ANOMALY_NUMBER.total_records": "desc" as const,
+      },
+    }),
+    [alertStage, selectedAlertStatusTab, dateRangeValues]
+  );
+
+  // Use primitive values as dependencies instead of objects
+  const { data, loading, error, refetch } = useCubeQuery(
+    queryConfig,
+    undefined,
+    filters?.dateRange?.from && filters?.dateRange?.to ? true : false,
+    [alertStage, selectedAlertStatusTab, fromDateString, toDateString]
+  );
 
   return {
     data: data as AlertData[],
     isLoading: loading,
     error: error ? new Error(error) : null,
+    refetch,
   };
 };
