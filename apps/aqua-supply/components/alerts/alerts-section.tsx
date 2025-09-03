@@ -1,50 +1,11 @@
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useAlertManagement } from "@/hooks/use-alert-management";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@workspace/ui/components/select/select";
-import { Tabs, TabsList, TabsTrigger } from "@workspace/ui/components/tabs";
-import {
-  AlertCircle,
-  Bell,
-  Clock,
-  Grid3X3,
-  Loader2,
-  Sparkles,
-  User,
-} from "lucide-react";
-import { DateRangePicker } from "../ui/date-range-picker";
-const RenderIcon = ({
-  icon: IconComponent,
-  className,
-}: {
-  icon:
-    | React.ComponentType<{
-        className?: string;
-      }>
-    | undefined;
-  className: string;
-}) => {
-  return IconComponent ? <IconComponent className={className} /> : null;
-};
+import { AlertCircle, Bell, Loader2, User } from "lucide-react";
+import AlertCard from "./alert-card";
+
 export default function AlertSection() {
-  const {
-    acknowledgeAlert,
-    filteredAlerts,
-    isLoading,
-    error,
-    alertStage,
-    setAlertStage,
-    alertStageOptions,
-    selectedTab,
-    setSelectedTab,
-    tabOptions,
-  } = useAlertManagement();
+  const { acknowledgeAlert, filteredAlerts, isLoading, error } =
+    useAlertManagement();
 
   if (isLoading) {
     return (
@@ -82,163 +43,26 @@ export default function AlertSection() {
           <p className="text-sm">{"No alerts found"}</p>
         </div>
       ) : (
-        <div className="space-y-4">
-          <div className="flex items-center justify-between ">
-            <div className="flex items-center gap-2">
-              <DateRangePicker
-                initialDateFrom={new Date(new Date().setHours(0, 0, 0, 0))}
-                initialDateTo={new Date(new Date().setHours(23, 59, 59, 999))}
-                showCompare={false}
-                showDateInput={false}
-                showPresets={false}
-              />
-              {/* Alerts stages dropdown */}
-              <div className="w-[180px]">
-                <Select value={alertStage} onValueChange={setAlertStage}>
-                  <SelectTrigger
-                    className="justify-between"
-                    iconClassName="w-4 h-4"
-                  >
-                    <div className="flex items-center gap-3">
-                      <Grid3X3 strokeWidth={1.5} size={"16px"} />
-                      <SelectValue
-                        placeholder="Select Alert Stage"
-                        className="text-gray-500 text-sm placeholder:text-gray-500"
-                      />
-                    </div>
-                  </SelectTrigger>
-                  <SelectContent>
-                    {alertStageOptions.map((stage) => (
-                      <SelectItem
-                        icon={stage.icon}
-                        key={stage.value}
-                        value={stage.value}
-                        iconClassName="w-4 h-4 text-gray-900"
-                      >
-                        {stage.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            <Tabs
-              value={selectedTab}
-              onValueChange={setSelectedTab}
-              className=""
-            >
-              <TabsList className="h-[36px] w-auto bg-graySecondary p-1 gap-1 rounded-sm justify-start">
-                {tabOptions.map((tab) => (
-                  <TabsTrigger
-                    value={tab.value}
-                    key={tab.value}
-                    className="h-7 w-28 text-sm rounded-sm data-[state=active]:bg-white data-[state=active]:text-text   data-[state=inactive]:text-text/40 after:content-none"
-                  >
-                    {tab.label}
-                  </TabsTrigger>
-                ))}
-              </TabsList>
-            </Tabs>
-          </div>
-          <div className="space-y-4 overflow-y-auto  max-h-[calc(100vh-300px)]">
-            {filteredAlerts.map((alert) => (
-              <div
-                key={alert.id}
-                className={`p-6 rounded-lg bg-sidebar dark:bg-gray-50 transition-all duration-200 ${
-                  alert.acknowledged ? "opacity-60" : ""
-                }`}
-              >
-                {/* Top row with severity, anomaly type, and timestamp */}
-                <div className="flex items-start justify-between mb-3">
-                  <div className="flex items-center gap-2">
-                    {/* Severity Badge */}
-                    <Badge
-                      className={`text-xs px-3 py-1 rounded-md font-medium ${
-                        alert.severity === "critical"
-                          ? "bg-error/10 text-error hover:bg-error/20"
-                          : alert.severity === "warning"
-                            ? "bg-warning/10 text-warning hover:bg-warning/20"
-                            : "bg-success/10 text-success hover:bg-success/20"
-                      }`}
-                    >
-                      {alert.severity === "critical"
-                        ? "High"
-                        : alert.severity.includes("warning")
-                          ? "Mid"
-                          : "Low"}
-                    </Badge>
-
-                    {/* Anomaly Type Badge */}
-                    <Badge
-                      className={`text-xs capitalize px-3 py-1 border-none rounded-md font-medium flex items-center gap-1 ${
-                        alert.type.toLowerCase().includes("yield")
-                          ? "bg-lightBrandPurple text-brandPurple border-brandPurple hover:bg-lightBrandPurple/90"
-                          : alert.type.toLowerCase().includes("process")
-                            ? "bg-lightBrandBlue text-brandBlue border-brandBlue hover:bg-lightBrandBlue/90"
-                            : "bg-lightBrandGreen text-brandGreen border-brandGreen hover:bg-lightBrandGreen/90"
-                      }`}
-                    >
-                      <RenderIcon
-                        className="h-3 w-3"
-                        icon={
-                          alertStageOptions.find((option) =>
-                            option.value.includes(alert.type.toLowerCase())
-                          )?.icon as React.ComponentType<{
-                            className?: string;
-                          }>
-                        }
-                      />
-
-                      {alert?.type.replace("_", " ")}
-                    </Badge>
-                  </div>
-
-                  {/* Timestamp and Lot */}
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <div className="flex items-center gap-1">
-                      <Clock className="h-3 w-3" />
-                      {alert.time}
-                    </div>
-                    {alert.lot && <span>Lot: {alert.lot}</span>}
-                  </div>
-                </div>
-
-                {/* Process Stage and Title */}
-                <div className="mb-2">
-                  <h3 className="font-semibold text-base text-gray-700">
-                    {alert.stage} | {alert.title}
-                  </h3>
-                </div>
-
-                {/* Description */}
-                <p className="text-sm text-gray-500 mb-4">
-                  {alert.description}
-                </p>
-
-                {/* Action Buttons */}
-                <div className="flex items-center justify-end gap-2">
+        <div className="space-y-4 overflow-y-auto">
+          {filteredAlerts.map((alert) => (
+            <AlertCard
+              key={alert.id}
+              alert={alert}
+              className="bg-sidebar dark:bg-background"
+              actionButtons={
+                !alert.acknowledged && (
                   <Button
-                    variant="secondary"
                     size="sm"
-                    className="h-8 bg-gray-secondary px-3 text-foreground"
+                    onClick={() => acknowledgeAlert(alert.id)}
+                    className="h-8 px-3 bg-primary hover:bg-primary-lighter text-white"
                   >
-                    <Sparkles className="h-3 w-3 mr-1" />
-                    Show AI Analysis
+                    <User className="h-3 w-3 mr-1" />
+                    Acknowledge
                   </Button>
-                  {!alert.acknowledged && (
-                    <Button
-                      size="sm"
-                      onClick={() => acknowledgeAlert(alert.id)}
-                      className="h-8 px-3 bg-primary hover:bg-primary-lighter text-white"
-                    >
-                      <User className="h-3 w-3 mr-1" />
-                      Acknowledge
-                    </Button>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
+                )
+              }
+            />
+          ))}
         </div>
       )}
     </div>

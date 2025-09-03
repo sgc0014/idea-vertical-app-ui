@@ -112,11 +112,7 @@ export const StreamingMarkdownRenderer: React.FC<
         className={`streaming-markdown-container ${className}`}
         style={{
           maxHeight,
-          overflowY: "auto",
-          border: "1px solid hsl(var(--border))",
           borderRadius: "6px",
-          padding: "12px",
-          backgroundColor: "hsl(var(--background))",
         }}
       >
         <MarkdownRenderer content={content} />
@@ -146,7 +142,6 @@ export const StreamingMarkdownRenderer: React.FC<
           }
           .streaming-markdown-container :global(p) {
             margin: 0.5em 0;
-            color: hsl(var(--foreground));
           }
           .streaming-markdown-container :global(code) {
             background-color: hsl(var(--muted));
