@@ -799,8 +799,7 @@ const mockDashboards: Dashboard[] = [
                 ],
                 dimensions: [],
                 filters: [],
-                timeDimensions: [
-                ],
+                timeDimensions: [],
                 order: {},
                 limit: 5000,
                 dataElement: "mainValue",
@@ -812,8 +811,7 @@ const mockDashboards: Dashboard[] = [
                 measures: ["SOAKING_AVERAGE.soaking_time_percentage_change"],
                 dimensions: [],
                 filters: [],
-                timeDimensions: [
-                ],
+                timeDimensions: [],
                 order: {},
                 limit: 5000,
                 dataElement: "trendValue",
@@ -1718,6 +1716,7 @@ const mockDashboards: Dashboard[] = [
                 sortable: true,
                 filterable: true,
                 multiSelect: true,
+                width: "220px",
                 filterQuery: {
                   source: "cube",
                   cubeQuery: {
@@ -1748,6 +1747,7 @@ const mockDashboards: Dashboard[] = [
                 sortable: true,
                 filterable: true,
                 multiSelect: true,
+                width: "120px",
                 filterQuery: {
                   source: "cube",
                   cubeQuery: {
