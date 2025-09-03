@@ -39,11 +39,20 @@ export const useSuggestPO = () => {
       const queryParams = new URLSearchParams();
       if (params.lot_number && params.lot_number.trim() !== "") {
         queryParams.append("lot_number", params.lot_number);
+        // Add stage as "grading" when lot_number is provided
+        queryParams.append("stage", "grading");
       }
       if (params.sku && params.sku.trim() !== "") {
         queryParams.append("sku", params.sku);
+        // Add stage as "packing" when SKU is provided
+        queryParams.append("stage", "packing");
       }
-      if (params.stage && params.stage.trim() !== "") {
+      // Only add stage from params if it's explicitly provided and no automatic stage was set
+      if (
+        params.stage &&
+        params.stage.trim() !== "" &&
+        !queryParams.has("stage")
+      ) {
         queryParams.append("stage", params.stage);
       }
 
