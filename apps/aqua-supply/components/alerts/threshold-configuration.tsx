@@ -206,7 +206,6 @@ function ThresholdConfiguration() {
           }) || []
         );
       }, [shouldFetch, cubeQueryConfig, data, field.query]);
-
       return (
         <div className="space-y-2">
           <InputWithLabel

@@ -445,130 +445,6 @@ const mockDashboards: Dashboard[] = [
     name: "Production Dashboard",
     items: [
       {
-        id: "chart-1753948142522",
-        type: "number",
-        title: "Open Intents",
-        description: "Total number of open intents awaiting processing",
-        config: {
-          hideTitle: false,
-          appearance: {
-            style: "seamless",
-            borderStyle: "curved",
-          },
-          numberConfig: {
-            title: "Open Intents",
-            subtitle: "Awaiting GRN",
-            prefix: "",
-            suffix: "",
-            unit: "",
-            decimalPlaces: 0,
-            showTrend: false,
-            size: "md",
-            alignment: "left",
-            color: "#3637FF", // Purple
-            backgroundColor: "#ffffff",
-            borderColor: "#e5e7eb",
-            borderRadius: 8,
-            titleFontSize: "14px",
-            valueFontSize: "28px",
-            subtitleFontSize: "13px",
-            fontWeight: "bold",
-            icon: {
-              name: "hourglass",
-              position: "top-right",
-              size: 28,
-              color: "#3637FF", // Purple
-            },
-            animateOnLoad: true,
-            animationDuration: 800,
-            padding: "1.25rem",
-            margin: "0",
-            width: "100%",
-            height: "100%",
-          },
-          drilldownConfig: {
-            enabled: true,
-            title: "Open Indent Details",
-            description: "Detailed view of open indents awaiting GRN",
-            chartType: "data-table",
-            config: {
-              dataTableConfig: {
-                title: "Open Indent Status Details",
-                subtitle: "Detailed breakdown of open indents",
-                columns: [
-                  {
-                    key: "indent_id",
-                    title: "Indent ID",
-                    type: "text",
-                    sortable: true,
-                    width: "120px",
-                  },
-                  {
-                    key: "indent_count",
-                    title: "Indent Count",
-                    type: "number",
-                    sortable: true,
-                    width: "120px",
-                  },
-                  {
-                    key: "indent_quantity",
-                    title: "Indent Quantity",
-                    type: "number",
-                    sortable: true,
-                    width: "140px",
-                  },
-                ],
-                data: [],
-                sortable: true,
-                filterable: true,
-                pagination: {
-                  enabled: true,
-                  pageSize: 10,
-                  pageSizeOptions: [5, 10, 25, 50],
-                },
-                emptyMessage: "No open indent data found",
-              },
-            },
-            data: [
-              {
-                source: "cube",
-                cubeQuery: {
-                  measures: ["OPEN_INDENT_STATUS.total_records"],
-                  dimensions: [
-                    "OPEN_INDENT_STATUS.indent_id",
-                    "OPEN_INDENT_STATUS.indent_count",
-                    "OPEN_INDENT_STATUS.indent_quantity",
-                  ],
-                  filters: [],
-                  order: {
-                    "OPEN_INDENT_STATUS.indent_id": "asc",
-                  },
-                  limit: 5000,
-                },
-              },
-            ],
-          },
-          data: [
-            {
-              source: "cube",
-              cubeQuery: {
-                measures: ["OPEN_INDENT_STATUS.total_records"],
-                dimensions: [],
-                filters: [],
-                timeDimensions: [],
-                order: {},
-                limit: 5000,
-                dataElement: "mainValue",
-              },
-            },
-          ],
-        },
-        position: { x: 0, y: 0, width: 2.4, height: 1.04 },
-        isResizable: true,
-        isDraggable: true,
-        isEditable: true,
-      },
-      {
         id: "chart-1753948142232322",
         type: "number",
         title: "Open GRN",
@@ -703,7 +579,7 @@ const mockDashboards: Dashboard[] = [
             },
           ],
         },
-        position: { x: 2.4, y: 0, width: 2.4, height: 1.04 },
+        position: { x: 0, y: 0, width: 2.4, height: 1.04 },
         isResizable: true,
         isDraggable: true,
         isEditable: true,
@@ -838,8 +714,8 @@ const mockDashboards: Dashboard[] = [
               source: "cube",
               cubeQuery: {
                 measures: [
-                  "ACTIVE_LOT_IN_GRADING.total_records",
-                  "ACTIVE_LOT_IN_GRADING.unassigned_count",
+                  "ACTIVE_LOT_IN_GRADING.distinct_lots",
+                  "ACTIVE_LOT_IN_GRADING.distinct_lots",
                 ],
                 dimensions: [],
                 filters: [],
@@ -852,7 +728,7 @@ const mockDashboards: Dashboard[] = [
             {
               source: "cube",
               cubeQuery: {
-                measures: ["ACTIVE_LOT_IN_GRADING.unassigned_count"],
+                measures: ["ACTIVE_LOT_IN_GRADING.distinct_lots"],
                 dimensions: [],
                 filters: [],
                 timeDimensions: [],
@@ -863,7 +739,7 @@ const mockDashboards: Dashboard[] = [
             },
           ],
         },
-        position: { x: 4.8, y: 0, width: 2.4, height: 1.04 },
+        position: { x: 2.4, y: 0, width: 2.4, height: 1.04 },
         isResizable: true,
         isDraggable: true,
         isEditable: true,
@@ -923,8 +799,7 @@ const mockDashboards: Dashboard[] = [
                 ],
                 dimensions: [],
                 filters: [],
-                timeDimensions: [
-                ],
+                timeDimensions: [],
                 order: {},
                 limit: 5000,
                 dataElement: "mainValue",
@@ -936,8 +811,7 @@ const mockDashboards: Dashboard[] = [
                 measures: ["SOAKING_AVERAGE.soaking_time_percentage_change"],
                 dimensions: [],
                 filters: [],
-                timeDimensions: [
-                ],
+                timeDimensions: [],
                 order: {},
                 limit: 5000,
                 dataElement: "trendValue",
@@ -945,7 +819,7 @@ const mockDashboards: Dashboard[] = [
             },
           ],
         },
-        position: { x: 7.2, y: 0, width: 2.4, height: 1.04 },
+        position: { x: 4.8, y: 0, width: 2.4, height: 1.04 },
         isResizable: true,
         isDraggable: true,
         isEditable: true,
@@ -963,7 +837,7 @@ const mockDashboards: Dashboard[] = [
           },
           numberConfig: {
             title: "Avg Lifecycle Time",
-            subtitle: "GRN to Soaking (today)",
+            subtitle: "GRN to Soaking (As Of Today)",
             prefix: "",
             suffix: "",
             unit: " days",
@@ -1011,7 +885,7 @@ const mockDashboards: Dashboard[] = [
             },
           ],
         },
-        position: { x: 10.2, y: 0, width: 2.4, height: 1.04 },
+        position: { x: 7.2, y: 0, width: 2.4, height: 1.04 },
         isResizable: true,
         isDraggable: true,
         isEditable: true,
@@ -1105,20 +979,20 @@ const mockDashboards: Dashboard[] = [
               {
                 source: "cube",
                 cubeQuery: {
-                  measures: ["PACKING_YIELD.total_packing_weight"],
+                  measures: ["UNASSIGNED_PACKING.total_packing_weight"],
                   dimensions: [
-                    "PACKING_YIELD.sku",
-                    "PACKING_YIELD.pack_sale_order",
+                    "UNASSIGNED_PACKING.sku",
+                    "UNASSIGNED_PACKING.pack_sale_order",
                   ],
                   filters: [
                     {
-                      member: "PACKING_YIELD.pack_sale_order",
-                      operator: "equals",
+                      member: "UNASSIGNED_PACKING.pack_sale_order",
+                      operator: "contains",
                       values: ["Dummy"],
                     },
                   ],
                   order: {
-                    "PACKING_YIELD.sku": "asc",
+                    "UNASSIGNED_PACKING.sku": "asc",
                   },
                   limit: 5000,
                 },
@@ -1129,11 +1003,11 @@ const mockDashboards: Dashboard[] = [
             {
               source: "cube",
               cubeQuery: {
-                measures: ["PACKING_YIELD.count_of_distict_skus"],
+                measures: ["UNASSIGNED_PACKING.count_of_distict_skus"],
                 dimensions: [],
                 filters: [
                   {
-                    member: "PACKING_YIELD.pack_sale_order",
+                    member: "UNASSIGNED_PACKING.pack_sale_order",
                     operator: "equals",
                     values: ["Dummy"],
                   },
@@ -1146,7 +1020,7 @@ const mockDashboards: Dashboard[] = [
             },
           ],
         },
-        position: { x: 9.6, y: 0, width: 2.4, height: 1.04 },
+        position: { x: 10.2, y: 0, width: 2.4, height: 1.04 },
         isResizable: true,
         isDraggable: true,
         isEditable: true,
@@ -1842,6 +1716,7 @@ const mockDashboards: Dashboard[] = [
                 sortable: true,
                 filterable: true,
                 multiSelect: true,
+                width: "220px",
                 filterQuery: {
                   source: "cube",
                   cubeQuery: {
@@ -1872,6 +1747,7 @@ const mockDashboards: Dashboard[] = [
                 sortable: true,
                 filterable: true,
                 multiSelect: true,
+                width: "120px",
                 filterQuery: {
                   source: "cube",
                   cubeQuery: {
