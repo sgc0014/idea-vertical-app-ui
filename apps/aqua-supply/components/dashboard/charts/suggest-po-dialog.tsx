@@ -5,8 +5,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Loader2, Package, Brain, Check } from "lucide-react";
+import { Package, Brain, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   useSuggestPO,
@@ -35,6 +34,7 @@ export const SuggestPODialog: React.FC<SuggestPODialogProps> = ({
     if (isOpen && !result && !apiError) {
       handleSuggestPO();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
 
   const handleSuggestPO = async () => {
@@ -96,17 +96,6 @@ export const SuggestPODialog: React.FC<SuggestPODialogProps> = ({
       setApiError(errorMessage);
       console.error("Error calling PO recommendation API:", err);
     }
-  };
-
-  const handleAssignPO = (poNumber: string) => {
-    const lotNumber =
-      rowData.plant_lot_number ||
-      rowData.lot_number ||
-      rowData.lot_name ||
-      "N/A";
-    console.log(`Assigning PO: ${poNumber} for lot: ${lotNumber}`);
-    // TODO: Implement PO assignment logic
-    alert(`PO ${poNumber} assigned successfully!`);
   };
 
   const handleClose = () => {

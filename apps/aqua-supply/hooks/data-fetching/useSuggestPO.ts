@@ -63,6 +63,8 @@ export const useSuggestPO = () => {
 
       // Transform the response to match our expected format
       return {
+        status: response.status,
+        message: response.message || "Success",
         success: response.status === 200,
         data: response.data,
         error: response.status !== 200 ? response.message : undefined,
@@ -73,6 +75,8 @@ export const useSuggestPO = () => {
       setError(errorMessage);
 
       return {
+        status: 500,
+        message: errorMessage,
         success: false,
         error: errorMessage,
       };

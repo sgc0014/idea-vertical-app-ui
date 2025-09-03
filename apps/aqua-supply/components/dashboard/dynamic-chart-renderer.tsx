@@ -1596,6 +1596,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         shouldEnable,
       };
     });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cubeQueryConfigs, shouldEnableCubeQuery, selectedFilterValues]);
 
   const {
