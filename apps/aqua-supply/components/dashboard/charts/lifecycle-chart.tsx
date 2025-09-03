@@ -12,10 +12,21 @@ import {
   TrendingDown,
   BarChart3,
   Package,
+  TriangleAlert,
 } from "lucide-react";
 import { FilterPanel, type FilterConfig } from "@/components/ui/filter-panel";
-import { AiRecommendationStream } from "./ai-recommendation-stream";
-import { useLifeCycleChartAnomalies } from "@/hooks/data-fetching/useCubeQuery";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
+import AlertCard from "@/components/alerts/alert-card";
+import {
+  AnomalyData,
+  transformAnomalyToAlert,
+} from "@/utilities/transform-root-cause-data";
+import { useDashboardStore } from "@/contexts/dashboard-store";
 
 // Generic card data structure that matches the data morphing layer output
 export interface LifecycleCardData {
@@ -67,15 +78,31 @@ export interface LifecycleChartConfig {
     title?: string;
     subtitle?: string;
     dataSource: {
-      source: "api";
-      apiEndpoint: string;
+      source: "cube" | "api";
+      cubeQuery?: {
+        measures: string[];
+        dimensions: string[];
+        filters: Array<{
+          member: string;
+          operator: string;
+          values?: string[];
+        }>;
+        timeDimensions: Array<{
+          dimension: string;
+          dateRange?: [string, string];
+          granularity?: string;
+        }>;
+        order?: Record<string, "asc" | "desc">;
+        limit?: number;
+      };
+      apiEndpoint?: string;
       method?: "GET" | "POST";
       headers?: Record<string, string>;
       body?: any;
     };
   };
   // Recommendations data and loading state (populated by dynamic-chart-renderer)
-  recommendationsData?: any;
+  recommendationsData?: { anomalies: AnomalyData[]; anomalyCount: number };
   recommendationsLoading?: boolean;
   // Configuration for rendering
   displayConfig?: {
@@ -387,61 +414,54 @@ const LifecycleCard: React.FC<{
   );
 };
 
-// Recommendations component for AI insights
-const LifecycleRecommendations: React.FC<{
-  config: LifecycleChartConfig["recommendations"];
-  data?: any;
+const LifecycleAnomalies: React.FC<{
+  config: LifecycleChartConfig["recommendationsData"];
+  data?: { anomalies: AnomalyData[]; anomalyCount: number };
   loading?: boolean;
   filter?: Record<string, string>;
-}> = ({ config, data, loading, filter }) => {
-  const [isExpanded, setIsExpanded] = useState(false);
-  const { data: anamolyData } = useLifeCycleChartAnomalies({
-    customer_po: filter?.["Customer PO"],
-    lot_number: filter?.["Lot Number"],
-  });
+}> = ({ data }) => {
+  const { setLifecycleAnomaliesAccordionOpen } = useDashboardStore();
 
-  if (!config) return null;
+  const handleAccordionChange = (value: string) => {
+    setLifecycleAnomaliesAccordionOpen(value === "item-1");
+  };
 
   return (
-    <div className="bg-muted/50 rounded-lg p-4 border border-border">
-      {loading ? (
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <div className="w-4 h-4 border-2 border-border border-t-transparent rounded-full animate-spin"></div>
-          Loading recommendations...
-        </div>
-      ) : data ? (
-        <>
-          <div className="flex items-center justify-between">
-            {/* Left side - Anomaly Count */}
-            {(anamolyData?.data?.total_anomaly_records ?? 0) > 0 && (
-              <div className="flex items-center gap-2 text-sm text-text">
-                <AlertTriangle className="w-4 h-4 text-orange-500" />
-                <span>
-                  {anamolyData?.data?.total_anomaly_records} anomalies detected
-                  in current batch
-                </span>
-              </div>
-            )}
-
-            {/* Right side - AI Recommendations Button */}
-            <button
-              onClick={() => setIsExpanded(!isExpanded)}
-              className="flex items-center gap-2 px-3 py-2 bg-primary text-white dark:text-black text-sm rounded-lg transition-colors font-medium"
-            >
-              {isExpanded
-                ? "Hide AI Recommendations"
-                : "Show AI Recommendations"}
-            </button>
-          </div>
-
-          {/* Expandable Recommendations Section */}
-          {isExpanded && data && <AiRecommendationStream filter={filter} />}
-        </>
-      ) : (
-        <div className="text-sm text-muted-foreground">
-          No recommendations available
-        </div>
-      )}
+    <div>
+      <Accordion
+        type="single"
+        collapsible
+        id="lifecycle-anomalies-accordion"
+        value={undefined}
+        onValueChange={handleAccordionChange}
+      >
+        <AccordionItem
+          value="item-1"
+          className="border-0 bg-gray-50 rounded-xl"
+        >
+          <AccordionTrigger className="bg-gray-50 p-3 rounded-xl w-full">
+            <div className="flex gap-2 items-center">
+              <TriangleAlert className="w-4 h-4 text-red-500" />
+              <span className="text-sm">
+                {data?.anomalyCount} anomalies detected in current batch
+              </span>
+            </div>
+          </AccordionTrigger>
+          <AccordionContent className="p-4 space-y-4 max-h-[400px] overflow-y-auto">
+            {data?.anomalies?.map((anomaly, index) => (
+              <AlertCard
+                key={
+                  anomaly["ANOMALY_NUMBER.sku"] +
+                  anomaly["ANOMALY_NUMBER.lot_number"] +
+                  index
+                }
+                alert={transformAnomalyToAlert(anomaly, index)}
+                className="bg-background-second"
+              />
+            ))}
+          </AccordionContent>
+        </AccordionItem>
+      </Accordion>
     </div>
   );
 };
@@ -508,7 +528,7 @@ const RecommendationsSkeleton: React.FC = () => {
     <div className="bg-muted/50 rounded-lg p-4">
       <div className="flex items-center gap-2 text-sm text-muted-foreground">
         <div className="w-4 h-4 border-2 border-border border-t-transparent rounded-full animate-spin"></div>
-        Loading recommendations...
+        Loading anomalies...
       </div>
     </div>
   );
@@ -519,6 +539,7 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
   className,
   style,
 }) => {
+  console.log(config);
   const [filterValues, setFilterValues] = useState<Record<string, string>>(
     () => {
       // Initialize with empty values - let user choose
@@ -529,10 +550,6 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
       return initialValues;
     }
   );
-  const { data: anamolyData } = useLifeCycleChartAnomalies({
-    customer_po: filterValues?.["Customer PO"],
-    lot_number: filterValues?.["Lot Number"],
-  });
 
   // Function to get the title icon component
   const getTitleIcon = (iconName?: string) => {
@@ -657,19 +674,24 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
         </div>
 
         {/* Recommendations */}
-        {(anamolyData?.data?.total_anomaly_records ?? 0) > 0 && (
+        {/* {(anamolyData?.data?.total_anomaly_records ?? 0) > 0 && (
           <div className="w-full mt-6">
             {config.recommendationsLoading ? (
               <RecommendationsSkeleton />
-            ) : (
-              <LifecycleRecommendations
-                config={config.recommendations}
-                data={config.recommendationsData}
-                loading={config.recommendationsLoading}
-                filter={filterValues}
-              />
-            )}
-          </div>
+            ) : ( */}
+
+        {config.recommendationsLoading ? (
+          <RecommendationsSkeleton />
+        ) : (
+          !!config.recommendationsData?.anomalyCount &&
+          config.recommendationsData?.anomalyCount > 0 && (
+            <LifecycleAnomalies
+              config={config.recommendationsData}
+              data={config.recommendationsData}
+              loading={config.recommendationsLoading}
+              filter={filterValues}
+            />
+          )
         )}
       </div>
 

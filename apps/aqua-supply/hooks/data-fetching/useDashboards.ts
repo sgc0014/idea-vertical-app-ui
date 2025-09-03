@@ -324,8 +324,24 @@ export interface DashboardItem {
         title?: string;
         subtitle?: string;
         dataSource: {
-          source: "api";
-          apiEndpoint: string;
+          source: "cube" | "api";
+          cubeQuery?: {
+            measures: string[];
+            dimensions: string[];
+            filters: Array<{
+              member: string;
+              operator: string;
+              values?: string[];
+            }>;
+            timeDimensions: Array<{
+              dimension: string;
+              dateRange?: [string, string];
+              granularity?: string;
+            }>;
+            order?: Record<string, "asc" | "desc">;
+            limit?: number;
+          };
+          apiEndpoint?: string;
           method?: "GET" | "POST";
           headers?: Record<string, string>;
           body?: any;
@@ -951,7 +967,7 @@ const mockDashboards: Dashboard[] = [
         isEditable: true,
       },
       {
-        id: "chart-1753948142522",
+        id: "chart-1753948142342",
         type: "number",
         title: "Unassigned Packing SKUs",
         description: "Total number of unassigned packing SKUs",
@@ -1753,17 +1769,47 @@ const mockDashboards: Dashboard[] = [
               title: "AI Insights & Recommendations",
               subtitle: "Smart analysis for production optimization",
               dataSource: {
-                source: "api",
-                apiEndpoint: "/api/recommendations/production",
-                method: "GET",
-                headers: {
-                  "Content-Type": "application/json",
+                source: "cube",
+                cubeQuery: {
+                  measures: [],
+                  dimensions: [
+                    "ANOMALY_NUMBER.title",
+                    "ANOMALY_NUMBER.status",
+                    "ANOMALY_NUMBER.anomaly_type",
+                    "ANOMALY_NUMBER.anomaly_root_cause",
+                    "ANOMALY_NUMBER.lot_number",
+                    "ANOMALY_NUMBER.customer_po",
+                    "ANOMALY_NUMBER.anomaly_severity",
+                    "ANOMALY_NUMBER.process_stage",
+                    "ANOMALY_NUMBER.message",
+                    "ANOMALY_NUMBER.sku",
+                  ],
+                  filters: [
+                    {
+                      member: "ANOMALY_NUMBER.lot_number",
+                      operator: "contains",
+                      values: ["{{lotNumber}}"],
+                    },
+                    {
+                      member: "ANOMALY_NUMBER.customer_po",
+                      operator: "contains",
+                      values: ["{{customerPO}}"],
+                    },
+                    {
+                      member: "ANOMALY_NUMBER.sku",
+                      operator: "contains",
+                      values: ["{{sku}}"],
+                    },
+                  ],
+                  timeDimensions: [],
+                  order: {},
+                  limit: 5000,
                 },
               },
             },
           },
         },
-        position: { x: 0, y: 1.75, width: 12, height: 2.35 },
+        position: { x: 0, y: 1.75, width: 12, height: 2.65 },
         isResizable: true,
         isDraggable: true,
         isEditable: true,
@@ -1796,6 +1842,7 @@ const mockDashboards: Dashboard[] = [
                 sortable: true,
                 filterable: true,
                 multiSelect: true,
+                width: "220px",
                 filterQuery: {
                   source: "cube",
                   cubeQuery: {
@@ -1826,6 +1873,7 @@ const mockDashboards: Dashboard[] = [
                 sortable: true,
                 filterable: true,
                 multiSelect: true,
+                width: "120px",
                 filterQuery: {
                   source: "cube",
                   cubeQuery: {

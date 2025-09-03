@@ -48,7 +48,7 @@ export const useThresholdConfiguration = () => {
     [alertSettings.stages]
   );
 
-  // Handle field changes
+  // Handle field changes - optimized to prevent unnecessary state updates
   const handleFieldChange = useCallback(
     (stageId: string, fieldId: string, rawValue: any) => {
       const stage = stageThresholdConfig?.stages.find((s) => s.id === stageId);
@@ -61,16 +61,26 @@ export const useThresholdConfiguration = () => {
         value = Number.isFinite(n) ? n : rawValue;
       }
 
+      // Check if value actually changed to prevent unnecessary updates
+      const currentValue = stageMain[stageId]?.[fieldId];
+      if (currentValue === value) return;
+
       // Validate field
       if (field) {
         const { isValid, error } = validateField(field, value);
-        setValidationErrors((prev) => ({
-          ...prev,
-          [stageId]: {
-            ...(prev[stageId] || {}),
-            [fieldId]: isValid ? "" : error || "",
-          },
-        }));
+        const newError = isValid ? "" : error || "";
+        const currentError = validationErrors[stageId]?.[fieldId] || "";
+
+        // Only update validation errors if they actually changed
+        if (newError !== currentError) {
+          setValidationErrors((prev) => ({
+            ...prev,
+            [stageId]: {
+              ...(prev[stageId] || {}),
+              [fieldId]: newError,
+            },
+          }));
+        }
       }
 
       // Relational validation for grading stage
@@ -89,20 +99,31 @@ export const useThresholdConfiguration = () => {
           Number.isFinite(Number(nextMax))
         ) {
           const ok = Number(nextMin) < Number(nextMax);
-          setValidationErrors((prev) => ({
-            ...prev,
-            [stageId]: {
-              ...(prev[stageId] || {}),
-              count_range: ok
-                ? ""
-                : "Minimum count must be less than maximum count",
-            },
-          }));
+          const newCountRangeError = ok
+            ? ""
+            : "Minimum count must be less than maximum count";
+          const currentCountRangeError =
+            validationErrors[stageId]?.count_range || "";
+
+          // Only update if count range error changed
+          if (newCountRangeError !== currentCountRangeError) {
+            setValidationErrors((prev) => ({
+              ...prev,
+              [stageId]: {
+                ...(prev[stageId] || {}),
+                count_range: newCountRangeError,
+              },
+            }));
+          }
         } else {
-          setValidationErrors((prev) => ({
-            ...prev,
-            [stageId]: { ...(prev[stageId] || {}), count_range: "" },
-          }));
+          const currentCountRangeError =
+            validationErrors[stageId]?.count_range || "";
+          if (currentCountRangeError !== "") {
+            setValidationErrors((prev) => ({
+              ...prev,
+              [stageId]: { ...(prev[stageId] || {}), count_range: "" },
+            }));
+          }
         }
       }
 
@@ -111,10 +132,10 @@ export const useThresholdConfiguration = () => {
         [stageId]: { ...(prev[stageId] || {}), [fieldId]: value },
       }));
     },
-    [stageThresholdConfig, stageMain]
+    [stageThresholdConfig, stageMain, validationErrors]
   );
 
-  // Update dynamic entry
+  // Update dynamic entry - optimized to prevent unnecessary updates
   const updateDynamicEntry = useCallback(
     (stageId: string, entryId: string, fieldId: string, rawValue: any) => {
       const stage = stageThresholdConfig?.stages.find(
@@ -124,19 +145,7 @@ export const useThresholdConfiguration = () => {
         .find((sec) => sec.fields.some((f) => f.id === fieldId))
         ?.fields.find((f) => f.id === fieldId);
 
-      // Validate
-      if (sectionField) {
-        const { isValid, error } = validateField(sectionField, rawValue);
-        setValidationErrors((prev) => ({
-          ...prev,
-          [stageId]: {
-            ...(prev[stageId] || {}),
-            [`${entryId}:${fieldId}`]: isValid ? "" : error || "",
-          },
-        }));
-      }
-
-      // Coerce numbers
+      // Coerce numbers first
       let value = rawValue;
       if (sectionField?.inputType === "number") {
         if (rawValue === "" || rawValue === null || rawValue === undefined)
@@ -146,10 +155,32 @@ export const useThresholdConfiguration = () => {
         value = n;
       }
 
-      // Update by id
+      // Get current entry to check if value actually changed
       const raw = listForStage(stageId);
-      const current = raw.find((r: any) => r.id === entryId);
+      const current: any = raw.find((r: any) => r.id === entryId);
       if (!current) return;
+
+      // Check if value actually changed to prevent unnecessary updates
+      if (current[fieldId] === value) return;
+
+      // Validate only if value changed
+      if (sectionField) {
+        const { isValid, error } = validateField(sectionField, value);
+        const newError = isValid ? "" : error || "";
+        const currentError =
+          validationErrors[stageId]?.[`${entryId}:${fieldId}`] || "";
+
+        // Only update validation errors if they actually changed
+        if (newError !== currentError) {
+          setValidationErrors((prev) => ({
+            ...prev,
+            [stageId]: {
+              ...(prev[stageId] || {}),
+              [`${entryId}:${fieldId}`]: newError,
+            },
+          }));
+        }
+      }
 
       const updated = {
         ...current,
@@ -158,7 +189,12 @@ export const useThresholdConfiguration = () => {
       };
       updateGenericThresholdStage(updated, getSanitizedId(stageId));
     },
-    [stageThresholdConfig, updateGenericThresholdStage, listForStage]
+    [
+      stageThresholdConfig,
+      updateGenericThresholdStage,
+      listForStage,
+      validationErrors,
+    ]
   );
 
   // Add dynamic entry

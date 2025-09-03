@@ -6,6 +6,7 @@ import {
   type DynamicChartConfig,
 } from "./dynamic-chart-renderer";
 import DrilldownDialog from "./charts/drilldown-dialog";
+import { useDashboardStore } from "@/contexts/dashboard-store";
 
 // Import CSS for react-grid-layout
 import "react-grid-layout/css/styles.css";
@@ -54,6 +55,7 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
   const [selectedWidget, setSelectedWidget] = useState<string | null>(null);
   const [drilldownConfig, setDrilldownConfig] = useState<any>(null);
   const [isDrilldownOpen, setIsDrilldownOpen] = useState(false);
+  const { lifecycleAnomaliesAccordionOpen } = useDashboardStore();
 
   const handleWidgetClick = useCallback(
     (widgetId: string) => {
@@ -95,7 +97,7 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
 
       return widgets.map((widget, index) => {
         // Only extract the necessary position data to avoid circular references
-        const { id, position } = widget;
+        const { id, position, type } = widget;
 
         // Validate that we have the required data
         if (!id || !position) {
@@ -132,12 +134,18 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
 
         processedIds.add(id);
 
+        // Adjust height for lifecycle widgets when accordion is open
+        let adjustedHeight = Math.max(1, position?.height || 1);
+        if (type === "lifecycle" && lifecycleAnomaliesAccordionOpen) {
+          adjustedHeight = 5; // Set height to 5 when accordion is open
+        }
+
         return {
           i: id,
           x: Math.max(0, position?.x || 0), // Ensure x is not negative
           y: Math.max(0, position?.y || 0), // Ensure y is not negative
           w: Math.max(1, Math.min(12, position?.width || 1)), // Ensure width is between 1 and 12
-          h: Math.max(1, position?.height || 1), // Ensure height is at least 1
+          h: adjustedHeight, // Use adjusted height
           // Disable dragging and resizing as requested
           isDraggable: false,
           isResizable: false,
@@ -149,7 +157,7 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
       console.error("Error processing widgets layout:", error);
       return [];
     }
-  }, [widgets]);
+  }, [widgets, lifecycleAnomaliesAccordionOpen]);
 
   // Early return if no widgets
   if (!Array.isArray(widgets) || widgets.length === 0) {
