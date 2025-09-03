@@ -35,15 +35,17 @@ const RenderIcon = ({
 export default function AlertSection() {
   const {
     acknowledgeAlert,
-    filteredAlerts,
+    alerts,
     isLoading,
     error,
     alertStage,
     setAlertStage,
     alertStageOptions,
-    selectedTab,
-    setSelectedTab,
+    selectedAlertStatusTab,
+    setSelectedAlertStatusTab,
     tabOptions,
+    setDateRange,
+    dateRange,
   } = useAlertManagement();
 
   if (isLoading) {
@@ -76,7 +78,7 @@ export default function AlertSection() {
         </h2>
       </div>
 
-      {filteredAlerts.length === 0 ? (
+      {alerts.length === 0 ? (
         <div className="text-center py-8 text-muted-foreground">
           <Bell className="h-12 w-12 mx-auto mb-3 opacity-50" />
           <p className="text-sm">{"No alerts found"}</p>
@@ -86,11 +88,13 @@ export default function AlertSection() {
           <div className="flex items-center justify-between ">
             <div className="flex items-center gap-2">
               <DateRangePicker
-                initialDateFrom={new Date(new Date().setHours(0, 0, 0, 0))}
-                initialDateTo={new Date(new Date().setHours(23, 59, 59, 999))}
+                initialDateFrom={dateRange.from}
+                initialDateTo={dateRange.to}
                 showCompare={false}
                 showDateInput={false}
                 showPresets={false}
+
+                onUpdate={(dateRange) => setDateRange(dateRange.range)}
               />
               {/* Alerts stages dropdown */}
               <div className="w-[180px]">
@@ -123,8 +127,8 @@ export default function AlertSection() {
               </div>
             </div>
             <Tabs
-              value={selectedTab}
-              onValueChange={setSelectedTab}
+              value={selectedAlertStatusTab}
+              onValueChange={setSelectedAlertStatusTab}
               className=""
             >
               <TabsList className="h-[36px] w-auto bg-graySecondary p-1 gap-1 rounded-sm justify-start">
@@ -141,7 +145,7 @@ export default function AlertSection() {
             </Tabs>
           </div>
           <div className="space-y-4 overflow-y-auto  max-h-[calc(100vh-300px)]">
-            {filteredAlerts.map((alert) => (
+            {alerts.map((alert) => (
               <div
                 key={alert.id}
                 className={`p-6 rounded-lg bg-sidebar dark:bg-gray-50 transition-all duration-200 ${

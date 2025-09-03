@@ -1,6 +1,7 @@
 import { useState, useCallback, useMemo } from "react";
 import { useActiveAlerts, AlertData } from "./data-fetching/useAlerts";
 import { Cog, Grid3X3, ShieldCheck,  Timer } from "lucide-react";
+import { DateRange } from "@/components/ui/date-range-picker";
 
 export interface Alert {
   id: string;
@@ -14,7 +15,7 @@ export interface Alert {
   acknowledged: boolean;
 }
 
-export type AlertFilter = "all" | "active" | "acknowledged";
+export type AlertStatusFilter = "all" | "active" | "acknowledged";
 const alertStageOptions = [
   { label: "All Types", value: "all", icon: Grid3X3 },
   { label: "Yield Anomalies", value: "yield_anomalies", icon: Cog },
@@ -28,7 +29,6 @@ const tabOptions = [
 
 export const useAlertManagement = (
   filterBy?: { value: string },
-
 ) => {
   // Fetch alerts with pagination support
   const {
@@ -75,26 +75,15 @@ export const useAlertManagement = (
       : [];
   }, [cubeAlerts, transformCubeDataToAlerts]);
 
-  const [filter, setFilter] = useState<AlertFilter>("all");
+  const [alertStatusFilter, setAlertStatusFilter] = useState<AlertStatusFilter>("all");
   const [alertStage, setAlertStage] = useState<string>("all");
-  const [selectedTab, setSelectedTab] = useState<string>("active");
+  const [selectedAlertStatusTab, setSelectedAlertStatusTab] = useState<string>("active");
+  const [dateRange, setDateRange] = useState<DateRange>({ from: new Date(), to: new Date() });
   const acknowledgeAlert = useCallback(() => {}, []);
 
   const clearAcknowledgedAlerts = useCallback(() => {}, []);
 
-  // Memoize filtered alerts to prevent unnecessary recalculations
-  const filteredAlerts = useMemo(() => {
-    return alerts.filter((alert) => {
-      switch (filter) {
-        case "active":
-          return !alert.acknowledged;
-        case "acknowledged":
-          return alert.acknowledged;
-        default:
-          return true;
-      }
-    });
-  }, [alerts, filter]);
+
 
   // Memoize counts to prevent unnecessary recalculations
   const counts = useMemo(() => {
@@ -117,11 +106,10 @@ export const useAlertManagement = (
 
   return {
     alerts,
-    filter,
-    setFilter,
+    alertStatusFilter,
+    setAlertStatusFilter,
     acknowledgeAlert,
     clearAcknowledgedAlerts,
-    filteredAlerts,
     criticalCount: counts.criticalCount,
     warningCount: counts.warningCount,
     activeAlerts: counts.activeAlerts,
@@ -133,8 +121,10 @@ export const useAlertManagement = (
     alertStage,
     setAlertStage,
     alertStageOptions,
-    selectedTab,
-    setSelectedTab,
+    selectedAlertStatusTab,
+    setSelectedAlertStatusTab,
     tabOptions,
+    dateRange,
+    setDateRange,
   };
 };

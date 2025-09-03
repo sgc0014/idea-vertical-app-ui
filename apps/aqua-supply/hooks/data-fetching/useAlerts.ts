@@ -260,12 +260,24 @@ export const useActiveAlerts = () => {
       "ANOMALY_NUMBER.process_stage",
       "ANOMALY_NUMBER.message",
       "ANOMALY_NUMBER.sku",
+      "ANOMALY_NUMBER.updated_at",
+      "ANOMALY_NUMBER.id",
     ],
     filters: [
       {
         member: "ANOMALY_NUMBER.status",
         operator: "equals",
         values: ["ACTIVE"],
+      },
+      {
+        member: "ANOMALY_NUMBER.anomaly_type",
+        operator: "equals",
+        values: ["PROCESS_ISSUES", "QUALITY_ISSUES", "YIELD_ANOMALIES"],
+      },
+      {
+        member: "ANOMALY_NUMBER.updated_at",
+        operator: "inDateRange",
+        values: ["2025-09-01", "2025-09-03"],
       },
     ],
     timeDimensions: [],

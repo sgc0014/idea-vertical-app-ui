@@ -72,7 +72,7 @@ const getDateAdjustedForTimezone = (dateInput: Date | string): Date => {
   }
 };
 
-interface DateRange {
+export interface DateRange {
   from: Date;
   to: Date | undefined;
 }

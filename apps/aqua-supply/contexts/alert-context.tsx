@@ -647,6 +647,7 @@ export function AlertProvider({ children }: { children: ReactNode }) {
           }
           // If it wasn't in initial data, just leave it removed from add array
         }
+        
 
         const updatedEntry: RecipientEntry = {
           ...entry,
