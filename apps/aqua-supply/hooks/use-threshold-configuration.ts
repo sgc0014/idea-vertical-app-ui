@@ -1,7 +1,7 @@
 import { AlertStageType, RowOp, useAlert } from "@/contexts/alert-context";
 import { Stage } from "@/hooks/data-fetching/useAlerts";
 import { validateField } from "@/utilities/alert-utils";
-import { useCallback, useState } from "react";
+import { useCallback, useState, useMemo } from "react";
 
 export const useThresholdConfiguration = () => {
   const {
@@ -11,8 +11,14 @@ export const useThresholdConfiguration = () => {
     updateGenericThresholdStage,
   } = useAlert();
 
-  const stageThresholdConfig =
-    alertManifest?.manifests?.[0]?.alert_manifest_json?.stage_threshold_config;
+  // Memoize alertSettings to prevent hook from causing unnecessary re-renders
+  const memoizedAlertSettings = useMemo(() => alertSettings, [alertSettings]);
+
+  const alertManifestJson = alertManifest?.manifests?.[0]?.alert_manifest_json;
+  const stageThresholdConfig = useMemo(
+    () => alertManifestJson?.stage_threshold_config,
+    [alertManifestJson?.stage_threshold_config]
+  );
 
   const getSanitizedId = (stageId: string) => {
     return stageId.replace("_stage", "");
@@ -41,11 +47,12 @@ export const useThresholdConfiguration = () => {
   const listForStage = useCallback(
     (stageId: string) => {
       return (
-        alertSettings.stages[getSanitizedId(stageId) as keyof AlertStageType]
-          ?.threshold ?? []
+        memoizedAlertSettings.stages[
+          getSanitizedId(stageId) as keyof AlertStageType
+        ]?.threshold ?? []
       );
     },
-    [alertSettings.stages]
+    [memoizedAlertSettings.stages]
   );
 
   // Handle field changes - optimized to prevent unnecessary state updates
@@ -244,11 +251,11 @@ export const useThresholdConfiguration = () => {
       if (raw[idx].id.includes("temp_id")) {
         const filtered = raw.filter((r: any) => r.id !== entryId);
         const genericObject =
-          alertSettings.stages[
+          memoizedAlertSettings.stages[
             getSanitizedId(stageId) as keyof AlertStageType
           ] ?? {};
         const updated = {
-          ...alertSettings.stages,
+          ...memoizedAlertSettings.stages,
           [getSanitizedId(stageId)]: {
             ...genericObject,
             threshold: filtered as any[],
@@ -279,7 +286,7 @@ export const useThresholdConfiguration = () => {
       updateGenericThresholdStage,
       listForStage,
       updateAlertSettings,
-      alertSettings,
+      memoizedAlertSettings,
     ]
   );
 

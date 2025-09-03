@@ -228,7 +228,7 @@ export default function AlertSection() {
                   {!alert.acknowledged && (
                     <Button
                       size="sm"
-                      onClick={() => acknowledgeAlert(alert.id)}
+                      onClick={() => acknowledgeAlert()}
                       className="h-8 px-3 bg-primary hover:bg-primary-lighter text-white"
                     >
                       <User className="h-3 w-3 mr-1" />

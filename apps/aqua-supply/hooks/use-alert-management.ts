@@ -1,6 +1,6 @@
 import { useState, useCallback, useMemo } from "react";
 import { useActiveAlerts, AlertData } from "./data-fetching/useAlerts";
-import { Cog, Grid3X3, ShieldCheck, Sparkles, Timer } from "lucide-react";
+import { Cog, Grid3X3, ShieldCheck,  Timer } from "lucide-react";
 
 export interface Alert {
   id: string;
@@ -28,10 +28,7 @@ const tabOptions = [
 
 export const useAlertManagement = (
   filterBy?: { value: string },
-  paginationOptions?: {
-    page?: number;
-    pageSize?: number;
-  }
+
 ) => {
   // Fetch alerts with pagination support
   const {
@@ -81,7 +78,7 @@ export const useAlertManagement = (
   const [filter, setFilter] = useState<AlertFilter>("all");
   const [alertStage, setAlertStage] = useState<string>("all");
   const [selectedTab, setSelectedTab] = useState<string>("active");
-  const acknowledgeAlert = useCallback((id: string) => {}, []);
+  const acknowledgeAlert = useCallback(() => {}, []);
 
   const clearAcknowledgedAlerts = useCallback(() => {}, []);
 

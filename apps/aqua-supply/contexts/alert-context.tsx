@@ -4,6 +4,8 @@ import {
   ReactNode,
   useState,
   useEffect,
+  useMemo,
+  useCallback,
 } from "react";
 import {
   useAlertSettings,
@@ -261,7 +263,7 @@ export function AlertProvider({ children }: { children: ReactNode }) {
   const [alertManifest, setAlertManifest] = useState<AlertManifest | null>(
     null
   );
-
+  console.log("recipients", recipients, alertSettings);
   // Fetch alert settings
   const { data: settingsData, isLoading } = useAlertSettings();
 
@@ -380,13 +382,16 @@ export function AlertProvider({ children }: { children: ReactNode }) {
       setAlertSettings(updatedStages);
     }
   }, [settingsData]);
-  // Update alert settings
-  const updateAlertSettings = (settings: Partial<AlertSettings>) => {
-    setAlertSettings({ ...alertSettings, ...settings });
-  };
+  // Update alert settings - memoized to prevent re-renders
+  const updateAlertSettings = useCallback(
+    (settings: Partial<AlertSettings>) => {
+      setAlertSettings((prev) => ({ ...prev, ...settings }));
+    },
+    []
+  );
 
-  // Save alert settings
-  const saveAlertSettings = async () => {
+  // Save alert settings - memoized to prevent re-renders
+  const saveAlertSettings = useCallback(async () => {
     // Format alert_status to match payload structure - dynamically build from all alert types
     const alertStatus = alertSettings.alert_status.reduce(
       (acc, status) => {
@@ -495,44 +500,58 @@ export function AlertProvider({ children }: { children: ReactNode }) {
     };
 
     await saveSettings(payload as AlertSettingsPayload);
-  };
+  }, [alertSettings, recipients, saveSettings]);
 
-  // Toggle alert type
-  const toggleAlertType = (alertType: string, isActive: boolean) => {
-    const updatedTypes = alertSettings.alert_status.map((type) =>
-      type.alert_type.toLowerCase() === alertType.toLowerCase()
-        ? { ...type, status: isActive }
-        : type
-    );
-    setAlertSettings({ ...alertSettings, alert_status: updatedTypes });
-  };
+  // Toggle alert type - memoized to prevent re-renders
+  const toggleAlertType = useCallback(
+    (alertType: string, isActive: boolean) => {
+      setAlertSettings((prev) => ({
+        ...prev,
+        alert_status: prev.alert_status.map((type) =>
+          type.alert_type.toLowerCase() === alertType.toLowerCase()
+            ? { ...type, status: isActive }
+            : type
+        ),
+      }));
+    },
+    []
+  );
 
-  const updateGenericThresholdStage = (stage: any, stageType: string) => {
-    const thresholdStage =
-      alertSettings.stages[stageType as keyof AlertStageType]?.threshold ?? [];
-    const existingIndex = thresholdStage.findIndex((s) => s.id === stage.id);
-    let updatedThreshold;
+  const updateGenericThresholdStage = useCallback(
+    (stage: any, stageType: string) => {
+      setAlertSettings((prev) => {
+        const thresholdStage =
+          prev.stages[stageType as keyof AlertStageType]?.threshold ?? [];
+        const existingIndex = thresholdStage.findIndex(
+          (s) => s.id === stage.id
+        );
+        let updatedThreshold;
 
-    if (existingIndex >= 0) {
-      // Update existing stage
-      updatedThreshold = thresholdStage.map((s) =>
-        s.id === stage.id ? stage : s
-      );
-    } else {
-      // Add new stage
-      updatedThreshold = [...thresholdStage, stage];
-    }
-    setAlertSettings((prev) => ({
-      ...prev,
-      stages: {
-        ...alertSettings.stages,
-        [stageType]: {
-          threshold: updatedThreshold,
-          recipients: recipients[stageType as keyof RecipientsState].recipients,
-        },
-      },
-    }));
-  };
+        if (existingIndex >= 0) {
+          // Update existing stage
+          updatedThreshold = thresholdStage.map((s) =>
+            s.id === stage.id ? stage : s
+          );
+        } else {
+          // Add new stage
+          updatedThreshold = [...thresholdStage, stage];
+        }
+
+        return {
+          ...prev,
+          stages: {
+            ...prev.stages,
+            [stageType]: {
+              threshold: updatedThreshold,
+              recipients:
+                recipients[stageType as keyof RecipientsState].recipients,
+            },
+          },
+        };
+      });
+    },
+    [recipients]
+  );
 
   const ensureEntryIndex = (
     stage: StageKey,
@@ -560,111 +579,132 @@ export function AlertProvider({ children }: { children: ReactNode }) {
     };
   };
 
-  const addRecipient = (stage: StageKey, alertType: string, phone: string) => {
-    setRecipients((prev) => {
-      // ensure entry exists
-      const { idx, stageObj, newState } = ensureEntryIndex(
-        stage,
-        alertType,
-        prev
-      );
-      const base = newState ?? prev;
+  const addRecipient = useCallback(
+    (stage: StageKey, alertType: string, phone: string) => {
+      setRecipients((prev) => {
+        // ensure entry exists
+        const { idx, stageObj, newState } = ensureEntryIndex(
+          stage,
+          alertType,
+          prev
+        );
+        const base = newState ?? prev;
 
-      const entry = stageObj.recipients[idx];
-      const add = new Set(entry.value.add);
-      const remove = new Set(entry.value.remove);
+        const entry = stageObj.recipients[idx];
+        const add = new Set(entry.value.add);
+        const remove = new Set(entry.value.remove);
 
-      remove.delete(phone); // cancel a scheduled removal
-      add.add(phone); // add if not present
+        remove.delete(phone); // cancel a scheduled removal
+        add.add(phone); // add if not present
 
-      const updatedEntry: RecipientEntry = {
-        ...entry,
-        value: { add: Array.from(add), remove: Array.from(remove) },
-      };
+        const updatedEntry: RecipientEntry = {
+          ...entry,
+          value: { add: Array.from(add), remove: Array.from(remove) },
+        };
 
-      const updatedStage: StageRecipients = {
-        recipients: stageObj.recipients.map((r, i) =>
-          i === idx ? updatedEntry : r
-        ),
-      };
+        const updatedStage: StageRecipients = {
+          recipients: stageObj.recipients.map((r, i) =>
+            i === idx ? updatedEntry : r
+          ),
+        };
 
-      return { ...base, [stage]: updatedStage };
-    });
-  };
+        return { ...base, [stage]: updatedStage };
+      });
+    },
+    []
+  );
 
-  const removeRecipient = (
-    stage: StageKey,
-    alertType: string,
-    phone: string
-  ) => {
-    setRecipients((prev) => {
-      const { idx, stageObj, newState } = ensureEntryIndex(
-        stage,
-        alertType,
-        prev
-      );
-      const base = newState ?? prev;
+  const removeRecipient = useCallback(
+    (stage: StageKey, alertType: string, phone: string) => {
+      setRecipients((prev) => {
+        const { idx, stageObj, newState } = ensureEntryIndex(
+          stage,
+          alertType,
+          prev
+        );
+        const base = newState ?? prev;
 
-      const entry = stageObj.recipients[idx];
-      const add = new Set(entry.value.add);
-      const remove = new Set(entry.value.remove);
+        const entry = stageObj.recipients[idx];
+        const add = new Set(entry.value.add);
+        const remove = new Set(entry.value.remove);
 
-      if (add.has(phone)) {
-        // Remove from add array
-        add.delete(phone);
+        if (add.has(phone)) {
+          // Remove from add array
+          add.delete(phone);
 
-        // Check if this phone was in the initial API data
-        // If it was in the initial data, it should be moved to remove array
-        // If it was newly added, just remove it completely
-        const stageRecipients = settingsData?.data?.stages?.[stage]?.recipients;
-        const wasInInitialData =
-          stageRecipients &&
-          (stageRecipients as any)[alertType]?.includes(phone);
+          // Check if this phone was in the initial API data
+          // If it was in the initial data, it should be moved to remove array
+          // If it was newly added, just remove it completely
+          const stageRecipients =
+            settingsData?.data?.stages?.[stage]?.recipients;
+          const wasInInitialData =
+            stageRecipients &&
+            (stageRecipients as any)[alertType]?.includes(phone);
 
-        if (wasInInitialData) {
-          // It was in initial API data, so move to remove array
-          remove.add(phone);
+          if (wasInInitialData) {
+            // It was in initial API data, so move to remove array
+            remove.add(phone);
+          }
+          // If it wasn't in initial data, just leave it removed from add array
         }
-        // If it wasn't in initial data, just leave it removed from add array
-      }
 
-      const updatedEntry: RecipientEntry = {
-        ...entry,
-        value: { add: Array.from(add), remove: Array.from(remove) },
-      };
+        const updatedEntry: RecipientEntry = {
+          ...entry,
+          value: { add: Array.from(add), remove: Array.from(remove) },
+        };
 
-      const updatedStage: StageRecipients = {
-        recipients: stageObj.recipients.map((r, i) =>
-          i === idx ? updatedEntry : r
-        ),
-      };
+        const updatedStage: StageRecipients = {
+          recipients: stageObj.recipients.map((r, i) =>
+            i === idx ? updatedEntry : r
+          ),
+        };
 
-      return { ...base, [stage]: updatedStage };
-    });
-  };
+        return { ...base, [stage]: updatedStage };
+      });
+    },
+    [settingsData]
+  );
 
-  const updateRecipients = (newRecipients: RecipientsState) => {
+  const updateRecipients = useCallback((newRecipients: RecipientsState) => {
     setRecipients(newRecipients);
-  };
+  }, []);
+
+  // Memoize the context value to prevent unnecessary re-renders
+  const contextValue = useMemo(
+    () => ({
+      alertSettings,
+      recipients,
+      isLoading,
+      isSaving,
+      updateAlertSettings,
+      saveAlertSettings,
+      toggleAlertType,
+      addRecipient,
+      removeRecipient,
+      updateRecipients,
+      alertManifest,
+      updateGenericThresholdStage,
+      isManifestLoading,
+    }),
+    [
+      alertSettings,
+      recipients,
+      isLoading,
+      isSaving,
+      updateAlertSettings,
+      saveAlertSettings,
+      toggleAlertType,
+      addRecipient,
+      removeRecipient,
+      updateRecipients,
+      alertManifest,
+      updateGenericThresholdStage,
+      isManifestLoading,
+    ]
+  );
 
   return (
-    <AlertContext.Provider
-      value={{
-        alertSettings,
-        recipients,
-        isLoading,
-        isSaving,
-        updateAlertSettings,
-        saveAlertSettings,
-        toggleAlertType,
-        addRecipient,
-        removeRecipient,
-        updateRecipients,
-        alertManifest,
-        updateGenericThresholdStage,
-        isManifestLoading,
-      }}
-    >
+    <AlertContext.Provider value={contextValue}>
       {children}
     </AlertContext.Provider>
   );
