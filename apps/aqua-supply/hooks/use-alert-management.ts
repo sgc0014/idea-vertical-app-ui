@@ -47,16 +47,23 @@ export const useAlertManagement = (filterBy?: { value: string }) => {
     to: new Date(),
   });
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
-  // Fetch alerts with dynamic filters
+
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  // Fetch alerts with dynamic filters and pagination
   const {
     data: allAlerts,
     isLoading: isLoadingAll,
     error: errorAll,
     refetch,
+    pagination,
   } = useActiveAlerts({
     dateRange,
     alertStage,
     selectedAlertStatusTab,
+    page: currentPage,
+    pageSize,
   });
 
   // Determine which data to use based on filter
@@ -144,6 +151,33 @@ export const useAlertManagement = (filterBy?: { value: string }) => {
 
   const clearAcknowledgedAlerts = useCallback(() => {}, []);
 
+  // Pagination control functions
+  const handlePageChange = useCallback((page: number) => {
+    console.log("AlertManagement: Changing page to", page);
+    setCurrentPage(page);
+  }, []);
+
+  const handlePageSizeChange = useCallback((newPageSize: number) => {
+    setPageSize(newPageSize);
+    setCurrentPage(1); // Reset to first page when page size changes
+  }, []);
+
+  // Reset page when filters change
+  const handleSetAlertStage = useCallback((stage: string) => {
+    setAlertStage(stage);
+    setCurrentPage(1);
+  }, []);
+
+  const handleSetSelectedAlertStatusTab = useCallback((tab: string) => {
+    setSelectedAlertStatusTab(tab);
+    setCurrentPage(1);
+  }, []);
+
+  const handleSetDateRange = useCallback((range: DateRange) => {
+    setDateRange(range);
+    setCurrentPage(1);
+  }, []);
+
   // Memoize counts to prevent unnecessary recalculations
   const counts = useMemo(() => {
     const criticalCount = alerts.filter(
@@ -179,15 +213,21 @@ export const useAlertManagement = (filterBy?: { value: string }) => {
     error,
     filterBy,
     alertStage,
-    setAlertStage,
+    setAlertStage: handleSetAlertStage,
     alertStageOptions,
     selectedAlertStatusTab,
-    setSelectedAlertStatusTab,
+    setSelectedAlertStatusTab: handleSetSelectedAlertStatusTab,
     tabOptions,
     dateRange,
-    setDateRange,
+    setDateRange: handleSetDateRange,
     refetch, // Add refetch function to trigger manual refresh
     isUpdatingStatus,
     updateAlertStatusError: updateAlertStatusMutation.error,
+    // Pagination properties
+    pagination,
+    currentPage,
+    pageSize,
+    handlePageChange,
+    handlePageSizeChange,
   };
 };

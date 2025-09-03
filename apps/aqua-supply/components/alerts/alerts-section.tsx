@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { DateRangePicker } from "../ui/date-range-picker";
 import { Tooltip } from "@workspace/ui/components/tooltip";
+import AlertsPagination from "./alerts-pagination";
 const RenderIcon = ({
   icon: IconComponent,
   className,
@@ -52,6 +53,9 @@ export default function AlertSection() {
     setDateRange,
     dateRange,
     isUpdatingStatus,
+    pagination,
+    handlePageChange,
+    handlePageSizeChange,
   } = useAlertManagement();
 
   return (
@@ -143,7 +147,7 @@ export default function AlertSection() {
         </div>
       ) : (
         <div className="space-y-4">
-          <div className="space-y-4 overflow-y-auto  max-h-[calc(100vh-300px)]">
+          <div className="space-y-4 overflow-y-auto max-h-[calc(100vh-400px)]">
             {alerts.map((alert) => (
               <div
                 key={alert.id}
@@ -260,6 +264,21 @@ export default function AlertSection() {
               </div>
             ))}
           </div>
+
+          {/* Pagination */}
+          {pagination && pagination.totalCount > 0 && (
+            <AlertsPagination
+              currentPage={pagination.currentPage}
+              totalPages={pagination.totalPages}
+              totalCount={pagination.totalCount}
+              pageSize={pagination.pageSize}
+              hasNextPage={pagination.hasNextPage}
+              hasPreviousPage={pagination.hasPreviousPage}
+              onPageChange={handlePageChange}
+              onPageSizeChange={handlePageSizeChange}
+              isLoading={isLoading}
+            />
+          )}
         </div>
       )}
     </div>

@@ -300,6 +300,8 @@ export const useActiveAlerts = (filters?: {
   dateRange?: { from?: Date; to?: Date };
   alertStage?: string;
   selectedAlertStatusTab?: string;
+  page?: number;
+  pageSize?: number;
 }) => {
   // Memoize filter values to ensure stable references and prevent unnecessary re-renders
   const alertStage = useMemo(
@@ -310,6 +312,10 @@ export const useActiveAlerts = (filters?: {
     () => filters?.selectedAlertStatusTab || "active",
     [filters?.selectedAlertStatusTab]
   );
+
+  // Memoize pagination values
+  const page = useMemo(() => filters?.page || 1, [filters?.page]);
+  const pageSize = useMemo(() => filters?.pageSize || 10, [filters?.pageSize]);
 
   // Memoize date range strings to prevent object reference changes
   const fromDateString = filters?.dateRange?.from?.toISOString().split("T")[0];
@@ -358,10 +364,12 @@ export const useActiveAlerts = (filters?: {
       ],
       timeDimensions: [],
       order: {
-        "ANOMALY_NUMBER.total_records": "desc" as const,
+        "ANOMALY_NUMBER.updated_at": "desc" as const,
       },
+      limit: pageSize,
+      offset: (page - 1) * pageSize,
     }),
-    [alertStage, selectedAlertStatusTab, dateRangeValues]
+    [alertStage, selectedAlertStatusTab, dateRangeValues, page, pageSize]
   );
 
   // Use primitive values as dependencies instead of objects
@@ -369,13 +377,78 @@ export const useActiveAlerts = (filters?: {
     queryConfig,
     undefined,
     filters?.dateRange?.from && filters?.dateRange?.to ? true : false,
+    [
+      alertStage,
+      selectedAlertStatusTab,
+      fromDateString,
+      toDateString,
+      page,
+      pageSize,
+    ]
+  );
+
+  // Create a separate query to get total count for pagination
+  const countQueryConfig = useMemo(
+    () => ({
+      measures: ["ANOMALY_NUMBER.total_records"],
+      dimensions: [],
+      filters: [
+        {
+          member: "ANOMALY_NUMBER.status",
+          operator: "equals",
+          values: mapAlertStatusTabToStatus(selectedAlertStatusTab),
+        },
+        {
+          member: "ANOMALY_NUMBER.anomaly_type",
+          operator: "equals",
+          values: mapAlertStageToAnomalyTypes(alertStage),
+        },
+        {
+          member: "ANOMALY_NUMBER.updated_at",
+          operator: "inDateRange",
+          values: dateRangeValues,
+        },
+      ],
+      timeDimensions: [],
+      order: {},
+    }),
+    [alertStage, selectedAlertStatusTab, dateRangeValues]
+  );
+
+  // Get total count for pagination
+  const { data: countData, loading: countLoading } = useCubeQuery(
+    countQueryConfig,
+    undefined,
+    filters?.dateRange?.from && filters?.dateRange?.to ? true : false,
     [alertStage, selectedAlertStatusTab, fromDateString, toDateString]
   );
 
+  // Extract total count from count query
+  const totalCount = useMemo(() => {
+    if (countData && Array.isArray(countData) && countData.length > 0) {
+      return parseInt(countData[0]["ANOMALY_NUMBER.total_records"] || "0");
+    }
+    return 0;
+  }, [countData]);
+
+  // Calculate pagination metadata
+  const paginationMeta = useMemo(() => {
+    const totalPages = Math.ceil(totalCount / pageSize);
+    return {
+      currentPage: page,
+      totalPages,
+      totalCount,
+      pageSize,
+      hasNextPage: page < totalPages,
+      hasPreviousPage: page > 1,
+    };
+  }, [totalCount, page, pageSize]);
+
   return {
     data: data as AlertData[],
-    isLoading: loading,
+    isLoading: loading || countLoading,
     error: error ? new Error(error) : null,
     refetch,
+    pagination: paginationMeta,
   };
 };
