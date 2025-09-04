@@ -24,6 +24,25 @@ export interface SuggestPORequest {
   stage?: string;
 }
 
+export interface SearchPORequest {
+  query: string;
+}
+
+export interface SearchPOResponse {
+  status: number;
+  message: string;
+  success: boolean;
+  data?: Array<{
+    id: string;
+    poNumber: string;
+    customer: string;
+    status: "pending" | "assigned" | "completed";
+    date: string;
+    amount?: number;
+  }>;
+  error?: string;
+}
+
 export const useSuggestPO = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -85,8 +104,45 @@ export const useSuggestPO = () => {
     }
   };
 
+  const searchPO = async (
+    params: SearchPORequest
+  ): Promise<SearchPOResponse> => {
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      // Make API call to search PO endpoint
+      const response = await get<SearchPOResponse>(
+        `/po-recommendation/search-po?query=${encodeURIComponent(params.query)}`
+      );
+
+      // Transform the response to match our expected format
+      return {
+        status: response.status,
+        message: response.message || "Success",
+        success: response.status === 200,
+        data: response.data,
+        error: response.status !== 200 ? response.message : undefined,
+      };
+    } catch (err) {
+      const errorMessage =
+        err instanceof Error ? err.message : "An unexpected error occurred";
+      setError(errorMessage);
+
+      return {
+        status: 500,
+        message: errorMessage,
+        success: false,
+        error: errorMessage,
+      };
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   return {
     suggestPO,
+    searchPO,
     isLoading,
     error,
   };
