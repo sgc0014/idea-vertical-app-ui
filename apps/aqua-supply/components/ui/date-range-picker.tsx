@@ -489,6 +489,7 @@ export const DateRangePicker: FC<DateRangePickerProps> = ({
               <div>
                 <Calendar
                   mode="range"
+                  buttonVariant="outline"
                   className="bg-transparent border-gray-100 border rounded-md shadow-md"
                   onSelect={(value: { from?: Date; to?: Date } | undefined) => {
                     setRange((prev): any => {
