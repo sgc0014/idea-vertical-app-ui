@@ -126,7 +126,7 @@ export const SuggestPODialog: React.FC<SuggestPODialogProps> = ({
   };
 
   const lotNumber =
-    rowData.plant_lot_number || rowData.lot_number || rowData.lot_name || "N/A";
+    rowData.plant_lot_number || rowData.lot_number || rowData.lot_name || null;
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
@@ -134,7 +134,7 @@ export const SuggestPODialog: React.FC<SuggestPODialogProps> = ({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Brain className="w-5 h-5" />
-            AI PO Recommendations for {lotNumber}
+            AI PO Recommendations{lotNumber ? ` for ${lotNumber}` : ""}
           </DialogTitle>
         </DialogHeader>
 
