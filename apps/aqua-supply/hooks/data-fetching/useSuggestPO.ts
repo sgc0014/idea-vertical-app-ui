@@ -113,7 +113,7 @@ export const useSuggestPO = () => {
     try {
       // Make API call to search PO endpoint
       const response = await get<SearchPOResponse>(
-        `/po-recommendation/search-po?query=${encodeURIComponent(params.query)}`
+        `/po-recommendation/search-po?customer_po=${encodeURIComponent(params.query)}`
       );
 
       // Transform the response to match our expected format
