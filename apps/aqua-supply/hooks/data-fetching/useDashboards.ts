@@ -15,7 +15,13 @@ import { FilterConfig } from "../../components/ui/filter-panel";
 // Types for dashboard items/widgets - now compatible with DashboardGrid
 export interface DashboardItem {
   id: string;
-  type: "number" | "advanced-metrics" | "data-table" | "lifecycle" | "echarts";
+  type:
+    | "number"
+    | "advanced-metrics"
+    | "data-table"
+    | "lifecycle"
+    | "echarts"
+    | "po-assignment";
   title: string;
   description?: string;
   config: {
@@ -110,6 +116,23 @@ export interface DashboardItem {
       height?: string;
       animateOnLoad?: boolean;
       animationDuration?: number;
+    };
+
+    // PO Assignment specific
+    poAssignmentConfig?: {
+      title?: string;
+      placeholder?: string;
+      searchResults?: Array<{
+        id: string;
+        poNumber: string;
+        customer: string;
+        status: "pending" | "assigned" | "completed";
+        date: string;
+        amount?: number;
+      }>;
+      onSearch?: (query: string) => void;
+      onAssign?: (poId: string) => void;
+      loading?: boolean;
     };
 
     // Data table specific
@@ -2349,266 +2372,29 @@ const mockDashboards: Dashboard[] = [
         isDraggable: true,
         isEditable: true,
       },
-      // {
-      //   id: "chart-175394814252134",
-      //   type: "number",
-      //   title: "Unit 01 Forecast",
-      //   description: "Number of lots ready for customer PO assignment",
-      //   config: {
-      //     hideTitle: false,
-      //     appearance: {
-      //       style: "seamless",
-      //       borderStyle: "curved",
-      //     },
-      //     numberConfig: {
-      //       title: "Unit 01 Forecast",
-      //       subtitle: "Expected this week",
-      //       prefix: "",
-      //       suffix: "",
-      //       unit: "kg",
-      //       decimalPlaces: 0,
-      //       showTrend: false,
-      //       size: "md",
-      //       alignment: "left",
-      //       color: "#dc2626",
-      //       backgroundColor: "#EAF4F0",
-      //       borderColor: "#28bd5a4d",
-      //       borderRadius: 8,
-      //       titleFontSize: "14px",
-      //       valueFontSize: "24px",
-      //       subtitleFontSize: "13px",
-      //       fontWeight: "medium",
-      //       icon: {
-      //         name: "scale",
-      //         position: "top-right",
-      //         size: 16,
-      //         color: "#28bd5a",
-      //       },
-      //       animateOnLoad: true,
-      //       animationDuration: 800,
-      //       padding: "1rem",
-      //       margin: "0",
-      //       width: "100%",
-      //       height: "100%",
-      //     },
-      //     data: [
-      //       {
-      //         source: "cube",
-      //         cubeQuery: {
-      //           measures: [
-      //             "ACTIVE_LOT_IN_GRADING.total_records",
-      //             "ACTIVE_LOT_IN_GRADING.unassigned_count",
-      //           ],
-      //           dimensions: [],
-      //           filters: [],
-      //           timeDimensions: [],
-      //           order: {},
-      //           limit: 5000,
-      //           dataElement: "mainValue",
-      //         },
-      //       },
-      //     ],
-      //   },
-      //   position: { x: 8, y: 6, width: 4, height: 2 },
-      //   isResizable: true,
-      //   isDraggable: true,
-      //   isEditable: true,
-      // },
-      // {
-      //   id: "chart-17539481425231",
-      //   type: "number",
-      //   title: "Unit 01 Forecast",
-      //   description: "Number of lots ready for customer PO assignment",
-      //   config: {
-      //     hideTitle: false,
-      //     appearance: {
-      //       style: "seamless",
-      //       borderStyle: "curved",
-      //     },
-      //     numberConfig: {
-      //       title: "Unit 01 Forecast",
-      //       subtitle: "Expected this week",
-      //       prefix: "",
-      //       suffix: "",
-      //       unit: "kg",
-      //       decimalPlaces: 0,
-      //       showTrend: false,
-      //       size: "md",
-      //       alignment: "left",
-      //       color: "#dc2626",
-      //       backgroundColor: "#EAF4F0",
-      //       borderColor: "#28bd5a4d",
-      //       borderRadius: 8,
-      //       titleFontSize: "14px",
-      //       valueFontSize: "24px",
-      //       subtitleFontSize: "13px",
-      //       fontWeight: "medium",
-      //       icon: {
-      //         name: "scale",
-      //         position: "top-right",
-      //         size: 16,
-      //         color: "#28bd5a",
-      //       },
-      //       animateOnLoad: true,
-      //       animationDuration: 800,
-      //       padding: "1rem",
-      //       margin: "0",
-      //       width: "100%",
-      //       height: "100%",
-      //     },
-      //     data: [
-      //       {
-      //         source: "cube",
-      //         cubeQuery: {
-      //           measures: [
-      //             "ACTIVE_LOT_IN_GRADING.total_records",
-      //             "ACTIVE_LOT_IN_GRADING.unassigned_count",
-      //           ],
-      //           dimensions: [],
-      //           filters: [],
-      //           timeDimensions: [],
-      //           order: {},
-      //           limit: 5000,
-      //           dataElement: "mainValue",
-      //         },
-      //       },
-      //     ],
-      //   },
-      //   position: { x: 0, y: 6, width: 4, height: 2 },
-      //   isResizable: true,
-      //   isDraggable: true,
-      //   isEditable: true,
-      // },
-      // {
-      //   id: "chart-17539481425231",
-      //   type: "number",
-      //   title: "Unit 01 Forecast",
-      //   description: "Number of lots ready for customer PO assignment",
-      //   config: {
-      //     hideTitle: false,
-      //     appearance: {
-      //       style: "seamless",
-      //       borderStyle: "curved",
-      //     },
-      //     numberConfig: {
-      //       title: "Unit 01 Forecast",
-      //       subtitle: "Expected this week",
-      //       prefix: "",
-      //       suffix: "",
-      //       unit: " lots",
-      //       decimalPlaces: 0,
-      //       showTrend: false,
-      //       size: "md",
-      //       alignment: "left",
-      //       color: "#dc2626",
-      //       backgroundColor: "white",
-      //       borderColor: "#dae2e7",
-      //       borderRadius: 8,
-      //       titleFontSize: "14px",
-      //       valueFontSize: "24px",
-      //       subtitleFontSize: "13px",
-      //       fontWeight: "medium",
-      //       icon: {
-      //         name: "scale",
-      //         position: "top-right",
-      //         size: 16,
-      //         color: "#0476ae",
-      //       },
-      //       animateOnLoad: true,
-      //       animationDuration: 800,
-      //       padding: "1rem",
-      //       margin: "0",
-      //       width: "100%",
-      //       height: "100%",
-      //     },
-      //     data: [
-      //       {
-      //         source: "cube",
-      //         cubeQuery: {
-      //           measures: [
-      //             "ACTIVE_LOT_IN_GRADING.total_records",
-      //             "ACTIVE_LOT_IN_GRADING.unassigned_count",
-      //           ],
-      //           dimensions: [],
-      //           filters: [],
-      //           timeDimensions: [],
-      //           order: {},
-      //           limit: 5000,
-      //           dataElement: "mainValue",
-      //         },
-      //       },
-      //     ],
-      //   },
-      //   position: { x: 4, y: 6, width: 4, height: 2 },
-      //   isResizable: true,
-      //   isDraggable: true,
-      //   isEditable: true,
-      // },
-      // {
-      //   id: "chart-175394814252123",
-      //   type: "number",
-      //   title: "Unit 01 Forecast",
-      //   description: "Number of lots ready for customer PO assignment",
-      //   config: {
-      //     hideTitle: false,
-      //     appearance: {
-      //       style: "seamless",
-      //       borderStyle: "curved",
-      //     },
-      //     numberConfig: {
-      //       title: "Unit 01 Forecast",
-      //       subtitle: "Expected this week",
-      //       prefix: "",
-      //       suffix: "",
-      //       unit: " lots",
-      //       decimalPlaces: 0,
-      //       showTrend: false,
-      //       size: "md",
-      //       alignment: "left",
-      //       color: "#dc2626",
-      //       backgroundColor: "#ee9d2b0d",
-      //       borderColor: "#ee9d2b4d",
-      //       borderRadius: 8,
-      //       titleFontSize: "14px",
-      //       valueFontSize: "24px",
-      //       subtitleFontSize: "13px",
-      //       fontWeight: "medium",
-      //       icon: {
-      //         name: "scale",
-      //         position: "top-right",
-      //         size: 16,
-      //         color: "#ee9d2b",
-      //       },
-      //       animateOnLoad: true,
-      //       animationDuration: 800,
-      //       padding: "1rem",
-      //       margin: "0",
-      //       width: "100%",
-      //       height: "100%",
-      //     },
-      //     data: [
-      //       {
-      //         source: "cube",
-      //         cubeQuery: {
-      //           measures: [
-      //             "ACTIVE_LOT_IN_GRADING.total_records",
-      //             "ACTIVE_LOT_IN_GRADING.unassigned_count",
-      //           ],
-      //           dimensions: [],
-      //           filters: [],
-      //           timeDimensions: [],
-      //           order: {},
-      //           limit: 5000,
-      //           dataElement: "mainValue",
-      //         },
-      //       },
-      //     ],
-      //   },
-      //   position: { x: 8, y: 6, width: 4, height: 2 },
-      //   isResizable: true,
-      //   isDraggable: true,
-      //   isEditable: true,
-      // },
+      {
+        id: "chart-po-assignment-001",
+        type: "po-assignment",
+        title: "Customer PO Assignment",
+        description: "Search and assign customer purchase orders",
+        config: {
+          hideTitle: false,
+          appearance: {
+            style: "bordered",
+            borderStyle: "rounded",
+          },
+          poAssignmentConfig: {
+            title: "Customer PO Assignment",
+            placeholder: "Enter Customer PO Number (e.g., PO-2024-001)",
+            searchResults: [],
+            loading: false,
+          },
+        },
+        position: { x: 0, y: 20, width: 12, height: 4 },
+        isResizable: true,
+        isDraggable: true,
+        isEditable: true,
+      },
     ],
     published: 1,
     status: 1,
