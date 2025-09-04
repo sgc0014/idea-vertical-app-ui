@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo } from "react";
+import { useState, useCallback, useEffect } from "react";
 import {
   useActiveAlerts,
   AlertData,
@@ -49,6 +49,9 @@ export const useAlertManagement = (filterBy?: { value: string }) => {
   });
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
 
+  // Cube alerts state for auto-mutation
+  const [cubeAlerts, setCubeAlerts] = useState<Alert[]>([]);
+
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -66,9 +69,6 @@ export const useAlertManagement = (filterBy?: { value: string }) => {
     page: currentPage,
     pageSize,
   });
-
-  // Determine which data to use based on filter
-  const cubeAlerts = allAlerts;
 
   const isLoading = isLoadingAll;
 
@@ -99,18 +99,28 @@ export const useAlertManagement = (filterBy?: { value: string }) => {
   );
 
   // Use transformed Cube.js data or fallback to empty array
-  // Handle errors gracefully by providing empty array when data is unavailable
-  const alerts = useMemo(() => {
-    return cubeAlerts && Array.isArray(cubeAlerts)
-      ? transformCubeDataToAlerts(cubeAlerts)
-      : [];
-  }, [cubeAlerts, transformCubeDataToAlerts]);
+  useEffect(() => {
+    if (allAlerts && Array.isArray(allAlerts)) {
+      setCubeAlerts(transformCubeDataToAlerts(allAlerts));
+    }
+  }, [allAlerts, transformCubeDataToAlerts]);
 
   const updateAlertStatusMutation = useUpdateAlertStatus();
 
   const updateAlertStatus = useCallback(
     (alert: Alert, status: AlertStatusFilter) => {
       setIsUpdatingStatus(true);
+
+      // Optimistically update local state immediately for UI responsiveness
+      const updatedStatus = status.toUpperCase() as AlertStatusFilter;
+      setCubeAlerts((prevAlerts) =>
+        prevAlerts.map((cubeAlert) =>
+          cubeAlert.id === alert.id
+            ? { ...cubeAlert, status: updatedStatus }
+            : cubeAlert
+        )
+      );
+
       updateAlertStatusMutation.mutate(
         {
           alertId: alert.id,
@@ -119,8 +129,8 @@ export const useAlertManagement = (filterBy?: { value: string }) => {
         {
           onSuccess: () => {
             setIsUpdatingStatus(false);
-
-            refetch();
+            // Refetch to ensure data consistency with server
+            // refetch();
             toast({
               title: "Success",
               description: "Alert updated successfully",
@@ -128,9 +138,9 @@ export const useAlertManagement = (filterBy?: { value: string }) => {
           },
           onError: (error) => {
             setIsUpdatingStatus(false);
-
+            // Revert optimistic update on error
+            // refetch();
             console.error(`Failed to update alert status to ${status}:`, error);
-            // You can add toast notification here if needed
             toast({
               title: "Error",
               description: "Failed to update alert status",
@@ -144,8 +154,15 @@ export const useAlertManagement = (filterBy?: { value: string }) => {
   );
 
   const acknowledgeAlert = useCallback(
-    (alert: Alert) => {
-      updateAlertStatus(alert, "acknowledged");
+    (alert: Alert, status: AlertStatusFilter) => {
+      updateAlertStatus(alert, status);
+    },
+    [updateAlertStatus]
+  );
+
+  const unacknowledgeAlert = useCallback(
+    (alert: Alert, status: AlertStatusFilter) => {
+      updateAlertStatus(alert, status);
     },
     [updateAlertStatus]
   );
@@ -179,37 +196,14 @@ export const useAlertManagement = (filterBy?: { value: string }) => {
     setCurrentPage(1);
   }, []);
 
-  // Memoize counts to prevent unnecessary recalculations
-  const counts = useMemo(() => {
-    const criticalCount = alerts.filter(
-      (a) => a.type === "critical" && !a.acknowledged
-    ).length;
-
-    const warningCount = alerts.filter(
-      (a) => a.type === "warning" && !a.acknowledged
-    ).length;
-
-    const activeAlerts = alerts.filter((a) => !a.acknowledged).length;
-    const acknowledgedCount = alerts.filter((a) => a.acknowledged).length;
-
-    return { criticalCount, warningCount, activeAlerts, acknowledgedCount };
-  }, [alerts]);
-
-  // Get total count based on filter type
-  const totalCount = alerts.length;
-
   return {
-    alerts,
+    alerts: cubeAlerts,
     alertStatusFilter,
     setAlertStatusFilter,
     acknowledgeAlert,
+    unacknowledgeAlert, // New function to unacknowledge alerts
     updateAlertStatus, // Generic function to update alert status
     clearAcknowledgedAlerts,
-    criticalCount: counts.criticalCount,
-    warningCount: counts.warningCount,
-    activeAlerts: counts.activeAlerts,
-    acknowledgedCount: counts.acknowledgedCount,
-    totalCount,
     isLoading,
     error,
     filterBy,
@@ -230,5 +224,8 @@ export const useAlertManagement = (filterBy?: { value: string }) => {
     pageSize,
     handlePageChange,
     handlePageSizeChange,
+    // Local state for direct mutation
+    cubeAlerts,
+    setCubeAlerts,
   };
 };

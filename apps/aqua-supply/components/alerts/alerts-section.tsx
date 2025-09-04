@@ -65,14 +65,14 @@ export default function AlertSection() {
           <div className="w-[200px]">
             <Select value={alertStage} onValueChange={setAlertStage}>
               <SelectTrigger
-                className="justify-between"
+                className="justify-between font-medium"
                 iconClassName="w-4 h-4"
               >
                 <div className="flex items-center gap-3">
-                  <Grid3X3 strokeWidth={1.5} size={"16px"} />
+                  <Grid3X3 size={"16px"} />
                   <SelectValue
                     placeholder="Select Alert Stage"
-                    className="text-gray-500 text-sm placeholder:text-gray-500"
+                    className="text-gray-500 font-medium text-sm placeholder:text-gray-500"
                   />
                 </div>
               </SelectTrigger>
@@ -82,6 +82,7 @@ export default function AlertSection() {
                     icon={stage.icon}
                     key={stage.value}
                     value={stage.value}
+                    className="font-medium"
                     iconClassName="w-4 h-4 text-gray-900"
                   >
                     {stage.label}
@@ -134,42 +135,58 @@ export default function AlertSection() {
       ) : (
         <div className="space-y-4">
           <div className="space-y-4 overflow-y-auto max-h-[calc(100vh-400px)]">
-            {alerts.map((alert) => (
-              <AlertCard
-                key={alert.id}
-                alert={alert}
-                allowAnalysisToExpand={true}
-                actionButtons={
-                  alert.status.toLowerCase() !==
-                  ("acknowledged" as AlertStatusFilter) ? (
-                    <Tooltip message="Mark as acknowledged">
-                      <Button
-                        size="sm"
-                        disabled={isUpdatingStatus}
-                        onClick={() => acknowledgeAlert(alert)}
-                        className="h-8 px-3 bg-primary hover:bg-primary-lighter text-white"
-                      >
-                        <User className="h-3 w-3 mr-1" />
-                        Acknowledge
-                      </Button>
-                    </Tooltip>
-                  ) : (
-                    <Tooltip message="Unmark">
-                      <Button
-                        size="sm"
-                        disabled={isUpdatingStatus}
-                        onClick={() => acknowledgeAlert(alert)}
-                        className="h-8 px-3 "
-                        variant="outline"
-                      >
-                        <UserCheck className="h-3 w-3 mr-1" />
-                        Acknowledged
-                      </Button>
-                    </Tooltip>
-                  )
-                }
-              />
-            ))}
+            {alerts
+              .filter(
+                (alert) =>
+                  alert.status.toLowerCase() ===
+                  selectedAlertStatusTab.toLowerCase()
+              )
+              .map((alert) => (
+                <AlertCard
+                  key={alert.id}
+                  alert={alert}
+                  allowAnalysisToExpand={true}
+                  actionButtons={
+                    alert.status.toLowerCase() !==
+                    ("acknowledged" as AlertStatusFilter) ? (
+                      <Tooltip message="Mark as acknowledged">
+                        <Button
+                          size="sm"
+                          disabled={isUpdatingStatus}
+                          onClick={() =>
+                            acknowledgeAlert(
+                              alert,
+                              "acknowledged" as AlertStatusFilter
+                            )
+                          }
+                          className="h-8 px-3 bg-primary hover:bg-primary-lighter text-white"
+                        >
+                          <User className="h-3 w-3 mr-1" />
+                          Acknowledge
+                        </Button>
+                      </Tooltip>
+                    ) : (
+                      <Tooltip message="Unmark">
+                        <Button
+                          size="sm"
+                          disabled={isUpdatingStatus}
+                          onClick={() =>
+                            acknowledgeAlert(
+                              alert,
+                              "active" as AlertStatusFilter
+                            )
+                          }
+                          className="h-8 px-3 "
+                          variant="outline"
+                        >
+                          <UserCheck className="h-3 w-3 mr-1" />
+                          Acknowledged
+                        </Button>
+                      </Tooltip>
+                    )
+                  }
+                />
+              ))}
           </div>
 
           {/* Pagination */}
