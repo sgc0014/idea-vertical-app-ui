@@ -744,7 +744,7 @@ const mockDashboards: Dashboard[] = [
                     {
                       key: "suggest-po",
                       label: "Suggest PO",
-                      icon: "package",
+                      icon: "brain",
                       type: "suggestPO",
                       variant: "outline",
                       size: "sm",
@@ -1057,7 +1057,7 @@ const mockDashboards: Dashboard[] = [
                     {
                       key: "suggest-po",
                       label: "Suggest PO",
-                      icon: "package",
+                      icon: "brain",
                       type: "suggestPO",
                       variant: "outline",
                       size: "sm",

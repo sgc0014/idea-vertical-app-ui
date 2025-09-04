@@ -23,6 +23,7 @@ import {
   Timer,
   Hourglass,
   Trophy,
+  Brain,
   // Add more icons as needed
 } from "lucide-react";
 
@@ -63,6 +64,7 @@ export const iconMap: Record<string, React.ComponentType<any>> = {
   timer: Timer,
   hourglass: Hourglass,
   trophy: Trophy,
+  brain: Brain,
 };
 
 export const getIconComponent = (
