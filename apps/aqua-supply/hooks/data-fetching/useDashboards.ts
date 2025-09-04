@@ -139,16 +139,19 @@ export interface DashboardItem {
             | "link";
           size?: "default" | "sm" | "lg" | "icon";
           condition?: {
-            field: string;
-            operator:
-              | "equals"
-              | "notEquals"
-              | "greaterThan"
-              | "lessThan"
-              | "contains"
-              | "isNull"
-              | "isNotNull";
-            value?: any;
+            logicalOperator?: "AND" | "OR";
+            conditions: Array<{
+              field: string;
+              operator:
+                | "equals"
+                | "notEquals"
+                | "greaterThan"
+                | "lessThan"
+                | "contains"
+                | "isNull"
+                | "isNotNull";
+              value?: any;
+            }>;
           };
           onClick?: (row: any, index: number) => void;
         }>;
@@ -894,9 +897,14 @@ const mockDashboards: Dashboard[] = [
                       variant: "outline",
                       size: "sm",
                       condition: {
-                        field: "sale_orders",
-                        operator: "equals",
-                        value: null,
+                        logicalOperator: "AND",
+                        conditions: [
+                          {
+                            field: "sale_orders",
+                            operator: "equals",
+                            value: null,
+                          },
+                        ],
                       },
                     },
                   ],
@@ -1252,9 +1260,29 @@ const mockDashboards: Dashboard[] = [
                       variant: "outline",
                       size: "sm",
                       condition: {
-                        field: "pack_sale_order",
-                        operator: "equals",
-                        value: null,
+                        logicalOperator: "OR",
+                        conditions: [
+                          {
+                            field: "pack_sale_order",
+                            operator: "equals",
+                            value: null,
+                          },
+                          {
+                            field: "pack_sale_order",
+                            operator: "equals",
+                            value: "Dummy",
+                          },
+                          {
+                            field: "pack_sale_order",
+                            operator: "equals",
+                            value: "DUMMY",
+                          },
+                          {
+                            field: "pack_sale_order",
+                            operator: "equals",
+                            value: "dummy",
+                          },
+                        ],
                       },
                     },
                   ],
