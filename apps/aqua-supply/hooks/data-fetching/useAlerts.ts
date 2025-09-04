@@ -282,6 +282,21 @@ const mapAlertStageToAnomalyTypes = (alertStage: string): string[] => {
   }
 };
 
+// Helper function to map alert severity to severity values
+const mapAlertSeverityToSeverityTypes = (alertSeverity: string): string[] => {
+  switch (alertSeverity) {
+    case "critical":
+      return ["CRITICAL"];
+    case "warning":
+      return ["WARNING"];
+    case "info":
+      return ["INFO"];
+    case "all":
+    default:
+      return ["CRITICAL", "WARNING", "INFO"];
+  }
+};
+
 // Helper function to map selected alert status tab to status values
 const mapAlertStatusTabToStatus = (selectedTab: string): string[] => {
   switch (selectedTab) {
@@ -299,6 +314,7 @@ const mapAlertStatusTabToStatus = (selectedTab: string): string[] => {
 export const useActiveAlerts = (filters?: {
   dateRange?: { from?: Date; to?: Date };
   alertStage?: string;
+  alertSeverity?: string;
   selectedAlertStatusTab?: string;
   page?: number;
   pageSize?: number;
@@ -307,6 +323,10 @@ export const useActiveAlerts = (filters?: {
   const alertStage = useMemo(
     () => filters?.alertStage || "all",
     [filters?.alertStage]
+  );
+  const alertSeverity = useMemo(
+    () => filters?.alertSeverity || "all",
+    [filters?.alertSeverity]
   );
   const selectedAlertStatusTab = useMemo(
     () => filters?.selectedAlertStatusTab || "active",
@@ -357,6 +377,11 @@ export const useActiveAlerts = (filters?: {
           values: mapAlertStageToAnomalyTypes(alertStage),
         },
         {
+          member: "ANOMALY_NUMBER.anomaly_severity",
+          operator: "equals",
+          values: mapAlertSeverityToSeverityTypes(alertSeverity),
+        },
+        {
           member: "ANOMALY_NUMBER.updated_at",
           operator: "inDateRange",
           values: dateRangeValues,
@@ -369,7 +394,14 @@ export const useActiveAlerts = (filters?: {
       limit: pageSize,
       offset: (page - 1) * pageSize,
     }),
-    [alertStage, selectedAlertStatusTab, dateRangeValues, page, pageSize]
+    [
+      alertStage,
+      alertSeverity,
+      selectedAlertStatusTab,
+      dateRangeValues,
+      page,
+      pageSize,
+    ]
   );
 
   // Use primitive values as dependencies instead of objects
@@ -379,6 +411,7 @@ export const useActiveAlerts = (filters?: {
     filters?.dateRange?.from && filters?.dateRange?.to ? true : false,
     [
       alertStage,
+      alertSeverity,
       selectedAlertStatusTab,
       fromDateString,
       toDateString,
@@ -404,6 +437,11 @@ export const useActiveAlerts = (filters?: {
           values: mapAlertStageToAnomalyTypes(alertStage),
         },
         {
+          member: "ANOMALY_NUMBER.anomaly_severity",
+          operator: "equals",
+          values: mapAlertSeverityToSeverityTypes(alertSeverity),
+        },
+        {
           member: "ANOMALY_NUMBER.updated_at",
           operator: "inDateRange",
           values: dateRangeValues,
@@ -412,7 +450,7 @@ export const useActiveAlerts = (filters?: {
       timeDimensions: [],
       order: {},
     }),
-    [alertStage, selectedAlertStatusTab, dateRangeValues]
+    [alertStage, alertSeverity, selectedAlertStatusTab, dateRangeValues]
   );
 
   // Get total count for pagination
@@ -420,7 +458,13 @@ export const useActiveAlerts = (filters?: {
     countQueryConfig,
     undefined,
     filters?.dateRange?.from && filters?.dateRange?.to ? true : false,
-    [alertStage, selectedAlertStatusTab, fromDateString, toDateString]
+    [
+      alertStage,
+      alertSeverity,
+      selectedAlertStatusTab,
+      fromDateString,
+      toDateString,
+    ]
   );
 
   // Extract total count from count query

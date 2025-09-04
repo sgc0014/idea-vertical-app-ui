@@ -8,7 +8,14 @@ import {
 
 // Re-export AlertStatusFilter for external use
 export type { AlertStatusFilter };
-import { Cog, Grid3X3, ShieldCheck, Timer } from "lucide-react";
+import {
+  Cog,
+  Grid3X3,
+  ShieldCheck,
+  Timer,
+  AlertTriangle,
+  Zap,
+} from "lucide-react";
 import { DateRange } from "@/components/ui/date-range-picker";
 import { useToast } from "@/hooks/use-toast";
 import { formatDateTime } from "@/lib/utils";
@@ -31,6 +38,12 @@ const alertStageOptions = [
   { label: "Process Anomalies", value: "process_anomalies", icon: ShieldCheck },
   { label: "Quality Anomalies", value: "quality_anomalies", icon: Timer },
 ];
+
+const alertSeverityOptions = [
+  { label: "All", value: "all", icon: Grid3X3 },
+  { label: "Critical", value: "critical", icon: Zap },
+  { label: "Warning", value: "warning", icon: AlertTriangle },
+];
 const tabOptions = [
   { label: "Active", value: "active" },
   { label: "Acknowledged", value: "acknowledged" },
@@ -41,6 +54,7 @@ export const useAlertManagement = (filterBy?: { value: string }) => {
   const [alertStatusFilter, setAlertStatusFilter] =
     useState<AlertStatusFilter>("active");
   const [alertStage, setAlertStage] = useState<string>("all");
+  const [alertSeverity, setAlertSeverity] = useState<string>("all");
   const [selectedAlertStatusTab, setSelectedAlertStatusTab] =
     useState<string>("active");
   const [dateRange, setDateRange] = useState<DateRange>({
@@ -65,6 +79,7 @@ export const useAlertManagement = (filterBy?: { value: string }) => {
   } = useActiveAlerts({
     dateRange,
     alertStage,
+    alertSeverity,
     selectedAlertStatusTab,
     page: currentPage,
     pageSize,
@@ -130,7 +145,6 @@ export const useAlertManagement = (filterBy?: { value: string }) => {
           onSuccess: () => {
             setIsUpdatingStatus(false);
             // Refetch to ensure data consistency with server
-            // refetch();
             toast({
               title: "Success",
               description: "Alert updated successfully",
@@ -139,7 +153,6 @@ export const useAlertManagement = (filterBy?: { value: string }) => {
           onError: (error) => {
             setIsUpdatingStatus(false);
             // Revert optimistic update on error
-            // refetch();
             console.error(`Failed to update alert status to ${status}:`, error);
             toast({
               title: "Error",
@@ -150,7 +163,7 @@ export const useAlertManagement = (filterBy?: { value: string }) => {
         }
       );
     },
-    [updateAlertStatusMutation, refetch, toast]
+    [updateAlertStatusMutation, toast]
   );
 
   const acknowledgeAlert = useCallback(
@@ -171,7 +184,6 @@ export const useAlertManagement = (filterBy?: { value: string }) => {
 
   // Pagination control functions
   const handlePageChange = useCallback((page: number) => {
-    console.log("AlertManagement: Changing page to", page);
     setCurrentPage(page);
   }, []);
 
@@ -183,6 +195,11 @@ export const useAlertManagement = (filterBy?: { value: string }) => {
   // Reset page when filters change
   const handleSetAlertStage = useCallback((stage: string) => {
     setAlertStage(stage);
+    setCurrentPage(1);
+  }, []);
+
+  const handleSetAlertSeverity = useCallback((severity: string) => {
+    setAlertSeverity(severity);
     setCurrentPage(1);
   }, []);
 
@@ -210,6 +227,9 @@ export const useAlertManagement = (filterBy?: { value: string }) => {
     alertStage,
     setAlertStage: handleSetAlertStage,
     alertStageOptions,
+    alertSeverity,
+    setAlertSeverity: handleSetAlertSeverity,
+    alertSeverityOptions,
     selectedAlertStatusTab,
     setSelectedAlertStatusTab: handleSetSelectedAlertStatusTab,
     tabOptions,

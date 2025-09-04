@@ -33,6 +33,9 @@ export default function AlertSection() {
     alertStage,
     setAlertStage,
     alertStageOptions,
+    alertSeverity,
+    setAlertSeverity,
+    alertSeverityOptions,
     selectedAlertStatusTab,
     setSelectedAlertStatusTab,
     tabOptions,
@@ -51,6 +54,7 @@ export default function AlertSection() {
           System Alerts
         </h2>
       </div>
+
       <div className="flex items-center justify-between ">
         <div className="flex items-center gap-2">
           <DateRangePicker
@@ -91,25 +95,55 @@ export default function AlertSection() {
               </SelectContent>
             </Select>
           </div>
-        </div>
-        <Tabs
-          value={selectedAlertStatusTab}
-          onValueChange={setSelectedAlertStatusTab}
-          className=""
-        >
-          <TabsList className="h-[36px] w-auto bg-graySecondary p-1 gap-1 rounded-sm justify-start">
-            {tabOptions.map((tab) => (
-              <TabsTrigger
-                value={tab.value}
-                key={tab.value}
-                className="h-7 w-28 text-sm rounded-sm data-[state=active]:bg-white data-[state=active]:text-text   data-[state=inactive]:text-text/40 after:content-none"
+          {/* Alerts severity dropdown */}
+          <div className="w-[200px]">
+            <Select value={alertSeverity} onValueChange={setAlertSeverity}>
+              <SelectTrigger
+                className="justify-between font-medium"
+                iconClassName="w-4 h-4"
               >
-                {tab.label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
+                <div className="flex items-center gap-3">
+                  <AlertCircle size={"16px"} />
+                  <SelectValue
+                    placeholder="Select Alert Severity"
+                    className="text-gray-500 font-medium text-sm placeholder:text-gray-500"
+                  />
+                </div>
+              </SelectTrigger>
+              <SelectContent>
+                {alertSeverityOptions.map((severity) => (
+                  <SelectItem
+                    icon={severity.icon}
+                    key={severity.value}
+                    value={severity.value}
+                    className="font-medium"
+                    iconClassName="w-4 h-4 text-gray-900"
+                  >
+                    {severity.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
       </div>
+      <Tabs
+        value={selectedAlertStatusTab}
+        onValueChange={setSelectedAlertStatusTab}
+        className=""
+      >
+        <TabsList className="h-[36px] w-auto bg-graySecondary p-1 gap-1 rounded-sm justify-start dark:bg-gray-50">
+          {tabOptions.map((tab) => (
+            <TabsTrigger
+              value={tab.value}
+              key={tab.value}
+              className="h-7 w-28 text-sm rounded-sm data-[state=active]:bg-white dark:data-[state=active]:bg-gray-100 data-[state=active]:text-text   data-[state=inactive]:text-text/40 after:content-none"
+            >
+              {tab.label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
 
       {isLoading ? (
         <div className="rounded-lg p-6 bg-white dark:bg-background">
@@ -146,6 +180,7 @@ export default function AlertSection() {
                   key={alert.id}
                   alert={alert}
                   allowAnalysisToExpand={true}
+                  className="bg-sidebar dark:bg-gray-50 rounded-lg "
                   actionButtons={
                     alert.status.toLowerCase() !==
                     ("acknowledged" as AlertStatusFilter) ? (
