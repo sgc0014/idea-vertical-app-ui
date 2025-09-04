@@ -11,6 +11,7 @@ export type { AlertStatusFilter };
 import { Cog, Grid3X3, ShieldCheck, Timer } from "lucide-react";
 import { DateRange } from "@/components/ui/date-range-picker";
 import { useToast } from "@/hooks/use-toast";
+import { formatDateTime } from "@/lib/utils";
 export interface Alert {
   id: string;
   title: string;
@@ -87,7 +88,7 @@ export const useAlertManagement = (filterBy?: { value: string }) => {
           | "warning"
           | "info",
         type: item["ANOMALY_NUMBER.anomaly_type"]?.toLowerCase(),
-        time: "Recent", // You might want to add a timestamp field to your Cube.js data
+        time: formatDateTime(item["ANOMALY_NUMBER.updated_at"]),
         status: item["ANOMALY_NUMBER.status"],
         lot: item["ANOMALY_NUMBER.lot_number"],
         stage: item["ANOMALY_NUMBER.process_stage"] || "Unknown",
