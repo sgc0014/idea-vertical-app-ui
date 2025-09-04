@@ -92,10 +92,13 @@ export const useCubeQuery = (
     return (
       response?.message === "Continue wait" ||
       response?.data?.message === "Continue wait" ||
+      response?.error === "Continue wait" ||
       (response?.data &&
         Array.isArray(response.data) &&
         response.data.length === 0 &&
-        response.message?.toLowerCase().includes("wait"))
+        response.message?.toLowerCase().includes("wait")) ||
+      (response?.error &&
+        response.error.toLowerCase().includes("continue wait"))
     );
   };
 
