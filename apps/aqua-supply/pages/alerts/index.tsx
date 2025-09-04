@@ -57,7 +57,7 @@ function AlertPageContent() {
             isSettingsCollapsed ? "flex-1" : "flex-1 min-w-0"
           )}
         >
-          <div className="h-[calc(100vh-9rem)] overflow-y-auto border border-gray-secondary rounded-lg shadow-none">
+          <div className="h-[calc(100vh-9rem)]  overflow-y-hidden border border-gray-secondary rounded-lg shadow-none">
             <AlertSection />
           </div>
         </div>

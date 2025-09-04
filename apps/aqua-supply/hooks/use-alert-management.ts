@@ -32,19 +32,19 @@ export interface Alert {
   status: string;
 }
 
-const alertStageOptions = [
+export const alertStageOptions = [
   { label: "All Types", value: "all", icon: Grid3X3 },
   { label: "Yield Anomalies", value: "yield_anomalies", icon: Cog },
   { label: "Process Anomalies", value: "process_anomalies", icon: ShieldCheck },
   { label: "Quality Anomalies", value: "quality_anomalies", icon: Timer },
 ];
 
-const alertSeverityOptions = [
+export const alertSeverityOptions = [
   { label: "All", value: "all", icon: Grid3X3 },
   { label: "Critical", value: "critical", icon: Zap },
   { label: "Warning", value: "warning", icon: AlertTriangle },
 ];
-const tabOptions = [
+export const tabOptions = [
   { label: "Active", value: "active" },
   { label: "Acknowledged", value: "acknowledged" },
 ];
@@ -57,9 +57,14 @@ export const useAlertManagement = (filterBy?: { value: string }) => {
   const [alertSeverity, setAlertSeverity] = useState<string>("all");
   const [selectedAlertStatusTab, setSelectedAlertStatusTab] =
     useState<string>("active");
-  const [dateRange, setDateRange] = useState<DateRange>({
-    from: new Date(),
-    to: new Date(),
+  const [dateRange, setDateRange] = useState<DateRange>(() => {
+    const today = new Date();
+    const lastWeek = new Date();
+    lastWeek.setDate(today.getDate() - 7);
+    return {
+      from: lastWeek,
+      to: today,
+    };
   });
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
 

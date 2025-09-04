@@ -5,6 +5,11 @@ import { useMemo } from "react";
 import { MainResponse } from "./types";
 import { AlertSettingsPayload } from "@/contexts/alert-context";
 import { useCubeQuery } from "./useCubeQuery";
+import {
+  alertSeverityOptions,
+  alertStageOptions,
+  tabOptions,
+} from "../use-alert-management";
 
 // TypeScript types based on the API response structure
 export interface AlertTypeResponse {
@@ -269,45 +274,32 @@ export const useUpdateAlertStatus = () => {
 
 // Helper function to map alert stage to anomaly type values
 const mapAlertStageToAnomalyTypes = (alertStage: string): string[] => {
-  switch (alertStage) {
-    case "yield_anomalies":
-      return ["YIELD_ANOMALIES"];
-    case "process_anomalies":
-      return ["PROCESS_ISSUES"];
-    case "quality_anomalies":
-      return ["QUALITY_ISSUES"];
-    case "all":
-    default:
-      return ["PROCESS_ISSUES", "QUALITY_ISSUES", "YIELD_ANOMALIES"];
+  if (alertStage === "all") {
+    return alertStageOptions
+      .filter((stage) => stage.value !== "all")
+      .map((stage) => stage.value.toUpperCase());
   }
+  return [alertStage.toUpperCase()];
 };
 
 // Helper function to map alert severity to severity values
 const mapAlertSeverityToSeverityTypes = (alertSeverity: string): string[] => {
-  switch (alertSeverity) {
-    case "critical":
-      return ["CRITICAL"];
-    case "warning":
-      return ["WARNING"];
-    case "info":
-      return ["INFO"];
-    case "all":
-    default:
-      return ["CRITICAL", "WARNING", "INFO"];
+  if (alertSeverity === "all") {
+    return alertSeverityOptions
+      .filter((severity) => severity.value !== "all")
+      .map((severity) => severity.value.toUpperCase());
   }
+  return [alertSeverity.toUpperCase()];
 };
 
 // Helper function to map selected alert status tab to status values
 const mapAlertStatusTabToStatus = (selectedTab: string): string[] => {
-  switch (selectedTab) {
-    case "active":
-      return ["ACTIVE"];
-    case "acknowledged":
-      return ["ACKNOWLEDGED"];
-    case "all":
-    default:
-      return ["ACTIVE", "ACKNOWLEDGED"];
+  if (selectedTab === "all") {
+    return tabOptions
+      .filter((tab) => tab.value !== "all")
+      .map((tab) => tab.value.toUpperCase());
   }
+  return [selectedTab.toUpperCase()];
 };
 
 // Get all active alerts using useCubeQuery with dynamic filters

@@ -48,7 +48,7 @@ export default function AlertSection() {
   } = useAlertManagement();
 
   return (
-    <div className="rounded-lg p-6 bg-white dark:bg-background space-y-4 overflow-y-hidden">
+    <div className="rounded-lg p-6   bg-white dark:bg-background space-y-4 overflow-y-hidden">
       <div className="flex items-center justify-between ">
         <h2 className="text-xl font-semibold text-foreground dark:text-text">
           System Alerts
