@@ -195,20 +195,29 @@ export const ColumnFilter: React.FC<ColumnFilterProps> = ({
           searchValue
         );
 
-        let newOptions: Array<{ label: string; value: string | number }>;
-        if (resetPagination) {
-          newOptions = result.options;
-        } else {
-          newOptions = [...filterOptions, ...result.options];
-        }
+        // Use functional update to avoid dependency on filterOptions
+        setFilterOptions((prevOptions) => {
+          let newOptions: Array<{ label: string; value: string | number }>;
+          if (resetPagination) {
+            newOptions = result.options;
+          } else {
+            newOptions = [...prevOptions, ...result.options];
+          }
 
-        // Remove duplicates based on value
-        const uniqueOptions = newOptions.filter(
-          (option, index, self) =>
-            index === self.findIndex((o) => o.value === option.value)
-        );
+          // Remove duplicates based on value
+          const uniqueOptions = newOptions.filter(
+            (option, index, self) =>
+              index === self.findIndex((o) => o.value === option.value)
+          );
 
-        setFilterOptions(uniqueOptions);
+          // Update parent component with the new options
+          if (onFilterOptionsUpdate) {
+            onFilterOptionsUpdate(column.key, uniqueOptions);
+          }
+
+          return uniqueOptions;
+        });
+
         setPagination((prev) => ({
           ...prev,
           page: resetPagination ? 1 : prev.page + 1,
@@ -216,11 +225,6 @@ export const ColumnFilter: React.FC<ColumnFilterProps> = ({
           loading: false,
           total: result.total,
         }));
-
-        // Update parent component
-        if (onFilterOptionsUpdate) {
-          onFilterOptionsUpdate(column.key, uniqueOptions);
-        }
       } catch (error) {
         console.error(
           `Failed to load filter options for ${column.key}:`,
@@ -239,7 +243,6 @@ export const ColumnFilter: React.FC<ColumnFilterProps> = ({
       pagination.page,
       pagination.hasMore,
       pagination.loading,
-      filterOptions,
     ]
   );
 
