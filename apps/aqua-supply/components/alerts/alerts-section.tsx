@@ -1,4 +1,3 @@
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   AlertStatusFilter,
@@ -18,13 +17,13 @@ import {
   Clock,
   Grid3X3,
   Loader2,
-  Sparkles,
   User,
   UserCheck,
 } from "lucide-react";
 import { DateRangePicker } from "../ui/date-range-picker";
 import { Tooltip } from "@workspace/ui/components/tooltip";
 import AlertsPagination from "./alerts-pagination";
+import { Badge } from "@workspace/ui/components/badge";
 const RenderIcon = ({
   icon: IconComponent,
   className,
@@ -225,12 +224,12 @@ export default function AlertSection() {
                 {/* Action Buttons */}
                 <div className="flex items-center justify-end gap-2">
                   <Button
-                    variant="secondary"
                     size="sm"
-                    className="h-8 bg-gray-secondary px-3 text-foreground"
+                    onClick={() => acknowledgeAlert(alert)}
+                    className="h-8 px-3 bg-primary hover:bg-primary-lighter text-white"
                   >
-                    <Sparkles className="h-3 w-3 mr-1" />
-                    Show AI Analysis
+                    <User className="h-3 w-3 mr-1" />
+                    Acknowledge
                   </Button>
 
                   {alert.status.toLowerCase() !==

@@ -4,6 +4,7 @@ import { getIconComponent } from "@/lib/icon-mapper";
 import { isNumber } from "@/utilities/string";
 import scrollStyles from "@/styles/components/ui/scrollbar.module.css";
 import { ColumnFilter } from "./column-filter";
+import SuggestPODialog from "./suggest-po-dialog";
 
 // Types for data table
 export interface DataTableColumn {
@@ -110,6 +111,38 @@ export interface DataTableConfig {
   data: any[];
   sortable?: boolean;
   filterable?: boolean;
+  actions?: {
+    enabled: boolean;
+    title?: string;
+    width?: string;
+    buttons: Array<{
+      key: string;
+      label: string;
+      icon?: string; // key from icon-mapper
+      type?: "custom" | "suggestPO";
+      variant?:
+        | "default"
+        | "destructive"
+        | "outline"
+        | "secondary"
+        | "ghost"
+        | "link";
+      size?: "default" | "sm" | "lg" | "icon";
+      condition?: {
+        field: string;
+        operator:
+          | "equals"
+          | "notEquals"
+          | "greaterThan"
+          | "lessThan"
+          | "contains"
+          | "isNull"
+          | "isNotNull";
+        value?: any;
+      };
+      onClick?: (row: any, index: number) => void; // Made optional since suggestPO type doesn't need it
+    }>;
+  };
   pagination?: {
     enabled: boolean;
     pageSize: number;
@@ -294,6 +327,142 @@ const SortableHeader: React.FC<{
         </div>
       )}
     </button>
+  );
+};
+
+// Actions cell component
+const ActionsCell: React.FC<{
+  actions: DataTableConfig["actions"];
+  row: any;
+  index: number;
+}> = ({ actions, row, index }) => {
+  const [suggestPODialogOpen, setSuggestPODialogOpen] = useState(false);
+
+  if (!actions?.enabled || !actions.buttons) return null;
+
+  const evaluateCondition = (condition: any, row: any) => {
+    if (!condition) return true;
+
+    const fieldValue = row[condition.field];
+
+    switch (condition.operator) {
+      case "equals":
+        return fieldValue === condition.value;
+      case "notEquals":
+        return fieldValue !== condition.value;
+      case "greaterThan":
+        return fieldValue > condition.value;
+      case "lessThan":
+        return fieldValue < condition.value;
+      case "contains":
+        return (
+          typeof fieldValue === "string" && fieldValue.includes(condition.value)
+        );
+      case "isNull":
+        return (
+          fieldValue === null || fieldValue === undefined || fieldValue === ""
+        );
+      case "isNotNull":
+        return (
+          fieldValue !== null && fieldValue !== undefined && fieldValue !== ""
+        );
+      default:
+        return true;
+    }
+  };
+
+  const getButtonVariantClasses = (variant: string = "default") => {
+    switch (variant) {
+      case "destructive":
+        return "bg-red-600 text-white hover:bg-red-700";
+      case "outline":
+        return "border border-border bg-background hover:bg-muted";
+      case "secondary":
+        return "bg-muted text-muted-foreground hover:bg-muted/80";
+      case "ghost":
+        return "hover:bg-muted";
+      case "link":
+        return "text-blue-600 hover:text-blue-700 underline";
+      default:
+        return "bg-blue-600 text-white hover:bg-blue-700";
+    }
+  };
+
+  const getButtonSizeClasses = (size: string = "default") => {
+    switch (size) {
+      case "sm":
+        return "h-7 px-2 text-xs";
+      case "lg":
+        return "h-10 px-4 text-sm";
+      case "icon":
+        return "h-8 w-8 p-0";
+      default:
+        return "h-8 px-3 text-xs";
+    }
+  };
+
+  const handleButtonClick = (button: any) => {
+    if (button.type === "suggestPO") {
+      setSuggestPODialogOpen(true);
+    } else if (button.onClick) {
+      button.onClick(row, index);
+    }
+  };
+
+  const visibleButtons = actions.buttons.filter((button) =>
+    evaluateCondition(button.condition, row)
+  );
+
+  // Always render the cell, even if no buttons are visible
+  return (
+    <>
+      <td
+        className="p-4 align-middle bg-background-second [&:has([role=checkbox])]:pr-0"
+        style={{
+          width: actions.width || "120px",
+          textAlign: "center",
+        }}
+      >
+        <div className="flex items-center justify-center gap-1">
+          {visibleButtons.map((button) => {
+            const IconComponent = button.icon
+              ? getIconComponent(button.icon)
+              : null;
+
+            return (
+              <button
+                key={button.key}
+                onClick={() => handleButtonClick(button)}
+                className={cn(
+                  "inline-flex items-center justify-center rounded-md font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+                  getButtonVariantClasses(button.variant),
+                  getButtonSizeClasses(button.size)
+                )}
+                title={button.label}
+              >
+                {IconComponent && <IconComponent className="w-3 h-3" />}
+                {button.size !== "icon" && (
+                  <span className={cn(IconComponent && "ml-1")}>
+                    {button.label}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </td>
+
+      {/* SuggestPO Dialog */}
+      <SuggestPODialog
+        isOpen={suggestPODialogOpen}
+        onClose={() => setSuggestPODialogOpen(false)}
+        rowData={row}
+        onSuccess={(result) => {
+          console.log("PO recommendation successful:", result);
+          // You can add additional success handling here
+        }}
+      />
+    </>
   );
 };
 
@@ -763,7 +932,9 @@ export const DataTable: React.FC<DataTableProps> = ({
                           column.align === "left" && "text-left",
                           !column.align && "text-left",
                           index === 0 && "rounded-tl-md",
-                          index === config.columns.length - 1 && "rounded-tr-md"
+                          index === config.columns.length - 1 &&
+                            !config.actions?.enabled &&
+                            "rounded-tr-md"
                         )}
                         style={{
                           color: config.tableStyle?.headerStyle?.textColor,
@@ -795,6 +966,26 @@ export const DataTable: React.FC<DataTableProps> = ({
                         )}
                       </th>
                     ))}
+                    {/* Actions Column Header */}
+                    {config.actions?.enabled && (
+                      <th
+                        className={cn(
+                          "h-12 px-4 pt-3 pb-2 bg-background-second align-top font-medium text-muted-foreground bg-muted/30 [&:has([role=checkbox])]:pr-0 text-center rounded-tr-md"
+                        )}
+                        style={{
+                          color: config.tableStyle?.headerStyle?.textColor,
+                          fontSize: config.tableStyle?.headerStyle?.fontSize,
+                          fontWeight:
+                            config.tableStyle?.headerStyle?.fontWeight,
+                          textAlign: "center",
+                          width: config.actions.width || "120px",
+                        }}
+                      >
+                        <div className="text-xs font-medium text-muted-foreground uppercase tracking-wider w-full text-center">
+                          {config.actions.title || "Actions"}
+                        </div>
+                      </th>
+                    )}
                   </tr>
 
                   {/* Filter Row */}
@@ -811,6 +1002,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                             !column.align && "text-left",
                             index === 0 && "rounded-tl-md",
                             index === config.columns.length - 1 &&
+                              !config.actions?.enabled &&
                               "rounded-tr-md"
                           )}
                           style={{
@@ -842,6 +1034,20 @@ export const DataTable: React.FC<DataTableProps> = ({
                           </div>
                         </th>
                       ))}
+                      {/* Actions Column Filter (empty) */}
+                      {config.actions?.enabled && (
+                        <th
+                          className={cn(
+                            "h-10 px-4 bg-muted align-middle [&:has([role=checkbox])]:pr-0 text-center rounded-tr-md"
+                          )}
+                          style={{
+                            width: config.actions.width || "120px",
+                            textAlign: "center",
+                          }}
+                        >
+                          {/* Empty filter cell for actions column */}
+                        </th>
+                      )}
                     </tr>
                   )}
                 </thead>
@@ -861,12 +1067,28 @@ export const DataTable: React.FC<DataTableProps> = ({
                             <div className="h-4 bg-muted rounded w-full animate-pulse" />
                           </td>
                         ))}
+                        {/* Actions Column Loading Skeleton */}
+                        {config.actions?.enabled && (
+                          <td
+                            key={`loading-${rowIndex}-actions`}
+                            className="p-4 align-middle bg-background-second [&:has([role=checkbox])]:pr-0"
+                            style={{
+                              width: config.actions.width || "120px",
+                              textAlign: "center",
+                            }}
+                          >
+                            <div className="h-4 bg-muted rounded w-16 animate-pulse mx-auto" />
+                          </td>
+                        )}
                       </tr>
                     ))
                   ) : paginatedData.length === 0 ? (
                     <tr className="bg-background-second transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted">
                       <td
-                        colSpan={config.columns.length}
+                        colSpan={
+                          config.columns.length +
+                          (config.actions?.enabled ? 1 : 0)
+                        }
                         className="h-24 px-4 text-center text-muted-foreground bg-background-second"
                       >
                         {config.emptyMessage || "No data available"}
@@ -891,6 +1113,15 @@ export const DataTable: React.FC<DataTableProps> = ({
                             index={index}
                           />
                         ))}
+                        {/* Actions Column */}
+                        {config.actions?.enabled && (
+                          <ActionsCell
+                            key={`actions-${index}`}
+                            actions={config.actions}
+                            row={row}
+                            index={index}
+                          />
+                        )}
                       </tr>
                     ))
                   )}

@@ -1,0 +1,62 @@
+import { Alert } from "@/components/alerts/alert-card";
+
+export interface AnomalyData {
+  "ANOMALY_NUMBER.anomaly_root_cause": string;
+  "ANOMALY_NUMBER.anomaly_severity": string;
+  "ANOMALY_NUMBER.anomaly_type": string;
+  "ANOMALY_NUMBER.customer_po": string;
+  "ANOMALY_NUMBER.lot_number": string;
+  "ANOMALY_NUMBER.message": string;
+  "ANOMALY_NUMBER.process_stage": string;
+  "ANOMALY_NUMBER.sku": string;
+  "ANOMALY_NUMBER.status": string;
+  "ANOMALY_NUMBER.title": string;
+}
+
+export function transformAnomalyToAlert(
+  anomalyData: AnomalyData,
+  index?: number
+): Alert {
+  // Generate a unique ID from the anomaly data (matching the working pattern)
+  const id = `${anomalyData["ANOMALY_NUMBER.lot_number"]}-${index || 0}`;
+
+  // Use the same severity mapping as the working implementation
+  const severity = anomalyData[
+    "ANOMALY_NUMBER.anomaly_severity"
+  ]?.toLowerCase() as "critical" | "warning" | "info";
+
+  // Use stage as-is (matching the working pattern)
+  const stage = anomalyData["ANOMALY_NUMBER.process_stage"] || "Unknown";
+
+  // Use message as description (matching the working pattern)
+  const description =
+    anomalyData["ANOMALY_NUMBER.message"] || "Anomaly detected in the process";
+
+  // Determine if alert is acknowledged based on status
+  const acknowledged = anomalyData["ANOMALY_NUMBER.status"] === "ACKNOWLEDGED";
+
+  // Use "Recent" as time (matching the working pattern)
+  const time = "Recent";
+
+  return {
+    id,
+    title: anomalyData["ANOMALY_NUMBER.title"] || "Anomaly Detected",
+    description,
+    severity,
+    type: anomalyData["ANOMALY_NUMBER.anomaly_type"]?.toLowerCase(),
+    time,
+    lot: anomalyData["ANOMALY_NUMBER.lot_number"],
+    stage,
+    acknowledged,
+    customer_po: anomalyData["ANOMALY_NUMBER.customer_po"],
+    product_sku: anomalyData["ANOMALY_NUMBER.sku"],
+  };
+}
+
+export function transformAnomaliesToAlerts(
+  anomaliesData: AnomalyData[]
+): Alert[] {
+  return anomaliesData.map((item, index) =>
+    transformAnomalyToAlert(item, index)
+  );
+}

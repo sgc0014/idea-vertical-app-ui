@@ -121,6 +121,38 @@ export interface DashboardItem {
         color?: string;
         size?: number;
       };
+      actions?: {
+        enabled: boolean;
+        title?: string;
+        width?: string;
+        buttons: Array<{
+          key: string;
+          label: string;
+          icon?: string;
+          type?: "custom" | "suggestPO";
+          variant?:
+            | "default"
+            | "destructive"
+            | "outline"
+            | "secondary"
+            | "ghost"
+            | "link";
+          size?: "default" | "sm" | "lg" | "icon";
+          condition?: {
+            field: string;
+            operator:
+              | "equals"
+              | "notEquals"
+              | "greaterThan"
+              | "lessThan"
+              | "contains"
+              | "isNull"
+              | "isNotNull";
+            value?: any;
+          };
+          onClick?: (row: any, index: number) => void;
+        }>;
+      };
       columns: Array<{
         key: string;
         title: string;
@@ -292,8 +324,24 @@ export interface DashboardItem {
         title?: string;
         subtitle?: string;
         dataSource: {
-          source: "api";
-          apiEndpoint: string;
+          source: "cube" | "api";
+          cubeQuery?: {
+            measures: string[];
+            dimensions: string[];
+            filters: Array<{
+              member: string;
+              operator: string;
+              values?: string[];
+            }>;
+            timeDimensions: Array<{
+              dimension: string;
+              dateRange?: [string, string];
+              granularity?: string;
+            }>;
+            order?: Record<string, "asc" | "desc">;
+            limit?: number;
+          };
+          apiEndpoint?: string;
           method?: "GET" | "POST";
           headers?: Record<string, string>;
           body?: any;
@@ -467,7 +515,7 @@ const mockDashboards: Dashboard[] = [
             alignment: "left",
             color: "#1984FF", // Blue
             backgroundColor: "#ffffff",
-            borderColor: "#e5e7eb",
+            borderColor: "hsl(var(--border))",
             borderRadius: 8,
             titleFontSize: "14px",
             valueFontSize: "28px",
@@ -607,7 +655,7 @@ const mockDashboards: Dashboard[] = [
             alignment: "left",
             color: "#1CDBC7", // Green
             backgroundColor: "#ffffff",
-            borderColor: "#e5e7eb",
+            borderColor: "hsl(var(--border))",
             borderRadius: 8,
             titleFontSize: "14px",
             valueFontSize: "28px",
@@ -639,6 +687,13 @@ const mockDashboards: Dashboard[] = [
                   {
                     key: "lot_name",
                     title: "Lot Name",
+                    type: "text",
+                    sortable: true,
+                    width: "150px",
+                  },
+                  {
+                    key: "sale_orders",
+                    title: "Customer PO",
                     type: "text",
                     sortable: true,
                     width: "150px",
@@ -681,6 +736,26 @@ const mockDashboards: Dashboard[] = [
                   pageSizeOptions: [5, 10, 25, 50],
                 },
                 emptyMessage: "No active lot data found",
+                actions: {
+                  enabled: true,
+                  title: "Actions",
+                  width: "120px",
+                  buttons: [
+                    {
+                      key: "suggest-po",
+                      label: "Suggest PO",
+                      icon: "brain",
+                      type: "suggestPO",
+                      variant: "outline",
+                      size: "sm",
+                      condition: {
+                        field: "sale_orders",
+                        operator: "equals",
+                        value: null,
+                      },
+                    },
+                  ],
+                },
               },
             },
             data: [
@@ -694,6 +769,7 @@ const mockDashboards: Dashboard[] = [
                     "ACTIVE_LOT_IN_GRADING.status",
                     "ACTIVE_LOT_IN_GRADING.last_reading_date",
                     "ACTIVE_LOT_IN_GRADING.total_weight",
+                    "ACTIVE_LOT_IN_GRADING.sale_orders",
                   ],
                   filters: [],
                   order: {
@@ -770,7 +846,7 @@ const mockDashboards: Dashboard[] = [
             alignment: "left",
             color: "#FF617D", // Pink
             backgroundColor: "#ffffff",
-            borderColor: "#e5e7eb",
+            borderColor: "hsl(var(--border))",
             borderRadius: 8,
             titleFontSize: "14px",
             valueFontSize: "28px",
@@ -847,7 +923,7 @@ const mockDashboards: Dashboard[] = [
             alignment: "left",
             color: "#8b5cf6",
             backgroundColor: "#ffffff",
-            borderColor: "#e5e7eb",
+            borderColor: "hsl(var(--border))",
             borderRadius: 8,
             titleFontSize: "14px",
             valueFontSize: "28px",
@@ -891,7 +967,7 @@ const mockDashboards: Dashboard[] = [
         isEditable: true,
       },
       {
-        id: "chart-1753948142522",
+        id: "chart-1753948142342",
         type: "number",
         title: "Unassigned Packing SKUs",
         description: "Total number of unassigned packing SKUs",
@@ -913,7 +989,7 @@ const mockDashboards: Dashboard[] = [
             alignment: "left",
             color: "#3637FF", // Purple
             backgroundColor: "#ffffff",
-            borderColor: "#e5e7eb",
+            borderColor: "hsl(var(--border))",
             borderRadius: 8,
             titleFontSize: "14px",
             valueFontSize: "28px",
@@ -973,6 +1049,26 @@ const mockDashboards: Dashboard[] = [
                   pageSizeOptions: [5, 10, 25, 50],
                 },
                 emptyMessage: "No unassigned packing SKUs data found",
+                actions: {
+                  enabled: true,
+                  title: "Actions",
+                  width: "120px",
+                  buttons: [
+                    {
+                      key: "suggest-po",
+                      label: "Suggest PO",
+                      icon: "brain",
+                      type: "suggestPO",
+                      variant: "outline",
+                      size: "sm",
+                      condition: {
+                        field: "pack_sale_order",
+                        operator: "equals",
+                        value: null,
+                      },
+                    },
+                  ],
+                },
               },
             },
             data: [
@@ -1201,7 +1297,7 @@ const mockDashboards: Dashboard[] = [
               rowStyle: {
                 backgroundColor: "#ffffff",
                 hoverBackgroundColor: "#f9fafb",
-                borderColor: "#e5e7eb",
+                borderColor: "hsl(var(--border))",
               },
             },
           },
@@ -1253,7 +1349,7 @@ const mockDashboards: Dashboard[] = [
             titleIcon: "Package", // Icon to display beside the title
             subtitle: "Real-time metrics for Lot: {{lotNumber}}",
             lotNumber: "5P2-464",
-            borderColor: "#e5e7eb", // Very thin border color matching number charts
+            borderColor: "hsl(var(--border))", // Very thin border color matching number charts
             filters: [
               {
                 label: "SKU",
@@ -1673,17 +1769,47 @@ const mockDashboards: Dashboard[] = [
               title: "AI Insights & Recommendations",
               subtitle: "Smart analysis for production optimization",
               dataSource: {
-                source: "api",
-                apiEndpoint: "/api/recommendations/production",
-                method: "GET",
-                headers: {
-                  "Content-Type": "application/json",
+                source: "cube",
+                cubeQuery: {
+                  measures: [],
+                  dimensions: [
+                    "ANOMALY_NUMBER.title",
+                    "ANOMALY_NUMBER.status",
+                    "ANOMALY_NUMBER.anomaly_type",
+                    "ANOMALY_NUMBER.anomaly_root_cause",
+                    "ANOMALY_NUMBER.lot_number",
+                    "ANOMALY_NUMBER.customer_po",
+                    "ANOMALY_NUMBER.anomaly_severity",
+                    "ANOMALY_NUMBER.process_stage",
+                    "ANOMALY_NUMBER.message",
+                    "ANOMALY_NUMBER.sku",
+                  ],
+                  filters: [
+                    {
+                      member: "ANOMALY_NUMBER.lot_number",
+                      operator: "contains",
+                      values: ["{{lotNumber}}"],
+                    },
+                    {
+                      member: "ANOMALY_NUMBER.customer_po",
+                      operator: "contains",
+                      values: ["{{customerPO}}"],
+                    },
+                    {
+                      member: "ANOMALY_NUMBER.sku",
+                      operator: "contains",
+                      values: ["{{sku}}"],
+                    },
+                  ],
+                  timeDimensions: [],
+                  order: {},
+                  limit: 5000,
                 },
               },
             },
           },
         },
-        position: { x: 0, y: 1.75, width: 12, height: 2.35 },
+        position: { x: 0, y: 1.75, width: 12, height: 2.65 },
         isResizable: true,
         isDraggable: true,
         isEditable: true,
