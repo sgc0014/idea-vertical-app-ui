@@ -1,7 +1,5 @@
 "use client";
 
-import { Button } from "@workspace/ui/components/button";
-import { Switch } from "@workspace/ui/components/switch";
 import {
   CookingStage,
   GradingStage,
@@ -19,11 +17,20 @@ import {
 import { useCubeQuery } from "@/hooks/data-fetching/useCubeQuery";
 import { useThresholdConfiguration } from "@/hooks/use-threshold-configuration";
 import { toast } from "@/hooks/use-toast";
+import { Button } from "@workspace/ui/components/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@workspace/ui/components/dialog";
 import InputWithLabel, {
   InputType,
 } from "@workspace/ui/components/input-with-label";
-import { Plus, X } from "lucide-react";
-import { useCallback, useMemo, useState, memo, useEffect, useRef } from "react";
+import { Switch } from "@workspace/ui/components/switch";
+import { ChevronLeft, ChevronRight, Plus, Trash2 } from "lucide-react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 // Custom hook for debounced onChange
 const useDebouncedCallback = (
@@ -60,6 +67,43 @@ const useDebouncedCallback = (
 
   return debouncedCallback;
 };
+
+// Simple pagination component for UI only (moved outside main component)
+const PaginationComponent = memo(
+  ({
+    currentPage,
+    totalPages,
+  }: {
+    currentPage: number;
+    totalPages: number;
+  }) => (
+    <div className="flex items-center justify-center space-x-2 py-4">
+      <Button
+        className="hover:bg-transparent"
+        variant="ghost"
+        size="sm"
+        disabled={currentPage === 1}
+      >
+        <ChevronLeft className="text-text" />
+        Previous
+      </Button>
+      <div className="border border-input bg-background-first py-1 px-3.5 rounded text-text">
+        {currentPage} of {totalPages}
+      </div>
+      <Button
+        className="hover:bg-transparent"
+        variant="ghost"
+        size="sm"
+        disabled={currentPage === totalPages}
+      >
+        Next
+        <ChevronRight className="text-text" />
+      </Button>
+    </div>
+  )
+);
+
+PaginationComponent.displayName = "PaginationComponent";
 
 function ThresholdConfiguration() {
   const {
@@ -261,7 +305,7 @@ function ThresholdConfiguration() {
             onClick={handleRemove}
             className="absolute top-2 right-2 h-6 w-6 p-0"
           >
-            <X className="h-4 w-4" />
+            <Trash2 className="h-4 w-4" />
           </Button>
         </div>
       );
@@ -561,23 +605,77 @@ function ThresholdConfiguration() {
           {/* Dynamic entries */}
           {entries?.length > 0 && (
             <div className="space-y-4 mb-6">
-              {entries.map(
-                (
-                  entry:
-                    | GradingStage
-                    | CookingStage
-                    | PackingStage
-                    | SoakingStage,
-                  index: number
-                ) => (
-                  <MemoizedEntry
-                    key={entry.id ?? `${stage.id}-${index}`}
-                    entry={entry}
-                    index={index}
-                    stage={stage}
-                    onRemove={removeDynamicEntry}
-                  />
-                )
+              {entries
+                .slice(0, 2)
+                .map(
+                  (
+                    entry:
+                      | GradingStage
+                      | CookingStage
+                      | PackingStage
+                      | SoakingStage,
+                    index: number
+                  ) => (
+                    <MemoizedEntry
+                      key={entry.id ?? `${stage.id}-${index}`}
+                      entry={entry}
+                      index={index}
+                      stage={stage}
+                      onRemove={removeDynamicEntry}
+                    />
+                  )
+                )}
+
+              {/* Show More Button */}
+              {entries.length > 2 && (
+                <div className="flex justify-center w-full">
+                  <Dialog>
+                    <DialogTrigger asChild>
+                      <Button
+                        className="w-full bg-white dark:bg-background-second"
+                        variant="outline"
+                        size="sm"
+                      >
+                        Show More
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent
+                      size="lg"
+                      className="max-h-[80vh] overflow-y-auto"
+                    >
+                      <DialogHeader>
+                        <DialogTitle>{stage.label} - All Entries</DialogTitle>
+                      </DialogHeader>
+
+                      <div className="space-y-4 max-h-[60vh] overflow-y-auto">
+                        {entries.map(
+                          (
+                            entry:
+                              | GradingStage
+                              | CookingStage
+                              | PackingStage
+                              | SoakingStage,
+                            index: number
+                          ) => (
+                            <MemoizedEntry
+                              key={entry.id ?? `${stage.id}-${index}`}
+                              entry={entry}
+                              index={index}
+                              stage={stage}
+                              onRemove={removeDynamicEntry}
+                            />
+                          )
+                        )}
+                      </div>
+
+                      {/* Pagination UI (static for demo) */}
+                      <PaginationComponent
+                        currentPage={1}
+                        totalPages={Math.ceil(entries.length / 5)}
+                      />
+                    </DialogContent>
+                  </Dialog>
+                </div>
               )}
             </div>
           )}
