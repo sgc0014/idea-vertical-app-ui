@@ -1,0 +1,93 @@
+import { useState } from "react";
+import { get } from "@/lib/http-client";
+
+export interface PORecommendation {
+  po_number: string;
+  confidence: "High" | "Medium" | "Low";
+  reason_for_confidence: string;
+  message: string;
+}
+
+export interface SuggestPOResponse {
+  status: number;
+  message: string;
+  data?: {
+    results: PORecommendation[];
+  };
+  success?: boolean;
+  error?: string;
+}
+
+export interface SuggestPORequest {
+  lot_number?: string;
+  sku?: string;
+  stage?: string;
+}
+
+export const useSuggestPO = () => {
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const suggestPO = async (
+    params: SuggestPORequest
+  ): Promise<SuggestPOResponse> => {
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      // Build query parameters - only add if values exist and are not empty
+      const queryParams = new URLSearchParams();
+      if (params.lot_number && params.lot_number.trim() !== "") {
+        queryParams.append("lot_number", params.lot_number);
+        // Add stage as "grading" when lot_number is provided
+        queryParams.append("stage", "grading");
+      }
+      if (params.sku && params.sku.trim() !== "") {
+        queryParams.append("sku", params.sku);
+        // Add stage as "packing" when SKU is provided
+        queryParams.append("stage", "packing");
+      }
+      // Only add stage from params if it's explicitly provided and no automatic stage was set
+      if (
+        params.stage &&
+        params.stage.trim() !== "" &&
+        !queryParams.has("stage")
+      ) {
+        queryParams.append("stage", params.stage);
+      }
+
+      // Make API call using the http-client
+      const response = await get<SuggestPOResponse>(
+        `/po-recommendation/recommend-po?${queryParams.toString()}`
+      );
+
+      // Transform the response to match our expected format
+      return {
+        status: response.status,
+        message: response.message || "Success",
+        success: response.status === 200,
+        data: response.data,
+        error: response.status !== 200 ? response.message : undefined,
+      };
+    } catch (err) {
+      const errorMessage =
+        err instanceof Error ? err.message : "An unexpected error occurred";
+      setError(errorMessage);
+
+      return {
+        status: 500,
+        message: errorMessage,
+        success: false,
+        error: errorMessage,
+      };
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return {
+    suggestPO,
+    isLoading,
+    error,
+  };
+};

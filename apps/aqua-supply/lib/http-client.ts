@@ -5,7 +5,6 @@ const SUPPLY_CHAIN_BASE_URL =
   process.env.NEXT_PUBLIC_SUPPLY_CHAIN_API_BASE_URL ||
   "https://api-supply-chain.ideaboxai.com/";
 
-
 interface RequestOptions extends RequestInit {
   params?: Record<string, string>;
   isMultiPartForm?: boolean;
@@ -29,9 +28,10 @@ export async function httpClient<T>(
   }
 
   // Add query parameters if they exist
-  const url = endpoint.includes("/alerts/")
-    ? new URL(endpoint, SUPPLY_CHAIN_BASE_URL)
-    : new URL(endpoint, BASE_URL);
+  const url =
+    endpoint.includes("/alerts/") || endpoint.includes("/po-recommendation/")
+      ? new URL(endpoint, SUPPLY_CHAIN_BASE_URL)
+      : new URL(endpoint, BASE_URL);
   if (params) {
     Object.entries(params).forEach(([key, value]) => {
       if (Array.isArray(value)) {
