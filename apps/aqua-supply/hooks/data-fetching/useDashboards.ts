@@ -123,15 +123,16 @@ export interface DashboardItem {
       title?: string;
       placeholder?: string;
       searchResults?: Array<{
-        id: string;
-        poNumber: string;
-        customer: string;
-        status: "pending" | "assigned" | "completed";
-        date: string;
-        amount?: number;
+        lot_number: string;
+        variant_code: string;
+        total_weight: number;
+        location: string;
+        grade: string;
+        ready_date: string;
+        status: string;
+        species: string;
       }>;
       onSearch?: (query: string) => void;
-      onAssign?: (poId: string) => void;
       loading?: boolean;
     };
 

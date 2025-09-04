@@ -32,14 +32,21 @@ export interface SearchPOResponse {
   status: number;
   message: string;
   success: boolean;
-  data?: Array<{
-    id: string;
-    poNumber: string;
-    customer: string;
-    status: "pending" | "assigned" | "completed";
-    date: string;
-    amount?: number;
-  }>;
+  data?: {
+    Message: string;
+    suggested: boolean;
+    stage: string;
+    data: Array<{
+      lot_number: string;
+      variant_code: string;
+      total_weight: number;
+      location: string;
+      grade: string;
+      ready_date: string;
+      status: string;
+      species: string;
+    }>;
+  };
   error?: string;
 }
 

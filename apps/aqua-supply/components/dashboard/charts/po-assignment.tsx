@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { Search, Package } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useSuggestPO } from "@/hooks/data-fetching/useSuggestPO";
@@ -7,15 +7,16 @@ export interface POAssignmentConfig {
   title?: string;
   placeholder?: string;
   searchResults?: Array<{
-    id: string;
-    poNumber: string;
-    customer: string;
-    status: "pending" | "assigned" | "completed";
-    date: string;
-    amount?: number;
+    lot_number: string;
+    variant_code: string;
+    total_weight: number;
+    location: string;
+    grade: string;
+    ready_date: string;
+    status: string;
+    species: string;
   }>;
   onSearch?: (query: string) => void;
-  onAssign?: (poId: string) => void;
   loading?: boolean;
   className?: string;
   style?: React.CSSProperties;
@@ -36,60 +37,58 @@ export const POAssignment: React.FC<POAssignmentProps> = ({
   const [searchResults, setSearchResults] = useState(
     config.searchResults || []
   );
+  const [hasSearched, setHasSearched] = useState(false);
   const {
     searchPO,
     isLoading: isSearching,
     error: searchError,
   } = useSuggestPO();
 
-  // Mock search results for demonstration
-  const mockSearchResults = [
-    {
-      id: "1",
-      poNumber: "PO-2024-001",
-      customer: "Acme Corp",
-      status: "pending" as const,
-      date: "2024-01-15",
-      amount: 15000,
-    },
-    {
-      id: "2",
-      poNumber: "PO-2024-002",
-      customer: "Tech Solutions Inc",
-      status: "assigned" as const,
-      date: "2024-01-16",
-      amount: 25000,
-    },
-    {
-      id: "3",
-      poNumber: "PO-2024-003",
-      customer: "Global Industries",
-      status: "pending" as const,
-      date: "2024-01-17",
-      amount: 18000,
-    },
-  ];
+  // Skeleton loading component
+  const SkeletonLoader = () => (
+    <div className="space-y-2">
+      {[...Array(3)].map((_, index) => (
+        <div
+          key={index}
+          className="p-3 border border-border rounded-md bg-background-second animate-pulse"
+        >
+          <div className="flex items-center justify-between">
+            <div className="flex-1">
+              <div className="flex items-center gap-2 mb-2">
+                <div className="h-4 bg-muted rounded w-32"></div>
+                <div className="h-5 bg-muted rounded-full w-16"></div>
+              </div>
+              <div className="space-y-1">
+                <div className="h-3 bg-muted rounded w-24"></div>
+                <div className="h-3 bg-muted rounded w-20"></div>
+                <div className="h-3 bg-muted rounded w-28"></div>
+              </div>
+            </div>
+            <div className="h-6 bg-muted rounded w-16"></div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
 
   const handleSearch = async (query: string) => {
     if (!query.trim()) {
       setSearchResults([]);
+      setHasSearched(false);
       return;
     }
+
+    setHasSearched(true);
 
     try {
       // Call the API to search for PO numbers
       const response = await searchPO({ query });
 
-      if (response.success && response.data) {
-        setSearchResults(response.data);
+      if (response.success && response.data && response.data.data) {
+        setSearchResults(response.data.data);
       } else {
-        // If API fails, fall back to mock data for demonstration
-        const filtered = mockSearchResults.filter(
-          (result) =>
-            result.poNumber.toLowerCase().includes(query.toLowerCase()) ||
-            result.customer.toLowerCase().includes(query.toLowerCase())
-        );
-        setSearchResults(filtered);
+        // If API fails, show empty results
+        setSearchResults([]);
       }
 
       // Call the onSearch callback if provided
@@ -98,13 +97,7 @@ export const POAssignment: React.FC<POAssignmentProps> = ({
       }
     } catch (error) {
       console.error("Search failed:", error);
-      // Fall back to mock data on error
-      const filtered = mockSearchResults.filter(
-        (result) =>
-          result.poNumber.toLowerCase().includes(query.toLowerCase()) ||
-          result.customer.toLowerCase().includes(query.toLowerCase())
-      );
-      setSearchResults(filtered);
+      setSearchResults([]);
     }
   };
 
@@ -113,49 +106,37 @@ export const POAssignment: React.FC<POAssignmentProps> = ({
     setSearchQuery(value);
   };
 
-  // Debounce search effect
-  useEffect(() => {
-    const timeoutId = setTimeout(() => {
+  const handleSearchClick = () => {
+    handleSearch(searchQuery);
+  };
+
+  const handleKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter") {
       handleSearch(searchQuery);
-    }, 300);
-
-    return () => clearTimeout(timeoutId);
-  }, [searchQuery]);
-
-  const handleAssign = (poId: string) => {
-    if (config.onAssign) {
-      config.onAssign(poId);
     }
-
-    // Update the status in local state
-    setSearchResults((prev) =>
-      prev.map((result) =>
-        result.id === poId ? { ...result, status: "assigned" as const } : result
-      )
-    );
   };
 
   const getStatusColor = (status: string) => {
-    switch (status) {
-      case "pending":
-        return "bg-yellow-100 text-yellow-800 border-yellow-200";
-      case "assigned":
+    switch (status.toUpperCase()) {
+      case "CLOSED":
         return "bg-green-100 text-green-800 border-green-200";
-      case "completed":
+      case "ASSIGNED":
         return "bg-blue-100 text-blue-800 border-blue-200";
+      case "OPEN":
+        return "bg-yellow-100 text-yellow-800 border-yellow-200";
       default:
         return "bg-gray-100 text-gray-800 border-gray-200";
     }
   };
 
   const getStatusText = (status: string) => {
-    switch (status) {
-      case "pending":
-        return "Pending";
-      case "assigned":
+    switch (status.toUpperCase()) {
+      case "CLOSED":
+        return "Ready";
+      case "ASSIGNED":
         return "Assigned";
-      case "completed":
-        return "Completed";
+      case "OPEN":
+        return "Open";
       default:
         return status;
     }
@@ -202,11 +183,12 @@ export const POAssignment: React.FC<POAssignmentProps> = ({
             }
             value={searchQuery}
             onChange={handleInputChange}
+            onKeyPress={handleKeyPress}
             className="w-full px-3 py-2 border border-border rounded-md bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
           />
         </div>
         <button
-          onClick={() => handleSearch(searchQuery)}
+          onClick={handleSearchClick}
           disabled={isSearching}
           className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 transition-colors"
         >
@@ -218,12 +200,7 @@ export const POAssignment: React.FC<POAssignmentProps> = ({
       {/* Search Results */}
       <div className="flex-1 overflow-y-auto">
         {isSearching ? (
-          <div className="flex items-center justify-center py-8">
-            <div className="flex items-center gap-2 text-muted-foreground">
-              <div className="w-4 h-4 border-2 border-border border-t-transparent rounded-full animate-spin"></div>
-              Searching...
-            </div>
-          </div>
+          <SkeletonLoader />
         ) : searchError ? (
           <div className="flex items-center justify-center py-8">
             <div className="text-center text-red-500">
@@ -232,52 +209,77 @@ export const POAssignment: React.FC<POAssignmentProps> = ({
             </div>
           </div>
         ) : searchResults.length > 0 ? (
-          <div className="space-y-2">
+          <div className="space-y-3">
             {searchResults.map((result) => (
               <div
-                key={result.id}
-                className="p-3 border border-border rounded-md bg-background-second hover:bg-muted/50 transition-colors"
+                key={result.lot_number}
+                className="p-4 border border-border rounded-lg bg-background hover:bg-muted/30 transition-colors"
               >
-                <div className="flex items-center justify-between">
+                <div className="flex items-start justify-between">
                   <div className="flex-1">
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="font-medium text-foreground">
-                        {result.poNumber}
-                      </span>
+                    <div className="flex items-center gap-3 mb-3">
+                      <h4 className="font-semibold text-foreground text-base">
+                        {result.lot_number}
+                      </h4>
                       <span
                         className={cn(
-                          "px-2 py-1 text-xs font-medium rounded-full border",
+                          "px-2 py-1 text-xs font-medium rounded-full",
                           getStatusColor(result.status)
                         )}
                       >
-                        {getStatusText(result.status)}
+                        {result.status}
                       </span>
                     </div>
-                    <div className="text-sm text-muted-foreground">
-                      <div>Customer: {result.customer}</div>
-                      <div>Date: {result.date}</div>
-                      {result.amount && (
-                        <div>Amount: ${result.amount.toLocaleString()}</div>
-                      )}
+                    <div className="grid grid-cols-2 gap-3 text-sm">
+                      <div>
+                        <span className="text-muted-foreground">Species:</span>
+                        <span className="ml-2 font-medium text-foreground">
+                          {result.species}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-muted-foreground">Grade:</span>
+                        <span className="ml-2 font-medium text-foreground">
+                          {result.grade}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-muted-foreground">Weight:</span>
+                        <span className="ml-2 font-medium text-foreground">
+                          {result.total_weight} kg
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-muted-foreground">Location:</span>
+                        <span className="ml-2 font-medium text-foreground">
+                          {result.location}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-muted-foreground">
+                          Ready Date:
+                        </span>
+                        <span className="ml-2 font-medium text-foreground">
+                          {result.ready_date}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-muted-foreground">Variant:</span>
+                        <span className="ml-2 font-medium text-foreground">
+                          {result.variant_code}
+                        </span>
+                      </div>
                     </div>
                   </div>
-                  {result.status === "pending" && (
-                    <button
-                      onClick={() => handleAssign(result.id)}
-                      className="px-3 py-1 text-xs bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors"
-                    >
-                      Assign
-                    </button>
-                  )}
                 </div>
               </div>
             ))}
           </div>
-        ) : searchQuery ? (
+        ) : hasSearched && searchResults.length === 0 ? (
           <div className="flex items-center justify-center py-8">
             <div className="text-center text-muted-foreground">
               <Package className="w-8 h-8 mx-auto mb-2 opacity-50" />
-              <p>No PO numbers found matching "{searchQuery}"</p>
+              <p>No lots found matching "{searchQuery}"</p>
             </div>
           </div>
         ) : (
