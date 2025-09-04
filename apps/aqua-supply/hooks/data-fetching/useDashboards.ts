@@ -1182,11 +1182,11 @@ const mockDashboards: Dashboard[] = [
                     filterQuery: {
                       source: "cube",
                       cubeQuery: {
-                        measures: ["UNASSIGNED_PACKING_SKUS.total_records"],
-                        dimensions: ["UNASSIGNED_PACKING_SKUS.sku"],
+                        measures: ["UNASSIGNED_PACKING.total_records"],
+                        dimensions: ["UNASSIGNED_PACKING.sku"],
                         filters: [],
                         timeDimensions: [],
-                        order: { "UNASSIGNED_PACKING_SKUS.sku": "asc" },
+                        order: { "UNASSIGNED_PACKING.sku": "asc" },
                         limit: 1000,
                       },
                     },
@@ -1196,24 +1196,9 @@ const mockDashboards: Dashboard[] = [
                     title: "Total Packing Weight",
                     type: "number",
                     sortable: true,
-                    filterable: true,
-                    multiSelect: true,
+                    filterable: false,
+                    multiSelect: false,
                     width: "120px",
-                    filterQuery: {
-                      source: "cube",
-                      cubeQuery: {
-                        measures: ["UNASSIGNED_PACKING_SKUS.total_records"],
-                        dimensions: [
-                          "UNASSIGNED_PACKING_SKUS.total_packing_weight",
-                        ],
-                        filters: [],
-                        timeDimensions: [],
-                        order: {
-                          "UNASSIGNED_PACKING_SKUS.total_packing_weight": "asc",
-                        },
-                        limit: 1000,
-                      },
-                    },
                   },
                   {
                     key: "pack_sale_order",
@@ -1226,12 +1211,12 @@ const mockDashboards: Dashboard[] = [
                     filterQuery: {
                       source: "cube",
                       cubeQuery: {
-                        measures: ["UNASSIGNED_PACKING_SKUS.total_records"],
-                        dimensions: ["UNASSIGNED_PACKING_SKUS.pack_sale_order"],
+                        measures: ["UNASSIGNED_PACKING.total_records"],
+                        dimensions: ["UNASSIGNED_PACKING.pack_sale_order"],
                         filters: [],
                         timeDimensions: [],
                         order: {
-                          "UNASSIGNED_PACKING_SKUS.pack_sale_order": "asc",
+                          "UNASSIGNED_PACKING.pack_sale_order": "asc",
                         },
                         limit: 1000,
                       },
