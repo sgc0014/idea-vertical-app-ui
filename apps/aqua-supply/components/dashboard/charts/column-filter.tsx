@@ -380,7 +380,7 @@ export const ColumnFilter: React.FC<ColumnFilterProps> = ({
           {/* Header */}
           <div className="p-3 border-b border-border bg-muted/30">
             <div className="flex items-center justify-between mb-2">
-              <h4 className="text-sm font-medium text-foreground truncate">
+              <h4 className="text-sm font-medium text-text truncate">
                 Filter {column.title}
               </h4>
             </div>
