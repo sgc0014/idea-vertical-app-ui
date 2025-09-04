@@ -6,6 +6,7 @@ import {
 } from "./charts/dynamic-number-chart";
 import { DataTable, type DataTableConfig } from "./charts/data-table";
 import { LifecycleChart } from "./charts/lifecycle-chart";
+import { POAssignment, type POAssignmentConfig } from "./charts/po-assignment";
 import { FilterConfig } from "../ui/filter-panel";
 import {
   useFilterQueries,
@@ -23,7 +24,8 @@ export type DynamicChartType =
   | "advanced-metrics"
   | "data-table"
   | "lifecycle"
-  | "echarts";
+  | "echarts"
+  | "po-assignment";
 
 // Lifecycle chart configuration interface
 export interface LifecycleChartConfig {
@@ -159,6 +161,9 @@ export interface DynamicChartConfig {
 
   // Lifecycle chart specific
   lifecycleConfig?: LifecycleChartConfig;
+
+  // PO Assignment specific
+  poAssignmentConfig?: POAssignmentConfig;
 
   // Data source configuration
   data?: {
@@ -1759,12 +1764,13 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
   }, [theme]);
 
   const renderChart = () => {
-    // If no responses available, show empty state (except for lifecycle charts, data tables, and number charts which handle their own data)
+    // If no responses available, show empty state (except for lifecycle charts, data tables, number charts, and po-assignment which handle their own data)
     if (
       !primaryResponse &&
       config.chartType !== "lifecycle" &&
       config.chartType !== "data-table" &&
-      config.chartType !== "number"
+      config.chartType !== "number" &&
+      config.chartType !== "po-assignment"
     ) {
       return (
         <div className="flex items-center justify-center w-full h-full min-h-[200px] text-gray-500 bg-background  rounded-lg border border-gray-200 dark:border-gray-700">
@@ -2404,6 +2410,28 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         <DataTable config={tableConfig} className={className} style={style} />
       );
     }
+
+    // Handle PO Assignment case
+    if (config.chartType === "po-assignment") {
+      if (!config.poAssignmentConfig) {
+        console.warn(
+          "PO Assignment type specified but no poAssignmentConfig provided"
+        );
+        return (
+          <div className="flex items-center justify-center w-full h-full min-h-[200px] text-gray-500 bg-background rounded-lg border border-gray-200 dark:border-gray-700">
+            Missing PO Assignment configuration
+          </div>
+        );
+      }
+
+      return (
+        <POAssignment
+          config={config.poAssignmentConfig}
+          className={className}
+          style={style}
+        />
+      );
+    }
   };
 
   // Show error state if any Cube.js query failed (this should rarely happen now due to mock fallback)
@@ -2467,17 +2495,18 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
   }
 
   // Show main skeleton while any queries are loading
-  // For charts with filters and data-tables, let them handle their own loading states
+  // For charts with filters, data-tables, and po-assignment, let them handle their own loading states
   // For charts without filters, show the main skeleton
   if (isLoading) {
-    // Check if this chart has filters or is a data-table
+    // Check if this chart has filters or is a data-table or po-assignment
     const hasFilters =
       (config.chartType === "lifecycle" && config.lifecycleConfig?.filters) ||
       (config.chartType === "number" && config.filters);
     const isDataTable = config.chartType === "data-table";
+    const isPOAssignment = config.chartType === "po-assignment";
 
-    // If chart has filters or is a data-table, don't show main skeleton - let chart handle loading
-    if (hasFilters || isDataTable) {
+    // If chart has filters, is a data-table, or is po-assignment, don't show main skeleton - let chart handle loading
+    if (hasFilters || isDataTable || isPOAssignment) {
       // Continue to renderChart() which will handle data element-wise loading
     } else {
       // For charts without filters, show the main skeleton
