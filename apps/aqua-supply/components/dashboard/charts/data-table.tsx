@@ -933,7 +933,7 @@ export const DataTable: React.FC<DataTableProps> = ({
 
       {/* Table */}
       <div className="mt-0 flex flex-col flex-1 min-h-0">
-        <div className="rounded-md border border-border bg-background-second flex flex-col flex-1 min-h-0">
+        <div className="rounded-md border border-border bg-background-second flex flex-col flex-1 min-h-[450px]">
           {/* Single Horizontal Scroll Container for Header and Body */}
           <div
             className={cn(
