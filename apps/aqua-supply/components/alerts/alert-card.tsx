@@ -1,6 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Clock, Cog, ShieldCheck, Sparkles, Timer } from "lucide-react";
+import { useAlertManagement } from "@/hooks/use-alert-management";
+import { Clock, Sparkles } from "lucide-react";
 import { ReactNode, useState } from "react";
 import { AiRecommendationStream } from "../dashboard/charts/ai-recommendation-stream";
 
@@ -23,13 +24,30 @@ interface AlertCardProps {
 
   actionButtons?: ReactNode;
   className?: string;
+  allowAnalysisToExpand?: boolean;
 }
+
+const RenderIcon = ({
+  icon: IconComponent,
+  className,
+}: {
+  icon:
+    | React.ComponentType<{
+        className?: string;
+      }>
+    | undefined;
+  className: string;
+}) => {
+  return IconComponent ? <IconComponent className={className} /> : null;
+};
 
 export default function AlertCard({
   alert,
   actionButtons,
   className = "",
+  allowAnalysisToExpand = false,
 }: AlertCardProps) {
+  const { alertStageOptions } = useAlertManagement();
   const [isExpanded, setIsExpanded] = useState(false);
 
   const filter = {
@@ -39,15 +57,11 @@ export default function AlertCard({
   };
 
   return (
-    <div
-      className={`p-6 rounded-lg transition-all duration-200 ${
-        alert.acknowledged ? "opacity-60" : ""
-      } ${className}`}
-    >
+    <div className={`p-6 rounded-lg transition-all duration-200  ${className}`}>
       <div className="flex items-start justify-between mb-3">
         <div className="flex items-center gap-2">
           <Badge
-            className={`text-xs px-3 py-1 rounded-md font-medium ${
+            className={`text-xs px-3 py-1 capitalize rounded-md font-medium ${
               alert.severity === "critical"
                 ? "bg-error/10 text-error hover:bg-error/20"
                 : alert.severity === "warning"
@@ -56,9 +70,9 @@ export default function AlertCard({
             }`}
           >
             {alert.severity === "critical"
-              ? "High"
+              ? alert.severity
               : alert.severity.includes("warning")
-                ? "Mid"
+                ? alert.severity
                 : "Low"}
           </Badge>
 
@@ -71,13 +85,16 @@ export default function AlertCard({
                   : "bg-lightBrandGreen text-brandGreen border-brandGreen hover:bg-lightBrandGreen/90"
             }`}
           >
-            {alert.type.toLowerCase().includes("yield") ? (
-              <Cog className="h-3 w-3" />
-            ) : alert.type.toLowerCase().includes("process") ? (
-              <Timer className="h-3 w-3" />
-            ) : (
-              <ShieldCheck className="h-3 w-3" />
-            )}
+            <RenderIcon
+              className="h-3 w-3"
+              icon={
+                alertStageOptions.find((option) =>
+                  option.value.includes(alert.type.toLowerCase())
+                )?.icon as React.ComponentType<{
+                  className?: string;
+                }>
+              }
+            />
             {alert?.type.replace("_", " ")}
           </Badge>
         </div>
@@ -111,7 +128,12 @@ export default function AlertCard({
         </Button>
         {actionButtons}
       </div>
-      {isExpanded && <AiRecommendationStream filter={filter} />}
+      {isExpanded && (
+        <AiRecommendationStream
+          allowAnalysisToExpand={allowAnalysisToExpand}
+          filter={filter}
+        />
+      )}
     </div>
   );
 }
