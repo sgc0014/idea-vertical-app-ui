@@ -311,48 +311,55 @@ export function AlertProvider({ children }: { children: ReactNode }) {
         })),
         stages: {
           grading: {
-            threshold: settingsData.data.stages.grading.threshold.map(
-              (threshold) => ({
-                ...threshold,
-                operation: RowOp.Update as RowOp,
-              })
-            ),
-            recipients: formatRecipientsForStage(
-              settingsData.data.stages.grading.recipients
-            ),
+            threshold:
+              settingsData.data.stages?.grading?.threshold?.map(
+                (threshold) => ({
+                  ...threshold,
+                  operation: RowOp.Update as RowOp,
+                })
+              ) ?? [],
+            recipients:
+              formatRecipientsForStage(
+                settingsData.data.stages?.grading?.recipients
+              ) ?? [],
           },
           cooking: {
-            threshold: settingsData.data.stages.cooking.threshold.map(
-              (threshold) => ({
-                ...threshold,
-                operation: RowOp.Update as RowOp,
-              })
-            ),
-            recipients: formatRecipientsForStage(
-              settingsData.data.stages.cooking.recipients
-            ),
+            threshold:
+              settingsData.data.stages?.cooking?.threshold?.map(
+                (threshold) => ({
+                  ...threshold,
+                  operation: RowOp.Update as RowOp,
+                })
+              ) ?? [],
+            recipients:
+              formatRecipientsForStage(
+                settingsData.data.stages?.cooking?.recipients
+              ) ?? [],
           },
           packing: {
-            threshold: settingsData.data.stages.packing.threshold.map(
-              (threshold) => ({
-                ...threshold,
-                operation: RowOp.Update as RowOp,
-              })
-            ),
+            threshold:
+              settingsData.data.stages?.packing?.threshold?.map(
+                (threshold) => ({
+                  ...threshold,
+                  operation: RowOp.Update as RowOp,
+                })
+              ) ?? [],
             recipients: formatRecipientsForStage(
-              settingsData.data.stages.packing.recipients
+              settingsData.data.stages?.packing?.recipients ?? []
             ),
           },
           soaking: {
-            threshold: settingsData.data.stages.soaking.threshold.map(
-              (threshold) => ({
-                ...threshold,
-                operation: RowOp.Update as RowOp,
-              })
-            ),
-            recipients: formatRecipientsForStage(
-              settingsData.data.stages.soaking.recipients
-            ),
+            threshold:
+              settingsData.data.stages?.soaking?.threshold?.map(
+                (threshold) => ({
+                  ...threshold,
+                  operation: RowOp.Update as RowOp,
+                })
+              ) ?? [],
+            recipients:
+              formatRecipientsForStage(
+                settingsData.data.stages?.soaking?.recipients
+              ) ?? [],
           },
         },
       };
@@ -360,22 +367,22 @@ export function AlertProvider({ children }: { children: ReactNode }) {
       setRecipients({
         grading: {
           recipients: formatRecipientsForStage(
-            settingsData.data.stages.grading.recipients
+            settingsData.data.stages?.grading?.recipients
           ),
         },
         cooking: {
           recipients: formatRecipientsForStage(
-            settingsData.data.stages.cooking.recipients
+            settingsData.data.stages?.cooking?.recipients
           ),
         },
         packing: {
           recipients: formatRecipientsForStage(
-            settingsData.data.stages.packing.recipients
+            settingsData.data.stages?.packing?.recipients
           ),
         },
         soaking: {
           recipients: formatRecipientsForStage(
-            settingsData.data.stages.soaking.recipients
+            settingsData.data.stages?.soaking?.recipients
           ),
         },
       });
