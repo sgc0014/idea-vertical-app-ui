@@ -2391,7 +2391,7 @@ const mockDashboards: Dashboard[] = [
             loading: false,
           },
         },
-        position: { x: 0, y: 20, width: 12, height: 4 },
+        position: { x: 0, y: 20, width: 12, height: 2 },
         isResizable: true,
         isDraggable: true,
         isEditable: true,
