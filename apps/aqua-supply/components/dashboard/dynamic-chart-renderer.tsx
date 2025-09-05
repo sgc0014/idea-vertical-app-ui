@@ -2346,7 +2346,8 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
               }),
               timeDimensions: column.filterQuery.cubeQuery.timeDimensions || [],
               order: column.filterQuery.cubeQuery.order || {},
-              limit: column.filterQuery.cubeQuery.limit || 50,
+              limit: limit, // Use the limit parameter for pagination
+              offset: (page - 1) * limit, // Add offset for pagination
             };
 
             const result = await executeCubeQuery(query);
@@ -2362,16 +2363,18 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                 };
               });
 
-              // Apply pagination
-              const startIndex = (page - 1) * limit;
-              const endIndex = startIndex + limit;
-              const paginatedOptions = options.slice(startIndex, endIndex);
-              const hasMore = endIndex < options.length;
+              // Server-side pagination is handled by the query
+              const hasMore = result.data.length === limit;
+              const total =
+                result.total ||
+                (hasMore
+                  ? page * limit + 1
+                  : (page - 1) * limit + result.data.length);
 
               return {
-                options: paginatedOptions,
+                options: options,
                 hasMore,
-                total: options.length,
+                total: total,
               };
             }
           }

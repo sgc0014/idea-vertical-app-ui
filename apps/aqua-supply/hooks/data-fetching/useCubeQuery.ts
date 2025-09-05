@@ -34,6 +34,8 @@ export interface CubeQueryConfig {
   }>;
   order?: Record<string, "asc" | "desc">;
   limit?: number;
+  offset?: number;
+  _paginationKey?: string; // Internal key for forcing re-execution
 }
 
 export interface UseCubeQueryReturn {
