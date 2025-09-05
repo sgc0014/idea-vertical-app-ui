@@ -1,5 +1,7 @@
 "use client";
 
+import { Button } from "@workspace/ui/components/button";
+import { Switch } from "@workspace/ui/components/switch";
 import {
   CookingStage,
   GradingStage,
@@ -17,95 +19,13 @@ import {
 import { useCubeQuery } from "@/hooks/data-fetching/useCubeQuery";
 import { useThresholdConfiguration } from "@/hooks/use-threshold-configuration";
 import { toast } from "@/hooks/use-toast";
-import { Button } from "@workspace/ui/components/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@workspace/ui/components/dialog";
 import InputWithLabel, {
   InputType,
 } from "@workspace/ui/components/input-with-label";
-import { Switch } from "@workspace/ui/components/switch";
-import { ChevronLeft, ChevronRight, Plus, Trash2 } from "lucide-react";
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Plus, X } from "lucide-react";
+import { useCallback, useMemo, useState, memo } from "react";
 
-// Custom hook for debounced onChange
-const useDebouncedCallback = (
-  callback: (value: any) => void,
-  delay: number = 500
-) => {
-  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
-
-  const debouncedCallback = useCallback(
-    (value: any) => {
-      // Clear existing timeout
-      if (timeoutRef.current) {
-        clearTimeout(timeoutRef.current);
-      }
-
-      // Set new timeout
-      timeoutRef.current = setTimeout(() => {
-        callback(value);
-      }, delay);
-    },
-    [callback, delay]
-  );
-
-  // Cleanup function
-  const cleanup = useCallback(() => {
-    if (timeoutRef.current) {
-      clearTimeout(timeoutRef.current);
-    }
-  }, []);
-
-  useEffect(() => {
-    return cleanup;
-  }, [cleanup]);
-
-  return debouncedCallback;
-};
-
-// Simple pagination component for UI only (moved outside main component)
-const PaginationComponent = memo(
-  ({
-    currentPage,
-    totalPages,
-  }: {
-    currentPage: number;
-    totalPages: number;
-  }) => (
-    <div className="flex items-center justify-center space-x-2 py-4">
-      <Button
-        className="hover:bg-transparent"
-        variant="ghost"
-        size="sm"
-        disabled={currentPage === 1}
-      >
-        <ChevronLeft className="text-text" />
-        Previous
-      </Button>
-      <div className="border border-input bg-background-first py-1 px-3.5 rounded text-text">
-        {currentPage} of {totalPages}
-      </div>
-      <Button
-        className="hover:bg-transparent"
-        variant="ghost"
-        size="sm"
-        disabled={currentPage === totalPages}
-      >
-        Next
-        <ChevronRight className="text-text" />
-      </Button>
-    </div>
-  )
-);
-
-PaginationComponent.displayName = "PaginationComponent";
-
-function ThresholdConfiguration() {
+export default function ThresholdConfiguration() {
   const {
     stageMain,
     isOverrideEnabled,
@@ -120,57 +40,10 @@ function ThresholdConfiguration() {
   } = useThresholdConfiguration();
 
   const { alertSettings } = useAlert();
-  const memoizedAlertSettings = useMemo(() => alertSettings, [alertSettings]);
 
   const { mutateAsync: saveSettings, isPending: isSaving } =
     useSaveAlertSettings();
   const [savingSection, setSavingSection] = useState<string | null>(null);
-
-  // Component for debounced input handling
-  const DebouncedInputField = memo(
-    ({
-      field,
-      value,
-      onChange,
-      error,
-    }: {
-      field: Field;
-      value: any;
-      onChange: (value: any) => void;
-      error?: string;
-    }) => {
-      const [localValue, setLocalValue] = useState(value || "");
-      const debouncedOnChange = useDebouncedCallback(onChange, 500);
-
-      // Update local value when external value changes
-      useEffect(() => {
-        setLocalValue(value);
-      }, [value]);
-
-      // Handle local input changes
-      const handleLocalChange = useCallback(
-        (newValue: any) => {
-          setLocalValue(newValue);
-          debouncedOnChange(newValue);
-        },
-        [debouncedOnChange]
-      );
-
-      return (
-        <div className="space-y-2">
-          <InputWithLabel
-            label={field.label}
-            type={field.inputType as InputType}
-            isRequired={field.required}
-            value={localValue}
-            onChange={handleLocalChange}
-            className={error ? "border-red-500" : ""}
-          />
-          {error && <p className="text-sm text-red-500">{error}</p>}
-        </div>
-      );
-    }
-  );
 
   // Component for fields with dynamic options from Cube.js
   const DynamicFieldWithOptions = memo(
@@ -231,20 +104,12 @@ function ThresholdConfiguration() {
         // Transform Cube.js data to dropdown options
         return (
           data?.map((item) => {
-            const dimensionValueKey = field.query?.dimensions?.find((d: any) =>
-              d.toLowerCase().includes("id")
-            );
-            const dimensionLabelKey = field.query?.dimensions?.find((d: any) =>
-              d.toLowerCase().includes("name")
-            );
-            const value = dimensionValueKey
-              ? item[dimensionValueKey]
-              : Object.values(item)[0];
-            const label = dimensionLabelKey
-              ? item[dimensionLabelKey]
+            const dimensionKey = field.query?.dimensions?.[0];
+            const value = dimensionKey
+              ? item[dimensionKey]
               : Object.values(item)[0];
             return {
-              label: String(label),
+              label: String(value),
               value: String(value),
             };
           }) || []
@@ -272,56 +137,7 @@ function ThresholdConfiguration() {
     }
   );
 
-  DebouncedInputField.displayName = "DebouncedInputField";
   DynamicFieldWithOptions.displayName = "DynamicFieldWithOptions";
-
-  // Memoized Entry Component to prevent re-renders
-  const MemoizedEntry = memo(
-    ({
-      entry,
-      index,
-      stage,
-      onRemove,
-    }: {
-      entry: GradingStage | CookingStage | PackingStage | SoakingStage;
-      index: number;
-      stage: Stage;
-      onRemove: (stageId: string, entryId: string) => void;
-    }) => {
-      const handleRemove = useCallback(() => {
-        onRemove(stage.id, entry.id);
-      }, [onRemove, stage.id, entry.id]);
-
-      return (
-        <div className="relative">
-          {stage.sections.map((section) => (
-            <div key={section.id}>
-              {renderSection(section, stage.id, entry, index)}
-            </div>
-          ))}
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={handleRemove}
-            className="absolute top-2 right-2 h-6 w-6 p-0"
-          >
-            <Trash2 className="h-4 w-4" />
-          </Button>
-        </div>
-      );
-    },
-    (prevProps, nextProps) => {
-      // Custom comparison to prevent unnecessary re-renders
-      return (
-        prevProps.entry.id === nextProps.entry.id &&
-        prevProps.index === nextProps.index &&
-        prevProps.stage.id === nextProps.stage.id &&
-        JSON.stringify(prevProps.entry) === JSON.stringify(nextProps.entry)
-      );
-    }
-  );
-
-  MemoizedEntry.displayName = "MemoizedEntry";
 
   const renderField = useCallback(
     (
@@ -342,23 +158,7 @@ function ThresholdConfiguration() {
         );
       }
 
-      // Use debounced component for text inputs that need debouncing
-      if (
-        field.inputType === "text" ||
-        field.inputType === "number" ||
-        field.inputType === "textarea"
-      ) {
-        return (
-          <DebouncedInputField
-            field={field}
-            value={value}
-            onChange={onChange}
-            error={error}
-          />
-        );
-      }
-
-      // Use standard component for other fields
+      // Use standard component for non-dropdown fields
       return (
         <div className="space-y-2">
           <InputWithLabel
@@ -373,7 +173,7 @@ function ThresholdConfiguration() {
         </div>
       );
     },
-    [DynamicFieldWithOptions, DebouncedInputField]
+    [DynamicFieldWithOptions]
   );
 
   const renderSection = useCallback(
@@ -495,28 +295,28 @@ function ThresholdConfiguration() {
         stages: {
           grading: {
             threshold: formatThreshold(
-              memoizedAlertSettings.stages.grading.threshold,
+              alertSettings.stages.grading.threshold,
               "grading"
             ) as any,
             recipients: [],
           },
           cooking: {
             threshold: formatThreshold(
-              memoizedAlertSettings.stages.cooking.threshold,
+              alertSettings.stages.cooking.threshold,
               "cooking"
             ) as any,
             recipients: [],
           },
           packing: {
             threshold: formatThreshold(
-              memoizedAlertSettings.stages.packing.threshold,
+              alertSettings.stages.packing.threshold,
               "packing"
             ) as any,
             recipients: [],
           },
           soaking: {
             threshold: formatThreshold(
-              memoizedAlertSettings.stages.soaking.threshold,
+              alertSettings.stages.soaking.threshold,
               "soaking"
             ) as any,
             recipients: [],
@@ -539,34 +339,12 @@ function ThresholdConfiguration() {
     }
   };
 
-  // Memoize filtered entries for each stage
-  const getFilteredEntries = useCallback(
-    (stageId: string) => {
-      return listForStage(stageId).filter(
+  const renderStage = useCallback(
+    (stage: Stage) => {
+      const entries = listForStage(stage.id).filter(
         (row: GradingStage | CookingStage | PackingStage | SoakingStage) =>
           row?.operation !== RowOp.Delete
       );
-    },
-    [listForStage]
-  );
-
-  // Memoized entries map for better performance
-  const entriesMap = useMemo(() => {
-    const map: Record<
-      string,
-      Array<GradingStage | CookingStage | PackingStage | SoakingStage>
-    > = {};
-    if (stageThresholdConfig?.stages) {
-      stageThresholdConfig.stages.forEach((stage) => {
-        map[stage.id] = getFilteredEntries(stage.id);
-      });
-    }
-    return map;
-  }, [stageThresholdConfig?.stages, getFilteredEntries]);
-
-  const renderStage = useCallback(
-    (stage: Stage) => {
-      const entries = entriesMap[stage.id] || [];
 
       return (
         <div
@@ -605,77 +383,31 @@ function ThresholdConfiguration() {
           {/* Dynamic entries */}
           {entries?.length > 0 && (
             <div className="space-y-4 mb-6">
-              {entries
-                .slice(0, 2)
-                .map(
-                  (
-                    entry:
-                      | GradingStage
-                      | CookingStage
-                      | PackingStage
-                      | SoakingStage,
-                    index: number
-                  ) => (
-                    <MemoizedEntry
-                      key={entry.id ?? `${stage.id}-${index}`}
-                      entry={entry}
-                      index={index}
-                      stage={stage}
-                      onRemove={removeDynamicEntry}
-                    />
-                  )
-                )}
-
-              {/* Show More Button */}
-              {entries.length > 2 && (
-                <div className="flex justify-center w-full">
-                  <Dialog>
-                    <DialogTrigger asChild>
-                      <Button
-                        className="w-full bg-white dark:bg-background-second"
-                        variant="outline"
-                        size="sm"
-                      >
-                        Show More
-                      </Button>
-                    </DialogTrigger>
-                    <DialogContent
-                      size="lg"
-                      className="max-h-[80vh] overflow-y-auto"
-                    >
-                      <DialogHeader>
-                        <DialogTitle>{stage.label} - All Entries</DialogTitle>
-                      </DialogHeader>
-
-                      <div className="space-y-4 max-h-[60vh] overflow-y-auto">
-                        {entries.map(
-                          (
-                            entry:
-                              | GradingStage
-                              | CookingStage
-                              | PackingStage
-                              | SoakingStage,
-                            index: number
-                          ) => (
-                            <MemoizedEntry
-                              key={entry.id ?? `${stage.id}-${index}`}
-                              entry={entry}
-                              index={index}
-                              stage={stage}
-                              onRemove={removeDynamicEntry}
-                            />
-                          )
-                        )}
+              {entries.map(
+                (
+                  entry:
+                    | GradingStage
+                    | CookingStage
+                    | PackingStage
+                    | SoakingStage,
+                  index: number
+                ) => (
+                  <div key={entry.id ?? index} className="relative">
+                    {stage.sections.map((section) => (
+                      <div key={section.id}>
+                        {renderSection(section, stage.id, entry, index)}
                       </div>
-
-                      {/* Pagination UI (static for demo) */}
-                      <PaginationComponent
-                        currentPage={1}
-                        totalPages={Math.ceil(entries.length / 5)}
-                      />
-                    </DialogContent>
-                  </Dialog>
-                </div>
+                    ))}
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => removeDynamicEntry(stage.id, entry.id)}
+                      className="absolute top-2 right-2 h-6 w-6 p-0"
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </div>
+                )
               )}
             </div>
           )}
@@ -709,22 +441,14 @@ function ThresholdConfiguration() {
       addDynamicEntry,
       handleFieldChange,
       isOverrideEnabled,
+      listForStage,
       removeDynamicEntry,
       renderField,
+      renderSection,
       validationErrors,
       stageMain,
-      entriesMap,
-      MemoizedEntry,
     ]
   );
-
-  // Memoize the rendered stages to prevent re-computation
-  const renderedStages = useMemo(() => {
-    if (!isOverrideEnabled || !stageThresholdConfig?.stages) {
-      return null;
-    }
-    return stageThresholdConfig.stages.map(renderStage);
-  }, [isOverrideEnabled, stageThresholdConfig?.stages, renderStage]);
 
   return (
     <div className="px-4 py-4 border-b-0 bg-sidebar rounded-lg dark:bg-gray-50 ">
@@ -749,7 +473,9 @@ function ThresholdConfiguration() {
       </div>
 
       {/* Stages */}
-      <div className={isOverrideEnabled ? "mt-4" : ""}>{renderedStages}</div>
+      <div className={isOverrideEnabled ? "mt-4" : ""}>
+        {isOverrideEnabled && stageThresholdConfig?.stages.map(renderStage)}
+      </div>
 
       {/* Save button for Threshold Configuration */}
       {isOverrideEnabled && (
@@ -767,6 +493,3 @@ function ThresholdConfiguration() {
     </div>
   );
 }
-
-// Wrap with memo to prevent re-renders when props haven't changed
-export default memo(ThresholdConfiguration);

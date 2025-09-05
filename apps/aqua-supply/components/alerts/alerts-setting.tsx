@@ -131,10 +131,6 @@ export default function AlertSettings({
           },
         },
       });
-      toast({
-        title: "Success",
-        description: "Recipients saved successfully",
-      });
     } catch (error) {
       console.error(error);
     } finally {

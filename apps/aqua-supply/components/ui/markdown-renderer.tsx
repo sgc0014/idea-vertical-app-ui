@@ -61,7 +61,6 @@ interface StreamingMarkdownRendererProps {
   autoScroll?: boolean;
   maxHeight?: string;
   showCopyButton?: boolean;
-  allowCompleteHeight?: boolean;
 }
 
 export const StreamingMarkdownRenderer: React.FC<
@@ -72,7 +71,6 @@ export const StreamingMarkdownRenderer: React.FC<
   autoScroll = true,
   maxHeight = "400px",
   showCopyButton = false,
-  allowCompleteHeight = false,
 }) => {
   const containerRef = React.useRef<HTMLDivElement>(null);
 
@@ -113,7 +111,7 @@ export const StreamingMarkdownRenderer: React.FC<
         ref={containerRef}
         className={`streaming-markdown-container ${className}`}
         style={{
-          maxHeight: allowCompleteHeight ? "auto" : maxHeight,
+          maxHeight,
           borderRadius: "6px",
         }}
       >
