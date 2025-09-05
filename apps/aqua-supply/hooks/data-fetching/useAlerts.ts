@@ -1,15 +1,9 @@
 import { get, post, put } from "@/lib/http-client";
 import queryClient from "@/lib/query-client";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useMemo } from "react";
 import { MainResponse } from "./types";
 import { AlertSettingsPayload } from "@/contexts/alert-context";
 import { useCubeQuery } from "./useCubeQuery";
-import {
-  alertSeverityOptions,
-  alertStageOptions,
-  tabOptions,
-} from "../use-alert-management";
 
 // TypeScript types based on the API response structure
 export interface AlertTypeResponse {
@@ -95,8 +89,6 @@ export interface AlertData {
   "ANOMALY_NUMBER.process_stage": string;
   "ANOMALY_NUMBER.message": string;
   "ANOMALY_NUMBER.sku": string;
-  "ANOMALY_NUMBER.id": string;
-  "ANOMALY_NUMBER.updated_at": string;
 }
 
 // Get alert settings
@@ -253,238 +245,40 @@ export const useAcknowledgeAlert = () => {
   });
 };
 
-// Update alert status
-export type AlertStatusFilter = "active" | "acknowledged";
-
-export const useUpdateAlertStatus = () => {
-  return useMutation<
-    MainResponse<void>,
-    Error,
-    { alertId: string; status: AlertStatusFilter }
-  >({
-    mutationFn: async ({ alertId, status }) => {
-      const capitalizedStatus = status.toUpperCase();
-      return await put(`/alerts/system-alerts/${alertId}`, {
-        status: capitalizedStatus,
-      });
-    },
-    onSuccess: () => {},
-  });
-};
-
-// Helper function to map alert stage to anomaly type values
-const mapAlertStageToAnomalyTypes = (alertStage: string): string[] => {
-  if (alertStage === "all") {
-    return alertStageOptions
-      .filter((stage) => stage.value !== "all")
-      .map((stage) => stage.value.toUpperCase());
-  }
-  return [alertStage.toUpperCase()];
-};
-
-// Helper function to map alert severity to severity values
-const mapAlertSeverityToSeverityTypes = (alertSeverity: string): string[] => {
-  if (alertSeverity === "all") {
-    return alertSeverityOptions
-      .filter((severity) => severity.value !== "all")
-      .map((severity) => severity.value.toUpperCase());
-  }
-  return [alertSeverity.toUpperCase()];
-};
-
-// Helper function to map selected alert status tab to status values
-const mapAlertStatusTabToStatus = (selectedTab: string): string[] => {
-  if (selectedTab === "all") {
-    return tabOptions
-      .filter((tab) => tab.value !== "all")
-      .map((tab) => tab.value.toUpperCase());
-  }
-  return [selectedTab.toUpperCase()];
-};
-
-// Get all active alerts using useCubeQuery with dynamic filters
-export const useActiveAlerts = (filters?: {
-  dateRange?: { from?: Date; to?: Date };
-  alertStage?: string;
-  alertSeverity?: string;
-  selectedAlertStatusTab?: string;
-  page?: number;
-  pageSize?: number;
-}) => {
-  // Memoize filter values to ensure stable references and prevent unnecessary re-renders
-  const alertStage = useMemo(
-    () => filters?.alertStage || "all",
-    [filters?.alertStage]
-  );
-  const alertSeverity = useMemo(
-    () => filters?.alertSeverity || "all",
-    [filters?.alertSeverity]
-  );
-  const selectedAlertStatusTab = useMemo(
-    () => filters?.selectedAlertStatusTab || "active",
-    [filters?.selectedAlertStatusTab]
-  );
-
-  // Memoize pagination values
-  const page = useMemo(() => filters?.page || 1, [filters?.page]);
-  const pageSize = useMemo(() => filters?.pageSize || 10, [filters?.pageSize]);
-
-  // Memoize date range strings to prevent object reference changes
-  const fromDateString = filters?.dateRange?.from?.toISOString().split("T")[0];
-  const toDateString = filters?.dateRange?.to?.toISOString().split("T")[0];
-
-  const dateRangeValues = useMemo(() => {
-    const fromDate = fromDateString || "2025-01-01";
-    const toDate = toDateString || "2025-12-31";
-    return [fromDate, toDate];
-  }, [fromDateString, toDateString]);
-
-  // Memoize the complete query configuration
-  const queryConfig = useMemo(
-    () => ({
-      measures: [],
-      dimensions: [
-        "ANOMALY_NUMBER.title",
-        "ANOMALY_NUMBER.status",
-        "ANOMALY_NUMBER.anomaly_type",
-        "ANOMALY_NUMBER.anomaly_root_cause",
-        "ANOMALY_NUMBER.lot_number",
-        "ANOMALY_NUMBER.customer_po",
-        "ANOMALY_NUMBER.anomaly_severity",
-        "ANOMALY_NUMBER.process_stage",
-        "ANOMALY_NUMBER.message",
-        "ANOMALY_NUMBER.sku",
-        "ANOMALY_NUMBER.updated_at",
-        "ANOMALY_NUMBER.id",
-      ],
-      filters: [
-        {
-          member: "ANOMALY_NUMBER.status",
-          operator: "equals",
-          values: mapAlertStatusTabToStatus(selectedAlertStatusTab),
-        },
-        {
-          member: "ANOMALY_NUMBER.anomaly_type",
-          operator: "equals",
-          values: mapAlertStageToAnomalyTypes(alertStage),
-        },
-        {
-          member: "ANOMALY_NUMBER.anomaly_severity",
-          operator: "equals",
-          values: mapAlertSeverityToSeverityTypes(alertSeverity),
-        },
-        {
-          member: "ANOMALY_NUMBER.updated_at",
-          operator: "inDateRange",
-          values: dateRangeValues,
-        },
-      ],
-      timeDimensions: [],
-      order: {
-        "ANOMALY_NUMBER.updated_at": "desc" as const,
+// Get all active alerts using useCubeQuery
+export const useActiveAlerts = () => {
+  const queryConfig = {
+    measures: [],
+    dimensions: [
+      "ANOMALY_NUMBER.title",
+      "ANOMALY_NUMBER.status",
+      "ANOMALY_NUMBER.anomaly_type",
+      "ANOMALY_NUMBER.anomaly_root_cause",
+      "ANOMALY_NUMBER.lot_number",
+      "ANOMALY_NUMBER.customer_po",
+      "ANOMALY_NUMBER.anomaly_severity",
+      "ANOMALY_NUMBER.process_stage",
+      "ANOMALY_NUMBER.message",
+      "ANOMALY_NUMBER.sku",
+    ],
+    filters: [
+      {
+        member: "ANOMALY_NUMBER.status",
+        operator: "equals",
+        values: ["ACTIVE"],
       },
-      limit: pageSize,
-      offset: (page - 1) * pageSize,
-    }),
-    [
-      alertStage,
-      alertSeverity,
-      selectedAlertStatusTab,
-      dateRangeValues,
-      page,
-      pageSize,
-    ]
-  );
+    ],
+    timeDimensions: [],
+    order: {
+      "ANOMALY_NUMBER.total_records": "desc" as const,
+    },
+  };
 
-  // Use primitive values as dependencies instead of objects
-  const { data, loading, error, refetch } = useCubeQuery(
-    queryConfig,
-    undefined,
-    filters?.dateRange?.from && filters?.dateRange?.to ? true : false,
-    [
-      alertStage,
-      alertSeverity,
-      selectedAlertStatusTab,
-      fromDateString,
-      toDateString,
-      page,
-      pageSize,
-    ]
-  );
-
-  // Create a separate query to get total count for pagination
-  const countQueryConfig = useMemo(
-    () => ({
-      measures: ["ANOMALY_NUMBER.total_records"],
-      dimensions: [],
-      filters: [
-        {
-          member: "ANOMALY_NUMBER.status",
-          operator: "equals",
-          values: mapAlertStatusTabToStatus(selectedAlertStatusTab),
-        },
-        {
-          member: "ANOMALY_NUMBER.anomaly_type",
-          operator: "equals",
-          values: mapAlertStageToAnomalyTypes(alertStage),
-        },
-        {
-          member: "ANOMALY_NUMBER.anomaly_severity",
-          operator: "equals",
-          values: mapAlertSeverityToSeverityTypes(alertSeverity),
-        },
-        {
-          member: "ANOMALY_NUMBER.updated_at",
-          operator: "inDateRange",
-          values: dateRangeValues,
-        },
-      ],
-      timeDimensions: [],
-      order: {},
-    }),
-    [alertStage, alertSeverity, selectedAlertStatusTab, dateRangeValues]
-  );
-
-  // Get total count for pagination
-  const { data: countData, loading: countLoading } = useCubeQuery(
-    countQueryConfig,
-    undefined,
-    filters?.dateRange?.from && filters?.dateRange?.to ? true : false,
-    [
-      alertStage,
-      alertSeverity,
-      selectedAlertStatusTab,
-      fromDateString,
-      toDateString,
-    ]
-  );
-
-  // Extract total count from count query
-  const totalCount = useMemo(() => {
-    if (countData && Array.isArray(countData) && countData.length > 0) {
-      return parseInt(countData[0]["ANOMALY_NUMBER.total_records"] || "0");
-    }
-    return 0;
-  }, [countData]);
-
-  // Calculate pagination metadata
-  const paginationMeta = useMemo(() => {
-    const totalPages = Math.ceil(totalCount / pageSize);
-    return {
-      currentPage: page,
-      totalPages,
-      totalCount,
-      pageSize,
-      hasNextPage: page < totalPages,
-      hasPreviousPage: page > 1,
-    };
-  }, [totalCount, page, pageSize]);
+  const { data, loading, error } = useCubeQuery(queryConfig);
 
   return {
     data: data as AlertData[],
-    isLoading: loading || countLoading,
+    isLoading: loading,
     error: error ? new Error(error) : null,
-    refetch,
-    pagination: paginationMeta,
   };
 };

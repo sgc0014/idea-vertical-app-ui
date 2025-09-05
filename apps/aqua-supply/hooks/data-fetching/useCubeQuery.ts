@@ -34,8 +34,6 @@ export interface CubeQueryConfig {
   }>;
   order?: Record<string, "asc" | "desc">;
   limit?: number;
-  offset?: number;
-  _paginationKey?: string; // Internal key for forcing re-execution
 }
 
 export interface UseCubeQueryReturn {
@@ -74,8 +72,6 @@ export const useCubeQuery = (
       timeDimensions: queryConfig.timeDimensions,
       order: queryConfig.order,
       limit: queryConfig.limit,
-      offset: queryConfig.offset,
-      _paginationKey: queryConfig._paginationKey,
       chartType,
       dependencies, // Include dependencies in the query key
     });
@@ -100,7 +96,6 @@ export const useCubeQuery = (
         timeDimensions: queryConfig.timeDimensions,
         order: queryConfig.order || {},
         limit: queryConfig.limit,
-        offset: queryConfig.offset,
       };
 
       // Execute the query
