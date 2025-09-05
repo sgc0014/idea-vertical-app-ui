@@ -1,7 +1,24 @@
-import { useState, useCallback, useMemo } from "react";
-import { useActiveAlerts, AlertData } from "./data-fetching/useAlerts";
-import { Cog, Grid3X3, ShieldCheck, Sparkles, Timer } from "lucide-react";
+import { useState, useCallback, useEffect } from "react";
+import {
+  useActiveAlerts,
+  AlertData,
+  useUpdateAlertStatus,
+  AlertStatusFilter,
+} from "./data-fetching/useAlerts";
 
+// Re-export AlertStatusFilter for external use
+export type { AlertStatusFilter };
+import {
+  Cog,
+  Grid3X3,
+  ShieldCheck,
+  Timer,
+  AlertTriangle,
+  Zap,
+} from "lucide-react";
+import { DateRange } from "@/components/ui/date-range-picker";
+import { useToast } from "@/hooks/use-toast";
+import { formatDateTime } from "@/lib/utils";
 export interface Alert {
   id: string;
   title: string;
@@ -12,36 +29,66 @@ export interface Alert {
   lot?: string;
   stage: string;
   acknowledged: boolean;
+  status: string;
 }
 
-export type AlertFilter = "all" | "active" | "acknowledged";
-const alertStageOptions = [
+export const alertStageOptions = [
   { label: "All Types", value: "all", icon: Grid3X3 },
   { label: "Yield Anomalies", value: "yield_anomalies", icon: Cog },
   { label: "Process Anomalies", value: "process_anomalies", icon: ShieldCheck },
   { label: "Quality Anomalies", value: "quality_anomalies", icon: Timer },
 ];
-const tabOptions = [
+
+export const alertSeverityOptions = [
+  { label: "All", value: "all", icon: Grid3X3 },
+  { label: "Critical", value: "critical", icon: Zap },
+  { label: "Warning", value: "warning", icon: AlertTriangle },
+];
+export const tabOptions = [
   { label: "Active", value: "active" },
   { label: "Acknowledged", value: "acknowledged" },
 ];
 
-export const useAlertManagement = (
-  filterBy?: { value: string },
-  paginationOptions?: {
-    page?: number;
-    pageSize?: number;
-  }
-) => {
-  // Fetch alerts with pagination support
+export const useAlertManagement = (filterBy?: { value: string }) => {
+  const { toast } = useToast();
+  const [alertStatusFilter, setAlertStatusFilter] =
+    useState<AlertStatusFilter>("active");
+  const [alertStage, setAlertStage] = useState<string>("all");
+  const [alertSeverity, setAlertSeverity] = useState<string>("all");
+  const [selectedAlertStatusTab, setSelectedAlertStatusTab] =
+    useState<string>("active");
+  const [dateRange, setDateRange] = useState<DateRange>(() => {
+    const today = new Date();
+    const lastWeek = new Date();
+    lastWeek.setDate(today.getDate() - 7);
+    return {
+      from: lastWeek,
+      to: today,
+    };
+  });
+  const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+
+  // Cube alerts state for auto-mutation
+  const [cubeAlerts, setCubeAlerts] = useState<Alert[]>([]);
+
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  // Fetch alerts with dynamic filters and pagination
   const {
     data: allAlerts,
     isLoading: isLoadingAll,
     error: errorAll,
-  } = useActiveAlerts();
-
-  // Determine which data to use based on filter
-  const cubeAlerts = allAlerts;
+    refetch,
+    pagination,
+  } = useActiveAlerts({
+    dateRange,
+    alertStage,
+    alertSeverity,
+    selectedAlertStatusTab,
+    page: currentPage,
+    pageSize,
+  });
 
   const isLoading = isLoadingAll;
 
@@ -51,8 +98,8 @@ export const useAlertManagement = (
   // Transform Cube.js data to our Alert interface - memoized for performance
   const transformCubeDataToAlerts = useCallback(
     (cubeData: AlertData[]): Alert[] => {
-      return cubeData.map((item, index) => ({
-        id: `${item["ANOMALY_NUMBER.lot_number"]}-${index}`,
+      return cubeData.map((item) => ({
+        id: `${item["ANOMALY_NUMBER.id"]}`,
         title: item["ANOMALY_NUMBER.title"] || "Anomaly Detected",
         description:
           item["ANOMALY_NUMBER.message"] || "Anomaly detected in the process",
@@ -61,7 +108,8 @@ export const useAlertManagement = (
           | "warning"
           | "info",
         type: item["ANOMALY_NUMBER.anomaly_type"]?.toLowerCase(),
-        time: "Recent", // You might want to add a timestamp field to your Cube.js data
+        time: formatDateTime(item["ANOMALY_NUMBER.updated_at"]),
+        status: item["ANOMALY_NUMBER.status"],
         lot: item["ANOMALY_NUMBER.lot_number"],
         stage: item["ANOMALY_NUMBER.process_stage"] || "Unknown",
         acknowledged: false, // This would need to be managed separately
@@ -71,73 +119,138 @@ export const useAlertManagement = (
   );
 
   // Use transformed Cube.js data or fallback to empty array
-  // Handle errors gracefully by providing empty array when data is unavailable
-  const alerts = useMemo(() => {
-    return cubeAlerts && Array.isArray(cubeAlerts)
-      ? transformCubeDataToAlerts(cubeAlerts)
-      : [];
-  }, [cubeAlerts, transformCubeDataToAlerts]);
+  useEffect(() => {
+    if (allAlerts && Array.isArray(allAlerts)) {
+      setCubeAlerts(transformCubeDataToAlerts(allAlerts));
+    }
+  }, [allAlerts, transformCubeDataToAlerts]);
 
-  const [filter, setFilter] = useState<AlertFilter>("all");
-  const [alertStage, setAlertStage] = useState<string>("all");
-  const [selectedTab, setSelectedTab] = useState<string>("active");
-  const acknowledgeAlert = useCallback((id: string) => {}, []);
+  const updateAlertStatusMutation = useUpdateAlertStatus();
+
+  const updateAlertStatus = useCallback(
+    (alert: Alert, status: AlertStatusFilter) => {
+      setIsUpdatingStatus(true);
+
+      // Optimistically update local state immediately for UI responsiveness
+      const updatedStatus = status.toUpperCase() as AlertStatusFilter;
+      setCubeAlerts((prevAlerts) =>
+        prevAlerts.map((cubeAlert) =>
+          cubeAlert.id === alert.id
+            ? { ...cubeAlert, status: updatedStatus }
+            : cubeAlert
+        )
+      );
+
+      updateAlertStatusMutation.mutate(
+        {
+          alertId: alert.id,
+          status,
+        },
+        {
+          onSuccess: () => {
+            setIsUpdatingStatus(false);
+            // Refetch to ensure data consistency with server
+            toast({
+              title: "Success",
+              description: "Alert updated successfully",
+            });
+          },
+          onError: (error) => {
+            setIsUpdatingStatus(false);
+            // Revert optimistic update on error
+            console.error(`Failed to update alert status to ${status}:`, error);
+            toast({
+              title: "Error",
+              description: "Failed to update alert status",
+              variant: "destructive",
+            });
+          },
+        }
+      );
+    },
+    [updateAlertStatusMutation, toast]
+  );
+
+  const acknowledgeAlert = useCallback(
+    (alert: Alert, status: AlertStatusFilter) => {
+      updateAlertStatus(alert, status);
+    },
+    [updateAlertStatus]
+  );
+
+  const unacknowledgeAlert = useCallback(
+    (alert: Alert, status: AlertStatusFilter) => {
+      updateAlertStatus(alert, status);
+    },
+    [updateAlertStatus]
+  );
 
   const clearAcknowledgedAlerts = useCallback(() => {}, []);
 
-  // Memoize filtered alerts to prevent unnecessary recalculations
-  const filteredAlerts = useMemo(() => {
-    return alerts.filter((alert) => {
-      switch (filter) {
-        case "active":
-          return !alert.acknowledged;
-        case "acknowledged":
-          return alert.acknowledged;
-        default:
-          return true;
-      }
-    });
-  }, [alerts, filter]);
+  // Pagination control functions
+  const handlePageChange = useCallback((page: number) => {
+    setCurrentPage(page);
+  }, []);
 
-  // Memoize counts to prevent unnecessary recalculations
-  const counts = useMemo(() => {
-    const criticalCount = alerts.filter(
-      (a) => a.type === "critical" && !a.acknowledged
-    ).length;
+  const handlePageSizeChange = useCallback((newPageSize: number) => {
+    setPageSize(newPageSize);
+    setCurrentPage(1); // Reset to first page when page size changes
+  }, []);
 
-    const warningCount = alerts.filter(
-      (a) => a.type === "warning" && !a.acknowledged
-    ).length;
+  // Reset page when filters change
+  const handleSetAlertStage = useCallback((stage: string) => {
+    setAlertStage(stage);
+    setCurrentPage(1);
+  }, []);
 
-    const activeAlerts = alerts.filter((a) => !a.acknowledged).length;
-    const acknowledgedCount = alerts.filter((a) => a.acknowledged).length;
+  const handleSetAlertSeverity = useCallback((severity: string) => {
+    setAlertSeverity(severity);
+    setCurrentPage(1);
+  }, []);
 
-    return { criticalCount, warningCount, activeAlerts, acknowledgedCount };
-  }, [alerts]);
+  const handleSetSelectedAlertStatusTab = useCallback((tab: string) => {
+    setSelectedAlertStatusTab(tab);
+    setCurrentPage(1);
+  }, []);
 
-  // Get total count based on filter type
-  const totalCount = alerts.length;
+  const handleSetDateRange = useCallback((range: DateRange) => {
+    setDateRange(range);
+    setCurrentPage(1);
+  }, []);
 
   return {
-    alerts,
-    filter,
-    setFilter,
+    alerts: cubeAlerts,
+    alertStatusFilter,
+    setAlertStatusFilter,
     acknowledgeAlert,
+    unacknowledgeAlert, // New function to unacknowledge alerts
+    updateAlertStatus, // Generic function to update alert status
     clearAcknowledgedAlerts,
-    filteredAlerts,
-    criticalCount: counts.criticalCount,
-    warningCount: counts.warningCount,
-    activeAlerts: counts.activeAlerts,
-    acknowledgedCount: counts.acknowledgedCount,
-    totalCount,
     isLoading,
     error,
     filterBy,
     alertStage,
-    setAlertStage,
+    setAlertStage: handleSetAlertStage,
     alertStageOptions,
-    selectedTab,
-    setSelectedTab,
+    alertSeverity,
+    setAlertSeverity: handleSetAlertSeverity,
+    alertSeverityOptions,
+    selectedAlertStatusTab,
+    setSelectedAlertStatusTab: handleSetSelectedAlertStatusTab,
     tabOptions,
+    dateRange,
+    setDateRange: handleSetDateRange,
+    refetch, // Add refetch function to trigger manual refresh
+    isUpdatingStatus,
+    updateAlertStatusError: updateAlertStatusMutation.error,
+    // Pagination properties
+    pagination,
+    currentPage,
+    pageSize,
+    handlePageChange,
+    handlePageSizeChange,
+    // Local state for direct mutation
+    cubeAlerts,
+    setCubeAlerts,
   };
 };
