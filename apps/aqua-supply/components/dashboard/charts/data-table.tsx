@@ -129,16 +129,19 @@ export interface DataTableConfig {
         | "link";
       size?: "default" | "sm" | "lg" | "icon";
       condition?: {
-        field: string;
-        operator:
-          | "equals"
-          | "notEquals"
-          | "greaterThan"
-          | "lessThan"
-          | "contains"
-          | "isNull"
-          | "isNotNull";
-        value?: any;
+        logicalOperator?: "AND" | "OR";
+        conditions: Array<{
+          field: string;
+          operator:
+            | "equals"
+            | "notEquals"
+            | "greaterThan"
+            | "lessThan"
+            | "contains"
+            | "isNull"
+            | "isNotNull";
+          value?: any;
+        }>;
       };
       onClick?: (row: any, index: number) => void; // Made optional since suggestPO type doesn't need it
     }>;
@@ -343,20 +346,46 @@ const ActionsCell: React.FC<{
   const evaluateCondition = (condition: any, row: any) => {
     if (!condition) return true;
 
-    const fieldValue = row[condition.field];
+    // Handle single condition (backward compatibility)
+    if (condition.field && condition.operator) {
+      return evaluateSingleCondition(condition, row);
+    }
 
-    switch (condition.operator) {
+    // Handle multiple conditions with logical operators
+    if (condition.conditions && Array.isArray(condition.conditions)) {
+      const logicalOperator = condition.logicalOperator || "AND";
+
+      if (logicalOperator === "OR") {
+        return condition.conditions.some((singleCondition: any) =>
+          evaluateSingleCondition(singleCondition, row)
+        );
+      } else {
+        // Default to AND
+        return condition.conditions.every((singleCondition: any) =>
+          evaluateSingleCondition(singleCondition, row)
+        );
+      }
+    }
+
+    return true;
+  };
+
+  const evaluateSingleCondition = (singleCondition: any, row: any) => {
+    const fieldValue = row[singleCondition.field];
+
+    switch (singleCondition.operator) {
       case "equals":
-        return fieldValue === condition.value;
+        return fieldValue === singleCondition.value;
       case "notEquals":
-        return fieldValue !== condition.value;
+        return fieldValue !== singleCondition.value;
       case "greaterThan":
-        return fieldValue > condition.value;
+        return fieldValue > singleCondition.value;
       case "lessThan":
-        return fieldValue < condition.value;
+        return fieldValue < singleCondition.value;
       case "contains":
         return (
-          typeof fieldValue === "string" && fieldValue.includes(condition.value)
+          typeof fieldValue === "string" &&
+          fieldValue.includes(singleCondition.value)
         );
       case "isNull":
         return (
@@ -904,7 +933,7 @@ export const DataTable: React.FC<DataTableProps> = ({
 
       {/* Table */}
       <div className="mt-0 flex flex-col flex-1 min-h-0">
-        <div className="rounded-md border border-border bg-background-second flex flex-col flex-1 min-h-0">
+        <div className="rounded-md border border-border bg-background-second flex flex-col flex-1 min-h-[450px]">
           {/* Single Horizontal Scroll Container for Header and Body */}
           <div
             className={cn(

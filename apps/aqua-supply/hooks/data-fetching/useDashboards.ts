@@ -139,16 +139,19 @@ export interface DashboardItem {
             | "link";
           size?: "default" | "sm" | "lg" | "icon";
           condition?: {
-            field: string;
-            operator:
-              | "equals"
-              | "notEquals"
-              | "greaterThan"
-              | "lessThan"
-              | "contains"
-              | "isNull"
-              | "isNotNull";
-            value?: any;
+            logicalOperator?: "AND" | "OR";
+            conditions: Array<{
+              field: string;
+              operator:
+                | "equals"
+                | "notEquals"
+                | "greaterThan"
+                | "lessThan"
+                | "contains"
+                | "isNull"
+                | "isNotNull";
+              value?: any;
+            }>;
           };
           onClick?: (row: any, index: number) => void;
         }>;
@@ -549,35 +552,100 @@ const mockDashboards: Dashboard[] = [
                     title: "Lot ID",
                     type: "text",
                     sortable: true,
+                    filterable: true,
+                    multiSelect: true,
                     width: "150px",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["OPEN_GRN_STATUS.total_records"],
+                        dimensions: ["OPEN_GRN_STATUS.plant_lot_number"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: { "OPEN_GRN_STATUS.plant_lot_number": "asc" },
+                        limit: 1000,
+                      },
+                    },
                   },
                   {
                     key: "grn_count",
                     title: "GRN Count",
                     type: "text",
                     sortable: true,
+                    filterable: true,
+                    multiSelect: true,
                     width: "120px",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["OPEN_GRN_STATUS.total_records"],
+                        dimensions: ["OPEN_GRN_STATUS.grn_count"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: { "OPEN_GRN_STATUS.grn_count": "asc" },
+                        limit: 1000,
+                      },
+                    },
                   },
                   {
                     key: "grn_quantity",
                     title: "GRN Weight",
                     type: "text",
                     sortable: true,
+                    filterable: true,
+                    multiSelect: true,
                     width: "120px",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["OPEN_GRN_STATUS.total_records"],
+                        dimensions: ["OPEN_GRN_STATUS.grn_quantity"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: { "OPEN_GRN_STATUS.grn_quantity": "asc" },
+                        limit: 1000,
+                      },
+                    },
                   },
                   {
                     key: "grn_date",
                     title: "GRN Date",
                     type: "date",
                     sortable: true,
+                    filterable: true,
+                    multiSelect: true,
                     width: "120px",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["OPEN_GRN_STATUS.total_records"],
+                        dimensions: ["OPEN_GRN_STATUS.grn_date"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: { "OPEN_GRN_STATUS.grn_date": "asc" },
+                        limit: 1000,
+                      },
+                    },
                   },
                   {
                     key: "product_name",
                     title: "Product Name",
                     type: "text",
                     sortable: true,
+                    filterable: true,
+                    multiSelect: true,
                     width: "180px",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["OPEN_GRN_STATUS.total_records"],
+                        dimensions: ["OPEN_GRN_STATUS.product_name"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: { "OPEN_GRN_STATUS.product_name": "asc" },
+                        limit: 1000,
+                      },
+                    },
                   },
                 ],
                 data: [],
@@ -689,42 +757,122 @@ const mockDashboards: Dashboard[] = [
                     title: "Lot Name",
                     type: "text",
                     sortable: true,
+                    filterable: true,
+                    multiSelect: true,
                     width: "150px",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["ACTIVE_LOT_IN_GRADING.total_records"],
+                        dimensions: ["ACTIVE_LOT_IN_GRADING.lot_name"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: { "ACTIVE_LOT_IN_GRADING.lot_name": "asc" },
+                        limit: 1000,
+                      },
+                    },
                   },
                   {
                     key: "sale_orders",
                     title: "Customer PO",
                     type: "text",
                     sortable: true,
+                    filterable: true,
+                    multiSelect: true,
                     width: "150px",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["ACTIVE_LOT_IN_GRADING.total_records"],
+                        dimensions: ["ACTIVE_LOT_IN_GRADING.sale_orders"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: { "ACTIVE_LOT_IN_GRADING.sale_orders": "asc" },
+                        limit: 1000,
+                      },
+                    },
                   },
                   {
                     key: "grading_count",
                     title: "Grading Count",
                     type: "number",
                     sortable: true,
+                    filterable: true,
+                    multiSelect: true,
                     width: "120px",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["ACTIVE_LOT_IN_GRADING.total_records"],
+                        dimensions: ["ACTIVE_LOT_IN_GRADING.grading_count"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: { "ACTIVE_LOT_IN_GRADING.grading_count": "asc" },
+                        limit: 1000,
+                      },
+                    },
                   },
                   {
                     key: "status",
                     title: "Status",
                     type: "text",
                     sortable: true,
+                    filterable: true,
+                    multiSelect: true,
                     width: "120px",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["ACTIVE_LOT_IN_GRADING.total_records"],
+                        dimensions: ["ACTIVE_LOT_IN_GRADING.status"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: { "ACTIVE_LOT_IN_GRADING.status": "asc" },
+                        limit: 1000,
+                      },
+                    },
                   },
                   {
                     key: "last_reading_date",
                     title: "Last Reading Date",
                     type: "date",
                     sortable: true,
+                    filterable: true,
+                    multiSelect: true,
                     width: "150px",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["ACTIVE_LOT_IN_GRADING.total_records"],
+                        dimensions: ["ACTIVE_LOT_IN_GRADING.last_reading_date"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "ACTIVE_LOT_IN_GRADING.last_reading_date": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
                   },
                   {
                     key: "total_weight",
                     title: "Total Weight",
                     type: "number",
                     sortable: true,
+                    filterable: true,
+                    multiSelect: true,
                     width: "120px",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["ACTIVE_LOT_IN_GRADING.total_records"],
+                        dimensions: ["ACTIVE_LOT_IN_GRADING.total_weight"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: { "ACTIVE_LOT_IN_GRADING.total_weight": "asc" },
+                        limit: 1000,
+                      },
+                    },
                   },
                 ],
                 data: [],
@@ -749,9 +897,14 @@ const mockDashboards: Dashboard[] = [
                       variant: "outline",
                       size: "sm",
                       condition: {
-                        field: "sale_orders",
-                        operator: "equals",
-                        value: null,
+                        logicalOperator: "AND",
+                        conditions: [
+                          {
+                            field: "sale_orders",
+                            operator: "equals",
+                            value: null,
+                          },
+                        ],
                       },
                     },
                   ],
@@ -1023,13 +1176,28 @@ const mockDashboards: Dashboard[] = [
                     title: "Packing SKU",
                     type: "text",
                     sortable: true,
+                    filterable: true,
+                    multiSelect: true,
                     width: "120px",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["UNASSIGNED_PACKING.total_records"],
+                        dimensions: ["UNASSIGNED_PACKING.sku"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: { "UNASSIGNED_PACKING.sku": "asc" },
+                        limit: 1000,
+                      },
+                    },
                   },
                   {
                     key: "total_packing_weight",
                     title: "Total Packing Weight",
                     type: "number",
                     sortable: true,
+                    filterable: false,
+                    multiSelect: false,
                     width: "120px",
                   },
                   {
@@ -1037,7 +1205,22 @@ const mockDashboards: Dashboard[] = [
                     title: "Pack Sale Order",
                     type: "number",
                     sortable: true,
+                    filterable: true,
+                    multiSelect: true,
                     width: "140px",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["UNASSIGNED_PACKING.total_records"],
+                        dimensions: ["UNASSIGNED_PACKING.pack_sale_order"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "UNASSIGNED_PACKING.pack_sale_order": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
                   },
                 ],
                 data: [],
@@ -1062,9 +1245,29 @@ const mockDashboards: Dashboard[] = [
                       variant: "outline",
                       size: "sm",
                       condition: {
-                        field: "pack_sale_order",
-                        operator: "equals",
-                        value: null,
+                        logicalOperator: "OR",
+                        conditions: [
+                          {
+                            field: "pack_sale_order",
+                            operator: "equals",
+                            value: null,
+                          },
+                          {
+                            field: "pack_sale_order",
+                            operator: "equals",
+                            value: "Dummy",
+                          },
+                          {
+                            field: "pack_sale_order",
+                            operator: "equals",
+                            value: "DUMMY",
+                          },
+                          {
+                            field: "pack_sale_order",
+                            operator: "equals",
+                            value: "dummy",
+                          },
+                        ],
                       },
                     },
                   ],
