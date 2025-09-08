@@ -110,12 +110,6 @@ export const POAssignment: React.FC<POAssignmentProps> = ({
     handleSearch(searchQuery);
   };
 
-  const handleKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter") {
-      handleSearch(searchQuery);
-    }
-  };
-
   const getStatusColor = (status: string) => {
     switch (status.toUpperCase()) {
       case "CLOSED":
@@ -126,19 +120,6 @@ export const POAssignment: React.FC<POAssignmentProps> = ({
         return "bg-yellow-100 text-yellow-800 border-yellow-200";
       default:
         return "bg-gray-100 text-gray-800 border-gray-200";
-    }
-  };
-
-  const getStatusText = (status: string) => {
-    switch (status.toUpperCase()) {
-      case "CLOSED":
-        return "Ready";
-      case "ASSIGNED":
-        return "Assigned";
-      case "OPEN":
-        return "Open";
-      default:
-        return status;
     }
   };
 
@@ -278,14 +259,14 @@ export const POAssignment: React.FC<POAssignmentProps> = ({
           <div className="flex items-center justify-center py-8">
             <div className="text-center text-muted-foreground">
               <Package className="w-8 h-8 mx-auto mb-2 opacity-50" />
-              <p>No lots found matching "{searchQuery}"</p>
+              <p>{`No lots found matching "${searchQuery}"`}</p>
             </div>
           </div>
         ) : (
           <div className="flex items-center justify-center py-8">
             <div className="text-center text-muted-foreground">
               <Package className="w-8 h-8 mx-auto mb-2 opacity-50" />
-              <p>Enter a PO number to search</p>
+              <p>{`Enter a PO number to search`}</p>
             </div>
           </div>
         )}
