@@ -196,6 +196,10 @@ export interface DashboardItem {
         multiSelect?: boolean; // Enable multi-select for filters
         width?: string;
         align?: "left" | "center" | "right";
+        // Expandable cell configuration
+        expandable?: boolean;
+        maxLength?: number;
+        expandButtonSize?: "sm" | "md" | "lg";
         colorMapping?: { [key: string]: string };
         badgeConfig?: {
           positiveColor?: string;
@@ -804,6 +808,9 @@ const mockDashboards: Dashboard[] = [
                     filterable: true,
                     multiSelect: true,
                     width: "150px",
+                    expandable: true,
+                    maxLength: 25,
+                    expandButtonSize: "sm",
                     filterQuery: {
                       source: "cube",
                       cubeQuery: {
@@ -1433,6 +1440,9 @@ const mockDashboards: Dashboard[] = [
                 filterable: true,
                 multiSelect: true,
                 width: "120px",
+                expandable: true,
+                maxLength: 20,
+                expandButtonSize: "sm",
                 filterQuery: {
                   source: "cube",
                   cubeQuery: {
