@@ -19,7 +19,8 @@ export type ChartType =
   | "advanced-metrics"
   | "data-table"
   | "echarts"
-  | "lifecycle";
+  | "lifecycle"
+  | "po-assignment";
 
 export interface DashboardWidget {
   id: string;
