@@ -1,76 +1,168 @@
-// Basic HTTP client utilities for demand-forecasting app
+import Cookies from "js-cookie";
 
-export function getAuthToken(): string | null {
-  if (typeof window === "undefined") return null;
-  // TODO: Implement actual token retrieval logic
-  // This could be from localStorage, cookies, or other storage
-  return localStorage.getItem("auth_token");
+const BASE_URL =
+  process.env.NEXT_PUBLIC_API_BASE_URL || "https://api.ideaboxai.com";
+const FORECAST_BASE_URL =
+  process.env.NEXT_PUBLIC_FORECAST_API_BASE_URL ||
+  "https://api-forecast.ideaboxai.com/";
+
+interface RequestOptions extends RequestInit {
+  params?: Record<string, string>;
+  isMultiPartForm?: boolean;
 }
 
-export function setAuthToken(token: string): void {
-  if (typeof window === "undefined") return;
-  localStorage.setItem("auth_token", token);
-}
+export async function httpClient<T>(
+  endpoint: string,
+  options: RequestOptions = {}
+): Promise<T> {
+  const { params, headers: customHeaders, isMultiPartForm, ...rest } = options;
+  const publicUrl = window.location.pathname.includes("/share/chat");
 
-export function removeAuthToken(): void {
-  if (typeof window === "undefined") return;
-  localStorage.removeItem("auth_token");
-}
-
-// Basic HTTP client setup
-export class HttpClient {
-  private baseURL: string;
-
-  constructor(baseURL: string = process.env.NEXT_PUBLIC_API_BASE_URL || "") {
-    this.baseURL = baseURL;
-  }
-
-  private async request<T>(
-    endpoint: string,
-    options: RequestInit = {}
-  ): Promise<T> {
+  // Check for auth token if not an auth endpoint
+  if (!endpoint.includes("/auth/")) {
     const token = getAuthToken();
-    const url = `${this.baseURL}${endpoint}`;
-
-    const config: RequestInit = {
-      ...options,
-      headers: {
-        "Content-Type": "application/json",
-        ...(token && { Authorization: `Bearer ${token}` }),
-        ...options.headers,
-      },
-    };
-
-    const response = await fetch(url, config);
-
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
+    if (!token && !publicUrl) {
+      if (typeof window !== "undefined") {
+        window.location.href = `/auth/login`;
+      }
+      throw new Error("Authentication required");
     }
-
-    return response.json();
   }
 
-  async get<T>(endpoint: string): Promise<T> {
-    return this.request<T>(endpoint, { method: "GET" });
-  }
-
-  async post<T>(endpoint: string, data?: any): Promise<T> {
-    return this.request<T>(endpoint, {
-      method: "POST",
-      body: data ? JSON.stringify(data) : undefined,
+  // Add query parameters if they exist
+  const url =
+    endpoint.includes("/forecasts/") || endpoint.includes("/models/")
+      ? new URL(endpoint, FORECAST_BASE_URL)
+      : new URL(endpoint, BASE_URL);
+  if (params) {
+    Object.entries(params).forEach(([key, value]) => {
+      if (Array.isArray(value)) {
+        // Handle arrays by appending each value separately
+        value.forEach((item) => {
+          url.searchParams.append(key, String(item));
+        });
+      } else {
+        // Handle single values
+        url.searchParams.append(key, String(value));
+      }
     });
   }
 
-  async put<T>(endpoint: string, data?: any): Promise<T> {
-    return this.request<T>(endpoint, {
-      method: "PUT",
-      body: data ? JSON.stringify(data) : undefined,
-    });
+  // Get the auth token from cookies
+  const token = getAuthToken();
+
+  // Check if body is FormData
+  const isFormData = rest.body instanceof FormData;
+
+  // Merge custom headers with default headers
+  // Skip adding auth token for authentication endpoints
+  // Don't set Content-Type for FormData (let browser set it)
+  const headers = {
+    ...(!isFormData && { "Content-Type": "application/json" }),
+    ...(!endpoint.includes("/auth/") &&
+      token && { Authorization: `Bearer ${token}` }),
+    ...customHeaders,
+  };
+  if (!isMultiPartForm) {
+    headers["Content-Type" as keyof typeof headers] = "application/json";
   }
 
-  async delete<T>(endpoint: string): Promise<T> {
-    return this.request<T>(endpoint, { method: "DELETE" });
+  const response = await fetch(url.toString(), {
+    headers,
+    ...rest,
+  });
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    if (response.status === 401 || response.status === 403) {
+      if (typeof window !== "undefined" && !publicUrl) {
+        // Cookies.remove('auth_token');
+        window.location.href = `/auth/login`;
+      }
+    }
+    throw new Error(error.message || `HTTP error! status: ${response.status}`);
   }
+
+  return response.json();
 }
 
-export const httpClient = new HttpClient();
+// Convenience methods
+export const get = <T>(endpoint: string, options?: RequestOptions) =>
+  httpClient<T>(endpoint, {
+    ...options,
+    method: "GET",
+    headers: {
+      rejectUnauthorized: "false",
+      ...options?.headers,
+    },
+  });
+
+export const post = <T>(
+  endpoint: string,
+  data?: any,
+  options?: RequestOptions
+) => {
+  const isFormData = data instanceof FormData;
+
+  return httpClient<T>(endpoint, {
+    ...options,
+    method: "POST",
+    body: isFormData ? data : JSON.stringify(data),
+    headers: isFormData
+      ? {}
+      : {
+          rejectUnauthorized: "false",
+          ...options?.headers,
+        },
+  });
+};
+
+export const put = <T>(
+  endpoint: string,
+  data?: any,
+  options?: RequestOptions
+) =>
+  httpClient<T>(endpoint, {
+    ...options,
+    method: "PUT",
+    body: JSON.stringify(data),
+    headers: {
+      rejectUnauthorized: "false",
+      ...options?.headers,
+    },
+  });
+
+export const del = <T>(
+  endpoint: string,
+  data?: any,
+  options?: RequestOptions
+) =>
+  httpClient<T>(endpoint, {
+    ...options,
+    method: "DELETE",
+    body: data ? JSON.stringify(data) : undefined,
+    headers: {
+      rejectUnauthorized: "false",
+      ...options?.headers,
+    },
+  });
+
+export const postForm = <T>(
+  endpoint: string,
+  data?: any,
+  options?: RequestOptions
+) =>
+  httpClient<T>(endpoint, {
+    ...options,
+    method: "POST",
+    body: data,
+    headers: {
+      rejectUnauthorized: "false",
+      // 'Content-Type': 'multipart/form-data',
+      ...options?.headers,
+    },
+  });
+
+export const getAuthToken = () => {
+  return Cookies.get("auth_token");
+};
