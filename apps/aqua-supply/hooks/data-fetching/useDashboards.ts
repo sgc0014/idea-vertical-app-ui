@@ -1898,13 +1898,13 @@ const mockDashboards: Dashboard[] = [
                 },
                 // Label overrides for measure names
                 labelOverrides: {
-                  "COOKING.avg_cooking_temp": "Average Cooking Temperature",
-                  "COOKING.avg_chilling_temp": "Average Chilling Temperature",
+                  "COOKING.cooking_temp": "Average Cooking Temperature",
+                  "COOKING.chilling_temp": "Average Chilling Temperature",
                 },
                 // Unit overrides for measure values
                 unitOverrides: {
-                  "COOKING.avg_cooking_temp": "°C",
-                  "COOKING.avg_chilling_temp": "°C",
+                  "COOKING.cooking_temp": "°C",
+                  "COOKING.chilling_temp": "°C",
                 },
                 data: [
                   {
@@ -1912,8 +1912,8 @@ const mockDashboards: Dashboard[] = [
                     cubeQuery: {
                       limit: 5000,
                       measures: [
-                        "COOKING.avg_cooking_temp",
-                        "COOKING.avg_chilling_temp",
+                        "COOKING.cooking_temp",
+                        "COOKING.chilling_temp",
                       ],
                       dimensions: [],
                       timeDimensions: [],
