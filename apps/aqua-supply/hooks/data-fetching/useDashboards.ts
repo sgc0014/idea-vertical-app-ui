@@ -1908,8 +1908,8 @@ const mockDashboards: Dashboard[] = [
                 },
                 // Label overrides for measure names
                 labelOverrides: {
-                  "COOKING.cooking_temp": "Average Cooking Temperature",
-                  "COOKING.chilling_temp": "Average Chilling Temperature",
+                  "COOKING.cooking_temp": "Maximum Cooking Temperature",
+                  "COOKING.chilling_temp": "Maximum Chilling Temperature",
                 },
                 // Unit overrides for measure values
                 unitOverrides: {
