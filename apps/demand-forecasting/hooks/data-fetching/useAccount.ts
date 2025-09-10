@@ -4,8 +4,10 @@ import { get } from "@/lib/http-client";
 interface AccountData {
   id: string;
   email: string;
-  name: string;
+  full_name: string;
+  profile_image_url: string | null;
   roles?: string[];
+
   // Add other account fields as needed
 }
 
@@ -28,7 +30,8 @@ export function useAccountDetails() {
           data: {
             id: "1",
             email: "user@example.com",
-            name: "Demo User",
+            full_name: "Demo User",
+            profile_image_url: null,
             roles: ["user"],
           },
           success: true,
