@@ -5,6 +5,7 @@ import { isNumber } from "@/utilities/string";
 import scrollStyles from "@/styles/components/ui/scrollbar.module.css";
 import { ColumnFilter } from "./column-filter";
 import SuggestPODialog from "./suggest-po-dialog";
+import ExpandableCell from "./expandable-cell";
 
 // Types for data table
 export interface DataTableColumn {
@@ -24,6 +25,10 @@ export interface DataTableColumn {
   width?: string;
   align?: "left" | "center" | "right";
   render?: (value: any, row: any, index: number) => React.ReactNode;
+  // Expandable cell configuration
+  expandable?: boolean;
+  maxLength?: number;
+  expandButtonSize?: "sm" | "md" | "lg";
   icon?: {
     name: string; // key from icon-mapper
     color?: string;
@@ -643,6 +648,17 @@ const TableCell: React.FC<{
         );
 
       default:
+        // Use ExpandableCell for text columns if expandable is enabled
+        if (column.expandable) {
+          return (
+            <ExpandableCell
+              value={value || "-"}
+              maxLength={column.maxLength}
+              expandButtonSize={column.expandButtonSize}
+              className="w-full"
+            />
+          );
+        }
         return <span className="text-sm text-text">{value || "-"}</span>;
     }
   };
