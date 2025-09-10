@@ -56,8 +56,7 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
   const [selectedWidget, setSelectedWidget] = useState<string | null>(null);
   const [drilldownConfig, setDrilldownConfig] = useState<any>(null);
   const [isDrilldownOpen, setIsDrilldownOpen] = useState(false);
-  const { lifecycleAnomaliesAccordionOpen, doesAnomalyExist } =
-    useDashboardStore();
+  const { lifecycleAnomaliesAccordionOpen } = useDashboardStore();
 
   const handleWidgetClick = useCallback(
     (widgetId: string) => {

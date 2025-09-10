@@ -538,8 +538,7 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
   className,
   style,
 }) => {
-  const { setLifecycleAnomaliesAccordionOpen, setDoesAnomalyExist } =
-    useDashboardStore();
+  const { setLifecycleAnomaliesAccordionOpen } = useDashboardStore();
 
   const [filterValues, setFilterValues] = useState<Record<string, string>>(
     () => {
