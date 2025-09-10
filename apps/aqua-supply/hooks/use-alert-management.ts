@@ -112,7 +112,9 @@ export const useAlertManagement = (filterBy?: { value: string }) => {
         status: item["ANOMALY_NUMBER.status"],
         lot: item["ANOMALY_NUMBER.lot_number"],
         stage: item["ANOMALY_NUMBER.process_stage"] || "Unknown",
-        acknowledged: false, // This would need to be managed separately
+        acknowledged: false,
+        customer_po: item["ANOMALY_NUMBER.customer_po"],
+        product_sku: item["ANOMALY_NUMBER.sku"],
       }));
     },
     []
