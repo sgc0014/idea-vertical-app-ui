@@ -1,0 +1,174 @@
+@tailwind utilities;
+
+.responsiveContainer {
+  /* mx-auto */
+  margin: 0 auto;
+  /* default: max-w-3xl */
+  max-width: 48rem;
+}
+
+@media (min-width: 1280px) {
+  .responsiveContainer {
+    /* xl:max-w-[800px] */
+    max-width: 800px;
+  }
+}
+
+@media (min-width: 1536px) {
+  .responsiveContainer {
+    /* 2xl:max-w-6xl */
+    max-width: 72rem;
+  }
+}
+
+.tableWrapper {
+  @apply w-full;
+  @apply overflow-x-auto;
+
+  margin: 8px 0;
+}
+
+.tableWrapper table {
+  @apply table-fixed min-w-full;
+}
+
+.tableWrapper th,
+.tableWrapper td {
+  @apply px-2 py-2 max-w-[24rem] min-w-[8rem] xl:min-w-[14rem] 2xl:min-w-[20rem];
+}
+
+.reasoningTable table {
+  overflow-x: scroll;
+  table-layout: auto;
+  min-width: 100%;
+  display: block;
+}
+
+.reasoningContent table {
+  overflow: auto;
+  display: block;
+  margin: 0 0 10px 0;
+}
+
+.chatContent thead {
+  @apply bg-gray-100 text-gray-700;
+}
+
+.chatContent thead tr {
+  border: none;
+}
+
+.chatContent tr {
+  height: 48px;
+  font-size: 14px;
+  border-bottom: 1px solid hsla(220, 13%, 91%, 1);
+}
+
+.chatContent th,
+.chatContent td {
+  padding: 0 16px;
+  font-weight: 500;
+  text-align: start;
+}
+
+.chatContent th {
+  padding: 12px;
+}
+
+/* Heading Styles */
+.chatContent h1,
+.chatContent h2,
+.chatContent h3 {
+  @apply text-sm font-medium mb-1.5;
+}
+
+/* Text Content */
+.chatContent p {
+  @apply mb-4;
+}
+
+.reasoningContent p {
+  @apply font-normal text-sm mb-4;
+}
+
+.reasoningContent h1,
+.reasoningContent h2,
+.reasoningContent h3 {
+  margin-bottom: 20px;
+}
+
+/* apply styles only when it has direct p tag sibling */
+.reasoningContent h1:has(+ p),
+.reasoningContent h2:has(+ p),
+.reasoningContent h3:has(+ p) {
+  margin-bottom: 7px;
+}
+
+/* Lists */
+.chatContent ul,
+.chatContent ol {
+  @apply mb-4 pl-6;
+}
+
+.chatContent ul {
+  @apply list-disc;
+}
+
+.chatContent ol {
+  @apply list-decimal;
+}
+
+.chatContent li {
+  @apply mb-2;
+}
+
+/* Code Blocks */
+.chatContent pre {
+  @apply bg-gray-100 px-6 pt-0 pb-7 rounded-lg mb-4 overflow-x-auto;
+}
+
+.chatContent code {
+  @apply bg-gray-100 px-1.5 rounded text-sm font-mono;
+}
+
+/* Inline Elements */
+.chatContent strong {
+  @apply font-bold;
+}
+
+.chatContent em {
+  @apply italic;
+}
+
+.chatContent a {
+  @apply text-blue-600 hover:text-blue-800 underline;
+}
+
+/* Blockquotes */
+.chatContent blockquote {
+  @apply border-l-4 border-gray-300 pl-4 italic my-4;
+}
+
+/* Horizontal Rule */
+.chatContent hr {
+  @apply my-6 border-t border-gray-300;
+}
+
+/* Images */
+.chatContent img {
+  @apply max-w-full h-auto rounded-lg my-4;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.5s ease-in forwards;
+  opacity: 0;
+}
