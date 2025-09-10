@@ -56,7 +56,8 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
   const [selectedWidget, setSelectedWidget] = useState<string | null>(null);
   const [drilldownConfig, setDrilldownConfig] = useState<any>(null);
   const [isDrilldownOpen, setIsDrilldownOpen] = useState(false);
-  const { lifecycleAnomaliesAccordionOpen } = useDashboardStore();
+  const { lifecycleAnomaliesAccordionOpen, doesAnomalyExist } =
+    useDashboardStore();
 
   const handleWidgetClick = useCallback(
     (widgetId: string) => {
@@ -137,8 +138,11 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
 
         // Adjust height for lifecycle widgets when accordion is open
         let adjustedHeight = Math.max(1, position?.height || 1);
+
         if (type === "lifecycle" && lifecycleAnomaliesAccordionOpen) {
           adjustedHeight = 5; // Set height to 5 when accordion is open
+        } else {
+          adjustedHeight = Math.max(1, position?.height || 1);
         }
 
         return {

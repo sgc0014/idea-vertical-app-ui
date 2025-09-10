@@ -4,6 +4,8 @@ interface DashboardStore {
   lifecycleAnomaliesAccordionOpen: boolean;
   setLifecycleAnomaliesAccordionOpen: (isOpen: boolean) => void;
   toggleLifecycleAnomaliesAccordion: () => void;
+  doesAnomalyExist: boolean;
+  setDoesAnomalyExist: (doesAnomalyExist: boolean) => void;
 }
 
 export const useDashboardStore = create<DashboardStore>((set) => ({
@@ -14,4 +16,6 @@ export const useDashboardStore = create<DashboardStore>((set) => ({
     set((state) => ({
       lifecycleAnomaliesAccordionOpen: !state.lifecycleAnomaliesAccordionOpen,
     })),
+  doesAnomalyExist: false,
+  setDoesAnomalyExist: (doesAnomalyExist: boolean) => set({ doesAnomalyExist }),
 }));

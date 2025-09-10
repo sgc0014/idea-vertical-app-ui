@@ -415,7 +415,6 @@ const LifecycleCard: React.FC<{
 };
 
 const LifecycleAnomalies: React.FC<{
-  config: LifecycleChartConfig["recommendationsData"];
   data?: { anomalies: AnomalyData[]; anomalyCount: number };
   loading?: boolean;
   filter?: Record<string, string>;
@@ -539,7 +538,9 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
   className,
   style,
 }) => {
-  console.log(config);
+  const { setLifecycleAnomaliesAccordionOpen, setDoesAnomalyExist } =
+    useDashboardStore();
+
   const [filterValues, setFilterValues] = useState<Record<string, string>>(
     () => {
       // Initialize with empty values - let user choose
@@ -574,7 +575,9 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
   };
 
   const handleFilterChange = (filterLabel: string, newValue: string) => {
+    setLifecycleAnomaliesAccordionOpen(false);
     // Update local state
+
     setFilterValues((prev) => {
       const newValues = {
         ...prev,
@@ -686,7 +689,6 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
           !!config.recommendationsData?.anomalyCount &&
           config.recommendationsData?.anomalyCount > 0 && (
             <LifecycleAnomalies
-              config={config.recommendationsData}
               data={config.recommendationsData}
               loading={config.recommendationsLoading}
               filter={filterValues}
