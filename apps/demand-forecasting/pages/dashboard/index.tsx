@@ -1,5 +1,6 @@
-import React from "react";
+import React, { ReactElement } from "react";
 import { useForecast } from "@/contexts/forecast-context";
+import AppLayout from "@/components/layouts/app-layout";
 
 export default function Dashboard() {
   const { forecastSettings, isLoading } = useForecast();
@@ -135,3 +136,7 @@ export default function Dashboard() {
     </div>
   );
 }
+
+Dashboard.getLayout = function getLayout(page: ReactElement) {
+  return <AppLayout>{page}</AppLayout>;
+};
