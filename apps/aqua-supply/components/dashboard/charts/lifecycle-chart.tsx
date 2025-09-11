@@ -207,9 +207,14 @@ const LifecycleCard: React.FC<{
       key.toLowerCase().includes("temp") ||
       unit.includes("°")
     ) {
-      // For temperature, just format the number and use the configured unit
-      const formattedValue =
-        typeof value === "number" ? value.toFixed(2) : String(value);
+      // For temperature, format the number with commas and use the configured unit
+      const numValue = typeof value === "number" ? value : parseFloat(value);
+      const formattedValue = isNaN(numValue)
+        ? String(value)
+        : numValue.toLocaleString(undefined, {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+          });
       return { value: formattedValue, unit };
     }
 
