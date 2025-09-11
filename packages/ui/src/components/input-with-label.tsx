@@ -33,6 +33,9 @@ interface InputWithLabelProps {
   value?: any;
   onChange?: (value: any) => void;
   isDisabled?: boolean;
+  showLabel?: boolean;
+  min?: number;
+  max?: number;
 }
 
 const InputWithLabel = ({
@@ -46,7 +49,10 @@ const InputWithLabel = ({
   className,
   value,
   isDisabled,
+  showLabel = true,
   onChange = () => {},
+  min,
+  max,
 }: InputWithLabelProps) => {
   const [showPassword, setShowPassword] = useState(false);
   const isFullHeight = className?.includes("h-full");
@@ -64,6 +70,8 @@ const InputWithLabel = ({
             required={isRequired}
             value={value || ""}
             onChange={(e) => onChange?.(e.target.value)}
+            min={min}
+            max={max}
           />
         );
       case "password":
@@ -101,6 +109,8 @@ const InputWithLabel = ({
             required={isRequired}
             value={value}
             onChange={onChange}
+            min={min}
+            max={max}
           />
         );
       case "textarea":
@@ -162,12 +172,14 @@ const InputWithLabel = ({
   return (
     <div className={`${isFullHeight ? "flex flex-col h-full" : "space-y-2"}`}>
       <div className="flex items-center gap-2">
-        <label className="text-sm font-medium text-text flex">
-          {label}
-          {isRequired && (
-            <span className="text-error text-xl ml-0.5 leading-none">*</span>
-          )}
-        </label>
+        {showLabel && (
+          <label className="text-sm font-medium text-text flex">
+            {label}
+            {isRequired && (
+              <span className="text-error text-xl ml-0.5 leading-none">*</span>
+            )}
+          </label>
+        )}
         {tooltip && (
           <Tooltip message={<p>{tooltip}</p>}>
             <Info className="text-gray-500 w-4 h-4 hover:cursor-pointer hover:text-primary" />

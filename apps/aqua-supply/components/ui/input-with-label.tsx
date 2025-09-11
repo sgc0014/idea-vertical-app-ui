@@ -33,6 +33,8 @@ interface InputWithLabelProps {
   value?: any;
   onChange?: (value: any) => void;
   isDisabled?: boolean;
+  min?: number;
+  max?: number;
 }
 
 const InputWithLabel = ({
@@ -47,6 +49,8 @@ const InputWithLabel = ({
   value,
   isDisabled,
   onChange = () => {},
+  min,
+  max,
 }: InputWithLabelProps) => {
   const [showPassword, setShowPassword] = useState(false);
   const isFullHeight = className?.includes("h-full");
@@ -101,6 +105,8 @@ const InputWithLabel = ({
             required={isRequired}
             value={value}
             onChange={onChange}
+            min={min}
+            max={max}
           />
         );
       case "textarea":

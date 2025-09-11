@@ -1,4 +1,4 @@
-import { Alert } from "@/components/alerts/alert-card";
+import { Alert } from "@/components/alerts/system-alert-section/components/alert-card";
 
 export interface AnomalyData {
   "ANOMALY_NUMBER.anomaly_root_cause": string;
@@ -11,6 +11,7 @@ export interface AnomalyData {
   "ANOMALY_NUMBER.sku": string;
   "ANOMALY_NUMBER.status": string;
   "ANOMALY_NUMBER.title": string;
+  "ANOMALY_NUMBER.updated_at": string;
 }
 
 export function transformAnomalyToAlert(

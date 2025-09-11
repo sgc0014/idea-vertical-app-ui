@@ -20,9 +20,9 @@ import {
   User,
   UserCheck,
 } from "lucide-react";
-import { DateRangePicker } from "../ui/date-range-picker";
-import AlertCard from "./alert-card";
-import AlertsPagination from "./alerts-pagination";
+import { DateRangePicker } from "../../ui/date-range-picker";
+import AlertsPagination from "../system-alert-section/components/alerts-pagination";
+import AlertCard from "../system-alert-section/components/alert-card";
 
 export default function AlertSection() {
   const {

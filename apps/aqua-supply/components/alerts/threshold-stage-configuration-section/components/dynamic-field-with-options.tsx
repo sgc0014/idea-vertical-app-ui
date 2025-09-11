@@ -1,0 +1,111 @@
+"use client";
+
+import { Field } from "@/hooks/data-fetching/useAlerts";
+import { useCubeQuery } from "@/hooks/data-fetching/useCubeQuery";
+import InputWithLabel, {
+  InputType,
+} from "@workspace/ui/components/input-with-label";
+import { memo, useMemo } from "react";
+
+interface DynamicFieldWithOptionsProps {
+  field: Field;
+  value: any;
+  onChange: (value: any) => void;
+  error?: string;
+  showLabel?: boolean;
+}
+
+const DynamicFieldWithOptions = memo(
+  ({
+    field,
+    value,
+    onChange,
+    error,
+    showLabel = false,
+  }: DynamicFieldWithOptionsProps) => {
+    const shouldFetch = !!field.query && field.inputType === "dropdown";
+
+    const cubeQueryConfig = useMemo(() => {
+      if (!shouldFetch || !field.query) return null;
+
+      const dimensions = field.query.dimensions || [];
+      const timeDimensions = field.query.timeDimensions || [];
+
+      // Ensure we have at least one dimension or timeDimension
+      if (dimensions.length === 0 && timeDimensions.length === 0) {
+        console.warn(
+          `Field ${field.id} has no dimensions or timeDimensions in query`,
+          field.query
+        );
+        return null;
+      }
+
+      return {
+        measures: [],
+        dimensions: dimensions,
+        filters: [],
+        timeDimensions: timeDimensions.map((td: any) => ({
+          dimension: td,
+          dateRange: undefined,
+          granularity: "day", // Add default granularity for timeDimensions
+        })),
+        order: (field.query.order || {}) as Record<string, "asc" | "desc">,
+        limit: 1000,
+      };
+    }, [shouldFetch, field.query, field.id]);
+
+    const { data, loading } = useCubeQuery(
+      cubeQueryConfig,
+      undefined,
+      !!cubeQueryConfig
+    );
+
+    const options = useMemo(() => {
+      if (!shouldFetch || !cubeQueryConfig) {
+        // Return empty options for fields without valid query
+        return [];
+      }
+
+      // Transform Cube.js data to dropdown options
+      return (
+        data?.map((item) => {
+          const dimensionLabelKey = field.query?.dimensions?.find((d: any) =>
+            d.toLowerCase().includes("name")
+          );
+
+          const label = dimensionLabelKey
+            ? item[dimensionLabelKey]
+            : Object.values(item)[0];
+          return {
+            label: String(label),
+            value: String(label),
+          };
+        }) || []
+      );
+    }, [shouldFetch, cubeQueryConfig, data, field.query]);
+    return (
+      <div className="space-y-2">
+        <InputWithLabel
+          label={field.label.replace("Select", " ")}
+          type={field.inputType as InputType}
+          isRequired={field.required}
+          options={options}
+          value={value}
+          onChange={onChange}
+          className={error ? "border-red-500" : ""}
+          isDisabled={loading && !!cubeQueryConfig}
+          showLabel={showLabel}
+        />
+        {error && <p className="text-sm text-red-500">{error}</p>}
+
+        {loading && cubeQueryConfig && (
+          <p className="text-sm text-gray-500">Loading options...</p>
+        )}
+      </div>
+    );
+  }
+);
+
+DynamicFieldWithOptions.displayName = "DynamicFieldWithOptions";
+
+export default DynamicFieldWithOptions;

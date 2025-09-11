@@ -12,6 +12,15 @@ import {
   useSaveAlertSettings,
   useAlertManifest,
   AlertManifest,
+  useGradingConfig,
+  useCookingConfig,
+  usePackingConfig,
+  useSoakingConfig,
+  useSaveGradingConfig,
+  useSaveCookingConfig,
+  useSavePackingConfig,
+  useSaveSoakingConfig,
+  StageConfigParams,
 } from "@/hooks/data-fetching/useAlerts";
 
 // Types for alert settings
@@ -70,19 +79,15 @@ export interface SoakingStage {
 }
 export interface AlertStageType {
   grading: {
-    threshold: GradingStage[];
     recipients: RecipientEntry[];
   };
   cooking: {
-    threshold: CookingStage[];
     recipients: RecipientEntry[];
   };
   packing: {
-    threshold: PackingStage[];
     recipients: RecipientEntry[];
   };
   soaking: {
-    threshold: SoakingStage[];
     recipients: RecipientEntry[];
   };
 }
@@ -197,6 +202,23 @@ interface AlertContextType {
   // Alert manifest
   alertManifest: AlertManifest | null;
   isManifestLoading: boolean;
+
+  // Stage-specific hooks and parameters
+  stageParams: Record<StageKey, StageConfigParams>;
+  updateStageParams: (stage: StageKey, params: StageConfigParams) => void;
+  saveStageConfig: (stage: StageKey) => Promise<void>;
+
+  // Stage-specific data loading states
+  stageLoadingStates: Record<StageKey, boolean>;
+  stageSavingStates: Record<StageKey, boolean>;
+
+  // Stage-specific data
+  thresholdGradingStage: GradingStage[];
+  thresholdCookingStage: CookingStage[];
+  thresholdPackingStage: PackingStage[];
+  thresholdSoakingStage: SoakingStage[];
+
+  setGenericThresholdStage: (newData: any[], stageType: string) => void;
 }
 
 export type StageKey = "grading" | "cooking" | "packing" | "soaking";
@@ -229,19 +251,15 @@ export function AlertProvider({ children }: { children: ReactNode }) {
     ],
     stages: {
       grading: {
-        threshold: [],
         recipients: [],
       },
       cooking: {
-        threshold: [],
         recipients: [],
       },
       packing: {
-        threshold: [],
         recipients: [],
       },
       soaking: {
-        threshold: [],
         recipients: [],
       },
     },
@@ -249,6 +267,19 @@ export function AlertProvider({ children }: { children: ReactNode }) {
 
   const [alertSettings, setAlertSettings] =
     useState<AlertSettings>(defaultAlertSettings);
+
+  const [thresholdGradingStage, setThresholdGradingStage] = useState<
+    GradingStage[]
+  >([]);
+  const [thresholdCookingStage, setThresholdCookingStage] = useState<
+    CookingStage[]
+  >([]);
+  const [thresholdPackingStage, setThresholdPackingStage] = useState<
+    PackingStage[]
+  >([]);
+  const [thresholdSoakingStage, setThresholdSoakingStage] = useState<
+    SoakingStage[]
+  >([]);
 
   const emptyRecipients: RecipientsState = {
     grading: { recipients: [] },
@@ -263,7 +294,17 @@ export function AlertProvider({ children }: { children: ReactNode }) {
   const [alertManifest, setAlertManifest] = useState<AlertManifest | null>(
     null
   );
-  console.log("recipients", recipients, alertSettings);
+
+  // Stage-specific parameters for pagination and search
+  const [stageParams, setStageParams] = useState<
+    Record<StageKey, StageConfigParams>
+  >({
+    grading: { page: 1, page_size: 10, total_count: 1, search: "" },
+    cooking: { page: 1, page_size: 10, total_count: 1, search: "" },
+    packing: { page: 1, page_size: 10, total_count: 1, search: "" },
+    soaking: { page: 1, page_size: 10, total_count: 1, search: "" },
+  });
+
   // Fetch alert settings
   const { data: settingsData, isLoading } = useAlertSettings();
 
@@ -275,12 +316,115 @@ export function AlertProvider({ children }: { children: ReactNode }) {
   const { mutateAsync: saveSettings, isPending: isSaving } =
     useSaveAlertSettings();
 
+  // Stage-specific data fetching
+  const { data: gradingData, isLoading: gradingLoading } = useGradingConfig(
+    stageParams.grading
+  );
+  const { data: cookingData, isLoading: cookingLoading } = useCookingConfig(
+    stageParams.cooking
+  );
+  const { data: packingData, isLoading: packingLoading } = usePackingConfig(
+    stageParams.packing
+  );
+  const { data: soakingData, isLoading: soakingLoading } = useSoakingConfig(
+    stageParams.soaking
+  );
+
+  // Stage-specific save mutations
+  const { mutateAsync: saveGradingConfig, isPending: gradingSaving } =
+    useSaveGradingConfig();
+  const { mutateAsync: saveCookingConfig, isPending: cookingSaving } =
+    useSaveCookingConfig();
+  const { mutateAsync: savePackingConfig, isPending: packingSaving } =
+    useSavePackingConfig();
+  const { mutateAsync: saveSoakingConfig, isPending: soakingSaving } =
+    useSaveSoakingConfig();
+
+  // Aggregate loading and saving states
+  const stageLoadingStates = useMemo(
+    () => ({
+      grading: gradingLoading,
+      cooking: cookingLoading,
+      packing: packingLoading,
+      soaking: soakingLoading,
+    }),
+    [gradingLoading, cookingLoading, packingLoading, soakingLoading]
+  );
+
+  const stageSavingStates = useMemo(
+    () => ({
+      grading: gradingSaving,
+      cooking: cookingSaving,
+      packing: packingSaving,
+      soaking: soakingSaving,
+    }),
+    [gradingSaving, cookingSaving, packingSaving, soakingSaving]
+  );
+
   //set alert manifest to context
   useEffect(() => {
     if (manifestData?.data) {
       setAlertManifest(manifestData?.data);
     }
   }, [manifestData]);
+  useEffect(() => {
+    if (gradingData?.threshold) {
+      setThresholdGradingStage(gradingData.threshold);
+      setStageParams((prev) => ({
+        ...prev,
+        grading: {
+          ...prev.grading,
+          total_count: gradingData.total_count,
+          page_size: gradingData.page_size,
+          page: gradingData.page,
+        },
+      }));
+    }
+  }, [gradingData]);
+  useEffect(() => {
+    if (cookingData?.threshold) {
+      setThresholdCookingStage(cookingData.threshold);
+      setStageParams((prev) => ({
+        ...prev,
+        cooking: {
+          ...prev.cooking,
+          total_count: cookingData.total_count,
+          page_size: cookingData.page_size,
+          page: cookingData.page,
+        },
+      }));
+    }
+  }, [cookingData]);
+
+  useEffect(() => {
+    if (packingData?.threshold) {
+      setThresholdPackingStage(packingData.threshold);
+      setStageParams((prev) => ({
+        ...prev,
+        packing: {
+          ...prev.packing,
+          total_count: packingData.total_count,
+          page_size: packingData.page_size,
+          page: packingData.page,
+        },
+      }));
+    }
+  }, [packingData]);
+
+  useEffect(() => {
+    if (soakingData?.threshold) {
+      setThresholdSoakingStage(soakingData.threshold);
+      setStageParams((prev) => ({
+        ...prev,
+        soaking: {
+          ...prev.soaking,
+          total_count: soakingData.total_count,
+          page_size: soakingData.page_size,
+          page: soakingData.page,
+        },
+      }));
+    }
+  }, [soakingData]);
 
   // Update local state when data is fetched
   useEffect(() => {
@@ -311,55 +455,24 @@ export function AlertProvider({ children }: { children: ReactNode }) {
         })),
         stages: {
           grading: {
-            threshold:
-              settingsData.data.stages?.grading?.threshold?.map(
-                (threshold) => ({
-                  ...threshold,
-                  operation: RowOp.Update as RowOp,
-                })
-              ) ?? [],
-            recipients:
-              formatRecipientsForStage(
-                settingsData.data.stages?.grading?.recipients
-              ) ?? [],
+            recipients: formatRecipientsForStage(
+              settingsData.data.stages.grading.recipients ?? []
+            ),
           },
           cooking: {
-            threshold:
-              settingsData.data.stages?.cooking?.threshold?.map(
-                (threshold) => ({
-                  ...threshold,
-                  operation: RowOp.Update as RowOp,
-                })
-              ) ?? [],
-            recipients:
-              formatRecipientsForStage(
-                settingsData.data.stages?.cooking?.recipients
-              ) ?? [],
+            recipients: formatRecipientsForStage(
+              settingsData.data.stages.cooking.recipients ?? []
+            ),
           },
           packing: {
-            threshold:
-              settingsData.data.stages?.packing?.threshold?.map(
-                (threshold) => ({
-                  ...threshold,
-                  operation: RowOp.Update as RowOp,
-                })
-              ) ?? [],
             recipients: formatRecipientsForStage(
               settingsData.data.stages?.packing?.recipients ?? []
             ),
           },
           soaking: {
-            threshold:
-              settingsData.data.stages?.soaking?.threshold?.map(
-                (threshold) => ({
-                  ...threshold,
-                  operation: RowOp.Update as RowOp,
-                })
-              ) ?? [],
-            recipients:
-              formatRecipientsForStage(
-                settingsData.data.stages?.soaking?.recipients
-              ) ?? [],
+            recipients: formatRecipientsForStage(
+              settingsData.data.stages.soaking.recipients ?? []
+            ),
           },
         },
       };
@@ -421,86 +534,20 @@ export function AlertProvider({ children }: { children: ReactNode }) {
       }));
     };
 
-    // Format threshold data for each stage
-    const formatThreshold = (thresholds: any[], stageType: string) => {
-      return thresholds.map((threshold) => {
-        const baseThreshold = {
-          operation: threshold.operation || "add",
-          id: threshold.id?.includes("temp_id") ? undefined : threshold.id,
-        };
-
-        switch (stageType) {
-          case "grading":
-            return {
-              ...baseThreshold,
-              grading_count: threshold.grading_count,
-              species_name: threshold.species_name,
-              yield_loss_threshold: threshold.yield_loss_threshold,
-              accepted_yield: threshold.accepted_yield,
-            };
-          case "cooking":
-            return {
-              ...baseThreshold,
-              cooking_sku: threshold.cooking_sku,
-              min_time: threshold.min_time,
-              max_time: threshold.max_time,
-              min_temp: threshold.min_temp,
-              max_temp: threshold.max_temp,
-            };
-          case "packing":
-            return {
-              ...baseThreshold,
-              packing_sku: threshold.packing_sku,
-              yield_loss_threshold: threshold.yield_loss_threshold,
-              accepted_yield: threshold.accepted_yield,
-            };
-          case "soaking":
-            return {
-              ...baseThreshold,
-              soaking_sku: threshold.soaking_sku,
-              min_time: threshold.min_time,
-              max_time: threshold.max_time,
-              min_temp: threshold.min_temp,
-              max_temp: threshold.max_temp,
-              yield_loss_threshold: threshold.yield_loss_threshold,
-              accepted_yield: threshold.accepted_yield,
-            };
-          default:
-            return baseThreshold;
-        }
-      });
-    };
-
     // Build the payload according to the expected structure
     const payload = {
       alert_status: alertStatus,
       stages: {
         grading: {
-          threshold: formatThreshold(
-            alertSettings.stages.grading.threshold,
-            "grading"
-          ),
           recipients: formatRecipients(recipients.grading.recipients),
         },
         cooking: {
-          threshold: formatThreshold(
-            alertSettings.stages.cooking.threshold,
-            "cooking"
-          ),
           recipients: formatRecipients(recipients.cooking.recipients),
         },
         packing: {
-          threshold: formatThreshold(
-            alertSettings.stages.packing.threshold,
-            "packing"
-          ),
           recipients: formatRecipients(recipients.packing.recipients),
         },
         soaking: {
-          threshold: formatThreshold(
-            alertSettings.stages.soaking.threshold,
-            "soaking"
-          ),
           recipients: formatRecipients(recipients.soaking.recipients),
         },
       },
@@ -526,38 +573,54 @@ export function AlertProvider({ children }: { children: ReactNode }) {
 
   const updateGenericThresholdStage = useCallback(
     (stage: any, stageType: string) => {
-      setAlertSettings((prev) => {
-        const thresholdStage =
-          prev.stages[stageType as keyof AlertStageType]?.threshold ?? [];
-        const existingIndex = thresholdStage.findIndex(
-          (s) => s.id === stage.id
-        );
-        let updatedThreshold;
-
+      const getLatestState = (stages: any[], stage: any) => {
+        const existingIndex = stages.findIndex((s) => s.id === stage.id);
+        let updatedThreshold: any[];
         if (existingIndex >= 0) {
           // Update existing stage
-          updatedThreshold = thresholdStage.map((s) =>
-            s.id === stage.id ? stage : s
-          );
+          updatedThreshold = stages.map((s) => (s.id === stage.id ? stage : s));
         } else {
           // Add new stage
-          updatedThreshold = [...thresholdStage, stage];
+          updatedThreshold = [...stages, stage];
         }
-
-        return {
-          ...prev,
-          stages: {
-            ...prev.stages,
-            [stageType]: {
-              threshold: updatedThreshold,
-              recipients:
-                recipients[stageType as keyof RecipientsState].recipients,
-            },
-          },
-        };
-      });
+        return updatedThreshold;
+      };
+      switch (stageType) {
+        case "grading":
+          setThresholdGradingStage((prev) => getLatestState(prev, stage));
+          break;
+        case "cooking":
+          setThresholdCookingStage((prev) => getLatestState(prev, stage));
+          break;
+        case "packing":
+          setThresholdPackingStage((prev) => getLatestState(prev, stage));
+          break;
+        case "soaking":
+          setThresholdSoakingStage((prev) => getLatestState(prev, stage));
+          break;
+      }
     },
-    [recipients]
+    []
+  );
+
+  const setGenericThresholdStage = useCallback(
+    (newData: any[], stageType: string) => {
+      switch (stageType) {
+        case "grading":
+          setThresholdGradingStage(newData);
+          break;
+        case "cooking":
+          setThresholdCookingStage(newData);
+          break;
+        case "packing":
+          setThresholdPackingStage(newData);
+          break;
+        case "soaking":
+          setThresholdSoakingStage(newData);
+          break;
+      }
+    },
+    []
   );
 
   const ensureEntryIndex = (
@@ -654,7 +717,6 @@ export function AlertProvider({ children }: { children: ReactNode }) {
           }
           // If it wasn't in initial data, just leave it removed from add array
         }
-        
 
         const updatedEntry: RecipientEntry = {
           ...entry,
@@ -677,6 +739,179 @@ export function AlertProvider({ children }: { children: ReactNode }) {
     setRecipients(newRecipients);
   }, []);
 
+  // Update stage parameters (for pagination and search)
+  const updateStageParams = useCallback(
+    (stage: StageKey, params: StageConfigParams) => {
+      setStageParams((prev) => ({
+        ...prev,
+        [stage]: { ...prev[stage], ...params },
+      }));
+    },
+    []
+  );
+
+  // Save stage-specific configuration
+  const saveStageConfig = useCallback(
+    async (stage: StageKey) => {
+      let stageData;
+      switch (stage) {
+        case "grading":
+          stageData = thresholdGradingStage;
+          break;
+        case "cooking":
+          stageData = thresholdCookingStage;
+          break;
+        case "packing":
+          stageData = thresholdPackingStage;
+          break;
+        case "soaking":
+          stageData = thresholdSoakingStage;
+          break;
+      }
+      // Format threshold data based on stage type and group by operation
+      const formatThreshold = (thresholds: any[], stageType: string) => {
+        // Group thresholds by operation
+        const groupedByOperation = thresholds.reduce(
+          (acc, threshold) => {
+            let operation = threshold.operation || "add";
+
+            // Only add to "add" operation if it has temp_id
+            if (operation === "add" && !threshold.id?.includes("temp_id")) {
+              return acc; // Skip this threshold
+            }
+            //if id includes and temp and operation is update then operation should be add
+            if (threshold.id?.includes("temp_id") && operation === "update") {
+              operation = "add";
+            }
+
+            if (!acc[operation]) {
+              acc[operation] = [];
+            }
+            acc[operation].push(threshold);
+            return acc;
+          },
+          {} as Record<string, any[]>
+        );
+
+        // Convert grouped data to API format
+        return Object.entries(groupedByOperation).map(([operation, items]) => {
+          const typedItems = items as any[];
+          if (operation === "delete") {
+            // For delete operations, only include the id array
+            return {
+              operation,
+              items: [
+                {
+                  id: typedItems
+                    .map((item: any) => item.id)
+                    .filter((id: any) => id && !id.includes("temp_id")),
+                },
+              ],
+            };
+          } else {
+            // For add and update operations, include the full item data
+            const formattedItems = typedItems.map((threshold: any) => {
+              delete threshold.operation;
+              // Remove temp_id items for add operations
+              if (operation === "add" && threshold.id?.includes("temp_id")) {
+                // eslint-disable-next-line @typescript-eslint/no-unused-vars
+                const { id, ...itemWithoutId } = threshold;
+                return itemWithoutId;
+              }
+
+              switch (stageType) {
+                case "grading":
+                  return {
+                    ...(threshold.id &&
+                      !threshold.id.includes("temp_id") && {
+                        id: threshold.id,
+                      }),
+                    species_name: threshold.species_name,
+                    grading_count: threshold.grading_count,
+                    yield_loss_threshold: threshold.yield_loss_threshold,
+                    accepted_yield: threshold.accepted_yield,
+                  };
+                case "cooking":
+                  return {
+                    ...(threshold.id &&
+                      !threshold.id.includes("temp_id") && {
+                        id: threshold.id,
+                      }),
+                    cooking_sku: threshold.cooking_sku,
+                    min_time: threshold.min_time,
+                    max_time: threshold.max_time,
+                    min_temp: threshold.min_temp,
+                    max_temp: threshold.max_temp,
+                  };
+                case "packing":
+                  return {
+                    ...(threshold.id &&
+                      !threshold.id.includes("temp_id") && {
+                        id: threshold.id,
+                      }),
+                    packing_sku: threshold.packing_sku,
+                    yield_loss_threshold: threshold.yield_loss_threshold,
+                    accepted_yield: threshold.accepted_yield,
+                  };
+                case "soaking":
+                  return {
+                    ...(threshold.id &&
+                      !threshold.id.includes("temp_id") && {
+                        id: threshold.id,
+                      }),
+                    soaking_sku: threshold.soaking_sku,
+                    min_time: threshold.min_time,
+                    max_time: threshold.max_time,
+                    min_temp: threshold.min_temp,
+                    max_temp: threshold.max_temp,
+                    yield_loss_threshold: threshold.yield_loss_threshold,
+                    accepted_yield: threshold.accepted_yield,
+                  };
+                default:
+                  return threshold;
+              }
+            });
+
+            return {
+              operation,
+              items: formattedItems,
+            };
+          }
+        });
+      };
+
+      const payload = {
+        threshold: formatThreshold(stageData, stage),
+      };
+
+      // Call the appropriate save function based on stage
+      switch (stage) {
+        case "grading":
+          await saveGradingConfig(payload as any);
+          break;
+        case "cooking":
+          await saveCookingConfig(payload as any);
+          break;
+        case "packing":
+          await savePackingConfig(payload as any);
+          break;
+        case "soaking":
+          await saveSoakingConfig(payload as any);
+          break;
+      }
+    },
+    [
+      thresholdGradingStage,
+      thresholdCookingStage,
+      thresholdPackingStage,
+      thresholdSoakingStage,
+      saveGradingConfig,
+      saveCookingConfig,
+      savePackingConfig,
+      saveSoakingConfig,
+    ]
+  );
+
   // Memoize the context value to prevent unnecessary re-renders
   const contextValue = useMemo(
     () => ({
@@ -693,6 +928,16 @@ export function AlertProvider({ children }: { children: ReactNode }) {
       alertManifest,
       updateGenericThresholdStage,
       isManifestLoading,
+      stageParams,
+      updateStageParams,
+      saveStageConfig,
+      stageLoadingStates,
+      stageSavingStates,
+      thresholdGradingStage,
+      thresholdCookingStage,
+      thresholdPackingStage,
+      thresholdSoakingStage,
+      setGenericThresholdStage,
     }),
     [
       alertSettings,
@@ -708,6 +953,16 @@ export function AlertProvider({ children }: { children: ReactNode }) {
       alertManifest,
       updateGenericThresholdStage,
       isManifestLoading,
+      stageParams,
+      updateStageParams,
+      saveStageConfig,
+      stageLoadingStates,
+      stageSavingStates,
+      thresholdGradingStage,
+      thresholdCookingStage,
+      thresholdPackingStage,
+      thresholdSoakingStage,
+      setGenericThresholdStage,
     ]
   );
 

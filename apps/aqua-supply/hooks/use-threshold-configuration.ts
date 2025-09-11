@@ -1,18 +1,18 @@
-import { AlertStageType, RowOp, useAlert } from "@/contexts/alert-context";
+import { RowOp, useAlert } from "@/contexts/alert-context";
 import { Stage } from "@/hooks/data-fetching/useAlerts";
 import { validateField } from "@/utilities/alert-utils";
-import { useCallback, useState, useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 export const useThresholdConfiguration = () => {
   const {
-    alertSettings,
     alertManifest,
-    updateAlertSettings,
     updateGenericThresholdStage,
+    thresholdGradingStage,
+    thresholdCookingStage,
+    thresholdPackingStage,
+    thresholdSoakingStage,
+    setGenericThresholdStage,
   } = useAlert();
-
-  // Memoize alertSettings to prevent hook from causing unnecessary re-renders
-  const memoizedAlertSettings = useMemo(() => alertSettings, [alertSettings]);
 
   const alertManifestJson = alertManifest?.manifests?.[0]?.alert_manifest_json;
   const stageThresholdConfig = useMemo(
@@ -20,9 +20,6 @@ export const useThresholdConfiguration = () => {
     [alertManifestJson?.stage_threshold_config]
   );
 
-  const getSanitizedId = (stageId: string) => {
-    return stageId.replace("_stage", "");
-  };
   const [stageMain, setStageMain] = useState<
     Record<string, Record<string, any>>
   >(() => {
@@ -46,13 +43,25 @@ export const useThresholdConfiguration = () => {
   // Get list for specific stage
   const listForStage = useCallback(
     (stageId: string) => {
-      return (
-        memoizedAlertSettings.stages[
-          getSanitizedId(stageId) as keyof AlertStageType
-        ]?.threshold ?? []
-      );
+      switch (stageId) {
+        default:
+          return [];
+        case "grading":
+          return thresholdGradingStage;
+        case "cooking":
+          return thresholdCookingStage;
+        case "packing":
+          return thresholdPackingStage;
+        case "soaking":
+          return thresholdSoakingStage;
+      }
     },
-    [memoizedAlertSettings.stages]
+    [
+      thresholdGradingStage,
+      thresholdCookingStage,
+      thresholdPackingStage,
+      thresholdSoakingStage,
+    ]
   );
 
   // Handle field changes - optimized to prevent unnecessary state updates
@@ -133,7 +142,6 @@ export const useThresholdConfiguration = () => {
           }
         }
       }
-
       setStageMain((prev) => ({
         ...prev,
         [stageId]: { ...(prev[stageId] || {}), [fieldId]: value },
@@ -194,7 +202,7 @@ export const useThresholdConfiguration = () => {
         [fieldId]: value,
         operation: current.operation ?? ("update" as const),
       };
-      updateGenericThresholdStage(updated, getSanitizedId(stageId));
+      updateGenericThresholdStage(updated, stageId);
     },
     [
       stageThresholdConfig,
@@ -224,7 +232,7 @@ export const useThresholdConfiguration = () => {
 
       const genericNewItemWithId: any = {
         ...genericNewItem,
-        id: `temp_id_${getSanitizedId(stageId)}_${nextIndex}`,
+        id: `temp_id_${stageId}_${nextIndex}`,
       };
 
       //BAD PRACTICE: Convert min_count and max_count to grading_count for now
@@ -232,10 +240,7 @@ export const useThresholdConfiguration = () => {
         genericNewItemWithId["grading_count"] =
           `${genericNewItemWithId?.min_count}-${genericNewItemWithId?.max_count}`;
       }
-      updateGenericThresholdStage(
-        genericNewItemWithId,
-        getSanitizedId(stageId)
-      );
+      updateGenericThresholdStage(genericNewItemWithId, stageId);
     },
     [stageThresholdConfig, stageMain, listForStage, updateGenericThresholdStage]
   );
@@ -250,24 +255,13 @@ export const useThresholdConfiguration = () => {
       // Locally newly added entry should be removed from the list
       if (raw[idx].id.includes("temp_id")) {
         const filtered = raw.filter((r: any) => r.id !== entryId);
-        const genericObject =
-          memoizedAlertSettings.stages[
-            getSanitizedId(stageId) as keyof AlertStageType
-          ] ?? {};
-        const updated = {
-          ...memoizedAlertSettings.stages,
-          [getSanitizedId(stageId)]: {
-            ...genericObject,
-            threshold: filtered as any[],
-          },
-        };
-        updateAlertSettings({
-          stages: updated,
-        });
+       
+
+        setGenericThresholdStage(filtered, stageId);
       } else {
         //dont delete but update the operation to delete
         const toDelete = { ...raw[idx], operation: RowOp.Delete as RowOp };
-        updateGenericThresholdStage(toDelete, getSanitizedId(stageId));
+        updateGenericThresholdStage(toDelete, stageId);
       }
       // Clear validation for this entry
       setValidationErrors((prev) => {
@@ -285,8 +279,7 @@ export const useThresholdConfiguration = () => {
     [
       updateGenericThresholdStage,
       listForStage,
-      updateAlertSettings,
-      memoizedAlertSettings,
+      setGenericThresholdStage,
     ]
   );
 
@@ -301,5 +294,6 @@ export const useThresholdConfiguration = () => {
     addDynamicEntry,
     removeDynamicEntry,
     listForStage,
+   
   };
 };

@@ -1,6 +1,6 @@
-import AlertSection from "@/components/alerts/alerts-section";
-import AlertSettings from "@/components/alerts/alerts-setting";
-import ThresholdConfiguration from "@/components/alerts/threshold-configuration";
+import AlertSection from "@/components/alerts/system-alert-section/alerts-section";
+import AlertSettings from "@/components/alerts/recipent-section/alerts-setting";
+import ThresholdConfiguration from "@/components/alerts/threshold-stage-configuration-section/threshold-configuration";
 import DashboardLayout from "@/components/layouts/dashboard-layout";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";

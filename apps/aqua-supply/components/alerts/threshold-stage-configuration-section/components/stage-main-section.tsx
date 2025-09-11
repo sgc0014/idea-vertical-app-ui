@@ -1,0 +1,72 @@
+"use client";
+
+import { Stage } from "@/hooks/data-fetching/useAlerts";
+import { Button } from "@workspace/ui/components/button";
+import { Plus } from "lucide-react";
+import { memo } from "react";
+import { useThresholdConfiguration } from "@/hooks/use-threshold-configuration";
+import FieldRenderer from "./field-renderer";
+
+interface StageMainSectionProps {
+  stage: Stage;
+}
+
+const StageMainSection = memo(({ stage }: StageMainSectionProps) => {
+  const {
+    stageMain,
+    isOverrideEnabled,
+    validationErrors,
+    handleFieldChange,
+    addDynamicEntry,
+  } = useThresholdConfiguration();
+
+  return (
+    <div className="bg-background-second mb-2 px-4 py-3 rounded-lg border border-border">
+      <p className="font-semibold text-text mb-2 text-sm">
+        {stage.description}
+      </p>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+        {stage.fields.map((field) => (
+          <div key={field.id} className="col-span-1">
+
+            <FieldRenderer
+              field={field}
+              value={stageMain[stage.id]?.[field.id] ?? ""}
+              onChange={(value) => handleFieldChange(stage.id, field.id, value)}
+              error={validationErrors[stage.id]?.[field.id]}
+              showLabel={false}
+            />
+          </div>
+        ))}
+      </div>
+
+      {/* Validation errors for main fields */}
+      {validationErrors[stage.id]?.main_fields && (
+        <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-md">
+          <p className="text-sm text-red-600">
+            {validationErrors[stage.id].main_fields}
+          </p>
+        </div>
+      )}
+
+      <div className="flex gap-2 justify-end">
+        {stage.actions.map((action) => (
+          <Button
+            key={action.id}
+            onClick={() => addDynamicEntry(stage.id)}
+            variant="outline"
+            disabled={!isOverrideEnabled}
+          >
+            <Plus className="h-4 w-4 mr-2" />
+            {action.label}
+          </Button>
+        ))}
+      </div>
+    </div>
+  );
+});
+
+StageMainSection.displayName = "StageMainSection";
+
+export default StageMainSection;

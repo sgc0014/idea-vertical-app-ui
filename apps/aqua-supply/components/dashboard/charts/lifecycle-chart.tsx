@@ -21,7 +21,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import AlertCard from "@/components/alerts/alert-card";
+import AlertCard from "@/components/alerts/system-alert-section/components/alert-card";
 import {
   AnomalyData,
   transformAnomalyToAlert,

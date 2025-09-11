@@ -2020,6 +2020,7 @@ const mockDashboards: Dashboard[] = [
                     "ANOMALY_NUMBER.process_stage",
                     "ANOMALY_NUMBER.message",
                     "ANOMALY_NUMBER.sku",
+                    "ANOMALY_NUMBER.updated_at",
                   ],
                   filters: [
                     {

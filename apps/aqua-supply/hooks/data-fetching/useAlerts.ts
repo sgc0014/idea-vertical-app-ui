@@ -109,6 +109,121 @@ export const useAlertSettings = () => {
   });
 };
 
+// Stage-specific pagination parameters interface
+export interface StageConfigParams {
+  page?: number;
+  page_size?: number;
+  total_count?: number;
+  search?: string;
+}
+
+// Individual stage config hooks
+export const useGradingConfig = (params?: StageConfigParams) => {
+  return useQuery<
+    {
+      threshold: GradingThreshold[];
+      total_count?: number;
+      page?: number;
+      page_size?: number;
+    },
+    Error
+  >({
+    queryKey: ["grading-config", params],
+    queryFn: async () => {
+      const response: any = await get(`/alerts/grading/config`, {
+        params: {
+          page: params?.page?.toString() ?? "1",
+          page_size: params?.page_size?.toString() ?? "10",
+          search: params?.search ?? "",
+        },
+      });
+      return response?.data?.grading;
+    },
+  });
+};
+
+export const useCookingConfig = (params?: StageConfigParams) => {
+  return useQuery<
+    {
+      threshold: CookingThreshold[];
+      total_count?: number;
+      page?: number;
+      page_size?: number;
+    },
+    Error
+  >({
+    queryKey: ["cooking-config", params],
+    queryFn: async () => {
+      const url = `/alerts/cooking/config`;
+      const response: any = await get(url, {
+        params: {
+          page: params?.page?.toString() ?? "1",
+          page_size: params?.page_size?.toString() ?? "10",
+          search: params?.search ?? "",
+        },
+      });
+      return response?.data?.cooking;
+    },
+  });
+};
+
+export const usePackingConfig = (params?: StageConfigParams) => {
+  return useQuery<
+    {
+      threshold: PackingThreshold[];
+      total_count?: number;
+      page?: number;
+      page_size?: number;
+    },
+    Error
+  >({
+    queryKey: ["packing-config", params],
+    queryFn: async () => {
+      const url = `/alerts/packing/config`;
+      const response: any = await get(url, {
+        params: {
+          page: params?.page?.toString() ?? "1",
+          page_size: params?.page_size?.toString() ?? "10",
+          search: params?.search ?? "",
+        },
+      });
+      return response?.data?.packing;
+    },
+  });
+};
+
+export const useSoakingConfig = (params?: StageConfigParams) => {
+  return useQuery<
+    {
+      threshold: SoakingThreshold[];
+      total_count?: number;
+      page?: number;
+      page_size?: number;
+    },
+    Error
+  >({
+    queryKey: ["soaking-config", params],
+    queryFn: async () => {
+      const searchParams = new URLSearchParams();
+      if (params?.page) searchParams.append("page", params.page.toString());
+      if (params?.page_size)
+        searchParams.append("page_size", params.page_size.toString());
+      if (params?.search) searchParams.append("search", params.search);
+
+      const queryString = searchParams.toString();
+      const url = `/alerts/soaking/config${queryString ? `?${queryString}` : ""}`;
+      const response: any = await get(url, {
+        params: {
+          page: params?.page?.toString() ?? "1",
+          page_size: params?.page_size?.toString() ?? "10",
+          search: params?.search ?? "",
+        },
+      });
+      return response?.data?.soaking;
+    },
+  });
+};
+
 // Save alert settings with payload format
 export const useSaveAlertSettings = () => {
   return useMutation<MainResponse<void>, Error, AlertSettingsPayload>({
@@ -116,6 +231,138 @@ export const useSaveAlertSettings = () => {
       return await put("/alerts/update-config", settings);
     },
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["alert-config"] });
+    },
+  });
+};
+
+// Stage-specific save mutations
+export const useSaveGradingConfig = () => {
+  return useMutation<
+    MainResponse<void>,
+    Error,
+    {
+      threshold?: Array<{
+        operation: string;
+        id?: string;
+        grading_count: string;
+        species_name: string;
+        yield_loss_threshold: number;
+        accepted_yield: number;
+      }>;
+      recipients?: Array<{
+        alert_type: string;
+        value: {
+          add: string[];
+          remove: string[];
+        };
+      }>;
+    }
+  >({
+    mutationFn: async (settings) => {
+      return await put("/alerts/grading/update", settings);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["grading-config"] });
+      queryClient.invalidateQueries({ queryKey: ["alert-config"] });
+    },
+  });
+};
+
+export const useSaveCookingConfig = () => {
+  return useMutation<
+    MainResponse<void>,
+    Error,
+    {
+      threshold?: Array<{
+        operation: string;
+        id?: string;
+        cooking_sku: string;
+        min_time: number;
+        max_time: number;
+        min_temp: number;
+        max_temp: number;
+      }>;
+      recipients?: Array<{
+        alert_type: string;
+        value: {
+          add: string[];
+          remove: string[];
+        };
+      }>;
+    }
+  >({
+    mutationFn: async (settings) => {
+      return await put("/alerts/cooking/update", settings);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["cooking-config"] });
+      queryClient.invalidateQueries({ queryKey: ["alert-config"] });
+    },
+  });
+};
+
+export const useSavePackingConfig = () => {
+  return useMutation<
+    MainResponse<void>,
+    Error,
+    {
+      threshold?: Array<{
+        operation: string;
+        id?: string;
+        packing_sku: string;
+        yield_loss_threshold: number;
+        accepted_yield: number;
+      }>;
+      recipients?: Array<{
+        alert_type: string;
+        value: {
+          add: string[];
+          remove: string[];
+        };
+      }>;
+    }
+  >({
+    mutationFn: async (settings) => {
+      return await put("/alerts/packing/update", settings);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["packing-config"] });
+      queryClient.invalidateQueries({ queryKey: ["alert-config"] });
+    },
+  });
+};
+
+export const useSaveSoakingConfig = () => {
+  return useMutation<
+    MainResponse<void>,
+    Error,
+    {
+      threshold?: Array<{
+        operation: string;
+        id?: string;
+        soaking_sku: string;
+        min_time: number;
+        max_time: number;
+        min_temp: number;
+        max_temp: number;
+        yield_loss_threshold: number;
+        accepted_yield: number;
+      }>;
+      recipients?: Array<{
+        alert_type: string;
+        value: {
+          add: string[];
+          remove: string[];
+        };
+      }>;
+    }
+  >({
+    mutationFn: async (settings) => {
+      return await put("/alerts/soaking/update", settings);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["soaking-config"] });
       queryClient.invalidateQueries({ queryKey: ["alert-config"] });
     },
   });
@@ -137,8 +384,8 @@ export interface Field {
   label: string;
   inputType: string;
   required?: boolean;
-  minLimit?: number;
-  maxLimit?: number;
+  min_count?: number;
+  max_count?: number;
   default?: any;
   query?: {
     dimensions?: string[];

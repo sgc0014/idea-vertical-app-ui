@@ -1,9 +1,9 @@
+import { AiRecommendationStream } from "@/components/dashboard/charts/ai-recommendation-stream";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useAlertManagement } from "@/hooks/use-alert-management";
 import { Clock, Sparkles } from "lucide-react";
 import { ReactNode, useState } from "react";
-import { AiRecommendationStream } from "../dashboard/charts/ai-recommendation-stream";
 
 export interface Alert {
   id: string;
