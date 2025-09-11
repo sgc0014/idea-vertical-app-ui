@@ -193,12 +193,24 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
     resetPagination: boolean = false,
     searchTermOverride?: string
   ) => {
-    if (!onLoadMoreFilterOptions) return;
+    console.log("FilterPanel loadMoreFilterOptions called with:", {
+      filterLabel,
+      resetPagination,
+      searchTermOverride,
+      hasOnLoadMore: !!onLoadMoreFilterOptions,
+    });
+
+    if (!onLoadMoreFilterOptions) {
+      console.log(
+        "FilterPanel loadMoreFilterOptions returning early - no onLoadMoreFilterOptions"
+      );
+      return;
+    }
 
     const currentPagination = filterPagination[filterLabel];
-    if (!currentPagination || currentPagination.loading) return;
 
     if (resetPagination) {
+      console.log("FilterPanel loadMoreFilterOptions resetting pagination");
       // Reset pagination for new search
       setFilterPagination((prev) => ({
         ...prev,
@@ -209,7 +221,19 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
           total: undefined,
         },
       }));
-    } else if (!currentPagination.hasMore) return;
+    } else {
+      // For non-reset calls, check if we should return early
+      if (
+        !currentPagination ||
+        currentPagination.loading ||
+        !currentPagination.hasMore
+      ) {
+        console.log(
+          "FilterPanel loadMoreFilterOptions returning early - pagination check failed"
+        );
+        return;
+      }
+    }
 
     setFilterPagination((prev) => ({
       ...prev,
@@ -302,6 +326,11 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
   const debouncedSearchRef = useRef<Record<string, NodeJS.Timeout>>({});
 
   const handleFilterSearch = (filterLabel: string, searchTerm: string) => {
+    console.log("FilterPanel handleFilterSearch called with:", {
+      filterLabel,
+      searchTerm,
+    });
+
     // Update search term immediately for responsive UI
     setFilterSearchTerms((prev) => ({
       ...prev,
@@ -313,29 +342,14 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
       clearTimeout(debouncedSearchRef.current[filterLabel]);
     }
 
-    // If search term is empty, reset to initial options immediately
-    if (!searchTerm.trim()) {
-      // Set loading state to show loading indicator
-      setFilterSearchLoading((prev) => ({
-        ...prev,
-        [filterLabel]: true,
-      }));
-      // Load initial options without search immediately (no debounce for clearing)
-      loadMoreFilterOptions(filterLabel, true, "");
-      return;
-    }
-
     // Set search loading state immediately for better UX
     setFilterSearchLoading((prev) => ({
       ...prev,
       [filterLabel]: true,
     }));
 
-    // Use minimal debounce delay to prevent character lag while still avoiding excessive API calls
-    debouncedSearchRef.current[filterLabel] = setTimeout(() => {
-      // Pass the search term directly to avoid stale closure issues
-      loadMoreFilterOptions(filterLabel, true, searchTerm);
-    }, 5); // Minimal delay for near-instantaneous search
+    // Trigger API call immediately for each keystroke
+    loadMoreFilterOptions(filterLabel, true, searchTerm);
   };
 
   // Prevent body scroll when dropdown is open
