@@ -193,24 +193,13 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
     resetPagination: boolean = false,
     searchTermOverride?: string
   ) => {
-    console.log("FilterPanel loadMoreFilterOptions called with:", {
-      filterLabel,
-      resetPagination,
-      searchTermOverride,
-      hasOnLoadMore: !!onLoadMoreFilterOptions,
-    });
-
     if (!onLoadMoreFilterOptions) {
-      console.log(
-        "FilterPanel loadMoreFilterOptions returning early - no onLoadMoreFilterOptions"
-      );
       return;
     }
 
     const currentPagination = filterPagination[filterLabel];
 
     if (resetPagination) {
-      console.log("FilterPanel loadMoreFilterOptions resetting pagination");
       // Reset pagination for new search
       setFilterPagination((prev) => ({
         ...prev,
@@ -228,9 +217,6 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
         currentPagination.loading ||
         !currentPagination.hasMore
       ) {
-        console.log(
-          "FilterPanel loadMoreFilterOptions returning early - pagination check failed"
-        );
         return;
       }
     }
@@ -326,11 +312,6 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
   const debouncedSearchRef = useRef<Record<string, NodeJS.Timeout>>({});
 
   const handleFilterSearch = (filterLabel: string, searchTerm: string) => {
-    console.log("FilterPanel handleFilterSearch called with:", {
-      filterLabel,
-      searchTerm,
-    });
-
     // Update search term immediately for responsive UI
     setFilterSearchTerms((prev) => ({
       ...prev,

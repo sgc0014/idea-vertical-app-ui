@@ -177,17 +177,7 @@ export const ColumnFilter: React.FC<ColumnFilterProps> = ({
 
   const loadFilterOptionsWithSearch = React.useCallback(
     async (searchValue: string, resetPagination: boolean = false) => {
-      console.log("ColumnFilter loadFilterOptionsWithSearch called with:", {
-        searchValue,
-        resetPagination,
-        hasOnLoadMore: !!onLoadMoreFilterOptions,
-        hasFilterQuery: !!column.filterQuery,
-      });
-
       if (!onLoadMoreFilterOptions || !column.filterQuery) {
-        console.log(
-          "ColumnFilter loadFilterOptionsWithSearch returning early - missing dependencies"
-        );
         return;
       }
 
@@ -200,7 +190,6 @@ export const ColumnFilter: React.FC<ColumnFilterProps> = ({
         }));
       } else if (!pagination.hasMore || pagination.loading) return;
 
-      console.log("ColumnFilter loadFilterOptionsWithSearch making API call");
       setPagination((prev) => ({ ...prev, loading: true }));
       setIsLoading(true);
 
@@ -273,7 +262,6 @@ export const ColumnFilter: React.FC<ColumnFilterProps> = ({
   );
 
   const handleSearch = (searchValue: string) => {
-    console.log("ColumnFilter handleSearch called with:", searchValue);
     setSearchTerm(searchValue);
 
     // Clear any existing timeout
