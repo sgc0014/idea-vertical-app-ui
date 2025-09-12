@@ -5,7 +5,7 @@ import { ColumnFilter } from "./column-filter";
 import SuggestPODialog from "./suggest-po-dialog";
 import ExpandableCell from "./expandable-cell";
 import { getIconComponent } from "@workspace/ui/lib/icon-mapper";
-import scrollStyles from "@workspace/ui/styles/scrollbar.module.css";
+import "@workspace/ui/styles/scrollbar.module.css";
 // Types for data table
 export interface DataTableColumn {
   key: string;
@@ -952,12 +952,7 @@ export const DataTable: React.FC<DataTableProps> = ({
       <div className="mt-0 flex flex-col flex-1 min-h-0">
         <div className="rounded-md border border-border bg-background-second flex flex-col flex-1 min-h-[450px]">
           {/* Single Horizontal Scroll Container for Header and Body */}
-          <div
-            className={cn(
-              "flex-1 min-h-0 overflow-auto",
-              scrollStyles.scrollbarStyle
-            )}
-          >
+          <div className={cn("flex-1 min-h-0 overflow-auto scrollbarStyle")}>
             <div className="min-w-full">
               <table
                 className="w-full bg-background table-fixed"
