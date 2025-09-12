@@ -1,27 +1,14 @@
 import { AiRecommendationStream } from "@/components/dashboard/charts/ai-recommendation-stream";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { useAlertManagement } from "@/hooks/use-alert-management";
+import { AlertStageOptionsType } from "@/contexts/alert-context";
+import { Alert } from "@/hooks/use-alert-management";
 import { Clock, Sparkles } from "lucide-react";
 import { ReactNode, useState } from "react";
 
-export interface Alert {
-  id: string;
-  title: string;
-  description: string;
-  severity: "critical" | "warning" | "info";
-  type: string;
-  time: string;
-  lot?: string;
-  stage: string;
-  acknowledged: boolean;
-  customer_po?: string;
-  product_sku?: string;
-}
-
 interface AlertCardProps {
   alert: Alert;
-
+  alertStageOptions: AlertStageOptionsType[];
   actionButtons?: ReactNode;
   className?: string;
   allowAnalysisToExpand?: boolean;
@@ -46,8 +33,8 @@ export default function AlertCard({
   actionButtons,
   className = "",
   allowAnalysisToExpand = false,
+  alertStageOptions,
 }: AlertCardProps) {
-  const { alertStageOptions } = useAlertManagement();
   const [isExpanded, setIsExpanded] = useState(false);
 
   const filter = {
@@ -88,11 +75,12 @@ export default function AlertCard({
             <RenderIcon
               className="h-3 w-3"
               icon={
-                alertStageOptions.find((option) =>
+                alertStageOptions &&
+                (alertStageOptions.find((option) =>
                   option.value.includes(alert.type.toLowerCase())
                 )?.icon as React.ComponentType<{
                   className?: string;
-                }>
+                }>)
               }
             />
             {alert?.type.replace("_", " ")}
@@ -105,6 +93,14 @@ export default function AlertCard({
             {alert.time}
           </div>
           {alert.lot && <span>Lot: {alert.lot}</span>}
+          {alert.customer_po &&
+            !alert?.stage?.toLowerCase().includes("grading") && (
+              <span>Customer PO: {alert.customer_po}</span>
+            )}
+          {alert.product_sku &&
+            !alert?.stage?.toLowerCase().includes("grading") && (
+              <span>Product SKU: {alert.product_sku}</span>
+            )}
         </div>
       </div>
 

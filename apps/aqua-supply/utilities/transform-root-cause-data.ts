@@ -1,4 +1,5 @@
-import { Alert } from "@/components/alerts/system-alert-section/components/alert-card";
+import { Alert } from "@/contexts/alert-context";
+import { formatDateTime } from "@/lib/utils";
 
 export interface AnomalyData {
   "ANOMALY_NUMBER.anomaly_root_cause": string;
@@ -37,7 +38,7 @@ export function transformAnomalyToAlert(
   const acknowledged = anomalyData["ANOMALY_NUMBER.status"] === "ACKNOWLEDGED";
 
   // Use "Recent" as time (matching the working pattern)
-  const time = "Recent";
+  const time = formatDateTime(anomalyData["ANOMALY_NUMBER.updated_at"]) ?? "Recent";
 
   return {
     id,
