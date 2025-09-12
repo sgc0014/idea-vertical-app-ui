@@ -1,5 +1,8 @@
 import { useState, useEffect } from "react";
 import { FilterConfig } from "@workspace/ui/components/filter-panel";
+import { useQuery } from "@tanstack/react-query";
+import { get } from "@/lib/http-client";
+import { MainResponse } from "./types";
 
 /**
  * Hook for managing dashboard configurations and metadata.
@@ -511,7 +514,7 @@ export interface DashboardsResponse {
 
 // Hook interface
 export interface UseDashboardsReturn {
-  dashboards: Dashboard[];
+  manifests: DashboardManifest;
   loading: boolean;
   error: string | null;
   refetch: () => void;
@@ -2417,45 +2420,54 @@ const mockDashboards: Dashboard[] = [
   },
 ];
 
+// Dashboard manifest interface based on API response structure
+// API returns: { data: { manifests: [{ manifest_json: Dashboard }] } }
+export interface DashboardManifest {
+  manifests: [
+    {
+      id: string;
+      name: string;
+      description: string;
+      manifest_json: Dashboard; // The actual dashboard configuration
+      is_active: boolean;
+    },
+  ];
+}
+
+// Hook to fetch dashboard manifest from API
+export const useDashboardManifest = () => {
+  return useQuery<MainResponse<DashboardManifest>, Error>({
+    queryKey: ["dashboard-manifest"],
+    queryFn: async () => {
+      return await get("/dashboard/manifest");
+    },
+    staleTime: 1000 * 60 * 5, // Data remains fresh for 5 minutes
+  });
+};
+
 export const useDashboards = (): UseDashboardsReturn => {
-  const [dashboards, setDashboards] = useState<Dashboard[]>(mockDashboards);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // Use the dashboard manifest hook to fetch data from API
+  const {
+    data: manifestData,
+    isLoading,
+    error,
+    refetch,
+  } = useDashboardManifest();
 
-  const fetchDashboards = async () => {
-    try {
-      setLoading(true);
-      setError(null);
+  // Extract dashboard from manifest data, fallback to mock data if API fails
+  const manifests = manifestData?.data;
 
-      // For now, using mock data
-      // In production, this would be:
-      // const response = await httpClient.get<DashboardsResponse>('/api/dashboards');
-      // setDashboards(response.data.data);
-
-      // No artificial delay needed since we removed the skeleton
-      setDashboards(mockDashboards);
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Failed to fetch dashboards"
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    // Mock data is immediately available, no need to fetch
-    // fetchDashboards();
-  }, []);
-
-  const refetch = () => {
-    fetchDashboards();
-  };
+  // Convert error to string format expected by the interface
+  const errorMessage = error
+    ? error instanceof Error
+      ? error.message
+      : "Failed to fetch dashboards"
+    : null;
 
   return {
-    dashboards,
-    loading,
-    error,
+    manifests: manifests as DashboardManifest,
+    loading: isLoading,
+    error: errorMessage,
     refetch,
   };
 };

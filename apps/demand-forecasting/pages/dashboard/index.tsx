@@ -1,14 +1,10 @@
 import React, { ReactElement } from "react";
 import { DashboardGrid } from "@/components/dashboard/dashboard-grid";
-// import { useDashboards } from "@/hooks/data-fetching/useDashboards";
+import { useDashboards } from "@/hooks/data-fetching/useDashboards";
 import DashboardLayout from "@/components/layouts/dashboard-layout";
 
 export default function DashboardsPage() {
-  // const { dashboards, error } = useDashboards();
-  const { dashboards, error } = {
-    dashboards: [{ items: [] }],
-    error: null,
-  };
+  const { manifests, error } = useDashboards();
 
   if (error) {
     return (
@@ -18,7 +14,7 @@ export default function DashboardsPage() {
     );
   }
 
-  if (!dashboards || dashboards.length === 0) {
+  if (!manifests || !manifests.manifests?.[0]?.manifest_json) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-gray-500">No dashboards found</div>
@@ -27,7 +23,7 @@ export default function DashboardsPage() {
   }
 
   // For now, let's display the first dashboard
-  const dashboard = dashboards[0];
+  const dashboard = manifests.manifests[0].manifest_json;
 
   // Add safety check for dashboard items
   if (!dashboard.items || !Array.isArray(dashboard.items)) {
