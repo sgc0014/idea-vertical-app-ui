@@ -108,8 +108,7 @@ export interface LifecycleChartConfig {
   };
   // Recommendations data and loading state (populated by dynamic-chart-renderer)
   recommendationsData?: {
-    anomalies: any[];
-    // AnomalyData[];
+    anomalies: AnomalyData[];
     anomalyCount: number;
   };
   recommendationsLoading?: boolean;
@@ -430,9 +429,7 @@ const LifecycleCard: React.FC<{
 
 const LifecycleAnomalies: React.FC<{
   data?: {
-    anomalies: any[];
-    // : AnomalyData[];
-
+    anomalies: AnomalyData[];
     anomalyCount: number;
   };
   loading?: boolean;
