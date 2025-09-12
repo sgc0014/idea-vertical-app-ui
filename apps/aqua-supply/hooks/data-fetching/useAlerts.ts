@@ -596,13 +596,13 @@ export const useActiveAlerts = (filters?: {
     [filters?.selectedAlertStatusTab]
   );
 
-  // Memoize pagination values
-  const page = useMemo(() => filters?.page || 1, [filters?.page]);
-  const pageSize = useMemo(() => filters?.pageSize || 10, [filters?.pageSize]);
-
   // Memoize date range strings to prevent object reference changes
   const fromDateString = filters?.dateRange?.from?.toISOString().split("T")[0];
   const toDateString = filters?.dateRange?.to?.toISOString().split("T")[0];
+
+  // Memoize pagination values
+  const page = useMemo(() => filters?.page || 1, [filters?.page]);
+  const pageSize = useMemo(() => filters?.pageSize || 10, [filters?.pageSize]);
 
   const dateRangeValues = useMemo(() => {
     const fromDate = fromDateString || "2025-01-01";
@@ -670,7 +670,7 @@ export const useActiveAlerts = (filters?: {
   // Use primitive values as dependencies instead of objects
   const { data, loading, error, refetch } = useCubeQuery(
     queryConfig,
-    undefined,
+    "alerts", // Use a specific chartType for data query
     filters?.dateRange?.from && filters?.dateRange?.to ? true : false,
     [
       alertStage,
@@ -716,10 +716,10 @@ export const useActiveAlerts = (filters?: {
     [alertStage, alertSeverity, selectedAlertStatusTab, dateRangeValues]
   );
 
-  // Get total count for pagination
+  // Get total count for pagination - separate query with different dependencies
   const { data: countData, loading: countLoading } = useCubeQuery(
     countQueryConfig,
-    undefined,
+    "count", // Use a different chartType to ensure separate query key
     filters?.dateRange?.from && filters?.dateRange?.to ? true : false,
     [
       alertStage,
@@ -727,6 +727,7 @@ export const useActiveAlerts = (filters?: {
       selectedAlertStatusTab,
       fromDateString,
       toDateString,
+      // Note: page and pageSize are not needed for count query as it doesn't use pagination
     ]
   );
 

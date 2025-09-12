@@ -32,6 +32,8 @@ import {
 import { useDashboardStore } from "@workspace/ui/context/dashboard-context";
 
 // Generic card data structure that matches the data morphing layer output
+import { alertStageOptions } from "@/hooks/use-alert-management";
+
 export interface LifecycleCardData {
   id: string;
   title: string;
@@ -466,6 +468,7 @@ const LifecycleAnomalies: React.FC<{
           {/* <AccordionContent className="p-4 space-y-4 max-h-[400px] overflow-y-auto">
             {data?.anomalies?.map((anomaly, index) => (
               <AlertCard
+              alertStageOptions={alertStageOptions}
                 key={
                   anomaly["ANOMALY_NUMBER.sku"] +
                   anomaly["ANOMALY_NUMBER.lot_number"] +

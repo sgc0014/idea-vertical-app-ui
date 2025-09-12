@@ -21,7 +21,34 @@ import {
   useSavePackingConfig,
   useSaveSoakingConfig,
   StageConfigParams,
+  useActiveAlerts,
+  AlertData,
+  useUpdateAlertStatus,
+  AlertStatusFilter,
 } from "@/hooks/data-fetching/useAlerts";
+import { DateRange } from "@/components/ui/date-range-picker";
+import { formatDateTime } from "@/lib/utils";
+
+// Alert interface for the management system
+export interface AlertStageOptionsType {
+  label: string;
+  value: string;
+  icon: React.ComponentType<{ className?: string }>;
+}
+export interface Alert {
+  id: string;
+  title: string;
+  description: string;
+  severity: "critical" | "warning" | "info";
+  type: string;
+  time: string;
+  lot?: string;
+  stage: string;
+  acknowledged: boolean;
+  status?: string;
+  customer_po?: string;
+  product_sku?: string;
+}
 
 // Types for alert settings
 export interface AlertType {
@@ -219,6 +246,43 @@ interface AlertContextType {
   thresholdSoakingStage: SoakingStage[];
 
   setGenericThresholdStage: (newData: any[], stageType: string) => void;
+
+  // Alert management state
+  alerts: Alert[];
+  alertStatusFilter: AlertStatusFilter;
+  alertStage: string;
+  alertSeverity: string;
+  selectedAlertStatusTab: string;
+  dateRange: DateRange;
+  isLoadingAlerts: boolean;
+  alertError: Error | null;
+  pagination: {
+    currentPage: number;
+    totalPages: number;
+    totalCount: number;
+    pageSize: number;
+    hasNextPage: boolean;
+    hasPreviousPage: boolean;
+  };
+  currentPage: number;
+  pageSize: number;
+  isUpdatingStatus: boolean;
+  updateAlertStatusError: Error | null;
+
+  // Alert management actions
+  setAlertStatusFilter: (filter: AlertStatusFilter) => void;
+  setAlertStage: (stage: string) => void;
+  setAlertSeverity: (severity: string) => void;
+  setSelectedAlertStatusTab: (tab: string) => void;
+  setDateRange: (range: DateRange) => void;
+  handlePageChange: (page: number) => void;
+  handlePageSizeChange: (pageSize: number) => void;
+  acknowledgeAlert: (alert: Alert, status: AlertStatusFilter) => void;
+  unacknowledgeAlert: (alert: Alert, status: AlertStatusFilter) => void;
+  updateAlertStatus: (alert: Alert, status: AlertStatusFilter) => void;
+  clearAcknowledgedAlerts: () => void;
+  refetchAlerts: () => void;
+  setCubeAlerts: (alerts: Alert[]) => void;
 }
 
 export type StageKey = "grading" | "cooking" | "packing" | "soaking";
@@ -295,6 +359,27 @@ export function AlertProvider({ children }: { children: ReactNode }) {
     null
   );
 
+  // Alert management state
+  const [alertStatusFilter, setAlertStatusFilter] =
+    useState<AlertStatusFilter>("active");
+  const [alertStage, setAlertStage] = useState<string>("all");
+  const [alertSeverity, setAlertSeverity] = useState<string>("all");
+  const [selectedAlertStatusTab, setSelectedAlertStatusTab] =
+    useState<string>("active");
+  const [dateRange, setDateRange] = useState<DateRange>(() => {
+    const today = new Date();
+    const lastWeek = new Date();
+    lastWeek.setDate(today.getDate() - 7);
+    return {
+      from: lastWeek,
+      to: today,
+    };
+  });
+  const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+  const [cubeAlerts, setCubeAlerts] = useState<Alert[]>([]);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+
   // Stage-specific parameters for pagination and search
   const [stageParams, setStageParams] = useState<
     Record<StageKey, StageConfigParams>
@@ -315,6 +400,56 @@ export function AlertProvider({ children }: { children: ReactNode }) {
   // Save alert settings mutation
   const { mutateAsync: saveSettings, isPending: isSaving } =
     useSaveAlertSettings();
+
+  // Alert management hooks
+  const {
+    data: allAlerts,
+    isLoading: isLoadingAlerts,
+    error: alertError,
+    refetch: refetchAlerts,
+    pagination,
+  } = useActiveAlerts({
+    dateRange,
+    alertStage,
+    alertSeverity,
+    selectedAlertStatusTab,
+    page: currentPage,
+    pageSize,
+  });
+
+  const updateAlertStatusMutation = useUpdateAlertStatus();
+
+  // Transform Cube.js data to our Alert interface - memoized for performance
+  const transformCubeDataToAlerts = useCallback(
+    (cubeData: AlertData[]): Alert[] => {
+      return cubeData.map((item) => ({
+        id: `${item["ANOMALY_NUMBER.id"]}`,
+        title: item["ANOMALY_NUMBER.title"] || "Anomaly Detected",
+        description:
+          item["ANOMALY_NUMBER.message"] || "Anomaly detected in the process",
+        severity: item["ANOMALY_NUMBER.anomaly_severity"]?.toLowerCase() as
+          | "critical"
+          | "warning"
+          | "info",
+        type: item["ANOMALY_NUMBER.anomaly_type"]?.toLowerCase(),
+        time: formatDateTime(item["ANOMALY_NUMBER.updated_at"]),
+        status: item["ANOMALY_NUMBER.status"],
+        lot: item["ANOMALY_NUMBER.lot_number"],
+        stage: item["ANOMALY_NUMBER.process_stage"] || "Unknown",
+        acknowledged: false,
+        customer_po: item["ANOMALY_NUMBER.customer_po"],
+        product_sku: item["ANOMALY_NUMBER.sku"],
+      }));
+    },
+    []
+  );
+
+  // Use transformed Cube.js data or fallback to empty array
+  useEffect(() => {
+    if (allAlerts && Array.isArray(allAlerts)) {
+      setCubeAlerts(transformCubeDataToAlerts(allAlerts));
+    }
+  }, [allAlerts, transformCubeDataToAlerts]);
 
   // Stage-specific data fetching
   const { data: gradingData, isLoading: gradingLoading } = useGradingConfig(
@@ -912,6 +1047,98 @@ export function AlertProvider({ children }: { children: ReactNode }) {
     ]
   );
 
+  // Alert management functions
+  const updateAlertStatus = useCallback(
+    (alert: Alert, status: AlertStatusFilter) => {
+      setIsUpdatingStatus(true);
+
+      // Optimistically update local state immediately for UI responsiveness
+      const updatedStatus = status.toUpperCase() as AlertStatusFilter;
+      setCubeAlerts((prevAlerts) =>
+        prevAlerts.map((cubeAlert) =>
+          cubeAlert.id === alert.id
+            ? { ...cubeAlert, status: updatedStatus }
+            : cubeAlert
+        )
+      );
+
+      updateAlertStatusMutation.mutate(
+        {
+          alertId: alert.id,
+          status,
+        },
+        {
+          onSuccess: () => {
+            setIsUpdatingStatus(false);
+            // Refetch to ensure data consistency with server
+            refetchAlerts();
+          },
+          onError: (error) => {
+            setIsUpdatingStatus(false);
+            // Revert optimistic update on error
+            console.error(`Failed to update alert status to ${status}:`, error);
+            // Revert the optimistic update
+            setCubeAlerts((prevAlerts) =>
+              prevAlerts.map((cubeAlert) =>
+                cubeAlert.id === alert.id
+                  ? { ...cubeAlert, status: alert.status }
+                  : cubeAlert
+              )
+            );
+          },
+        }
+      );
+    },
+    [updateAlertStatusMutation, refetchAlerts]
+  );
+
+  const acknowledgeAlert = useCallback(
+    (alert: Alert, status: AlertStatusFilter) => {
+      updateAlertStatus(alert, status);
+    },
+    [updateAlertStatus]
+  );
+
+  const unacknowledgeAlert = useCallback(
+    (alert: Alert, status: AlertStatusFilter) => {
+      updateAlertStatus(alert, status);
+    },
+    [updateAlertStatus]
+  );
+
+  const clearAcknowledgedAlerts = useCallback(() => {}, []);
+
+  // Pagination control functions
+  const handlePageChange = useCallback((page: number) => {
+    setCurrentPage(page);
+  }, []);
+
+  const handlePageSizeChange = useCallback((newPageSize: number) => {
+    setPageSize(newPageSize);
+    setCurrentPage(1); // Reset to first page when page size changes
+  }, []);
+
+  // Reset page when filters change
+  const handleSetAlertStage = useCallback((stage: string) => {
+    setAlertStage(stage);
+    setCurrentPage(1);
+  }, []);
+
+  const handleSetAlertSeverity = useCallback((severity: string) => {
+    setAlertSeverity(severity);
+    setCurrentPage(1);
+  }, []);
+
+  const handleSetSelectedAlertStatusTab = useCallback((tab: string) => {
+    setSelectedAlertStatusTab(tab);
+    setCurrentPage(1);
+  }, []);
+
+  const handleSetDateRange = useCallback((range: DateRange) => {
+    setDateRange(range);
+    setCurrentPage(1);
+  }, []);
+
   // Memoize the context value to prevent unnecessary re-renders
   const contextValue = useMemo(
     () => ({
@@ -938,6 +1165,33 @@ export function AlertProvider({ children }: { children: ReactNode }) {
       thresholdPackingStage,
       thresholdSoakingStage,
       setGenericThresholdStage,
+      // Alert management properties
+      alerts: cubeAlerts,
+      alertStatusFilter,
+      alertStage,
+      alertSeverity,
+      selectedAlertStatusTab,
+      dateRange,
+      isLoadingAlerts,
+      alertError,
+      pagination,
+      currentPage,
+      pageSize,
+      isUpdatingStatus,
+      updateAlertStatusError: updateAlertStatusMutation.error,
+      setAlertStatusFilter,
+      setAlertStage: handleSetAlertStage,
+      setAlertSeverity: handleSetAlertSeverity,
+      setSelectedAlertStatusTab: handleSetSelectedAlertStatusTab,
+      setDateRange: handleSetDateRange,
+      handlePageChange,
+      handlePageSizeChange,
+      acknowledgeAlert,
+      unacknowledgeAlert,
+      updateAlertStatus,
+      clearAcknowledgedAlerts,
+      refetchAlerts,
+      setCubeAlerts,
     }),
     [
       alertSettings,
@@ -963,6 +1217,31 @@ export function AlertProvider({ children }: { children: ReactNode }) {
       thresholdPackingStage,
       thresholdSoakingStage,
       setGenericThresholdStage,
+      // Alert management dependencies
+      cubeAlerts,
+      alertStatusFilter,
+      alertStage,
+      alertSeverity,
+      selectedAlertStatusTab,
+      dateRange,
+      isLoadingAlerts,
+      alertError,
+      pagination,
+      currentPage,
+      pageSize,
+      isUpdatingStatus,
+      updateAlertStatusMutation.error,
+      handleSetAlertStage,
+      handleSetAlertSeverity,
+      handleSetSelectedAlertStatusTab,
+      handleSetDateRange,
+      handlePageChange,
+      handlePageSizeChange,
+      acknowledgeAlert,
+      unacknowledgeAlert,
+      updateAlertStatus,
+      clearAcknowledgedAlerts,
+      refetchAlerts,
     ]
   );
 

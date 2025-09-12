@@ -172,17 +172,18 @@ export default function AlertSection() {
             {alerts
               .filter(
                 (alert) =>
-                  alert.status.toLowerCase() ===
+                  alert?.status?.toLowerCase() ===
                   selectedAlertStatusTab.toLowerCase()
               )
               .map((alert) => (
                 <AlertCard
                   key={alert.id}
                   alert={alert}
+                  alertStageOptions={alertStageOptions}
                   allowAnalysisToExpand={true}
                   className="bg-sidebar dark:bg-gray-50 rounded-lg "
                   actionButtons={
-                    alert.status.toLowerCase() !==
+                    alert?.status?.toLowerCase() !==
                     ("acknowledged" as AlertStatusFilter) ? (
                       <Tooltip message="Mark as acknowledged">
                         <Button

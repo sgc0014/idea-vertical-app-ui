@@ -138,6 +138,7 @@ export const useCubeQuery = (
         timeDimensions: queryConfig.timeDimensions,
         order: queryConfig.order,
         limit: queryConfig.limit,
+        offset: queryConfig.offset,
         chartType,
         dependencies, // Include dependencies in the query key
       });
@@ -165,6 +166,7 @@ export const useCubeQuery = (
           timeDimensions: queryConfig.timeDimensions,
           order: queryConfig.order || {},
           limit: queryConfig.limit,
+          offset: queryConfig.offset,
         };
 
         // Execute the query
