@@ -35,7 +35,7 @@ export interface Alert {
 export const alertStageOptions = [
   { label: "All Types", value: "all", icon: Grid3X3 },
   { label: "Yield Anomalies", value: "yield_anomalies", icon: Cog },
-  { label: "Process Anomalies", value: "process_issues", icon: ShieldCheck },
+  { label: "Process Anomalies", value: "process_delays", icon: ShieldCheck },
   { label: "Quality Anomalies", value: "quality_issues", icon: Timer },
 ];
 

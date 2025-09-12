@@ -295,7 +295,7 @@ const EntriesTableDialog = memo(
                   </div>
                 </div>
 
-                <div className="  rounded-md">
+                <div className="rounded-md overflow-x-auto">
                   <Table className="min-w-full">
                     <TableHeader className="bg-gray-100 sticky top-0 z-20">
                       <TableRow className=" border-l-0">

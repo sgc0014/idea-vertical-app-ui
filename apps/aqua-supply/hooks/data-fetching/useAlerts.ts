@@ -128,13 +128,20 @@ export const useGradingConfig = (params?: StageConfigParams) => {
     },
     Error
   >({
-    queryKey: ["grading-config", params],
+    queryKey: [
+      "grading-config",
+      params?.page,
+      params?.page_size,
+      params?.search,
+    ],
     queryFn: async () => {
       const response: any = await get(`/alerts/grading/config`, {
         params: {
           page: params?.page?.toString() ?? "1",
           page_size: params?.page_size?.toString() ?? "10",
           search: params?.search ?? "",
+          sort_by: "updated_at",
+          sort_order: "desc",
         },
       });
       return response?.data?.grading;
@@ -152,7 +159,12 @@ export const useCookingConfig = (params?: StageConfigParams) => {
     },
     Error
   >({
-    queryKey: ["cooking-config", params],
+    queryKey: [
+      "cooking-config",
+      params?.page,
+      params?.page_size,
+      params?.search,
+    ],
     queryFn: async () => {
       const url = `/alerts/cooking/config`;
       const response: any = await get(url, {
@@ -160,6 +172,8 @@ export const useCookingConfig = (params?: StageConfigParams) => {
           page: params?.page?.toString() ?? "1",
           page_size: params?.page_size?.toString() ?? "10",
           search: params?.search ?? "",
+          sort_by: "updated_at",
+          sort_order: "desc",
         },
       });
       return response?.data?.cooking;
@@ -177,7 +191,12 @@ export const usePackingConfig = (params?: StageConfigParams) => {
     },
     Error
   >({
-    queryKey: ["packing-config", params],
+    queryKey: [
+      "packing-config",
+      params?.page,
+      params?.page_size,
+      params?.search,
+    ],
     queryFn: async () => {
       const url = `/alerts/packing/config`;
       const response: any = await get(url, {
@@ -185,6 +204,8 @@ export const usePackingConfig = (params?: StageConfigParams) => {
           page: params?.page?.toString() ?? "1",
           page_size: params?.page_size?.toString() ?? "10",
           search: params?.search ?? "",
+          sort_by: "updated_at",
+          sort_order: "desc",
         },
       });
       return response?.data?.packing;
@@ -202,7 +223,12 @@ export const useSoakingConfig = (params?: StageConfigParams) => {
     },
     Error
   >({
-    queryKey: ["soaking-config", params],
+    queryKey: [
+      "soaking-config",
+      params?.page,
+      params?.page_size,
+      params?.search,
+    ],
     queryFn: async () => {
       const searchParams = new URLSearchParams();
       if (params?.page) searchParams.append("page", params.page.toString());
@@ -217,6 +243,8 @@ export const useSoakingConfig = (params?: StageConfigParams) => {
           page: params?.page?.toString() ?? "1",
           page_size: params?.page_size?.toString() ?? "10",
           search: params?.search ?? "",
+          sort_by: "updated_at",
+          sort_order: "desc",
         },
       });
       return response?.data?.soaking;
@@ -264,7 +292,6 @@ export const useSaveGradingConfig = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["grading-config"] });
-      queryClient.invalidateQueries({ queryKey: ["alert-config"] });
     },
   });
 };
@@ -297,7 +324,6 @@ export const useSaveCookingConfig = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["cooking-config"] });
-      queryClient.invalidateQueries({ queryKey: ["alert-config"] });
     },
   });
 };
@@ -328,7 +354,6 @@ export const useSavePackingConfig = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["packing-config"] });
-      queryClient.invalidateQueries({ queryKey: ["alert-config"] });
     },
   });
 };
@@ -363,7 +388,6 @@ export const useSaveSoakingConfig = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["soaking-config"] });
-      queryClient.invalidateQueries({ queryKey: ["alert-config"] });
     },
   });
 };
