@@ -1,4 +1,4 @@
-import { AiRecommendationStream } from "@/components/dashboard/charts/ai-recommendation-stream";
+import { AiRecommendationStream } from "@workspace/ui/components/dashboard/charts/ai-recommendation-stream";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { AlertStageOptionsType } from "@/contexts/alert-context";
