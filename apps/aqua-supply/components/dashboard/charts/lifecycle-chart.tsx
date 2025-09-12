@@ -618,10 +618,13 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
   }, [config.filters]);
 
   return (
-    <div className={cn("w-full overflow-visible", className)} style={style}>
+    <div
+      className={cn("w-full overflow-visible h-full", className)}
+      style={style}
+    >
       {/* Container with background */}
       <div
-        className="bg-background-second rounded-xl border p-4 relative overflow-visible"
+        className="bg-background-second rounded-xl h-full border p-4 relative overflow-visible"
         style={{
           borderColor:
             config.lifecycleConfig?.borderColor || "hsl(var(--border))",
@@ -671,7 +674,18 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
         </div>
 
         {/* Cards */}
-        <div className="flex overflow-x-auto gap-4 w-full pb-2 mb-4 scrollbar-hide hover:scrollbar-default">
+        <div
+          className={`flex overflow-x-auto gap-4 w-full pb-2 scrollbar-hide hover:scrollbar-default ${
+            config.recommendationsLoading ||
+            (!!config.recommendationsData?.anomalyCount &&
+              config.recommendationsData?.anomalyCount > 0 &&
+              Object.values(filterValues).some(
+                (value) => value && value.trim() !== ""
+              ))
+              ? "pb-8"
+              : ""
+          }`}
+        >
           {config.cardsLoading || !config.cards || config.cards.length === 0
             ? Array.from({ length: 6 }).map((_, index: number) => (
                 <div key={index} className="flex-shrink-0 w-[260px]">
