@@ -1,5 +1,5 @@
 import React, { ReactElement } from "react";
-import { DashboardGrid } from "@/components/dashboard/dashboard-grid";
+import { DashboardGrid } from "@workspace/ui/components/dashboard/dashboard-grid";
 import { useDashboards } from "@/hooks/data-fetching/useDashboards";
 import DashboardLayout from "@/components/layouts/dashboard-layout";
 
