@@ -535,7 +535,7 @@ const mockDashboards: Dashboard[] = [
           hideTitle: false,
           appearance: {
             style: "seamless",
-            borderStyle: "curved"
+            borderStyle: "curved",
           },
           numberConfig: {
             title: "Open GRN",
@@ -559,14 +559,14 @@ const mockDashboards: Dashboard[] = [
               name: "packageSearch",
               position: "top-right",
               size: 28,
-              color: "#1984FF"
+              color: "#1984FF",
             },
             animateOnLoad: true,
             animationDuration: 800,
             padding: "1.25rem",
             margin: "0",
             width: "100%",
-            height: "100%"
+            height: "100%",
           },
           drilldownConfig: {
             enabled: true,
@@ -594,9 +594,9 @@ const mockDashboards: Dashboard[] = [
                         filters: [],
                         timeDimensions: [],
                         order: { "OPEN_GRN_STATUS.plant_lot_number": "asc" },
-                        limit: 1000
-                      }
-                    }
+                        limit: 1000,
+                      },
+                    },
                   },
                   {
                     key: "grn_count",
@@ -614,9 +614,9 @@ const mockDashboards: Dashboard[] = [
                         filters: [],
                         timeDimensions: [],
                         order: { "OPEN_GRN_STATUS.grn_count": "asc" },
-                        limit: 1000
-                      }
-                    }
+                        limit: 1000,
+                      },
+                    },
                   },
                   {
                     key: "grn_quantity",
@@ -634,9 +634,9 @@ const mockDashboards: Dashboard[] = [
                         filters: [],
                         timeDimensions: [],
                         order: { "OPEN_GRN_STATUS.grn_quantity": "asc" },
-                        limit: 1000
-                      }
-                    }
+                        limit: 1000,
+                      },
+                    },
                   },
                   {
                     key: "grn_date",
@@ -654,9 +654,9 @@ const mockDashboards: Dashboard[] = [
                         filters: [],
                         timeDimensions: [],
                         order: { "OPEN_GRN_STATUS.grn_date": "asc" },
-                        limit: 1000
-                      }
-                    }
+                        limit: 1000,
+                      },
+                    },
                   },
                   {
                     key: "product_name",
@@ -674,10 +674,10 @@ const mockDashboards: Dashboard[] = [
                         filters: [],
                         timeDimensions: [],
                         order: { "OPEN_GRN_STATUS.product_name": "asc" },
-                        limit: 1000
-                      }
-                    }
-                  }
+                        limit: 1000,
+                      },
+                    },
+                  },
                 ],
                 data: [],
                 sortable: true,
@@ -685,10 +685,10 @@ const mockDashboards: Dashboard[] = [
                 pagination: {
                   enabled: true,
                   pageSize: 10,
-                  pageSizeOptions: [5, 10, 25, 50]
+                  pageSizeOptions: [5, 10, 25, 50],
                 },
-                emptyMessage: "No open GRN data found"
-              }
+                emptyMessage: "No open GRN data found",
+              },
             },
             data: [
               {
@@ -700,16 +700,16 @@ const mockDashboards: Dashboard[] = [
                     "OPEN_GRN_STATUS.grn_count",
                     "OPEN_GRN_STATUS.grn_quantity",
                     "OPEN_GRN_STATUS.product_name",
-                    "OPEN_GRN_STATUS.grn_date"
+                    "OPEN_GRN_STATUS.grn_date",
                   ],
                   filters: [],
                   order: {
-                    "OPEN_GRN_STATUS.plant_lot_number": "asc"
+                    "OPEN_GRN_STATUS.plant_lot_number": "asc",
                   },
-                  limit: 5000
-                }
-              }
-            ]
+                  limit: 5000,
+                },
+              },
+            ],
           },
           data: [
             {
@@ -721,15 +721,15 @@ const mockDashboards: Dashboard[] = [
                 timeDimensions: [],
                 order: {},
                 limit: 5000,
-                dataElement: "mainValue"
-              }
-            }
-          ]
+                dataElement: "mainValue",
+              },
+            },
+          ],
         },
         position: { x: 0, y: 0, width: 2.4, height: 1.04 },
         isResizable: true,
         isDraggable: true,
-        isEditable: true
+        isEditable: true,
       },
       {
         id: "chart-1753948142523",
@@ -740,7 +740,7 @@ const mockDashboards: Dashboard[] = [
           hideTitle: false,
           appearance: {
             style: "seamless",
-            borderStyle: "curved"
+            borderStyle: "curved",
           },
           numberConfig: {
             title: "Active Lot Count in Grading",
@@ -764,14 +764,14 @@ const mockDashboards: Dashboard[] = [
               name: "package",
               position: "top-right",
               size: 28,
-              color: "#1CDBC7"
+              color: "#1CDBC7",
             },
             animateOnLoad: true,
             animationDuration: 800,
             padding: "1.25rem",
             margin: "0",
             width: "100%",
-            height: "100%"
+            height: "100%",
           },
           drilldownConfig: {
             enabled: true,
@@ -799,9 +799,9 @@ const mockDashboards: Dashboard[] = [
                         filters: [],
                         timeDimensions: [],
                         order: { "ACTIVE_LOT_IN_GRADING.lot_name": "asc" },
-                        limit: 1000
-                      }
-                    }
+                        limit: 1000,
+                      },
+                    },
                   },
                   {
                     key: "sale_orders",
@@ -822,9 +822,9 @@ const mockDashboards: Dashboard[] = [
                         filters: [],
                         timeDimensions: [],
                         order: { "ACTIVE_LOT_IN_GRADING.sale_orders": "asc" },
-                        limit: 1000
-                      }
-                    }
+                        limit: 1000,
+                      },
+                    },
                   },
                   {
                     key: "grading_count",
@@ -842,9 +842,9 @@ const mockDashboards: Dashboard[] = [
                         filters: [],
                         timeDimensions: [],
                         order: { "ACTIVE_LOT_IN_GRADING.grading_count": "asc" },
-                        limit: 1000
-                      }
-                    }
+                        limit: 1000,
+                      },
+                    },
                   },
                   {
                     key: "status",
@@ -862,9 +862,9 @@ const mockDashboards: Dashboard[] = [
                         filters: [],
                         timeDimensions: [],
                         order: { "ACTIVE_LOT_IN_GRADING.status": "asc" },
-                        limit: 1000
-                      }
-                    }
+                        limit: 1000,
+                      },
+                    },
                   },
                   {
                     key: "last_reading_date",
@@ -882,11 +882,11 @@ const mockDashboards: Dashboard[] = [
                         filters: [],
                         timeDimensions: [],
                         order: {
-                          "ACTIVE_LOT_IN_GRADING.last_reading_date": "asc"
+                          "ACTIVE_LOT_IN_GRADING.last_reading_date": "asc",
                         },
-                        limit: 1000
-                      }
-                    }
+                        limit: 1000,
+                      },
+                    },
                   },
                   {
                     key: "total_weight",
@@ -904,10 +904,10 @@ const mockDashboards: Dashboard[] = [
                         filters: [],
                         timeDimensions: [],
                         order: { "ACTIVE_LOT_IN_GRADING.total_weight": "asc" },
-                        limit: 1000
-                      }
-                    }
-                  }
+                        limit: 1000,
+                      },
+                    },
+                  },
                 ],
                 data: [],
                 sortable: true,
@@ -915,7 +915,7 @@ const mockDashboards: Dashboard[] = [
                 pagination: {
                   enabled: true,
                   pageSize: 10,
-                  pageSizeOptions: [5, 10, 25, 50]
+                  pageSizeOptions: [5, 10, 25, 50],
                 },
                 emptyMessage: "No active lot data found",
                 actions: {
@@ -936,14 +936,14 @@ const mockDashboards: Dashboard[] = [
                           {
                             field: "sale_orders",
                             operator: "equals",
-                            value: null
-                          }
-                        ]
-                      }
-                    }
-                  ]
-                }
-              }
+                            value: null,
+                          },
+                        ],
+                      },
+                    },
+                  ],
+                },
+              },
             },
             data: [
               {
@@ -956,21 +956,21 @@ const mockDashboards: Dashboard[] = [
                     "ACTIVE_LOT_IN_GRADING.status",
                     "ACTIVE_LOT_IN_GRADING.last_reading_date",
                     "ACTIVE_LOT_IN_GRADING.total_weight",
-                    "ACTIVE_LOT_IN_GRADING.sale_orders"
+                    "ACTIVE_LOT_IN_GRADING.sale_orders",
                   ],
                   filters: [],
                   order: {
-                    "ACTIVE_LOT_IN_GRADING.total_weight": "desc"
+                    "ACTIVE_LOT_IN_GRADING.total_weight": "desc",
                   },
                   timeDimensions: [
                     {
-                      dimension: "ACTIVE_LOT_IN_GRADING.last_reading_date"
-                    }
+                      dimension: "ACTIVE_LOT_IN_GRADING.last_reading_date",
+                    },
                   ],
-                  limit: 5000
-                }
-              }
-            ]
+                  limit: 5000,
+                },
+              },
+            ],
           },
           data: [
             {
@@ -978,15 +978,15 @@ const mockDashboards: Dashboard[] = [
               cubeQuery: {
                 measures: [
                   "ACTIVE_LOT_IN_GRADING.distinct_lots",
-                  "ACTIVE_LOT_IN_GRADING.distinct_lots"
+                  "ACTIVE_LOT_IN_GRADING.distinct_lots",
                 ],
                 dimensions: [],
                 filters: [],
                 timeDimensions: [],
                 order: {},
                 limit: 5000,
-                dataElement: "mainValue"
-              }
+                dataElement: "mainValue",
+              },
             },
             {
               source: "cube",
@@ -997,15 +997,15 @@ const mockDashboards: Dashboard[] = [
                 timeDimensions: [],
                 order: {},
                 limit: 5000,
-                dataElement: "descriptionValue"
-              }
-            }
-          ]
+                dataElement: "descriptionValue",
+              },
+            },
+          ],
         },
         position: { x: 2.4, y: 0, width: 2.4, height: 1.04 },
         isResizable: true,
         isDraggable: true,
-        isEditable: true
+        isEditable: true,
       },
       {
         id: "chart-1753948142524",
@@ -1016,7 +1016,7 @@ const mockDashboards: Dashboard[] = [
           hideTitle: false,
           appearance: {
             style: "seamless",
-            borderStyle: "curved"
+            borderStyle: "curved",
           },
           numberConfig: {
             title: "Avg Soaking Time",
@@ -1043,14 +1043,14 @@ const mockDashboards: Dashboard[] = [
               name: "timer",
               position: "top-right",
               size: 28,
-              color: "#FF617D"
+              color: "#FF617D",
             },
             animateOnLoad: true,
             animationDuration: 800,
             padding: "1.25rem",
             margin: "0",
             width: "100%",
-            height: "100%"
+            height: "100%",
           },
           data: [
             {
@@ -1058,15 +1058,15 @@ const mockDashboards: Dashboard[] = [
               cubeQuery: {
                 measures: [
                   "SOAKING_AVERAGE.today_soaking_time_avg",
-                  "SOAKING_AVERAGE.soaking_time_percentage_change"
+                  "SOAKING_AVERAGE.soaking_time_percentage_change",
                 ],
                 dimensions: [],
                 filters: [],
                 timeDimensions: [],
                 order: {},
                 limit: 5000,
-                dataElement: "mainValue"
-              }
+                dataElement: "mainValue",
+              },
             },
             {
               source: "cube",
@@ -1077,15 +1077,15 @@ const mockDashboards: Dashboard[] = [
                 timeDimensions: [],
                 order: {},
                 limit: 5000,
-                dataElement: "trendValue"
-              }
-            }
-          ]
+                dataElement: "trendValue",
+              },
+            },
+          ],
         },
         position: { x: 4.8, y: 0, width: 2.4, height: 1.04 },
         isResizable: true,
         isDraggable: true,
-        isEditable: true
+        isEditable: true,
       },
       {
         id: "chart-1753948142525",
@@ -1096,7 +1096,7 @@ const mockDashboards: Dashboard[] = [
           hideTitle: false,
           appearance: {
             style: "seamless",
-            borderStyle: "curved"
+            borderStyle: "curved",
           },
           numberConfig: {
             title: "Avg Lifecycle Time",
@@ -1120,14 +1120,14 @@ const mockDashboards: Dashboard[] = [
               name: "clock",
               position: "top-right",
               size: 28,
-              color: "#8b5cf6"
+              color: "#8b5cf6",
             },
             animateOnLoad: true,
             animationDuration: 800,
             padding: "1.25rem",
             margin: "0",
             width: "100%",
-            height: "100%"
+            height: "100%",
           },
           data: [
             {
@@ -1138,20 +1138,20 @@ const mockDashboards: Dashboard[] = [
                 filters: [],
                 timeDimensions: [
                   {
-                    dimension: "AVERAGE_LIFECYCLE.grn_date"
-                  }
+                    dimension: "AVERAGE_LIFECYCLE.grn_date",
+                  },
                 ],
                 order: {},
                 limit: 5000,
-                dataElement: "mainValue"
-              }
-            }
-          ]
+                dataElement: "mainValue",
+              },
+            },
+          ],
         },
         position: { x: 7.2, y: 0, width: 2.4, height: 1.04 },
         isResizable: true,
         isDraggable: true,
-        isEditable: true
+        isEditable: true,
       },
       {
         id: "chart-1753948142342",
@@ -1162,7 +1162,7 @@ const mockDashboards: Dashboard[] = [
           hideTitle: false,
           appearance: {
             style: "seamless",
-            borderStyle: "curved"
+            borderStyle: "curved",
           },
           numberConfig: {
             title: "Unassigned Packing SKUs",
@@ -1186,14 +1186,14 @@ const mockDashboards: Dashboard[] = [
               name: "hourglass",
               position: "top-right",
               size: 28,
-              color: "#3637FF"
+              color: "#3637FF",
             },
             animateOnLoad: true,
             animationDuration: 800,
             padding: "1.25rem",
             margin: "0",
             width: "100%",
-            height: "100%"
+            height: "100%",
           },
           drilldownConfig: {
             enabled: true,
@@ -1221,9 +1221,9 @@ const mockDashboards: Dashboard[] = [
                         filters: [],
                         timeDimensions: [],
                         order: { "UNASSIGNED_PACKING.sku": "asc" },
-                        limit: 1000
-                      }
-                    }
+                        limit: 1000,
+                      },
+                    },
                   },
                   {
                     key: "total_packing_weight",
@@ -1232,7 +1232,7 @@ const mockDashboards: Dashboard[] = [
                     sortable: true,
                     filterable: false,
                     multiSelect: false,
-                    width: "120px"
+                    width: "120px",
                   },
                   {
                     key: "pack_sale_order",
@@ -1250,12 +1250,12 @@ const mockDashboards: Dashboard[] = [
                         filters: [],
                         timeDimensions: [],
                         order: {
-                          "UNASSIGNED_PACKING.pack_sale_order": "asc"
+                          "UNASSIGNED_PACKING.pack_sale_order": "asc",
                         },
-                        limit: 1000
-                      }
-                    }
-                  }
+                        limit: 1000,
+                      },
+                    },
+                  },
                 ],
                 data: [],
                 sortable: true,
@@ -1263,7 +1263,7 @@ const mockDashboards: Dashboard[] = [
                 pagination: {
                   enabled: true,
                   pageSize: 10,
-                  pageSizeOptions: [5, 10, 25, 50]
+                  pageSizeOptions: [5, 10, 25, 50],
                 },
                 emptyMessage: "No unassigned packing SKUs data found",
                 actions: {
@@ -1284,29 +1284,29 @@ const mockDashboards: Dashboard[] = [
                           {
                             field: "pack_sale_order",
                             operator: "equals",
-                            value: null
+                            value: null,
                           },
                           {
                             field: "pack_sale_order",
                             operator: "equals",
-                            value: "Dummy"
+                            value: "Dummy",
                           },
                           {
                             field: "pack_sale_order",
                             operator: "equals",
-                            value: "DUMMY"
+                            value: "DUMMY",
                           },
                           {
                             field: "pack_sale_order",
                             operator: "equals",
-                            value: "dummy"
-                          }
-                        ]
-                      }
-                    }
-                  ]
-                }
-              }
+                            value: "dummy",
+                          },
+                        ],
+                      },
+                    },
+                  ],
+                },
+              },
             },
             data: [
               {
@@ -1315,22 +1315,22 @@ const mockDashboards: Dashboard[] = [
                   measures: ["UNASSIGNED_PACKING.total_packing_weight"],
                   dimensions: [
                     "UNASSIGNED_PACKING.sku",
-                    "UNASSIGNED_PACKING.pack_sale_order"
+                    "UNASSIGNED_PACKING.pack_sale_order",
                   ],
                   filters: [
                     {
                       member: "UNASSIGNED_PACKING.pack_sale_order",
                       operator: "contains",
-                      values: ["Dummy"]
-                    }
+                      values: ["Dummy"],
+                    },
                   ],
                   order: {
-                    "UNASSIGNED_PACKING.sku": "asc"
+                    "UNASSIGNED_PACKING.sku": "asc",
                   },
-                  limit: 5000
-                }
-              }
-            ]
+                  limit: 5000,
+                },
+              },
+            ],
           },
           data: [
             {
@@ -1342,21 +1342,21 @@ const mockDashboards: Dashboard[] = [
                   {
                     member: "UNASSIGNED_PACKING.pack_sale_order",
                     operator: "equals",
-                    values: ["Dummy"]
-                  }
+                    values: ["Dummy"],
+                  },
                 ],
                 timeDimensions: [],
                 order: {},
                 limit: 5000,
-                dataElement: "mainValue"
-              }
-            }
-          ]
+                dataElement: "mainValue",
+              },
+            },
+          ],
         },
         position: { x: 10.2, y: 0, width: 2.4, height: 1.04 },
         isResizable: true,
         isDraggable: true,
-        isEditable: true
+        isEditable: true,
       },
       {
         id: "chart-1753948142590",
@@ -1368,7 +1368,7 @@ const mockDashboards: Dashboard[] = [
           hideTitle: false,
           appearance: {
             style: "seamless",
-            borderStyle: "curved"
+            borderStyle: "curved",
           },
           dataTableConfig: {
             title: "Lots with Abnormal Yield Performance",
@@ -1391,9 +1391,9 @@ const mockDashboards: Dashboard[] = [
                     filters: [],
                     timeDimensions: [],
                     order: { "LOTS_WITH_ABNORMAL_YIELD.lot_number": "asc" },
-                    limit: 1000
-                  }
-                }
+                    limit: 1000,
+                  },
+                },
               },
               {
                 key: "LOTS_WITH_ABNORMAL_YIELD.mf_unit",
@@ -1411,9 +1411,9 @@ const mockDashboards: Dashboard[] = [
                     filters: [],
                     timeDimensions: [],
                     order: { "LOTS_WITH_ABNORMAL_YIELD.mf_unit": "asc" },
-                    limit: 1000
-                  }
-                }
+                    limit: 1000,
+                  },
+                },
               },
               {
                 key: "LOTS_WITH_ABNORMAL_YIELD.sku",
@@ -1431,9 +1431,9 @@ const mockDashboards: Dashboard[] = [
                     filters: [],
                     timeDimensions: [],
                     order: { "LOTS_WITH_ABNORMAL_YIELD.sku": "asc" },
-                    limit: 1000
-                  }
-                }
+                    limit: 1000,
+                  },
+                },
               },
               {
                 key: "LOTS_WITH_ABNORMAL_YIELD.customer_po",
@@ -1454,9 +1454,9 @@ const mockDashboards: Dashboard[] = [
                     filters: [],
                     timeDimensions: [],
                     order: { "LOTS_WITH_ABNORMAL_YIELD.customer_po": "asc" },
-                    limit: 1000
-                  }
-                }
+                    limit: 1000,
+                  },
+                },
               },
               {
                 key: "LOTS_WITH_ABNORMAL_YIELD.process_stage",
@@ -1474,9 +1474,9 @@ const mockDashboards: Dashboard[] = [
                     filters: [],
                     timeDimensions: [],
                     order: { "LOTS_WITH_ABNORMAL_YIELD.process_stage": "asc" },
-                    limit: 1000
-                  }
-                }
+                    limit: 1000,
+                  },
+                },
               },
               {
                 key: "LOTS_WITH_ABNORMAL_YIELD.yield_deviation",
@@ -1490,8 +1490,8 @@ const mockDashboards: Dashboard[] = [
                   neutralColor: "bg-gray-100 text-text",
                   threshold: 15,
                   showPercentage: true,
-                  badgeStyle: "pill"
-                }
+                  badgeStyle: "pill",
+                },
               },
               {
                 key: "LOTS_WITH_ABNORMAL_YIELD.accepted_yield",
@@ -1499,7 +1499,7 @@ const mockDashboards: Dashboard[] = [
                 type: "percentage",
                 sortable: true,
                 width: "120px",
-                align: "left"
+                align: "left",
               },
               {
                 key: "LOTS_WITH_ABNORMAL_YIELD.yield_loss_thres",
@@ -1507,7 +1507,7 @@ const mockDashboards: Dashboard[] = [
                 type: "percentage",
                 sortable: true,
                 width: "120px",
-                align: "left"
+                align: "left",
               },
               {
                 key: "LOTS_WITH_ABNORMAL_YIELD.actual_yield",
@@ -1515,8 +1515,8 @@ const mockDashboards: Dashboard[] = [
                 type: "percentage",
                 sortable: true,
                 width: "120px",
-                align: "left"
-              }
+                align: "left",
+              },
             ],
             data: [],
             sortable: true,
@@ -1524,7 +1524,7 @@ const mockDashboards: Dashboard[] = [
             pagination: {
               enabled: true,
               pageSize: 10,
-              pageSizeOptions: [5, 10, 25, 50]
+              pageSizeOptions: [5, 10, 25, 50],
             },
             emptyMessage: "No abnormal yield data found",
             tableStyle: {
@@ -1532,14 +1532,14 @@ const mockDashboards: Dashboard[] = [
                 backgroundColor: "#f9fafb",
                 textColor: "#6b7280",
                 fontWeight: "medium",
-                fontSize: "12px"
+                fontSize: "12px",
               },
               rowStyle: {
                 backgroundColor: "#ffffff",
                 hoverBackgroundColor: "#f9fafb",
-                borderColor: "hsl(var(--border))"
-              }
-            }
+                borderColor: "hsl(var(--border))",
+              },
+            },
           },
           data: [
             {
@@ -1554,23 +1554,23 @@ const mockDashboards: Dashboard[] = [
                   "LOTS_WITH_ABNORMAL_YIELD.customer_po",
                   "LOTS_WITH_ABNORMAL_YIELD.accepted_yield",
                   "LOTS_WITH_ABNORMAL_YIELD.yield_loss_thres",
-                  "LOTS_WITH_ABNORMAL_YIELD.actual_yield"
+                  "LOTS_WITH_ABNORMAL_YIELD.actual_yield",
                 ],
                 filters: [],
                 timeDimensions: [],
                 order: {
-                  "ABNORMAL_YIELD.lot_number": "asc"
+                  "ABNORMAL_YIELD.lot_number": "asc",
                 },
                 limit: 5000,
-                dataElement: "tableData"
-              }
-            }
-          ]
+                dataElement: "tableData",
+              },
+            },
+          ],
         },
         position: { x: 0, y: 14, width: 12, height: 4 },
         isResizable: true,
         isDraggable: true,
-        isEditable: true
+        isEditable: true,
       },
       {
         id: "chart-lifecycle-1753948142523",
@@ -1582,7 +1582,7 @@ const mockDashboards: Dashboard[] = [
           hideTitle: false,
           appearance: {
             style: "seamless",
-            borderStyle: "curved"
+            borderStyle: "curved",
           },
           lifecycleConfig: {
             title: "Production Lifecycle Overview",
@@ -1605,13 +1605,13 @@ const mockDashboards: Dashboard[] = [
                       filters: [],
                       timeDimensions: [],
                       order: {
-                        "SOAKING.total_records": "desc"
+                        "SOAKING.total_records": "desc",
                       },
                       limit: 5000,
-                      dataElement: "SOAKING.sku"
-                    }
-                  }
-                ]
+                      dataElement: "SOAKING.sku",
+                    },
+                  },
+                ],
               },
               {
                 label: "Customer PO",
@@ -1627,13 +1627,13 @@ const mockDashboards: Dashboard[] = [
                       filters: [],
                       timeDimensions: [],
                       order: {
-                        "GRADING_SOAKING.total_records": "desc"
+                        "GRADING_SOAKING.total_records": "desc",
                       },
                       limit: 5000,
-                      dataElement: "GRADING_SOAKING.grading_sale_order"
-                    }
-                  }
-                ]
+                      dataElement: "GRADING_SOAKING.grading_sale_order",
+                    },
+                  },
+                ],
               },
               {
                 label: "Lot Number",
@@ -1647,14 +1647,14 @@ const mockDashboards: Dashboard[] = [
                       dimensions: ["GRADING.lot_name"],
                       filters: [],
                       order: {
-                        "GRADING.total_records": "desc"
+                        "GRADING.total_records": "desc",
                       },
                       timeDimensions: [],
-                      measures: ["GRADING.total_records"]
-                    }
-                  }
-                ]
-              }
+                      measures: ["GRADING.total_records"],
+                    },
+                  },
+                ],
+              },
             ],
             displayConfig: {
               valueLabels: {
@@ -1662,7 +1662,7 @@ const mockDashboards: Dashboard[] = [
                 value2: "Count",
                 value3: "Yield",
                 value4: "Status",
-                value5: "Last Updated"
+                value5: "Last Updated",
               },
               percentageValues: ["value3"],
               statusValues: ["value4"],
@@ -1674,9 +1674,9 @@ const mockDashboards: Dashboard[] = [
                   completed: "#10b981",
                   "in-progress": "#3b82f6",
                   warning: "#f59e0b",
-                  pending: "#6b7280"
-                }
-              }
+                  pending: "#6b7280",
+                },
+              },
             },
             cards: [
               {
@@ -1686,16 +1686,16 @@ const mockDashboards: Dashboard[] = [
                   stage: "grn",
                   cardStyle: {
                     borderColor: "#3637FF",
-                    backgroundColor: "#E8E9FF"
-                  }
+                    backgroundColor: "#E8E9FF",
+                  },
                 },
                 labelOverrides: {
                   "INDENT_GRN.total_indent_quantity": "Total Quantity",
-                  "INDENT_GRN.avg_indent_yield": "Average Yield"
+                  "INDENT_GRN.avg_indent_yield": "Average Yield",
                 },
                 unitOverrides: {
                   "INDENT_GRN.total_indent_quantity": "kg",
-                  "INDENT_GRN.avg_indent_yield": "%"
+                  "INDENT_GRN.avg_indent_yield": "%",
                 },
                 data: [
                   {
@@ -1704,34 +1704,34 @@ const mockDashboards: Dashboard[] = [
                       limit: 5000,
                       measures: [
                         "INDENT_GRN.total_indent_quantity",
-                        "INDENT_GRN.avg_indent_yield"
+                        "INDENT_GRN.avg_indent_yield",
                       ],
                       dimensions: [],
                       timeDimensions: [
                         {
-                          dimension: "INDENT_GRN.grn_created_at"
-                        }
+                          dimension: "INDENT_GRN.grn_created_at",
+                        },
                       ],
                       filters: [
                         {
                           member: "INDENT_GRN.plant_lot_number",
                           operator: "contains",
-                          values: ["{{lotNumber}}"]
+                          values: ["{{lotNumber}}"],
                         },
                         {
                           member: "INDENT_GRN.grading_sale_order",
                           operator: "contains",
-                          values: ["{{customerPO}}"]
+                          values: ["{{customerPO}}"],
                         },
                         {
                           member: "GRADING.product_sku",
                           operator: "contains",
-                          values: ["{{sku}}"]
-                        }
-                      ]
-                    }
-                  }
-                ]
+                          values: ["{{sku}}"],
+                        },
+                      ],
+                    },
+                  },
+                ],
               },
               {
                 id: "card-grn-quantity",
@@ -1740,16 +1740,16 @@ const mockDashboards: Dashboard[] = [
                   stage: "grn-quantity",
                   cardStyle: {
                     borderColor: "#1984FF",
-                    backgroundColor: "#E6F2FF"
-                  }
+                    backgroundColor: "#E6F2FF",
+                  },
                 },
                 labelOverrides: {
                   "INDENT_GRN.total_grn_quantity": "Total GRN Quantity",
-                  "INDENT_GRN.avg_grn_yield": "Average GRN Yield"
+                  "INDENT_GRN.avg_grn_yield": "Average GRN Yield",
                 },
                 unitOverrides: {
                   "INDENT_GRN.total_grn_quantity": "kg",
-                  "INDENT_GRN.avg_grn_yield": "%"
+                  "INDENT_GRN.avg_grn_yield": "%",
                 },
                 data: [
                   {
@@ -1758,34 +1758,34 @@ const mockDashboards: Dashboard[] = [
                       limit: 5000,
                       measures: [
                         "INDENT_GRN.total_grn_quantity",
-                        "INDENT_GRN.avg_grn_yield"
+                        "INDENT_GRN.avg_grn_yield",
                       ],
                       dimensions: [],
                       timeDimensions: [
                         {
-                          dimension: "INDENT_GRN.grn_created_at"
-                        }
+                          dimension: "INDENT_GRN.grn_created_at",
+                        },
                       ],
                       filters: [
                         {
                           member: "INDENT_GRN.plant_lot_number",
                           operator: "contains",
-                          values: ["{{lotNumber}}"]
+                          values: ["{{lotNumber}}"],
                         },
                         {
                           member: "INDENT_GRN.grading_sale_order",
                           operator: "contains",
-                          values: ["{{customerPO}}"]
+                          values: ["{{customerPO}}"],
                         },
                         {
                           member: "GRADING.product_sku",
                           operator: "contains",
-                          values: ["{{sku}}"]
-                        }
-                      ]
-                    }
-                  }
-                ]
+                          values: ["{{sku}}"],
+                        },
+                      ],
+                    },
+                  },
+                ],
               },
               {
                 id: "card-grading",
@@ -1794,16 +1794,16 @@ const mockDashboards: Dashboard[] = [
                   stage: "grading",
                   cardStyle: {
                     borderColor: "#1CDBC7",
-                    backgroundColor: "#E6FFFD"
-                  }
+                    backgroundColor: "#E6FFFD",
+                  },
                 },
                 labelOverrides: {
                   "GRADING.total_grading_weight": "Total Grading Weight",
-                  "INDENT_GRN.avg_grading_yield": "Average Grading Yield"
+                  "INDENT_GRN.avg_grading_yield": "Average Grading Yield",
                 },
                 unitOverrides: {
                   "GRADING.total_grading_weight": "kg",
-                  "INDENT_GRN.avg_grading_yield": "%"
+                  "INDENT_GRN.avg_grading_yield": "%",
                 },
                 data: [
                   {
@@ -1812,7 +1812,7 @@ const mockDashboards: Dashboard[] = [
                       limit: 5000,
                       measures: [
                         "GRADING.total_grading_weight",
-                        "INDENT_GRN.avg_grading_yield"
+                        "INDENT_GRN.avg_grading_yield",
                       ],
                       dimensions: [],
                       timeDimensions: [],
@@ -1820,22 +1820,22 @@ const mockDashboards: Dashboard[] = [
                         {
                           member: "GRADING.lot_name",
                           operator: "contains",
-                          values: ["{{lotNumber}}"]
+                          values: ["{{lotNumber}}"],
                         },
                         {
                           member: "GRADING.sale_order",
                           operator: "contains",
-                          values: ["{{customerPO}}"]
+                          values: ["{{customerPO}}"],
                         },
                         {
                           member: "GRADING.product_sku",
                           operator: "contains",
-                          values: ["{{sku}}"]
-                        }
-                      ]
-                    }
-                  }
-                ]
+                          values: ["{{sku}}"],
+                        },
+                      ],
+                    },
+                  },
+                ],
               },
               {
                 id: "card-soaking",
@@ -1844,16 +1844,16 @@ const mockDashboards: Dashboard[] = [
                   stage: "soaking",
                   cardStyle: {
                     borderColor: "#FF617D",
-                    backgroundColor: "#FFE6EB"
-                  }
+                    backgroundColor: "#FFE6EB",
+                  },
                 },
                 labelOverrides: {
                   "SOAKING.total_soaking_weight": "Total Soaking Weight",
-                  "GRADING.avg_soaking_yield": "Average Soaking Yield"
+                  "GRADING.avg_soaking_yield": "Average Soaking Yield",
                 },
                 unitOverrides: {
                   "SOAKING.total_soaking_weight": "kg",
-                  "GRADING.avg_soaking_yield": "%"
+                  "GRADING.avg_soaking_yield": "%",
                 },
                 data: [
                   {
@@ -1862,7 +1862,7 @@ const mockDashboards: Dashboard[] = [
                       limit: 5000,
                       measures: [
                         "SOAKING.total_soaking_weight",
-                        "GRADING.avg_soaking_yield"
+                        "GRADING.avg_soaking_yield",
                       ],
                       dimensions: [],
                       timeDimensions: [],
@@ -1870,22 +1870,22 @@ const mockDashboards: Dashboard[] = [
                         {
                           member: "SOAKING.lot_number",
                           operator: "contains",
-                          values: ["{{lotNumber}}"]
+                          values: ["{{lotNumber}}"],
                         },
                         {
                           member: "SOAKING.soaking_sale_orders",
                           operator: "contains",
-                          values: ["{{customerPO}}"]
+                          values: ["{{customerPO}}"],
                         },
                         {
                           member: "SOAKING.sku",
                           operator: "contains",
-                          values: ["{{sku}}"]
-                        }
-                      ]
-                    }
-                  }
-                ]
+                          values: ["{{sku}}"],
+                        },
+                      ],
+                    },
+                  },
+                ],
               },
               {
                 id: "card-cooking",
@@ -1894,16 +1894,16 @@ const mockDashboards: Dashboard[] = [
                   stage: "cooking",
                   cardStyle: {
                     borderColor: "#3637FF",
-                    backgroundColor: "#E8E9FF"
-                  }
+                    backgroundColor: "#E8E9FF",
+                  },
                 },
                 labelOverrides: {
                   "COOKING.cooking_temp": "Maximum Cooking Temperature",
-                  "COOKING.chilling_temp": "Maximum Chilling Temperature"
+                  "COOKING.chilling_temp": "Maximum Chilling Temperature",
                 },
                 unitOverrides: {
                   "COOKING.cooking_temp": "°C",
-                  "COOKING.chilling_temp": "°C"
+                  "COOKING.chilling_temp": "°C",
                 },
                 data: [
                   {
@@ -1912,7 +1912,7 @@ const mockDashboards: Dashboard[] = [
                       limit: 5000,
                       measures: [
                         "COOKING.cooking_temp",
-                        "COOKING.chilling_temp"
+                        "COOKING.chilling_temp",
                       ],
                       dimensions: [],
                       timeDimensions: [],
@@ -1920,22 +1920,22 @@ const mockDashboards: Dashboard[] = [
                         {
                           member: "COOKING.lot_number",
                           operator: "contains",
-                          values: ["{{lotNumber}}"]
+                          values: ["{{lotNumber}}"],
                         },
                         {
                           member: "COOKING.sale_order",
                           operator: "contains",
-                          values: ["{{customerPO}}"]
+                          values: ["{{customerPO}}"],
                         },
                         {
                           member: "COOKING.sku",
                           operator: "contains",
-                          values: ["{{sku}}"]
-                        }
-                      ]
-                    }
-                  }
-                ]
+                          values: ["{{sku}}"],
+                        },
+                      ],
+                    },
+                  },
+                ],
               },
               {
                 id: "packing-pouch",
@@ -1944,16 +1944,16 @@ const mockDashboards: Dashboard[] = [
                   stage: "packing-pouch",
                   cardStyle: {
                     borderColor: "#3637FF",
-                    backgroundColor: "#E8E9FF"
-                  }
+                    backgroundColor: "#E8E9FF",
+                  },
                 },
                 labelOverrides: {
                   "PACKING_YIELD.total_packing_weight": "Total Packing Weight",
-                  "PACKING_YIELD.avg_packing_yield": "Average Packing Yield"
+                  "PACKING_YIELD.avg_packing_yield": "Average Packing Yield",
                 },
                 unitOverrides: {
                   "PACKING_YIELD.total_packing_weight": "kg",
-                  "PACKING_YIELD.avg_packing_yield": "%"
+                  "PACKING_YIELD.avg_packing_yield": "%",
                 },
                 data: [
                   {
@@ -1962,7 +1962,7 @@ const mockDashboards: Dashboard[] = [
                       limit: 5000,
                       measures: [
                         "PACKING_YIELD.total_packing_weight",
-                        "PACKING_YIELD.avg_packing_yield"
+                        "PACKING_YIELD.avg_packing_yield",
                       ],
                       dimensions: [],
                       timeDimensions: [],
@@ -1970,23 +1970,23 @@ const mockDashboards: Dashboard[] = [
                         {
                           member: "PACKING_YIELD.lot_number",
                           operator: "contains",
-                          values: ["{{lotNumber}}"]
+                          values: ["{{lotNumber}}"],
                         },
                         {
                           member: "PACKING_YIELD.pack_sale_order",
                           operator: "contains",
-                          values: ["{{customerPO}}"]
+                          values: ["{{customerPO}}"],
                         },
                         {
                           member: "PACKING_YIELD.sku",
                           operator: "contains",
-                          values: ["{{sku}}"]
-                        }
-                      ]
-                    }
-                  }
-                ]
-              }
+                          values: ["{{sku}}"],
+                        },
+                      ],
+                    },
+                  },
+                ],
+              },
             ],
             // Recommendations configuration
             recommendations: {
@@ -2007,37 +2007,37 @@ const mockDashboards: Dashboard[] = [
                     "ANOMALY_NUMBER.process_stage",
                     "ANOMALY_NUMBER.message",
                     "ANOMALY_NUMBER.sku",
-                    "ANOMALY_NUMBER.updated_at"
+                    "ANOMALY_NUMBER.updated_at",
                   ],
                   filters: [
                     {
                       member: "ANOMALY_NUMBER.lot_number",
                       operator: "contains",
-                      values: ["{{lotNumber}}"]
+                      values: ["{{lotNumber}}"],
                     },
                     {
                       member: "ANOMALY_NUMBER.customer_po",
                       operator: "contains",
-                      values: ["{{customerPO}}"]
+                      values: ["{{customerPO}}"],
                     },
                     {
                       member: "ANOMALY_NUMBER.sku",
                       operator: "contains",
-                      values: ["{{sku}}"]
-                    }
+                      values: ["{{sku}}"],
+                    },
                   ],
                   timeDimensions: [],
                   order: {},
-                  limit: 5000
-                }
-              }
-            }
-          }
+                  limit: 5000,
+                },
+              },
+            },
+          },
         },
         position: { x: 0, y: 1.75, width: 12, height: 2.65 },
         isResizable: true,
         isDraggable: true,
-        isEditable: true
+        isEditable: true,
       },
       {
         id: "chart-farmer-performance-rankings",
@@ -2049,7 +2049,7 @@ const mockDashboards: Dashboard[] = [
           hideTitle: false,
           appearance: {
             style: "seamless",
-            borderStyle: "curved"
+            borderStyle: "curved",
           },
           dataTableConfig: {
             title: "Farmer Performance Rankings",
@@ -2057,7 +2057,7 @@ const mockDashboards: Dashboard[] = [
               "24-month moving average rankings using TOPSIS methodology",
             titleIcon: {
               name: "trophy",
-              size: 20
+              size: 20,
             },
             columns: [
               {
@@ -2077,19 +2077,19 @@ const mockDashboards: Dashboard[] = [
                       {
                         member: "FARMER_RANK.moving_average",
                         operator: "equals",
-                        values: ["24 MONTH"]
+                        values: ["24 MONTH"],
                       },
                       {
                         member: "FARMER_RANK.metric",
                         operator: "equals",
-                        values: ["topsis"]
-                      }
+                        values: ["topsis"],
+                      },
                     ],
                     timeDimensions: [],
                     order: { "FARMER_RANK.farmer": "asc" },
-                    limit: 1000
-                  }
-                }
+                    limit: 1000,
+                  },
+                },
               },
               {
                 key: "rank",
@@ -2108,19 +2108,19 @@ const mockDashboards: Dashboard[] = [
                       {
                         member: "FARMER_RANK.moving_average",
                         operator: "equals",
-                        values: ["24 MONTH"]
+                        values: ["24 MONTH"],
                       },
                       {
                         member: "FARMER_RANK.metric",
                         operator: "equals",
-                        values: ["topsis"]
-                      }
+                        values: ["topsis"],
+                      },
                     ],
                     timeDimensions: [],
                     order: { "FARMER_RANK.rank": "asc" },
-                    limit: 1000
-                  }
-                }
+                    limit: 1000,
+                  },
+                },
               },
               {
                 key: "service_period_in_months",
@@ -2138,12 +2138,12 @@ const mockDashboards: Dashboard[] = [
                     filters: [],
                     timeDimensions: [],
                     order: {
-                      "FARMER_RANK.service_period_in_months": "desc"
+                      "FARMER_RANK.service_period_in_months": "desc",
                     },
                     limit: 5000,
-                    dataElement: "FARMER_RANK.service_period_in_months"
-                  }
-                }
+                    dataElement: "FARMER_RANK.service_period_in_months",
+                  },
+                },
               },
               {
                 key: "avg_time_to_grn_in_hrs",
@@ -2161,12 +2161,12 @@ const mockDashboards: Dashboard[] = [
                     filters: [],
                     timeDimensions: [],
                     order: {
-                      "FARMER_RANK.avg_time_to_grn_in_hrs": "desc"
+                      "FARMER_RANK.avg_time_to_grn_in_hrs": "desc",
                     },
                     limit: 5000,
-                    dataElement: "FARMER_RANK.avg_time_to_grn_in_hrs"
-                  }
-                }
+                    dataElement: "FARMER_RANK.avg_time_to_grn_in_hrs",
+                  },
+                },
               },
               {
                 key: "avg_grading_yield_percentage",
@@ -2184,12 +2184,12 @@ const mockDashboards: Dashboard[] = [
                     filters: [],
                     timeDimensions: [],
                     order: {
-                      "FARMER_RANK.avg_grading_yield_percentage": "desc"
+                      "FARMER_RANK.avg_grading_yield_percentage": "desc",
                     },
                     limit: 5000,
-                    dataElement: "FARMER_RANK.avg_grading_yield_percentage"
-                  }
-                }
+                    dataElement: "FARMER_RANK.avg_grading_yield_percentage",
+                  },
+                },
               },
               {
                 key: "total_actual_quantity_in_kg",
@@ -2207,12 +2207,12 @@ const mockDashboards: Dashboard[] = [
                     filters: [],
                     timeDimensions: [],
                     order: {
-                      "FARMER_RANK.total_actual_quantity_in_kg": "desc"
+                      "FARMER_RANK.total_actual_quantity_in_kg": "desc",
                     },
                     limit: 5000,
-                    dataElement: "FARMER_RANK.total_actual_quantity_in_kg"
-                  }
-                }
+                    dataElement: "FARMER_RANK.total_actual_quantity_in_kg",
+                  },
+                },
               },
               {
                 key: "indent_count",
@@ -2230,12 +2230,12 @@ const mockDashboards: Dashboard[] = [
                     filters: [],
                     timeDimensions: [],
                     order: {
-                      "FARMER_RANK.indent_count": "desc"
+                      "FARMER_RANK.indent_count": "desc",
                     },
                     limit: 5000,
-                    dataElement: "FARMER_RANK.indent_count"
-                  }
-                }
+                    dataElement: "FARMER_RANK.indent_count",
+                  },
+                },
               },
               {
                 key: "avg_abs_count_variance_indent_grn_per_kg",
@@ -2250,19 +2250,19 @@ const mockDashboards: Dashboard[] = [
                   cubeQuery: {
                     measures: ["FARMER_RANK.total_records"],
                     dimensions: [
-                      "FARMER_RANK.avg_abs_count_variance_indent_grn_per_kg"
+                      "FARMER_RANK.avg_abs_count_variance_indent_grn_per_kg",
                     ],
                     filters: [],
                     timeDimensions: [],
                     order: {
                       "FARMER_RANK.avg_abs_count_variance_indent_grn_per_kg":
-                        "desc"
+                        "desc",
                     },
                     limit: 5000,
                     dataElement:
-                      "FARMER_RANK.avg_abs_count_variance_indent_grn_per_kg"
-                  }
-                }
+                      "FARMER_RANK.avg_abs_count_variance_indent_grn_per_kg",
+                  },
+                },
               },
               {
                 key: "avg_count_variance_grn_grading_per_kg",
@@ -2277,19 +2277,19 @@ const mockDashboards: Dashboard[] = [
                   cubeQuery: {
                     measures: ["FARMER_RANK.total_records"],
                     dimensions: [
-                      "FARMER_RANK.avg_count_variance_grn_grading_per_kg"
+                      "FARMER_RANK.avg_count_variance_grn_grading_per_kg",
                     ],
                     filters: [],
                     timeDimensions: [],
                     order: {
                       "FARMER_RANK.avg_count_variance_grn_grading_per_kg":
-                        "desc"
+                        "desc",
                     },
                     limit: 5000,
                     dataElement:
-                      "FARMER_RANK.avg_count_variance_grn_grading_per_kg"
-                  }
-                }
+                      "FARMER_RANK.avg_count_variance_grn_grading_per_kg",
+                  },
+                },
               },
               {
                 key: "score",
@@ -2307,13 +2307,13 @@ const mockDashboards: Dashboard[] = [
                     filters: [],
                     timeDimensions: [],
                     order: {
-                      "FARMER_RANK.score": "desc"
+                      "FARMER_RANK.score": "desc",
                     },
                     limit: 5000,
-                    dataElement: "FARMER_RANK.score"
-                  }
-                }
-              }
+                    dataElement: "FARMER_RANK.score",
+                  },
+                },
+              },
             ],
             data: [], // Empty initially, will be populated by Cube query
             sortable: true,
@@ -2321,9 +2321,9 @@ const mockDashboards: Dashboard[] = [
             pagination: {
               enabled: true,
               pageSize: 10,
-              pageSizeOptions: [5, 10, 25, 50]
+              pageSizeOptions: [5, 10, 25, 50],
             },
-            emptyMessage: "No farmer performance data found"
+            emptyMessage: "No farmer performance data found",
           },
           // Add data source configuration at widget level for Cube queries
           data: [
@@ -2345,7 +2345,7 @@ const mockDashboards: Dashboard[] = [
                   "FARMER_RANK.moving_average",
                   "FARMER_RANK.rank",
                   "FARMER_RANK.created_at",
-                  "FARMER_RANK.updated_at"
+                  "FARMER_RANK.updated_at",
                 ],
                 order: { "FARMER_RANK.rank": "asc" },
                 timeDimensions: [], // No time dimensions for this query
@@ -2353,23 +2353,23 @@ const mockDashboards: Dashboard[] = [
                   {
                     member: "FARMER_RANK.moving_average",
                     operator: "equals",
-                    values: ["24 MONTH"]
+                    values: ["24 MONTH"],
                   },
                   {
                     member: "FARMER_RANK.metric",
                     operator: "equals",
-                    values: ["topsis"]
-                  }
+                    values: ["topsis"],
+                  },
                 ],
-                limit: 5000
-              }
-            }
-          ]
+                limit: 5000,
+              },
+            },
+          ],
         },
         position: { x: 0, y: 4, width: 12, height: 5.2 },
         isResizable: true,
         isDraggable: true,
-        isEditable: true
+        isEditable: true,
       },
       {
         id: "chart-po-assignment-001",
@@ -2380,28 +2380,28 @@ const mockDashboards: Dashboard[] = [
           hideTitle: false,
           appearance: {
             style: "bordered",
-            borderStyle: "rounded"
+            borderStyle: "rounded",
           },
           poAssignmentConfig: {
             title: "Customer PO Assignment",
             placeholder: "Enter Customer PO Number (e.g., PO-2024-001)",
             searchResults: [],
-            loading: false
-          }
+            loading: false,
+          },
         },
         position: { x: 0, y: 20, width: 12, height: 2 },
         isResizable: true,
         isDraggable: true,
-        isEditable: true
-      }
+        isEditable: true,
+      },
     ],
     published: 1,
     status: 1,
     createdBy: 901,
     modifiedBy: 901,
     CreatedOn: "2025-07-31T07:37:15.000Z",
-    ModifiedOn: "2025-07-31T11:27:15.000Z"
-  }
+    ModifiedOn: "2025-07-31T11:27:15.000Z",
+  },
 ];
 
 // Dashboard manifest interface based on API response structure
@@ -2414,7 +2414,7 @@ export interface DashboardManifest {
       description: string;
       manifest_json: Dashboard;
       is_active: boolean;
-    }
+    },
   ];
 }
 
@@ -2425,7 +2425,7 @@ export const useDashboardManifest = () => {
     queryFn: async () => {
       return await get("/dashboard/manifest");
     },
-    staleTime: 1000 * 60 * 5 // Data remains fresh for 5 minutes
+    staleTime: 1000 * 60 * 5, // Data remains fresh for 5 minutes
   });
 };
 
@@ -2435,7 +2435,7 @@ export const useDashboards = (): UseDashboardsReturn => {
     data: manifestData,
     isLoading,
     error,
-    refetch
+    refetch,
   } = useDashboardManifest();
 
   // Extract dashboard from manifest data, fallback to mock data if API fails
@@ -2452,7 +2452,7 @@ export const useDashboards = (): UseDashboardsReturn => {
     manifests: manifests as DashboardManifest,
     loading: isLoading,
     error: errorMessage,
-    refetch
+    refetch,
   };
 };
 
