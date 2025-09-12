@@ -70,7 +70,7 @@ export function ChatList({ isCollapsed = false }: { isCollapsed?: boolean }) {
     page: 1,
     pageSize: 20,
     // Static ID for demo purpose
-    project_id: "586c18d2-9684-4c0c-9055-6fe3a93991c5",
+    project_id: "3ba749b8-863b-4771-9f51-67ddb26fd909",
   });
 
   const agents = agentResponse?.data?.agents;
