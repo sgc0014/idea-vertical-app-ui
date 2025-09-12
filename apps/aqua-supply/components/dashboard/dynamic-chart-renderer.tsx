@@ -18,7 +18,7 @@ import {
   DataMorphingLayer,
   processMeasureLabels,
   extractUnitFromMeasure,
-} from "@workspace/ui/lib/utils/data-morphing-layer";
+} from "@workspace/ui/lib/data-morphing-layer";
 import { FilterConfig } from "@workspace/ui/components/filter-panel";
 import {
   useFilterQueries,

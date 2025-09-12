@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from "react";
-import { cn } from "@workspace/ui/lib/utils/utils";
+import { cn } from "@workspace/ui/lib/utils";
 import {
   smartFormat,
   extractValueAndUnit,
-} from "@workspace/ui/lib/utils/value-formatting-service";
+} from "@workspace/ui/lib/value-formatting-service";
 import {
   CheckCircle,
   Circle,

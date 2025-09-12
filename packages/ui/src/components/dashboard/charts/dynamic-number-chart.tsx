@@ -624,7 +624,7 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
       )}
 
       {/* Animation keyframes */}
-      <style jsx>{`
+      <style>{`
         @keyframes fadeInUp {
           from {
             opacity: 0;

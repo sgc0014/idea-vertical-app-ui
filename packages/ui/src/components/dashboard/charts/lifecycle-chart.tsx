@@ -32,7 +32,7 @@ import {
 import { useDashboardStore } from "@workspace/ui/context/dashboard-context";
 
 // Generic card data structure that matches the data morphing layer output
-import { alertStageOptions } from "@/hooks/use-alert-management";
+// import { alertStageOptions } from "@/hooks/use-alert-management";
 
 export interface LifecycleCardData {
   id: string;
@@ -717,7 +717,7 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
       </div>
 
       {/* Animation keyframes */}
-      <style jsx>{`
+      <style>{`
         @keyframes fadeInUp {
           from {
             opacity: 0;
