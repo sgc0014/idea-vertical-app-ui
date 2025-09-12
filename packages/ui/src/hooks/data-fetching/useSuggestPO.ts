@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { get } from "@/lib/http-client";
+import { get } from "@workspace/ui/lib/api/http-client";
 
 export interface PORecommendation {
   po_number: string;
