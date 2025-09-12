@@ -29,7 +29,9 @@ export async function httpClient<T>(
 
   // Add query parameters if they exist
   const url =
-    endpoint.includes("/alerts/") || endpoint.includes("/po-recommendation/")
+    endpoint.includes("/alerts/") ||
+    endpoint.includes("/po-recommendation/") ||
+    endpoint.includes("/dashboard/")
       ? new URL(endpoint, SUPPLY_CHAIN_BASE_URL)
       : new URL(endpoint, BASE_URL);
   if (params) {

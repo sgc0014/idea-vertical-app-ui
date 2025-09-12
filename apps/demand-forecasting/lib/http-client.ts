@@ -1,5 +1,4 @@
 import Cookies from "js-cookie";
-
 const BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL || "https://api.ideaboxai.com";
 const FORECAST_BASE_URL =
@@ -17,7 +16,6 @@ export async function httpClient<T>(
 ): Promise<T> {
   const { params, headers: customHeaders, isMultiPartForm, ...rest } = options;
   const publicUrl = window.location.pathname.includes("/share/chat");
-
   // Check for auth token if not an auth endpoint
   if (!endpoint.includes("/auth/")) {
     const token = getAuthToken();
@@ -31,7 +29,9 @@ export async function httpClient<T>(
 
   // Add query parameters if they exist
   const url =
-    endpoint.includes("/forecasts/") || endpoint.includes("/models/")
+    endpoint.includes("/forecasts/") ||
+    endpoint.includes("/models/") ||
+    endpoint.includes("/dashboard/")
       ? new URL(endpoint, FORECAST_BASE_URL)
       : new URL(endpoint, BASE_URL);
   if (params) {
@@ -155,6 +155,7 @@ export const postForm = <T>(
   httpClient<T>(endpoint, {
     ...options,
     method: "POST",
+
     body: data,
     headers: {
       rejectUnauthorized: "false",
