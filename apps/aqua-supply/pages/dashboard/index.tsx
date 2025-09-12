@@ -2,9 +2,14 @@ import React, { ReactElement } from "react";
 import { DashboardGrid } from "@/components/dashboard/dashboard-grid";
 import { useDashboards } from "@/hooks/data-fetching/useDashboards";
 import DashboardLayout from "@/components/layouts/dashboard-layout";
+import { DashboardSkeleton } from "@workspace/ui/components/dashboard-skeleton";
 
 export default function DashboardsPage() {
-  const { manifests, error } = useDashboards();
+  const { manifests, loading, error } = useDashboards();
+
+  if (loading) {
+    return <DashboardSkeleton />;
+  }
 
   if (error) {
     return (
