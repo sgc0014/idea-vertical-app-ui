@@ -1,6 +1,6 @@
 import React, { ReactElement } from "react";
 import { DashboardGrid } from "@/components/dashboard/dashboard-grid";
-import { useDashboards } from "@/hooks/data-fetching/useDashboards";
+// import { useDashboards } from "@/hooks/data-fetching/useDashboards";
 import DashboardLayout from "@/components/layouts/dashboard-layout";
 
 export default function DashboardsPage() {
