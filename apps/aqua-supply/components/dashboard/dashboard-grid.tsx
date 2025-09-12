@@ -1,6 +1,6 @@
 import React, { useState, useCallback, useMemo } from "react";
 import { Responsive, WidthProvider } from "react-grid-layout";
-import { cn } from "@/lib/utils";
+import { cn } from "@workspace/ui/lib/utils/utils";
 import {
   DynamicChartRenderer,
   type DynamicChartConfig,

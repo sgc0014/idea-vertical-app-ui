@@ -3,16 +3,22 @@ import { useTheme } from "next-themes";
 import {
   DynamicNumberChart,
   type NumberChartConfig,
-} from "./charts/dynamic-number-chart";
-import { DataTable, type DataTableConfig } from "./charts/data-table";
+} from "@workspace/ui/components/dashboard/charts/dynamic-number-chart";
+import {
+  DataTable,
+  type DataTableConfig,
+} from "@workspace/ui/components/dashboard/charts/data-table";
 import { LifecycleChart } from "./charts/lifecycle-chart";
-import { POAssignment, type POAssignmentConfig } from "./charts/po-assignment";
+import {
+  POAssignment,
+  type POAssignmentConfig,
+} from "@workspace/ui/components/dashboard/charts/po-assignment";
 
 import {
   DataMorphingLayer,
   processMeasureLabels,
   extractUnitFromMeasure,
-} from "@workspace/ui/lib/data-morphing-layer";
+} from "@workspace/ui/lib/utils/data-morphing-layer";
 import { FilterConfig } from "@workspace/ui/components/filter-panel";
 import {
   useFilterQueries,
