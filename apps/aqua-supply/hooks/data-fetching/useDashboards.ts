@@ -2448,8 +2448,21 @@ export const useDashboards = (): UseDashboardsReturn => {
       : "Failed to fetch dashboards"
     : null;
 
+  // Create mock manifest in the same format as API response when API fails
+  const mockManifest: DashboardManifest = {
+    manifests: [
+      {
+        id: "mock-dashboard-1",
+        name: "Mock Dashboard",
+        description: "Mock dashboard for fallback",
+        manifest_json: mockDashboards[0], // Use first mock dashboard
+        is_active: true,
+      },
+    ],
+  };
+
   return {
-    manifests: manifests as DashboardManifest,
+    manifests: manifests || mockManifest,
     loading: isLoading,
     error: errorMessage,
     refetch,

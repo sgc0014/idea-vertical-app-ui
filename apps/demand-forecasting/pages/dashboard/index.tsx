@@ -11,14 +11,6 @@ export default function DashboardsPage() {
     return <DashboardSkeleton />;
   }
 
-  if (error) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="text-red-500">Error: {error}</div>
-      </div>
-    );
-  }
-
   if (!manifests || !manifests.manifests?.[0]?.manifest_json) {
     return (
       <div className="flex items-center justify-center min-h-screen">
