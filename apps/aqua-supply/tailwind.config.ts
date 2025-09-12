@@ -6,6 +6,7 @@ export default {
     "./pages/**/*.{js,ts,jsx,tsx,mdx}",
     "./components/**/*.{js,ts,jsx,tsx,mdx}",
     "./app/**/*.{js,ts,jsx,tsx,mdx}",
+    "../../packages/ui/src/**/*.{js,ts,jsx,tsx,mdx}",
   ],
   theme: {
     extend: {
@@ -106,7 +107,7 @@ export default {
           "500": "hsl(var(--gray-500))",
           "700": "hsl(var(--gray-700))",
           "900": "hsl(var(--gray-900))",
-          "secondary": "hsl(var(--gray-secondary))",
+          secondary: "hsl(var(--gray-secondary))",
         },
         chart: {
           "1": "hsl(var(--chart-1))",
