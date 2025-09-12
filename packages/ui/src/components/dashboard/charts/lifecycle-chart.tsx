@@ -24,11 +24,11 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@workspace/ui/components/accordion";
-import AlertCard from "@workspace/ui/components/alerts/system-alert-section/components/alert-card";
-import {
-  AnomalyData,
-  transformAnomalyToAlert,
-} from "@/utilities/transform-root-cause-data";
+// import AlertCard from "@workspace/ui/components/alerts/system-alert-section/components/alert-card";
+// import {
+//   AnomalyData,
+//   transformAnomalyToAlert,
+// } from "@/utilities/transform-root-cause-data";
 import { useDashboardStore } from "@workspace/ui/context/dashboard-context";
 
 // Generic card data structure that matches the data morphing layer output
@@ -105,7 +105,11 @@ export interface LifecycleChartConfig {
     };
   };
   // Recommendations data and loading state (populated by dynamic-chart-renderer)
-  recommendationsData?: { anomalies: AnomalyData[]; anomalyCount: number };
+  recommendationsData?: {
+    anomalies: any[];
+    // AnomalyData[];
+    anomalyCount: number;
+  };
   recommendationsLoading?: boolean;
   // Configuration for rendering
   displayConfig?: {
@@ -423,7 +427,12 @@ const LifecycleCard: React.FC<{
 };
 
 const LifecycleAnomalies: React.FC<{
-  data?: { anomalies: AnomalyData[]; anomalyCount: number };
+  data?: {
+    anomalies: any[];
+    // : AnomalyData[];
+
+    anomalyCount: number;
+  };
   loading?: boolean;
   filter?: Record<string, string>;
 }> = ({ data }) => {
@@ -454,7 +463,7 @@ const LifecycleAnomalies: React.FC<{
               </span>
             </div>
           </AccordionTrigger>
-          <AccordionContent className="p-4 space-y-4 max-h-[400px] overflow-y-auto">
+          {/* <AccordionContent className="p-4 space-y-4 max-h-[400px] overflow-y-auto">
             {data?.anomalies?.map((anomaly, index) => (
               <AlertCard
                 key={
@@ -466,7 +475,7 @@ const LifecycleAnomalies: React.FC<{
                 className="bg-background-second"
               />
             ))}
-          </AccordionContent>
+          </AccordionContent> */}
         </AccordionItem>
       </Accordion>
     </div>
