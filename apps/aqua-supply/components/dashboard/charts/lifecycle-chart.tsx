@@ -703,7 +703,11 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
           <RecommendationsSkeleton />
         ) : (
           !!config.recommendationsData?.anomalyCount &&
-          config.recommendationsData?.anomalyCount > 0 && (
+          config.recommendationsData?.anomalyCount > 0 &&
+          // Only show anomalies if at least one filter is applied
+          Object.values(filterValues).some(
+            (value) => value && value.trim() !== ""
+          ) && (
             <LifecycleAnomalies
               data={config.recommendationsData}
               loading={config.recommendationsLoading}
