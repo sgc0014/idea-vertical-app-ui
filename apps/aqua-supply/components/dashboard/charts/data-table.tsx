@@ -252,7 +252,9 @@ const StatusBadge: React.FC<{
       const shouldShowPercentage = !!config?.showPercentage;
       const suffix = shouldShowPercentage ? "%" : "";
 
-      return `${prefix}${value}${suffix}`;
+      // Use comma formatting for large numbers
+      const formattedValue = numberValue.toLocaleString();
+      return `${prefix}${formattedValue}${suffix}`;
     }
     return value;
   };

@@ -5,16 +5,18 @@
 
 export class ValueFormattingService {
   /**
-   * Format numeric values with appropriate decimal places
+   * Format numeric values with appropriate decimal places and comma separators
    * @param value - The numeric value to format
    * @param decimalPlaces - Number of decimal places (default: 2)
    * @param unit - Optional unit to append
+   * @param useCommas - Whether to use comma separators for thousands (default: true)
    * @returns Formatted string
    */
   static formatNumber(
     value: number | string,
     decimalPlaces: number = 2,
-    unit: string = ""
+    unit: string = "",
+    useCommas: boolean = true
   ): string {
     const numValue = typeof value === "string" ? parseFloat(value) : value;
 
@@ -24,7 +26,10 @@ export class ValueFormattingService {
 
     // Handle integers (no decimal places needed)
     if (Number.isInteger(numValue)) {
-      return `${numValue}${unit}`;
+      const formatted = useCommas
+        ? numValue.toLocaleString()
+        : numValue.toString();
+      return `${formatted}${unit}`;
     }
 
     // Format with specified decimal places
@@ -33,7 +38,12 @@ export class ValueFormattingService {
     // Remove trailing zeros after decimal point
     const trimmed = formatted.replace(/\.?0+$/, "");
 
-    return `${trimmed}${unit}`;
+    // Add comma separators if requested
+    const finalFormatted = useCommas
+      ? parseFloat(trimmed).toLocaleString()
+      : trimmed;
+
+    return `${finalFormatted}${unit}`;
   }
 
   /**
@@ -89,12 +99,17 @@ export class ValueFormattingService {
   }
 
   /**
-   * Format count values (integers)
+   * Format count values (integers) with comma separators
    * @param value - The count value
    * @param unit - Optional unit
+   * @param useCommas - Whether to use comma separators for thousands (default: true)
    * @returns Formatted count string
    */
-  static formatCount(value: number | string, unit: string = ""): string {
+  static formatCount(
+    value: number | string,
+    unit: string = "",
+    useCommas: boolean = true
+  ): string {
     const numValue = typeof value === "string" ? parseFloat(value) : value;
 
     if (isNaN(numValue)) {
@@ -102,7 +117,11 @@ export class ValueFormattingService {
     }
 
     // For counts, always use integers
-    return `${Math.round(numValue)}${unit}`;
+    const roundedValue = Math.round(numValue);
+    const formatted = useCommas
+      ? roundedValue.toLocaleString()
+      : roundedValue.toString();
+    return `${formatted}${unit}`;
   }
 
   /**
@@ -125,25 +144,28 @@ export class ValueFormattingService {
    * @param formattedValue - The formatted value string
    * @returns Object with value and unit separated
    */
-  static extractValueAndUnit(formattedValue: string): { value: string; unit: string } {
+  static extractValueAndUnit(formattedValue: string): {
+    value: string;
+    unit: string;
+  } {
     // Handle percentage values
-    if (formattedValue.includes('%')) {
-      const value = formattedValue.replace('%', '').trim();
-      return { value, unit: '%' };
+    if (formattedValue.includes("%")) {
+      const value = formattedValue.replace("%", "").trim();
+      return { value, unit: "%" };
     }
-    
+
     // Handle common units with regex
     const unitPattern = /([a-zA-Z%]+)$/;
     const match = formattedValue.match(unitPattern);
-    
+
     if (match) {
       const unit = match[1];
-      const value = formattedValue.replace(unit, '').trim();
+      const value = formattedValue.replace(unit, "").trim();
       return { value, unit };
     }
-    
+
     // No unit found
-    return { value: formattedValue, unit: '' };
+    return { value: formattedValue, unit: "" };
   }
 
   /**
@@ -259,8 +281,7 @@ export const formatCurrency = ValueFormattingService.formatCurrency.bind(
 export const formatLargeNumber = ValueFormattingService.formatLargeNumber.bind(
   ValueFormattingService
 );
-export const extractValueAndUnit = ValueFormattingService.extractValueAndUnit.bind(
-  ValueFormattingService
-);
+export const extractValueAndUnit =
+  ValueFormattingService.extractValueAndUnit.bind(ValueFormattingService);
 
 export default ValueFormattingService;

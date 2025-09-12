@@ -199,7 +199,20 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
       suffix = "",
       unit = "",
     } = finalConfig;
-    const formatted = Number(data).toFixed(decimalPlaces);
+
+    const numValue = Number(data);
+
+    // Use comma formatting for large numbers
+    let formatted: string;
+    if (decimalPlaces === 0) {
+      // For integers, use toLocaleString for comma formatting
+      formatted = numValue.toLocaleString();
+    } else {
+      // For decimals, format with decimal places then add commas
+      const withDecimals = numValue.toFixed(decimalPlaces);
+      formatted = parseFloat(withDecimals).toLocaleString();
+    }
+
     return { value: `${prefix}${formatted}${suffix}`, unit };
   }, [data, finalConfig]);
 

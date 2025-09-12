@@ -177,10 +177,17 @@ export const ColumnFilter: React.FC<ColumnFilterProps> = ({
 
   const loadFilterOptionsWithSearch = React.useCallback(
     async (searchValue: string, resetPagination: boolean = false) => {
-      if (!onLoadMoreFilterOptions || !column.filterQuery) return;
+      if (!onLoadMoreFilterOptions || !column.filterQuery) {
+        return;
+      }
 
       if (resetPagination) {
-        setPagination((prev) => ({ ...prev, page: 1, hasMore: true }));
+        setPagination((prev) => ({
+          ...prev,
+          page: 1,
+          hasMore: true,
+          loading: false,
+        }));
       } else if (!pagination.hasMore || pagination.loading) return;
 
       setPagination((prev) => ({ ...prev, loading: true }));
@@ -262,15 +269,8 @@ export const ColumnFilter: React.FC<ColumnFilterProps> = ({
       clearTimeout(searchTimeoutRef.current);
     }
 
-    if (searchValue.trim() === "") {
-      // Reset to initial options immediately for empty search
-      loadFilterOptionsWithSearch("", true);
-    } else {
-      // Search with debounce - reduced delay for better responsiveness
-      searchTimeoutRef.current = setTimeout(() => {
-        loadFilterOptionsWithSearch(searchValue, true);
-      }, 150); // Reduced from 300ms to 150ms for better responsiveness
-    }
+    // Trigger API call immediately for each keystroke
+    loadFilterOptionsWithSearch(searchValue, true);
   };
 
   const handleFilterSelect = (value: string | number) => {
