@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import {
   useSuggestPO,
   PORecommendation,
-} from "@workspace/ui/hooks/data-fetching/useSuggestPO";
+} from "@/hooks/data-fetching/useSuggestPO";
 
 interface SuggestPODialogProps {
   isOpen: boolean;

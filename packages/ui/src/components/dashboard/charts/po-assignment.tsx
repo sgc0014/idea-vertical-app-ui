@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Search, Package } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useSuggestPO } from "@workspace/ui/hooks/data-fetching/useSuggestPO";
+import { useSuggestPO } from "@/hooks/data-fetching/useSuggestPO";
 
 export interface POAssignmentConfig {
   title?: string;
