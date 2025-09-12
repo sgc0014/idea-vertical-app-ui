@@ -1,6 +1,6 @@
 import Cookies from "js-cookie";
 const BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL || "https://api-dev.ideaboxai.com";
+  process.env.NEXT_PUBLIC_API_BASE_URL || "https://api.ideaboxai.com";
 const SUPPLY_CHAIN_BASE_URL =
   process.env.NEXT_PUBLIC_SUPPLY_CHAIN_API_BASE_URL ||
   "https://api-supply-chain.ideaboxai.com/";

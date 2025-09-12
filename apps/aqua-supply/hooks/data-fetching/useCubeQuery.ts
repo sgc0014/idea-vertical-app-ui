@@ -1,5 +1,12 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { executeCubeQuery, CubeQuery } from "@workspace/ui/lib/api/cubeApi";
+import { executeCubeQuery, CubeQuery } from "@/lib/cubeApi";
+import { useQuery } from "@tanstack/react-query";
+import { httpClient } from "@/lib/http-client";
+import {
+  getWithBaseURL,
+  httpClientWithBaseURL,
+} from "@/lib/http-client-with-baseurl";
+import { MainResponse } from "./types";
 
 /**
  * Hook for executing Cube API queries with deduplication and caching.

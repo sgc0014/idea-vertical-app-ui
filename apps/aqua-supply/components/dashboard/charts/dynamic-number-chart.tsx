@@ -1,10 +1,7 @@
 import React, { useMemo } from "react";
 import { cn } from "@/lib/utils";
-import {
-  FilterPanel,
-  type FilterConfig,
-} from "@workspace/ui/components/filter-panel";
-import { getIconComponent, IconConfig } from "@workspace/ui/lib/icon-mapper";
+import { getIconComponent, IconConfig } from "@/lib/icon-mapper";
+import { FilterPanel, type FilterConfig } from "@/components/ui/filter-panel";
 
 export interface NumberChartConfig {
   // Display configuration

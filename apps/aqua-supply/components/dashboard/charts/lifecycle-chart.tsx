@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 import {
   smartFormat,
   extractValueAndUnit,
-} from "@workspace/ui/lib/value-formatting-service";
+} from "@/lib/value-formatting-service";
 import {
   CheckCircle,
   Circle,
@@ -14,22 +14,19 @@ import {
   Package,
   TriangleAlert,
 } from "lucide-react";
-import {
-  FilterPanel,
-  type FilterConfig,
-} from "@workspace/ui/components/filter-panel";
+import { FilterPanel, type FilterConfig } from "@/components/ui/filter-panel";
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
-} from "@workspace/ui/components/accordion";
-import AlertCard from "@workspace/ui/components/alerts/system-alert-section/components/alert-card";
+} from "@/components/ui/accordion";
+import AlertCard from "@/components/alerts/system-alert-section/components/alert-card";
 import {
   AnomalyData,
   transformAnomalyToAlert,
 } from "@/utilities/transform-root-cause-data";
-import { useDashboardStore } from "@workspace/ui/context/dashboard-context";
+import { useDashboardStore } from "@/contexts/dashboard-store";
 
 // Generic card data structure that matches the data morphing layer output
 export interface LifecycleCardData {

@@ -1,10 +1,11 @@
 import React, { useState, useMemo } from "react";
-import { cn } from "@workspace/ui/lib/utils";
-import { isNumber } from "@workspace/ui/utilities/string";
+import { cn } from "@/lib/utils";
+import { getIconComponent } from "@/lib/icon-mapper";
+import { isNumber } from "@/utilities/string";
+import scrollStyles from "@/styles/components/ui/scrollbar.module.css";
 import { ColumnFilter } from "./column-filter";
 import SuggestPODialog from "./suggest-po-dialog";
 import ExpandableCell from "./expandable-cell";
-import { getIconComponent } from "@workspace/ui/lib/icon-mapper";
 
 // Types for data table
 export interface DataTableColumn {
@@ -954,7 +955,8 @@ export const DataTable: React.FC<DataTableProps> = ({
           {/* Single Horizontal Scroll Container for Header and Body */}
           <div
             className={cn(
-              "flex-1 min-h-0 overflow-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent"
+              "flex-1 min-h-0 overflow-auto",
+              scrollStyles.scrollbarStyle
             )}
           >
             <div className="min-w-full">

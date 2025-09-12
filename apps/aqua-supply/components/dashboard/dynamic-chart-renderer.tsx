@@ -7,18 +7,17 @@ import {
 import { DataTable, type DataTableConfig } from "./charts/data-table";
 import { LifecycleChart } from "./charts/lifecycle-chart";
 import { POAssignment, type POAssignmentConfig } from "./charts/po-assignment";
-
+import { FilterConfig } from "../ui/filter-panel";
+import {
+  useFilterQueries,
+  useCubeQueries,
+} from "../../hooks/data-fetching/useCubeQuery";
 import {
   DataMorphingLayer,
   processMeasureLabels,
   extractUnitFromMeasure,
-} from "@workspace/ui/lib/data-morphing-layer";
-import { FilterConfig } from "@workspace/ui/components/filter-panel";
-import {
-  useFilterQueries,
-  useCubeQueries,
-} from "@workspace/ui/hooks/data-fetching/useCubeQuery";
-import { CubeQuery, executeCubeQuery } from "@workspace/ui/lib/api/cubeApi";
+} from "../../lib/data-morphing-layer";
+import { executeCubeQuery, CubeQuery } from "../../lib/cubeApi";
 
 export type DynamicChartType =
   | "number"

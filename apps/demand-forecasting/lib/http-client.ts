@@ -1,6 +1,7 @@
 import Cookies from "js-cookie";
 
-const BASE_URL = "https://api-dev.ideaboxai.com";
+const BASE_URL =
+  process.env.NEXT_PUBLIC_API_BASE_URL || "https://api.ideaboxai.com";
 const FORECAST_BASE_URL =
   process.env.NEXT_PUBLIC_FORECAST_API_BASE_URL ||
   "https://api-forecast.ideaboxai.com/";

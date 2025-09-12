@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { FilterConfig } from "../../../../packages/ui/src/components/filter-panel";
+import { FilterConfig } from "../../components/ui/filter-panel";
 
 /**
  * Hook for managing dashboard configurations and metadata.

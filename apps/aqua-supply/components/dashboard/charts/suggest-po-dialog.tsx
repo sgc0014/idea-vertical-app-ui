@@ -4,7 +4,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-} from "@workspace/ui/components/dialog";
+} from "@/components/ui/dialog";
 import { Brain, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {

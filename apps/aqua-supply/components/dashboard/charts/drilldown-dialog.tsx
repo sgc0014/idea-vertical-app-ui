@@ -1,5 +1,5 @@
 import React from "react";
-import { Dialog, DialogContent } from "@workspace/ui/components/dialog";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import DynamicChartRenderer from "../dynamic-chart-renderer";
 
 interface DrilldownDialogProps {

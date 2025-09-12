@@ -4,7 +4,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { MainResponse } from "./types";
 import { AlertSettingsPayload } from "@/contexts/alert-context";
-import { useCubeQuery } from "../../../../packages/ui/src/hooks/data-fetching/useCubeQuery";
+import { useCubeQuery } from "./useCubeQuery";
 import {
   alertSeverityOptions,
   alertStageOptions,
