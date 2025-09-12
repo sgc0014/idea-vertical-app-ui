@@ -4,7 +4,11 @@ import { useDashboards } from "@/hooks/data-fetching/useDashboards";
 import DashboardLayout from "@/components/layouts/dashboard-layout";
 
 export default function DashboardsPage() {
-  const { dashboards, error } = useDashboards();
+  // const { dashboards, error } = useDashboards();
+  const { dashboards, error } = {
+    dashboards: [{ items: [] }],
+    error: null,
+  };
 
   if (error) {
     return (
