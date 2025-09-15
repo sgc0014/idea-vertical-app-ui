@@ -15,11 +15,21 @@ export const AIHubSidebar = () => {
     setIsCollapsed(!isCollapsed);
   };
 
-  return (
+  return isCollapsed ? (
+    <div className="w-16 h-20 flex items-start justify-center transition-all duration-300 ease-in-out">
+      <Button
+        variant="ghost"
+        size="icon"
+        onClick={toggleCollapse}
+        className="h-12 w-12 rounded-lg shadow-sm border transition-shadow bg-white dark:bg-background"
+      >
+        <SmallAgentSvg className="h-4 w-4" />
+      </Button>
+    </div>
+  ) : (
     <div
       className={cn(
-        "bg-background-second border border-gray-200 transition-all duration-300 ease-in-out rounded-2xl flex flex-col overflow-hidden h-full",
-        isCollapsed ? "w-16" : "w-64"
+        "bg-background-second border border-gray-200 transition-all duration-300 ease-in-out rounded-2xl flex flex-col overflow-hidden h-full w-64"
       )}
     >
       {/* Header */}

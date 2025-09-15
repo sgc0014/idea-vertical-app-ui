@@ -11,7 +11,7 @@ export const useLifeCycleChartRecommendation = ({
   customer_po,
   lot_number,
   product_sku,
-  id
+  id,
 }: {
   customer_po?: string;
   lot_number?: string;
@@ -34,11 +34,11 @@ export const useLifeCycleChartRecommendation = ({
             customer_po: customer_po || "",
             lot_number: lot_number || "",
             product_sku: product_sku || "",
-            anomaly_id:id || "",
+            anomaly_id: id || "",
           },
         }
       );
     },
-    enabled: !!customer_po || !!lot_number || !!product_sku,
+    enabled: !!customer_po || !!lot_number || !!product_sku || !!id,
   });
 };

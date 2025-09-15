@@ -1376,6 +1376,29 @@ const mockDashboards: Dashboard[] = [
               "Production lots with significant deviations from target yield",
             columns: [
               {
+                key: "LOTS_WITH_ABNORMAL_YIELD.created_at",
+                title: "Date",
+                type: "date",
+                sortable: true,
+                filterable: false,
+                multiSelect: true,
+                width: "90px",
+                style: {
+                  fontSize: "12px",
+                },
+                filterQuery: {
+                  source: "cube",
+                  cubeQuery: {
+                    measures: ["LOTS_WITH_ABNORMAL_YIELD.total_records"],
+                    dimensions: ["LOTS_WITH_ABNORMAL_YIELD.created_at"],
+                    filters: [],
+                    timeDimensions: [],
+                    order: { "LOTS_WITH_ABNORMAL_YIELD.created_at": "asc" },
+                    limit: 1000,
+                  },
+                },
+              },
+              {
                 key: "LOTS_WITH_ABNORMAL_YIELD.lot_number",
                 title: "Lot Number",
                 type: "text",
@@ -1547,6 +1570,7 @@ const mockDashboards: Dashboard[] = [
               cubeQuery: {
                 measures: ["LOTS_WITH_ABNORMAL_YIELD.yield_deviation"],
                 dimensions: [
+                  "LOTS_WITH_ABNORMAL_YIELD.created_at",
                   "LOTS_WITH_ABNORMAL_YIELD.lot_number",
                   "LOTS_WITH_ABNORMAL_YIELD.process_stage",
                   "LOTS_WITH_ABNORMAL_YIELD.mf_unit",
@@ -1997,6 +2021,7 @@ const mockDashboards: Dashboard[] = [
                 cubeQuery: {
                   measures: [],
                   dimensions: [
+                    "ANOMALY_NUMBER.id",
                     "ANOMALY_NUMBER.title",
                     "ANOMALY_NUMBER.status",
                     "ANOMALY_NUMBER.anomaly_type",

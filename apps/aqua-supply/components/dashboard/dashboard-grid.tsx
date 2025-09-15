@@ -139,7 +139,7 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
         let adjustedHeight = Math.max(1, position?.height || 1);
 
         if (type === "lifecycle" && lifecycleAnomaliesAccordionOpen) {
-          adjustedHeight = 5; // Set height to 5 when accordion is open
+          adjustedHeight = 5.3; // Set height to 5 when accordion is open
         } else {
           adjustedHeight = Math.max(1, position?.height || 1);
         }
