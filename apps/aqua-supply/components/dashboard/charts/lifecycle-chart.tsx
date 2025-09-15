@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { cn } from "@workspace/ui/lib/utils";
 import {
   smartFormat,
@@ -29,6 +29,7 @@ import {
   transformAnomalyToAlert,
 } from "@/utilities/transform-root-cause-data";
 import { useDashboardStore } from "@workspace/ui/context/dashboard-context";
+import AnomaliesPagination from "@/components/ui/anomalies-pagination";
 
 // Generic card data structure that matches the data morphing layer output
 import { alertStageOptions } from "@/hooks/use-alert-management";
@@ -434,11 +435,46 @@ const LifecycleAnomalies: React.FC<{
   };
   loading?: boolean;
   filter?: Record<string, string>;
-}> = ({ data }) => {
+}> = ({ data, loading = false }) => {
   const { setLifecycleAnomaliesAccordionOpen } = useDashboardStore();
+
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
   const handleAccordionChange = (value: string) => {
     setLifecycleAnomaliesAccordionOpen(value === "item-1");
+  };
+
+  // Calculate pagination values
+  const totalCount = data?.anomalyCount || 0;
+  const totalPages = Math.ceil(totalCount / pageSize);
+  const hasNextPage = currentPage < totalPages;
+  const hasPreviousPage = currentPage > 1;
+
+  // Get paginated anomalies
+  const paginatedAnomalies = useMemo(() => {
+    if (!data?.anomalies) return [];
+
+    const startIndex = (currentPage - 1) * pageSize;
+    const endIndex = startIndex + pageSize;
+    return data.anomalies.slice(startIndex, endIndex);
+  }, [data?.anomalies, currentPage, pageSize]);
+
+  console.log("paginatedAnomalies", paginatedAnomalies);
+
+  // Reset to first page when data changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [data?.anomalyCount]);
+
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+  };
+
+  const handlePageSizeChange = (newPageSize: number) => {
+    setPageSize(newPageSize);
+    setCurrentPage(1); // Reset to first page when page size changes
   };
 
   return (
@@ -458,23 +494,58 @@ const LifecycleAnomalies: React.FC<{
             <div className="flex gap-2 items-center">
               <TriangleAlert className="w-4 h-4 text-red-500" />
               <span className="text-sm">
-                {data?.anomalyCount} anomalies detected in current batch
+                {totalCount} anomalies detected in current batch
               </span>
             </div>
           </AccordionTrigger>
-          <AccordionContent className="p-4 space-y-4 max-h-[400px] overflow-y-auto">
-            {data?.anomalies?.map((anomaly, index) => (
-              <AlertCard
-                alertStageOptions={alertStageOptions}
-                key={
-                  anomaly["ANOMALY_NUMBER.sku"] +
-                  anomaly["ANOMALY_NUMBER.lot_number"] +
-                  index
-                }
-                alert={transformAnomalyToAlert(anomaly)}
-                className="bg-background-second"
+          <AccordionContent className="p-0">
+            <div className="max-h-[400px] overflow-y-auto">
+              <div className="p-4 space-y-4">
+                {loading ? (
+                  <div className="flex items-center justify-center py-8">
+                    <div className="w-4 h-4 border-2 border-border border-t-transparent rounded-full animate-spin"></div>
+                    <span className="ml-2 text-sm text-muted-foreground">
+                      Loading anomalies...
+                    </span>
+                  </div>
+                ) : paginatedAnomalies.length > 0 ? (
+                  paginatedAnomalies.map((anomaly, index) => (
+                    <AlertCard
+                      alertStageOptions={alertStageOptions}
+                      key={
+                        anomaly["ANOMALY_NUMBER.id"] +
+                        (currentPage - 1) * pageSize +
+                        index
+                      }
+                      alert={transformAnomalyToAlert(anomaly)}
+                      className="bg-background-second"
+                    />
+                  ))
+                ) : (
+                  <div className="flex items-center justify-center py-8">
+                    <span className="text-sm text-muted-foreground">
+                      No anomalies found
+                    </span>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Pagination */}
+            {totalCount > 0 && (
+              <AnomaliesPagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                totalCount={totalCount}
+                pageSize={pageSize}
+                hasNextPage={hasNextPage}
+                hasPreviousPage={hasPreviousPage}
+                onPageChange={handlePageChange}
+                onPageSizeChange={handlePageSizeChange}
+                isLoading={loading}
+                showPageSizeSelector={true}
               />
-            ))}
+            )}
           </AccordionContent>
         </AccordionItem>
       </Accordion>
