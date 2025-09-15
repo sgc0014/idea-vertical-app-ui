@@ -3,7 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { AlertStageOptionsType } from "@/contexts/alert-context";
 import { Alert } from "@/hooks/use-alert-management";
-import { Clock, Sparkles } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import { ReactNode, useState } from "react";
 
 interface AlertCardProps {
@@ -41,6 +41,7 @@ export default function AlertCard({
     "Customer PO": alert.customer_po ?? "",
     "Lot Number": alert.lot ?? "",
     "Product SKU": alert.product_sku ?? "",
+    "Anomaly ID": alert.id ?? "",
   };
 
   return (
@@ -88,10 +89,6 @@ export default function AlertCard({
         </div>
 
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <div className="flex items-center gap-1">
-            <Clock className="h-3 w-3" />
-            {alert.time}
-          </div>
           {alert.lot && <span>Lot: {alert.lot}</span>}
           {alert.customer_po &&
             !alert?.stage?.toLowerCase().includes("grading") && (
@@ -108,9 +105,12 @@ export default function AlertCard({
         <h3 className="font-semibold text-base text-gray-700">
           {alert.stage} | {alert.title}
         </h3>
+        <div className="flex items-center gap-1 text-xs text-muted-foreground">
+          {alert.time}
+        </div>
       </div>
 
-      <p className="text-sm text-gray-500 mb-4">{alert.description}</p>
+      <p className="text-sm text-gray-500 mb-5">{alert.description}</p>
 
       <div className="flex items-center justify-end gap-2">
         <Button

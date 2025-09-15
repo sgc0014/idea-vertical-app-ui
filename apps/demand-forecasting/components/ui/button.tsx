@@ -73,7 +73,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       >
         {isLoading ? (
           <>
-            <Loader size="sm" />
+            <Loader size={16} />
             {children}
           </>
         ) : (

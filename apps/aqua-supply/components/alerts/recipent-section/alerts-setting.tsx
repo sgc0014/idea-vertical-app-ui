@@ -72,7 +72,7 @@ export default function AlertSettings({
     try {
       const alertStatus = alertSettings.alert_status.reduce(
         (acc, status) => {
-          const key = status.alert_type.toLowerCase();
+          const key = status.alert_type;
           acc[key] = status.status;
           return acc;
         },

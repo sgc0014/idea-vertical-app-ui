@@ -22,8 +22,9 @@ interface StageRendererProps {
   stageSavingStates: Record<string, boolean>;
   savingSection: string | null;
   handleFieldChange: (stageId: string, fieldId: string, value: any) => void;
-  addDynamicEntry: (stageId: string) => void;
+  addDynamicEntry: (stageId: string) => Promise<void>;
   removeDynamicEntry: (stageId: string, entryId: string) => void;
+  isValidationLoading: boolean;
   updateDynamicEntry: (
     stageId: string,
     entryId: string,

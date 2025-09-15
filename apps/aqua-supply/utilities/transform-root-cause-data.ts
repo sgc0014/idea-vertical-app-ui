@@ -2,6 +2,7 @@ import { Alert } from "@/contexts/alert-context";
 import { formatDateTime } from "@/lib/utils";
 
 export interface AnomalyData {
+  "ANOMALY_NUMBER.id": string;
   "ANOMALY_NUMBER.anomaly_root_cause": string;
   "ANOMALY_NUMBER.anomaly_severity": string;
   "ANOMALY_NUMBER.anomaly_type": string;
@@ -15,12 +16,9 @@ export interface AnomalyData {
   "ANOMALY_NUMBER.updated_at": string;
 }
 
-export function transformAnomalyToAlert(
-  anomalyData: AnomalyData,
-  index?: number
-): Alert {
+export function transformAnomalyToAlert(anomalyData: AnomalyData): Alert {
   // Generate a unique ID from the anomaly data (matching the working pattern)
-  const id = `${anomalyData["ANOMALY_NUMBER.lot_number"]}-${index || 0}`;
+  const id = `${anomalyData["ANOMALY_NUMBER.id"]}`;
 
   // Use the same severity mapping as the working implementation
   const severity = anomalyData[
@@ -38,7 +36,8 @@ export function transformAnomalyToAlert(
   const acknowledged = anomalyData["ANOMALY_NUMBER.status"] === "ACKNOWLEDGED";
 
   // Use "Recent" as time (matching the working pattern)
-  const time = formatDateTime(anomalyData["ANOMALY_NUMBER.updated_at"]) ?? "Recent";
+  const time =
+    formatDateTime(anomalyData["ANOMALY_NUMBER.updated_at"]) ?? "Recent";
 
   return {
     id,
@@ -58,7 +57,5 @@ export function transformAnomalyToAlert(
 export function transformAnomaliesToAlerts(
   anomaliesData: AnomalyData[]
 ): Alert[] {
-  return anomaliesData.map((item, index) =>
-    transformAnomalyToAlert(item, index)
-  );
+  return anomaliesData.map((item) => transformAnomalyToAlert(item));
 }

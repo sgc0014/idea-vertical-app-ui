@@ -1,7 +1,11 @@
 import { RowOp, useAlert } from "@/contexts/alert-context";
-import { Stage } from "@/hooks/data-fetching/useAlerts";
+import {
+  Stage,
+  useValidateThresholdEntry,
+} from "@/hooks/data-fetching/useAlerts";
 import { validateField } from "@/utilities/alert-utils";
 import { useCallback, useMemo, useState } from "react";
+import { toast } from "@/hooks/use-toast";
 
 export const useThresholdConfiguration = () => {
   const {
@@ -13,6 +17,9 @@ export const useThresholdConfiguration = () => {
     thresholdSoakingStage,
     setGenericThresholdStage,
   } = useAlert();
+
+  // Validation mutation
+  const validateThresholdEntry = useValidateThresholdEntry();
 
   const alertManifestJson = alertManifest?.manifests?.[0]?.alert_manifest_json;
   const stageThresholdConfig = useMemo(
@@ -214,7 +221,7 @@ export const useThresholdConfiguration = () => {
 
   // Add dynamic entry
   const addDynamicEntry = useCallback(
-    (stageId: string) => {
+    async (stageId: string) => {
       const stage = stageThresholdConfig?.stages.find((s) => s.id === stageId);
       if (!stage) return;
 
@@ -230,19 +237,76 @@ export const useThresholdConfiguration = () => {
 
       const genericNewItem = stageMain[stageId] || {};
 
-      const genericNewItemWithId: any = {
+      // Prepare the item for validation
+      const itemToValidate: any = {
         ...genericNewItem,
-        id: `temp_id_${stageId}_${nextIndex}`,
       };
 
       //BAD PRACTICE: Convert min_count and max_count to grading_count for now
       if (stageId.includes("grading")) {
-        genericNewItemWithId["grading_count"] =
-          `${genericNewItemWithId?.min_count}-${genericNewItemWithId?.max_count}`;
+        itemToValidate["grading_count"] =
+          `${itemToValidate?.min_count}-${itemToValidate?.max_count}`;
       }
-      updateGenericThresholdStage(genericNewItemWithId, stageId);
+
+      try {
+        // Call validation API to check if entry already exists
+        const validationResponse = await validateThresholdEntry.mutateAsync({
+          stageId,
+          itemData: itemToValidate,
+        });
+
+        if (
+          validationResponse?.data?.items &&
+          validationResponse?.data?.items?.length > 0 &&
+          validationResponse.data.items[0]?.isExist
+        ) {
+          // Use existing entry if found
+          const existingEntry =
+            validationResponse.data.items[0]?.[`${stageId}Threshold`];
+          updateGenericThresholdStage(existingEntry, stageId);
+
+          toast({
+            title: "Entry Found",
+            description: "An existing entry was found and added to the list.",
+            variant: "default",
+          });
+        } else {
+          // Add new entry with temp_id if not found
+          const genericNewItemWithId: any = {
+            ...itemToValidate,
+            id: `temp_id_${stageId}_${nextIndex}`,
+          };
+          updateGenericThresholdStage(genericNewItemWithId, stageId);
+
+          toast({
+            title: "New Entry Added",
+            description: "A new entry has been added to the list.",
+            variant: "default",
+          });
+        }
+      } catch (error) {
+        console.error(`Validation API error for ${stageId}:`, error);
+        // Fallback: Add with temp_id if validation fails
+        const genericNewItemWithId: any = {
+          ...itemToValidate,
+          id: `temp_id_${stageId}_${nextIndex}`,
+        };
+        updateGenericThresholdStage(genericNewItemWithId, stageId);
+
+        toast({
+          title: "Entry Added",
+          description: "Entry added successfully (validation unavailable).",
+          variant: "default",
+        });
+      }
     },
-    [stageThresholdConfig, stageMain, listForStage, updateGenericThresholdStage]
+    [
+      stageThresholdConfig,
+      stageMain,
+      listForStage,
+      updateGenericThresholdStage,
+      validateThresholdEntry,
+    ]
   );
 
   // Remove dynamic entry
@@ -255,7 +319,6 @@ export const useThresholdConfiguration = () => {
       // Locally newly added entry should be removed from the list
       if (raw[idx].id.includes("temp_id")) {
         const filtered = raw.filter((r: any) => r.id !== entryId);
-       
 
         setGenericThresholdStage(filtered, stageId);
       } else {
@@ -276,11 +339,7 @@ export const useThresholdConfiguration = () => {
         return next;
       });
     },
-    [
-      updateGenericThresholdStage,
-      listForStage,
-      setGenericThresholdStage,
-    ]
+    [updateGenericThresholdStage, listForStage, setGenericThresholdStage]
   );
 
   return {
@@ -294,6 +353,6 @@ export const useThresholdConfiguration = () => {
     addDynamicEntry,
     removeDynamicEntry,
     listForStage,
-   
+    isValidationLoading: validateThresholdEntry.isPending,
   };
 };

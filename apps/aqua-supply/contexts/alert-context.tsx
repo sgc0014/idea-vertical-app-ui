@@ -647,17 +647,6 @@ export function AlertProvider({ children }: { children: ReactNode }) {
 
   // Save alert settings - memoized to prevent re-renders
   const saveAlertSettings = useCallback(async () => {
-    // Format alert_status to match payload structure - dynamically build from all alert types
-    const alertStatus = alertSettings.alert_status.reduce(
-      (acc, status) => {
-        // Convert alert_type to lowercase for the key
-        const key = status.alert_type.toLowerCase();
-        acc[key] = status.status;
-        return acc;
-      },
-      {} as Record<string, boolean>
-    );
-
     // Format recipients for each stage
     const formatRecipients = (stageRecipients: RecipientEntry[]) => {
       return stageRecipients.map((recipient) => ({
@@ -671,7 +660,6 @@ export function AlertProvider({ children }: { children: ReactNode }) {
 
     // Build the payload according to the expected structure
     const payload = {
-      alert_status: alertStatus,
       stages: {
         grading: {
           recipients: formatRecipients(recipients.grading.recipients),
@@ -689,7 +677,7 @@ export function AlertProvider({ children }: { children: ReactNode }) {
     };
 
     await saveSettings(payload as AlertSettingsPayload);
-  }, [alertSettings, recipients, saveSettings]);
+  }, [recipients, saveSettings]);
 
   // Toggle alert type - memoized to prevent re-renders
   const toggleAlertType = useCallback(
@@ -711,12 +699,16 @@ export function AlertProvider({ children }: { children: ReactNode }) {
       const getLatestState = (stages: any[], stage: any) => {
         const existingIndex = stages.findIndex((s) => s.id === stage.id);
         let updatedThreshold: any[];
+
         if (existingIndex >= 0) {
-          // Update existing stage
-          updatedThreshold = stages.map((s) => (s.id === stage.id ? stage : s));
+          // Update existing stage and move it to front
+          updatedThreshold = [
+            stage,
+            ...stages.filter((s) => s.id !== stage.id),
+          ];
         } else {
           // Add new stage
-          updatedThreshold = [...stages, stage];
+          updatedThreshold = [stage, ...stages];
         }
         return updatedThreshold;
       };
