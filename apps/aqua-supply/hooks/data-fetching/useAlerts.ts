@@ -256,7 +256,7 @@ export const useSoakingConfig = (params?: StageConfigParams) => {
 export const useSaveAlertSettings = () => {
   return useMutation<MainResponse<void>, Error, AlertSettingsPayload>({
     mutationFn: async (settings: AlertSettingsPayload) => {
-      return await put("/alerts/update-config", settings);
+      return await put("/alerts/config/update", settings);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["alert-config"] });
@@ -388,6 +388,27 @@ export const useSaveSoakingConfig = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["soaking-config"] });
+    },
+  });
+};
+
+// Validate threshold entry
+export const useValidateThresholdEntry = () => {
+  return useMutation<
+    MainResponse<{
+      items: Array<{
+        isExist: boolean;
+        [key: string]: any;
+      }>;
+    }>,
+    Error,
+    {
+      stageId: string;
+      itemData: any;
+    }
+  >({
+    mutationFn: async ({ stageId, itemData }) => {
+      return await post(`/alerts/${stageId}/validation`, itemData);
     },
   });
 };

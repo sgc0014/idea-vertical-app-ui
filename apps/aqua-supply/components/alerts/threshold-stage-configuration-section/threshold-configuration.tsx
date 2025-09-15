@@ -19,6 +19,7 @@ function ThresholdConfiguration() {
     addDynamicEntry,
     removeDynamicEntry,
     listForStage,
+    isValidationLoading,
   } = useThresholdConfiguration();
 
   const { saveStageConfig, stageSavingStates } = useAlert();
@@ -91,6 +92,7 @@ function ThresholdConfiguration() {
         removeDynamicEntry={removeDynamicEntry}
         updateDynamicEntry={updateDynamicEntry}
         saveStageThresholds={saveStageThresholds}
+        isValidationLoading={isValidationLoading}
       />
     ));
   }, [
@@ -106,6 +108,7 @@ function ThresholdConfiguration() {
     removeDynamicEntry,
     updateDynamicEntry,
     saveStageThresholds,
+    isValidationLoading,
   ]);
 
   return (
