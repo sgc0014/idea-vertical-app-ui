@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from "react";
-import { cn } from "@/lib/utils";
+import { cn } from "@workspace/ui/lib/utils";
 import {
   smartFormat,
   extractValueAndUnit,
-} from "@/lib/value-formatting-service";
+} from "@workspace/ui/lib/value-formatting-service";
 import {
   CheckCircle,
   Circle,
@@ -14,22 +14,25 @@ import {
   Package,
   TriangleAlert,
 } from "lucide-react";
-import { FilterPanel, type FilterConfig } from "@/components/ui/filter-panel";
+import {
+  FilterPanel,
+  type FilterConfig,
+} from "@workspace/ui/components/filter-panel";
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
-} from "@/components/ui/accordion";
-import AlertCard from "@/components/alerts/system-alert-section/components/alert-card";
+} from "@workspace/ui/components/accordion";
 import {
   AnomalyData,
   transformAnomalyToAlert,
 } from "@/utilities/transform-root-cause-data";
-import { useDashboardStore } from "@/contexts/dashboard-store";
+import { useDashboardStore } from "@workspace/ui/context/dashboard-context";
 
 // Generic card data structure that matches the data morphing layer output
 import { alertStageOptions } from "@/hooks/use-alert-management";
+import AlertCard from "@/components/alerts/system-alert-section/components/alert-card";
 
 export interface LifecycleCardData {
   id: string;
@@ -104,7 +107,10 @@ export interface LifecycleChartConfig {
     };
   };
   // Recommendations data and loading state (populated by dynamic-chart-renderer)
-  recommendationsData?: { anomalies: AnomalyData[]; anomalyCount: number };
+  recommendationsData?: {
+    anomalies: AnomalyData[];
+    anomalyCount: number;
+  };
   recommendationsLoading?: boolean;
   // Configuration for rendering
   displayConfig?: {
@@ -422,7 +428,10 @@ const LifecycleCard: React.FC<{
 };
 
 const LifecycleAnomalies: React.FC<{
-  data?: { anomalies: AnomalyData[]; anomalyCount: number };
+  data?: {
+    anomalies: AnomalyData[];
+    anomalyCount: number;
+  };
   loading?: boolean;
   filter?: Record<string, string>;
 }> = ({ data }) => {
@@ -456,7 +465,7 @@ const LifecycleAnomalies: React.FC<{
           <AccordionContent className="p-4 space-y-4 max-h-[400px] overflow-y-auto">
             {data?.anomalies?.map((anomaly, index) => (
               <AlertCard
-              alertStageOptions={alertStageOptions}
+                alertStageOptions={alertStageOptions}
                 key={
                   anomaly["ANOMALY_NUMBER.sku"] +
                   anomaly["ANOMALY_NUMBER.lot_number"] +

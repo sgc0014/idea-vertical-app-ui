@@ -19,7 +19,15 @@
     "next.config.ts",
     "**/*.ts",
     "**/*.tsx",
-    ".next/types/**/*.ts"
+    ".next/types/**/*.ts",
+    "../../packages/ui/src/context/dashboard-store.ts",
+    "../../packages/ui/src/lib/cubeApi.ts",
+    "../../packages/ui/src/lib/data-morphing-layer.ts",
+    "../../packages/ui/src/hooks/data-fetching/useCubeQuery.ts",
+    "../../packages/ui/src/components/filter-panel.tsx",
+    "../../packages/ui/src/lib/value-formatting-service.ts",
+    "../../packages/shared-lib/src/icon-mapper.ts",
+    "../../packages/ui/src/components/dashboard/chart-loading-skeleton.tsx"
   ],
   "exclude": ["node_modules"]
 }

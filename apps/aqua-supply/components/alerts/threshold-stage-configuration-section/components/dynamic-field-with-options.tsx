@@ -1,7 +1,7 @@
 "use client";
 
 import { Field } from "@/hooks/data-fetching/useAlerts";
-import { useCubeQuery } from "@/hooks/data-fetching/useCubeQuery";
+import { useCubeQuery } from "@workspace/ui/hooks/data-fetching/useCubeQuery";
 import InputWithLabel, {
   InputType,
 } from "@workspace/ui/components/input-with-label";

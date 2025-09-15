@@ -1,15 +1,15 @@
 import React, { useState, useCallback, useMemo } from "react";
 import { Responsive, WidthProvider } from "react-grid-layout";
-import { cn } from "@/lib/utils";
+import { cn } from "@workspace/ui/lib/utils";
 import {
   DynamicChartRenderer,
   type DynamicChartConfig,
 } from "./dynamic-chart-renderer";
 import DrilldownDialog from "./charts/drilldown-dialog";
-import { useDashboardStore } from "@/contexts/dashboard-store";
 
 // Import CSS for react-grid-layout
 import "react-grid-layout/css/styles.css";
+import { useDashboardStore } from "@workspace/ui/context/dashboard-context";
 // Import custom dashboard grid styles
 
 const ResponsiveGridLayout = WidthProvider(Responsive);

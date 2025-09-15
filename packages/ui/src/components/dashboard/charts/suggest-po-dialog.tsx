@@ -4,13 +4,13 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from "@workspace/ui/components/dialog";
 import { Brain, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   useSuggestPO,
   PORecommendation,
-} from "@/hooks/data-fetching/useSuggestPO";
+} from "@workspace/ui/hooks/data-fetching/useSuggestPO";
 
 interface SuggestPODialogProps {
   isOpen: boolean;

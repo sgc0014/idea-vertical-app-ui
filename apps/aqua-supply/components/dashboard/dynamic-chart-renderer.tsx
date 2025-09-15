@@ -3,21 +3,28 @@ import { useTheme } from "next-themes";
 import {
   DynamicNumberChart,
   type NumberChartConfig,
-} from "./charts/dynamic-number-chart";
-import { DataTable, type DataTableConfig } from "./charts/data-table";
-import { LifecycleChart } from "./charts/lifecycle-chart";
-import { POAssignment, type POAssignmentConfig } from "./charts/po-assignment";
-import { FilterConfig } from "../ui/filter-panel";
+} from "@workspace/ui/components/dashboard/charts/dynamic-number-chart";
 import {
-  useFilterQueries,
-  useCubeQueries,
-} from "../../hooks/data-fetching/useCubeQuery";
+  DataTable,
+  type DataTableConfig,
+} from "@workspace/ui/components/dashboard/charts/data-table";
+import { LifecycleChart } from "./charts/lifecycle-chart";
+import {
+  POAssignment,
+  type POAssignmentConfig,
+} from "@workspace/ui/components/dashboard/charts/po-assignment";
+
 import {
   DataMorphingLayer,
   processMeasureLabels,
   extractUnitFromMeasure,
-} from "../../lib/data-morphing-layer";
-import { executeCubeQuery, CubeQuery } from "../../lib/cubeApi";
+} from "@workspace/ui/lib/data-morphing-layer";
+import { FilterConfig } from "@workspace/ui/components/filter-panel";
+import {
+  useFilterQueries,
+  useCubeQueries,
+} from "@workspace/ui/hooks/data-fetching/useCubeQuery";
+import { CubeQuery, executeCubeQuery } from "@workspace/ui/lib/api/cubeApi";
 
 export type DynamicChartType =
   | "number"
