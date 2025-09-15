@@ -5,7 +5,7 @@ import DashboardLayout from "@/components/layouts/dashboard-layout";
 import { DashboardSkeleton } from "@workspace/ui/components/dashboard-skeleton";
 
 export default function DashboardsPage() {
-  const { manifests, loading, error } = useDashboards();
+  const { manifests, loading } = useDashboards();
 
   if (loading) {
     return <DashboardSkeleton />;
