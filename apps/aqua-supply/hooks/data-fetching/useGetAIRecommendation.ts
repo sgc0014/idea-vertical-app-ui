@@ -11,10 +11,12 @@ export const useLifeCycleChartRecommendation = ({
   customer_po,
   lot_number,
   product_sku,
+  id
 }: {
   customer_po?: string;
   lot_number?: string;
   product_sku?: string;
+  id?: string;
 }) => {
   return useQuery<MainResponse<LifeCycleChartAnomaliesResponse>>({
     queryKey: [
@@ -22,12 +24,18 @@ export const useLifeCycleChartRecommendation = ({
       customer_po,
       lot_number,
       product_sku,
+      id,
     ],
     queryFn: () => {
       return getWithBaseURL<MainResponse<LifeCycleChartAnomaliesResponse>>(
-        `/alerts/recommend?customer_po=${customer_po}&lot_number=${lot_number}&product_sku=${product_sku}`,
+        `/alerts/recommend`,
         {
-          baseURL: "https://api-supply-chain.ideaboxai.com",
+          params: {
+            customer_po: customer_po || "",
+            lot_number: lot_number || "",
+            product_sku: product_sku || "",
+            anomaly_id:id || "",
+          },
         }
       );
     },

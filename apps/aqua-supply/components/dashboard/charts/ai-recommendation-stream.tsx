@@ -21,6 +21,7 @@ export const AiRecommendationStream = ({
     customer_po: filter?.["Customer PO"],
     lot_number: filter?.["Lot Number"],
     product_sku: filter?.["Product SKU"],
+    id: filter?.["Anomaly ID"],
   });
 
   useEffect(() => {

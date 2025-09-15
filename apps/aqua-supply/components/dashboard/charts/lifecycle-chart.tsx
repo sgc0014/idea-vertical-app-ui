@@ -471,7 +471,7 @@ const LifecycleAnomalies: React.FC<{
                   anomaly["ANOMALY_NUMBER.lot_number"] +
                   index
                 }
-                alert={transformAnomalyToAlert(anomaly, index)}
+                alert={transformAnomalyToAlert(anomaly)}
                 className="bg-background-second"
               />
             ))}

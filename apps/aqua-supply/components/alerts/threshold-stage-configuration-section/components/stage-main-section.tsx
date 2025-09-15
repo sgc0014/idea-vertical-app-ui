@@ -2,7 +2,7 @@
 
 import { Stage } from "@/hooks/data-fetching/useAlerts";
 import { Button } from "@workspace/ui/components/button";
-import { Plus } from "lucide-react";
+import { Plus, Loader2 } from "lucide-react";
 import { memo } from "react";
 import { useThresholdConfiguration } from "@/hooks/use-threshold-configuration";
 import FieldRenderer from "./field-renderer";
@@ -18,6 +18,7 @@ const StageMainSection = memo(({ stage }: StageMainSectionProps) => {
     validationErrors,
     handleFieldChange,
     addDynamicEntry,
+    isValidationLoading,
   } = useThresholdConfiguration();
 
   return (
@@ -29,7 +30,6 @@ const StageMainSection = memo(({ stage }: StageMainSectionProps) => {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
         {stage.fields.map((field) => (
           <div key={field.id} className="col-span-1">
-
             <FieldRenderer
               field={field}
               value={stageMain[stage.id]?.[field.id] ?? ""}
@@ -54,12 +54,16 @@ const StageMainSection = memo(({ stage }: StageMainSectionProps) => {
         {stage.actions.map((action) => (
           <Button
             key={action.id}
-            onClick={() => addDynamicEntry(stage.id)}
+            onClick={async () => await addDynamicEntry(stage.id)}
             variant="outline"
-            disabled={!isOverrideEnabled}
+            disabled={!isOverrideEnabled || isValidationLoading}
           >
-            <Plus className="h-4 w-4 mr-2" />
-            {action.label}
+            {isValidationLoading ? (
+              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+            ) : (
+              <Plus className="h-4 w-4 mr-2" />
+            )}
+            {isValidationLoading ? "Adding..." : action.label}
           </Button>
         ))}
       </div>
