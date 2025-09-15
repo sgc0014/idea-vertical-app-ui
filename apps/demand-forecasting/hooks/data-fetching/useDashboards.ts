@@ -819,6 +819,7 @@ const mockDashboards: Dashboard[] = [
             },
             actions: {
               enabled: false,
+              buttons: [],
             },
             columns: [
               {
