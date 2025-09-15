@@ -1,0 +1,5 @@
+@tailwind utilities;
+
+.text_animation {
+  @apply animate-text-gradient bg-gradient-to-r from-[#ACACAC] via-[#363636] to-[#ACACAC] bg-[200%_auto] text-transparent bg-clip-text;
+}
