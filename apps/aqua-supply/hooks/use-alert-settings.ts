@@ -79,7 +79,7 @@ export const useAlertSettings = () => {
 
   // Add recipient handler
   const addRecipient = useCallback(
-    (alertId: string) => {
+    (alertId: string, validation: string) => {
       const phone = (inputValues[alertId] || "").trim();
       setInputErrors((prev) => ({ ...prev, [alertId]: "" }));
 
@@ -91,7 +91,7 @@ export const useAlertSettings = () => {
         return;
       }
 
-      if (!validatePhoneNumber(phone)) {
+      if (!validatePhoneNumber(phone, validation)) {
         setInputErrors((prev) => ({
           ...prev,
           [alertId]: "Please enter a valid phone number",

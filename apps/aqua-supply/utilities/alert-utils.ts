@@ -29,12 +29,15 @@ export const splitAlertId = (alertId: string): [StageKey, string] => {
 };
 
 // Phone number validation
-export const validatePhoneNumber = (phone: string): boolean => {
+export const validatePhoneNumber = (
+  phone: string,
+  validation: string | undefined
+): boolean => {
   //Phone number must have 10 digits
   if (phone.length < 10) {
     return false;
   }
-  const phoneRegex = /^[\+]?[1-9][\d]{0,15}$/;
+  const phoneRegex = new RegExp(validation || "^[\+]?[1-9][\d]{0,15}$");
   return phoneRegex.test(phone.replace(/\s/g, ""));
 };
 
