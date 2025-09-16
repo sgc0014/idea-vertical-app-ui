@@ -101,36 +101,103 @@ export default function AlertSettings({
   const saveRecipients = async () => {
     setSavingSection("recipients");
     try {
-      const formatRecipients = (stageRecipients: any[]) => {
-        return stageRecipients.map((recipient) => ({
-          alert_type: recipient.alert_type,
-          value: {
-            add: recipient.value.add,
-            remove: recipient.value.remove,
+      // Helper function to compare current vs original and get only changes
+      const getRecipientChanges = (
+        currentRecipients: any[],
+        originalStageRecipients: any[],
+        alertType: string
+      ) => {
+        const currentRecipient = currentRecipients.find(
+          (r) => r.alert_type.toLowerCase() === alertType.toLowerCase()
+        );
+        const originalRecipient = originalStageRecipients.find(
+          (r) => r.alert_type.toLowerCase() === alertType.toLowerCase()
+        );
+
+        if (!currentRecipient) return null;
+
+        const currentAdd = currentRecipient.value.add || [];
+        const currentRemove = currentRecipient.value.remove || [];
+        const originalAdd = originalRecipient?.value.add || [];
+
+        // Find newly added recipients (in current add but not in original add)
+        const newlyAdded = currentAdd.filter(
+          (phone: string) => !originalAdd.includes(phone)
+        );
+
+        // Find newly removed recipients (exist in original but not in current)
+        // This means they were in the original add array but are now in the current remove array
+        const newlyRemoved = originalAdd.filter(
+          (phone: string) =>
+            currentRemove.includes(phone) && !currentAdd.includes(phone)
+        );
+
+        // Only return if there are actual changes
+        if (newlyAdded.length === 0 && newlyRemoved.length === 0) return null;
+
+        return {
+          [alertType.toUpperCase()]: {
+            add: newlyAdded,
+            remove: newlyRemoved,
           },
-        }));
+        };
       };
 
-      await saveSettings({
-        stages: {
-          grading: {
-            threshold: [],
-            recipients: formatRecipients(recipients.grading.recipients),
-          },
-          cooking: {
-            threshold: [],
-            recipients: formatRecipients(recipients.cooking.recipients),
-          },
-          packing: {
-            threshold: [],
-            recipients: formatRecipients(recipients.packing.recipients),
-          },
-          soaking: {
-            threshold: [],
-            recipients: formatRecipients(recipients.soaking.recipients),
-          },
+      // Stage configuration mapping
+      const stageConfig = {
+        GRADING_STAGE: {
+          recipients: recipients.grading.recipients,
+          originalRecipients: alertSettings.stages.grading.recipients,
+          alertTypes: ["yield_anomalies", "quality_issues"],
         },
+        COOKING_STAGE: {
+          recipients: recipients.cooking.recipients,
+          originalRecipients: alertSettings.stages.cooking.recipients,
+          alertTypes: ["quality_issues", "process_delays"],
+        },
+        SOAKING_STAGE: {
+          recipients: recipients.soaking.recipients,
+          originalRecipients: alertSettings.stages.soaking.recipients,
+          alertTypes: ["yield_anomalies", "quality_issues", "process_delays"],
+        },
+        PACKING_STAGE: {
+          recipients: recipients.packing.recipients,
+          originalRecipients: alertSettings.stages.packing.recipients,
+          alertTypes: ["yield_anomalies", "quality_issues"],
+        },
+      };
+
+      // Build stages with changes
+      const stages: any = {};
+      Object.entries(stageConfig).forEach(([stageKey, config]) => {
+        const changes: any = {};
+
+        config.alertTypes.forEach((alertType) => {
+          const change = getRecipientChanges(
+            config.recipients,
+            config.originalRecipients,
+            alertType
+          );
+          if (change) {
+            Object.assign(changes, change);
+          }
+        });
+
+        if (Object.keys(changes).length > 0) {
+          stages[stageKey] = changes;
+        }
       });
+
+      // Only send if there are actual changes
+      if (Object.keys(stages).length === 0) {
+        toast({
+          title: "Info",
+          description: "No recipient changes to save",
+        });
+        return;
+      }
+
+      await saveSettings({ stages });
       toast({
         title: "Success",
         description: "Recipients saved successfully",

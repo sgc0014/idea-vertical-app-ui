@@ -9,7 +9,6 @@ import {
 } from "react";
 import {
   useAlertSettings,
-  useSaveAlertSettings,
   useAlertManifest,
   AlertManifest,
   useGradingConfig,
@@ -127,7 +126,52 @@ export interface AlertSettings {
 export interface AlertSettingsPayload {
   alert_status?: Record<string, boolean>;
   stages?: {
-    grading: {
+    GRADING_STAGE?: {
+      YIELD_ANOMALIES?: {
+        add: string[];
+        remove: string[];
+      };
+      QUALITY_ISSUES?: {
+        add: string[];
+        remove: string[];
+      };
+    };
+    COOKING_STAGE?: {
+      QUALITY_ISSUES?: {
+        add: string[];
+        remove: string[];
+      };
+      PROCESS_DELAYS?: {
+        add: string[];
+        remove: string[];
+      };
+    };
+    SOAKING_STAGE?: {
+      YIELD_ANOMALIES?: {
+        add: string[];
+        remove: string[];
+      };
+      QUALITY_ISSUES?: {
+        add: string[];
+        remove: string[];
+      };
+      PROCESS_DELAYS?: {
+        add: string[];
+        remove: string[];
+      };
+    };
+    PACKING_STAGE?: {
+      YIELD_ANOMALIES?: {
+        add: string[];
+        remove: string[];
+      };
+      QUALITY_ISSUES?: {
+        add: string[];
+        remove: string[];
+      };
+    };
+    // Legacy structure for backward compatibility
+    grading?: {
       threshold?: Array<{
         operation: string;
         id?: string;
@@ -144,7 +188,7 @@ export interface AlertSettingsPayload {
         };
       }>;
     };
-    cooking: {
+    cooking?: {
       threshold?: Array<{
         operation: string;
         id?: string;
@@ -162,7 +206,7 @@ export interface AlertSettingsPayload {
         };
       }>;
     };
-    packing: {
+    packing?: {
       threshold?: Array<{
         operation: string;
         id?: string;
@@ -178,7 +222,7 @@ export interface AlertSettingsPayload {
         };
       }>;
     };
-    soaking: {
+    soaking?: {
       threshold?: Array<{
         operation: string;
         id?: string;
@@ -210,11 +254,9 @@ interface AlertContextType {
   alertSettings: AlertSettings;
   recipients: RecipientsState;
   isLoading: boolean;
-  isSaving: boolean;
 
   // Actions
   updateAlertSettings: (settings: Partial<AlertSettings>) => void;
-  saveAlertSettings: () => Promise<void>;
 
   // Alert type toggles
   toggleAlertType: (alertType: string, isActive: boolean) => void;
@@ -397,9 +439,6 @@ export function AlertProvider({ children }: { children: ReactNode }) {
   const { data: manifestData, isLoading: isManifestLoading } =
     useAlertManifest();
 
-  // Save alert settings mutation
-  const { mutateAsync: saveSettings, isPending: isSaving } =
-    useSaveAlertSettings();
 
   // Alert management hooks
   const {
@@ -645,39 +684,6 @@ export function AlertProvider({ children }: { children: ReactNode }) {
     []
   );
 
-  // Save alert settings - memoized to prevent re-renders
-  const saveAlertSettings = useCallback(async () => {
-    // Format recipients for each stage
-    const formatRecipients = (stageRecipients: RecipientEntry[]) => {
-      return stageRecipients.map((recipient) => ({
-        alert_type: recipient.alert_type,
-        value: {
-          add: recipient.value.add,
-          remove: recipient.value.remove,
-        },
-      }));
-    };
-
-    // Build the payload according to the expected structure
-    const payload = {
-      stages: {
-        grading: {
-          recipients: formatRecipients(recipients.grading.recipients),
-        },
-        cooking: {
-          recipients: formatRecipients(recipients.cooking.recipients),
-        },
-        packing: {
-          recipients: formatRecipients(recipients.packing.recipients),
-        },
-        soaking: {
-          recipients: formatRecipients(recipients.soaking.recipients),
-        },
-      },
-    };
-
-    await saveSettings(payload as AlertSettingsPayload);
-  }, [recipients, saveSettings]);
 
   // Toggle alert type - memoized to prevent re-renders
   const toggleAlertType = useCallback(
@@ -1137,9 +1143,7 @@ export function AlertProvider({ children }: { children: ReactNode }) {
       alertSettings,
       recipients,
       isLoading,
-      isSaving,
       updateAlertSettings,
-      saveAlertSettings,
       toggleAlertType,
       addRecipient,
       removeRecipient,
@@ -1189,9 +1193,7 @@ export function AlertProvider({ children }: { children: ReactNode }) {
       alertSettings,
       recipients,
       isLoading,
-      isSaving,
       updateAlertSettings,
-      saveAlertSettings,
       toggleAlertType,
       addRecipient,
       removeRecipient,
