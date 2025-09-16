@@ -320,7 +320,8 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
           className={cn(
             "w-full p-0 overflow-visible",
             type === "number" && "h-full",
-            type === "data-table" && "h-full"
+            type === "data-table" && "h-full",
+            type === "lifecycle" && "h-full"
           )}
         >
           {renderChart()}

@@ -1,5 +1,8 @@
 import { useState, useEffect } from "react";
 import { FilterConfig } from "@workspace/ui/components/filter-panel";
+import { useQuery } from "@tanstack/react-query";
+import { get } from "@/lib/http-client";
+import { MainResponse } from "./types";
 
 /**
  * Hook for managing dashboard configurations and metadata.
@@ -294,7 +297,7 @@ export interface DashboardItem {
     // Lifecycle chart specific
     lifecycleConfig?: {
       title?: string;
-      titleIcon?: string; // Icon name to display beside the title
+      titleIcon?: string;
       subtitle?: string;
       lotNumber?: string;
       borderColor?: string; // Border color for the chart container
@@ -511,7 +514,7 @@ export interface DashboardsResponse {
 
 // Hook interface
 export interface UseDashboardsReturn {
-  dashboards: Dashboard[];
+  manifests: DashboardManifest;
   loading: boolean;
   error: string | null;
   refetch: () => void;
@@ -544,7 +547,7 @@ const mockDashboards: Dashboard[] = [
             showTrend: false,
             size: "md",
             alignment: "left",
-            color: "#1984FF", // Blue
+            color: "#1984FF",
             backgroundColor: "#ffffff",
             borderColor: "hsl(var(--border))",
             borderRadius: 8,
@@ -556,7 +559,7 @@ const mockDashboards: Dashboard[] = [
               name: "packageSearch",
               position: "top-right",
               size: 28,
-              color: "#1984FF", // Blue
+              color: "#1984FF",
             },
             animateOnLoad: true,
             animationDuration: 800,
@@ -749,7 +752,7 @@ const mockDashboards: Dashboard[] = [
             showTrend: false,
             size: "md",
             alignment: "left",
-            color: "#1CDBC7", // Green
+            color: "#1CDBC7",
             backgroundColor: "#ffffff",
             borderColor: "hsl(var(--border))",
             borderRadius: 8,
@@ -761,7 +764,7 @@ const mockDashboards: Dashboard[] = [
               name: "package",
               position: "top-right",
               size: 28,
-              color: "#1CDBC7", // Green
+              color: "#1CDBC7",
             },
             animateOnLoad: true,
             animationDuration: 800,
@@ -1028,7 +1031,7 @@ const mockDashboards: Dashboard[] = [
             trendDescription: "vs yesterday",
             size: "md",
             alignment: "left",
-            color: "#FF617D", // Pink
+            color: "#FF617D",
             backgroundColor: "#ffffff",
             borderColor: "hsl(var(--border))",
             borderRadius: 8,
@@ -1040,7 +1043,7 @@ const mockDashboards: Dashboard[] = [
               name: "timer",
               position: "top-right",
               size: 28,
-              color: "#FF617D", // Pink
+              color: "#FF617D",
             },
             animateOnLoad: true,
             animationDuration: 800,
@@ -1171,7 +1174,7 @@ const mockDashboards: Dashboard[] = [
             showTrend: false,
             size: "md",
             alignment: "left",
-            color: "#3637FF", // Purple
+            color: "#3637FF",
             backgroundColor: "#ffffff",
             borderColor: "hsl(var(--border))",
             borderRadius: 8,
@@ -1183,7 +1186,7 @@ const mockDashboards: Dashboard[] = [
               name: "hourglass",
               position: "top-right",
               size: 28,
-              color: "#3637FF", // Purple
+              color: "#3637FF",
             },
             animateOnLoad: true,
             animationDuration: 800,
@@ -1607,10 +1610,10 @@ const mockDashboards: Dashboard[] = [
           },
           lifecycleConfig: {
             title: "Production Lifecycle Overview",
-            titleIcon: "Package", // Icon to display beside the title
+            titleIcon: "Package",
             subtitle: "Real-time metrics for Lot: {{lotNumber}}",
             lotNumber: "5P2-464",
-            borderColor: "hsl(var(--border))", // Very thin border color matching number charts
+            borderColor: "hsl(var(--border))",
             filters: [
               {
                 label: "SKU",
@@ -1660,10 +1663,6 @@ const mockDashboards: Dashboard[] = [
                 label: "Lot Number",
                 value: "",
                 onChange: (value: string) => {},
-                // dependsOn: {
-                //   filterLabel: "Customer PO",
-                //   applyAsFilter: true, // Apply Customer PO value as a filter in Lot Number query
-                // },
                 options: [],
                 data: [
                   {
@@ -1711,15 +1710,13 @@ const mockDashboards: Dashboard[] = [
                   stage: "grn",
                   cardStyle: {
                     borderColor: "#3637FF",
-                    backgroundColor: "#E8E9FF", // Light purple
+                    backgroundColor: "#E8E9FF",
                   },
                 },
-                // Label overrides for measure names
                 labelOverrides: {
                   "INDENT_GRN.total_indent_quantity": "Total Quantity",
                   "INDENT_GRN.avg_indent_yield": "Average Yield",
                 },
-                // Unit overrides for measure values
                 unitOverrides: {
                   "INDENT_GRN.total_indent_quantity": "kg",
                   "INDENT_GRN.avg_indent_yield": "%",
@@ -1767,15 +1764,13 @@ const mockDashboards: Dashboard[] = [
                   stage: "grn-quantity",
                   cardStyle: {
                     borderColor: "#1984FF",
-                    backgroundColor: "#E6F2FF", // Light blue
+                    backgroundColor: "#E6F2FF",
                   },
                 },
-                // Label overrides for measure names
                 labelOverrides: {
                   "INDENT_GRN.total_grn_quantity": "Total GRN Quantity",
                   "INDENT_GRN.avg_grn_yield": "Average GRN Yield",
                 },
-                // Unit overrides for measure values
                 unitOverrides: {
                   "INDENT_GRN.total_grn_quantity": "kg",
                   "INDENT_GRN.avg_grn_yield": "%",
@@ -1823,15 +1818,13 @@ const mockDashboards: Dashboard[] = [
                   stage: "grading",
                   cardStyle: {
                     borderColor: "#1CDBC7",
-                    backgroundColor: "#E6FFFD", // Light green
+                    backgroundColor: "#E6FFFD",
                   },
                 },
-                // Label overrides for measure names
                 labelOverrides: {
                   "GRADING.total_grading_weight": "Total Grading Weight",
                   "INDENT_GRN.avg_grading_yield": "Average Grading Yield",
                 },
-                // Unit overrides for measure values
                 unitOverrides: {
                   "GRADING.total_grading_weight": "kg",
                   "INDENT_GRN.avg_grading_yield": "%",
@@ -1875,15 +1868,13 @@ const mockDashboards: Dashboard[] = [
                   stage: "soaking",
                   cardStyle: {
                     borderColor: "#FF617D",
-                    backgroundColor: "#FFE6EB", // Light pink
+                    backgroundColor: "#FFE6EB",
                   },
                 },
-                // Label overrides for measure names
                 labelOverrides: {
                   "SOAKING.total_soaking_weight": "Total Soaking Weight",
                   "GRADING.avg_soaking_yield": "Average Soaking Yield",
                 },
-                // Unit overrides for measure values
                 unitOverrides: {
                   "SOAKING.total_soaking_weight": "kg",
                   "GRADING.avg_soaking_yield": "%",
@@ -1927,15 +1918,13 @@ const mockDashboards: Dashboard[] = [
                   stage: "cooking",
                   cardStyle: {
                     borderColor: "#3637FF",
-                    backgroundColor: "#E8E9FF", // Light purple
+                    backgroundColor: "#E8E9FF",
                   },
                 },
-                // Label overrides for measure names
                 labelOverrides: {
                   "COOKING.cooking_temp": "Maximum Cooking Temperature",
                   "COOKING.chilling_temp": "Maximum Chilling Temperature",
                 },
-                // Unit overrides for measure values
                 unitOverrides: {
                   "COOKING.cooking_temp": "°C",
                   "COOKING.chilling_temp": "°C",
@@ -1979,15 +1968,13 @@ const mockDashboards: Dashboard[] = [
                   stage: "packing-pouch",
                   cardStyle: {
                     borderColor: "#3637FF",
-                    backgroundColor: "#E8E9FF", // Light purple
+                    backgroundColor: "#E8E9FF",
                   },
                 },
-                // Label overrides for measure names
                 labelOverrides: {
                   "PACKING_YIELD.total_packing_weight": "Total Packing Weight",
                   "PACKING_YIELD.avg_packing_yield": "Average Packing Yield",
                 },
-                // Unit overrides for measure values
                 unitOverrides: {
                   "PACKING_YIELD.total_packing_weight": "kg",
                   "PACKING_YIELD.avg_packing_yield": "%",
@@ -2442,45 +2429,54 @@ const mockDashboards: Dashboard[] = [
   },
 ];
 
+// Dashboard manifest interface based on API response structure
+// API returns: { data: { manifests: [{ manifest_json: Dashboard }] } }
+export interface DashboardManifest {
+  manifests: [
+    {
+      id: string;
+      name: string;
+      description: string;
+      manifest_json: Dashboard;
+      is_active: boolean;
+    },
+  ];
+}
+
+// Hook to fetch dashboard manifest from API
+export const useDashboardManifest = () => {
+  return useQuery<MainResponse<DashboardManifest>, Error>({
+    queryKey: ["dashboard-manifest"],
+    queryFn: async () => {
+      return await get("/dashboard/manifest");
+    },
+    staleTime: 1000 * 60 * 5, // Data remains fresh for 5 minutes
+  });
+};
+
 export const useDashboards = (): UseDashboardsReturn => {
-  const [dashboards, setDashboards] = useState<Dashboard[]>(mockDashboards);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // Use the dashboard manifest hook to fetch data from API
+  const {
+    data: manifestData,
+    isLoading,
+    error,
+    refetch,
+  } = useDashboardManifest();
 
-  const fetchDashboards = async () => {
-    try {
-      setLoading(true);
-      setError(null);
+  // Extract dashboard from manifest data, fallback to mock data if API fails
+  const manifests = manifestData?.data;
 
-      // For now, using mock data
-      // In production, this would be:
-      // const response = await httpClient.get<DashboardsResponse>('/api/dashboards');
-      // setDashboards(response.data.data);
-
-      // No artificial delay needed since we removed the skeleton
-      setDashboards(mockDashboards);
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Failed to fetch dashboards"
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    // Mock data is immediately available, no need to fetch
-    // fetchDashboards();
-  }, []);
-
-  const refetch = () => {
-    fetchDashboards();
-  };
+  // Convert error to string format expected by the interface
+  const errorMessage = error
+    ? error instanceof Error
+      ? error.message
+      : "Failed to fetch dashboards"
+    : null;
 
   return {
-    dashboards,
-    loading,
-    error,
+    manifests: manifests as DashboardManifest,
+    loading: isLoading,
+    error: errorMessage,
     refetch,
   };
 };

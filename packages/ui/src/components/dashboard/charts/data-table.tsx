@@ -644,7 +644,16 @@ const TableCell: React.FC<{
       case "date":
         return (
           <span className="text-sm text-muted-foreground">
-            {value ? new Date(value).toLocaleDateString() : "-"}
+            {value
+              ? new Date(value).toLocaleString("en-US", {
+                  year: "numeric",
+                  month: "short",
+                  day: "numeric",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                  hour12: true,
+                })
+              : "-"}
           </span>
         );
 
