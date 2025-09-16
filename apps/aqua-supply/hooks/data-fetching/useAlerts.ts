@@ -10,6 +10,7 @@ import {
   alertStageOptions,
   tabOptions,
 } from "../use-alert-management";
+import { formatDate } from "date-fns";
 
 // TypeScript types based on the API response structure
 export interface AlertTypeResponse {
@@ -616,10 +617,15 @@ export const useActiveAlerts = (filters?: {
     () => filters?.selectedAlertStatusTab || "active",
     [filters?.selectedAlertStatusTab]
   );
-
   // Memoize date range strings to prevent object reference changes
-  const fromDateString = filters?.dateRange?.from?.toISOString().split("T")[0];
-  const toDateString = filters?.dateRange?.to?.toISOString().split("T")[0];
+  const fromDateString = formatDate(
+    filters?.dateRange?.from || new Date(),
+    "yyyy-MM-dd"
+  );
+  const toDateString = formatDate(
+    filters?.dateRange?.to || new Date(),
+    "yyyy-MM-dd"
+  );
 
   // Memoize pagination values
   const page = useMemo(() => filters?.page || 1, [filters?.page]);
@@ -630,7 +636,6 @@ export const useActiveAlerts = (filters?: {
     const toDate = toDateString || "2025-12-31";
     return [fromDate, toDate];
   }, [fromDateString, toDateString]);
-
   // Memoize the complete query configuration
   const queryConfig = useMemo(
     () => ({
