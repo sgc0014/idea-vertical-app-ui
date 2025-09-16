@@ -424,12 +424,12 @@ export default function AlertSettings({
                                       "Enter phone number"
                                     }
                                     value={inputValues[alert.id] ?? ""}
-                                    onChange={(e) =>
+                                    onChange={(e) => {
                                       handleInputChange(
                                         alert.id,
                                         e.target.value
-                                      )
-                                    }
+                                      );
+                                    }}
                                     className={cn(
                                       "flex-1",
                                       inputErrors[alert.id] && "border-red-500"
@@ -437,7 +437,7 @@ export default function AlertSettings({
                                   />
 
                                   <Button
-                                    onClick={() => addRecipient(alert.id)}
+                                    onClick={() => addRecipient(alert.id,alert.input?.validation)}
                                     size="sm"
                                     className="bg-gray-secondary hover:bg-gray-secondary/90 dark:bg-gray-100 text-sm text-text"
                                   >
