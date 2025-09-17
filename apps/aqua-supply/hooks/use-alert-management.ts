@@ -7,6 +7,10 @@ import {
   Timer,
   AlertTriangle,
   Zap,
+  Package,
+  CookingPot,
+  SearchCheck,
+  Droplets,
 } from "lucide-react";
 
 // Re-export AlertStatusFilter for external use
@@ -14,7 +18,6 @@ export type { AlertStatusFilter };
 
 // Re-export Alert interface from context
 export type { Alert } from "@/contexts/alert-context";
-
 
 export const alertStageOptions: AlertStageOptionsType[] = [
   { label: "All Types", value: "all", icon: Grid3X3 },
@@ -29,6 +32,14 @@ export const alertSeverityOptions = [
   { label: "Warning", value: "warning", icon: AlertTriangle },
 ];
 
+export const processStageOptions: AlertStageOptionsType[] = [
+  { label: "All Stages", value: "all", icon: Grid3X3 },
+  { label: "Cooking Stage", value: "COOKING_STAGE", icon: CookingPot },
+  { label: "Packing Stage", value: "PACKING_STAGE", icon: Package },
+  { label: "Grading Stage", value: "GRADING_STAGE", icon: SearchCheck },
+  { label: "Soaking Stage", value: "SOAKING_STAGE", icon: Droplets },
+];
+
 export const tabOptions = [
   { label: "Active", value: "active" },
   { label: "Acknowledged", value: "acknowledged" },
@@ -41,6 +52,7 @@ export const useAlertManagement = (filterBy?: { value: string }) => {
     alertStatusFilter,
     alertStage,
     alertSeverity,
+    processStage,
     selectedAlertStatusTab,
     dateRange,
     isLoadingAlerts: isLoading,
@@ -55,6 +67,7 @@ export const useAlertManagement = (filterBy?: { value: string }) => {
     setAlertStatusFilter,
     setAlertStage,
     setAlertSeverity,
+    setProcessStage,
     setSelectedAlertStatusTab,
     setDateRange,
     handlePageChange,
@@ -96,6 +109,9 @@ export const useAlertManagement = (filterBy?: { value: string }) => {
     alertSeverity,
     setAlertSeverity,
     alertSeverityOptions,
+    processStage,
+    setProcessStage,
+    processStageOptions,
     selectedAlertStatusTab,
     setSelectedAlertStatusTab,
     tabOptions,

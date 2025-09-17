@@ -294,6 +294,7 @@ interface AlertContextType {
   alertStatusFilter: AlertStatusFilter;
   alertStage: string;
   alertSeverity: string;
+  processStage: string;
   selectedAlertStatusTab: string;
   dateRange: DateRange;
   isLoadingAlerts: boolean;
@@ -315,6 +316,7 @@ interface AlertContextType {
   setAlertStatusFilter: (filter: AlertStatusFilter) => void;
   setAlertStage: (stage: string) => void;
   setAlertSeverity: (severity: string) => void;
+  setProcessStage: (stage: string) => void;
   setSelectedAlertStatusTab: (tab: string) => void;
   setDateRange: (range: DateRange) => void;
   handlePageChange: (page: number) => void;
@@ -406,6 +408,7 @@ export function AlertProvider({ children }: { children: ReactNode }) {
     useState<AlertStatusFilter>("active");
   const [alertStage, setAlertStage] = useState<string>("all");
   const [alertSeverity, setAlertSeverity] = useState<string>("all");
+  const [processStage, setProcessStage] = useState<string>("all");
   const [selectedAlertStatusTab, setSelectedAlertStatusTab] =
     useState<string>("active");
   const [dateRange, setDateRange] = useState<DateRange>(() => {
@@ -439,7 +442,6 @@ export function AlertProvider({ children }: { children: ReactNode }) {
   const { data: manifestData, isLoading: isManifestLoading } =
     useAlertManifest();
 
-
   // Alert management hooks
   const {
     data: allAlerts,
@@ -451,6 +453,7 @@ export function AlertProvider({ children }: { children: ReactNode }) {
     dateRange,
     alertStage,
     alertSeverity,
+    processStage,
     selectedAlertStatusTab,
     page: currentPage,
     pageSize,
@@ -683,7 +686,6 @@ export function AlertProvider({ children }: { children: ReactNode }) {
     },
     []
   );
-
 
   // Toggle alert type - memoized to prevent re-renders
   const toggleAlertType = useCallback(
@@ -1127,6 +1129,11 @@ export function AlertProvider({ children }: { children: ReactNode }) {
     setCurrentPage(1);
   }, []);
 
+  const handleSetProcessStage = useCallback((stage: string) => {
+    setProcessStage(stage);
+    setCurrentPage(1);
+  }, []);
+
   const handleSetSelectedAlertStatusTab = useCallback((tab: string) => {
     setSelectedAlertStatusTab(tab);
     setCurrentPage(1);
@@ -1166,6 +1173,7 @@ export function AlertProvider({ children }: { children: ReactNode }) {
       alertStatusFilter,
       alertStage,
       alertSeverity,
+      processStage,
       selectedAlertStatusTab,
       dateRange,
       isLoadingAlerts,
@@ -1178,6 +1186,7 @@ export function AlertProvider({ children }: { children: ReactNode }) {
       setAlertStatusFilter,
       setAlertStage: handleSetAlertStage,
       setAlertSeverity: handleSetAlertSeverity,
+      setProcessStage: handleSetProcessStage,
       setSelectedAlertStatusTab: handleSetSelectedAlertStatusTab,
       setDateRange: handleSetDateRange,
       handlePageChange,
@@ -1216,6 +1225,7 @@ export function AlertProvider({ children }: { children: ReactNode }) {
       alertStatusFilter,
       alertStage,
       alertSeverity,
+      processStage,
       selectedAlertStatusTab,
       dateRange,
       isLoadingAlerts,
@@ -1227,6 +1237,7 @@ export function AlertProvider({ children }: { children: ReactNode }) {
       updateAlertStatusMutation.error,
       handleSetAlertStage,
       handleSetAlertSeverity,
+      handleSetProcessStage,
       handleSetSelectedAlertStatusTab,
       handleSetDateRange,
       handlePageChange,

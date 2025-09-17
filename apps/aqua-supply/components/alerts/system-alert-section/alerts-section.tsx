@@ -36,6 +36,9 @@ export default function AlertSection() {
     alertSeverity,
     setAlertSeverity,
     alertSeverityOptions,
+    processStage,
+    setProcessStage,
+    processStageOptions,
     selectedAlertStatusTab,
     setSelectedAlertStatusTab,
     tabOptions,
@@ -46,7 +49,6 @@ export default function AlertSection() {
     handlePageChange,
     handlePageSizeChange,
   } = useAlertManagement();
-
   return (
     <div className="rounded-lg p-6   bg-white dark:bg-background space-y-4 overflow-y-hidden">
       <div className="flex items-center justify-between ">
@@ -127,23 +129,56 @@ export default function AlertSection() {
           </div>
         </div>
       </div>
-      <Tabs
-        value={selectedAlertStatusTab}
-        onValueChange={setSelectedAlertStatusTab}
-        className=""
-      >
-        <TabsList className="h-[36px] w-auto bg-graySecondary p-1 gap-1 rounded-sm justify-start dark:bg-gray-50">
-          {tabOptions.map((tab) => (
-            <TabsTrigger
-              value={tab.value}
-              key={tab.value}
-              className="h-7 w-28 text-sm rounded-sm data-[state=active]:bg-white dark:data-[state=active]:bg-gray-100 data-[state=active]:text-text   data-[state=inactive]:text-text/40 after:content-none"
+      <div className="flex items-center justify-between gap-2">
+        {/* Process stage dropdown */}
+        <div className="w-[200px]">
+          <Select value={processStage} onValueChange={setProcessStage}>
+            <SelectTrigger
+              className="justify-between font-medium"
+              iconClassName="w-4 h-4"
             >
-              {tab.label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
+              <div className="flex items-center gap-3">
+                <Grid3X3 size={"16px"} />
+
+                <SelectValue
+                  placeholder="Select Process Stage"
+                  className="text-gray-500 font-medium text-sm placeholder:text-gray-500"
+                />
+              </div>
+            </SelectTrigger>
+            <SelectContent>
+              {processStageOptions.map((stage) => (
+                <SelectItem
+                  icon={stage.icon}
+                  key={stage.value}
+                  value={stage.value}
+                  className="font-medium"
+                  iconClassName="w-4 h-4 text-gray-900"
+                >
+                  {stage.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <Tabs
+          value={selectedAlertStatusTab}
+          onValueChange={setSelectedAlertStatusTab}
+          className=""
+        >
+          <TabsList className="h-[36px] w-auto bg-graySecondary p-1 gap-1 rounded-sm justify-start dark:bg-gray-50">
+            {tabOptions.map((tab) => (
+              <TabsTrigger
+                value={tab.value}
+                key={tab.value}
+                className="h-7 w-28 text-sm rounded-sm data-[state=active]:bg-white dark:data-[state=active]:bg-gray-100 data-[state=active]:text-text   data-[state=inactive]:text-text/40 after:content-none"
+              >
+                {tab.label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
+      </div>
 
       {isLoading ? (
         <div className="rounded-lg p-6 bg-white dark:bg-background">
