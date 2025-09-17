@@ -31,6 +31,7 @@ export default function AlertsPagination({
   currentPage,
   totalPages,
   pageSize,
+  totalCount,
   hasNextPage,
   hasPreviousPage,
   onPageChange,
@@ -43,7 +44,7 @@ export default function AlertsPagination({
 
   const generatePageNumbers = () => {
     const pages: (number | string)[] = [];
-    const maxVisiblePages = 5;
+    const maxVisiblePages = 4;
 
     if (totalPages <= maxVisiblePages) {
       // Show all pages if total is small
@@ -52,9 +53,9 @@ export default function AlertsPagination({
       }
     } else {
       // Show smart pagination with ellipsis
-      if (currentPage <= 3) {
+      if (currentPage <= 2) {
         // Near the beginning
-        pages.push(1, 2, 3, 4, "...", totalPages);
+        pages.push(1, 2, 3, "...", totalPages);
       } else if (currentPage >= totalPages - 2) {
         // Near the end
         pages.push(
@@ -82,12 +83,17 @@ export default function AlertsPagination({
     return pages;
   };
 
+  const startEntry = (currentPage - 1) * pageSize + 1;
+  const endEntry = Math.min(currentPage * pageSize, totalCount);
+
   return (
     <div className="flex items-center justify-between space-x-2 py-4 border-t border-border">
       {/* Results info and page size selector */}
       <div className="flex items-center space-x-4">
         <div className="flex items-center space-x-2">
-          <span className="text-sm text-muted-foreground">Show:</span>
+          <span className="text-sm text-muted-foreground">
+            Showing {startEntry} - {endEntry} of {totalCount} alerts
+          </span>
           <Select
             value={pageSize.toString()}
             onValueChange={handlePageSizeChange}

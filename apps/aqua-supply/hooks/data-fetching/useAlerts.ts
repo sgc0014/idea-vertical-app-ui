@@ -8,6 +8,7 @@ import { useCubeQuery } from "@workspace/ui/hooks/data-fetching/useCubeQuery";
 import {
   alertSeverityOptions,
   alertStageOptions,
+  processStageOptions,
   tabOptions,
 } from "../use-alert-management";
 import { formatDate } from "date-fns";
@@ -595,11 +596,22 @@ const mapAlertStatusTabToStatus = (selectedTab: string): string[] => {
   return [selectedTab.toUpperCase()];
 };
 
+// Helper function to map process stage to process stage values
+const mapProcessStageToStageTypes = (processStage: string): string[] => {
+  if (processStage === "all") {
+    return processStageOptions
+      .filter((stage) => stage.value !== "all")
+      .map((stage) => stage.value.toUpperCase());
+  }
+  return [processStage];
+};
+
 // Get all active alerts using useCubeQuery with dynamic filters
 export const useActiveAlerts = (filters?: {
   dateRange?: { from?: Date; to?: Date };
   alertStage?: string;
   alertSeverity?: string;
+  processStage?: string;
   selectedAlertStatusTab?: string;
   page?: number;
   pageSize?: number;
@@ -612,6 +624,10 @@ export const useActiveAlerts = (filters?: {
   const alertSeverity = useMemo(
     () => filters?.alertSeverity || "all",
     [filters?.alertSeverity]
+  );
+  const processStage = useMemo(
+    () => filters?.processStage || "all",
+    [filters?.processStage]
   );
   const selectedAlertStatusTab = useMemo(
     () => filters?.selectedAlertStatusTab || "active",
@@ -671,6 +687,11 @@ export const useActiveAlerts = (filters?: {
           values: mapAlertSeverityToSeverityTypes(alertSeverity),
         },
         {
+          member: "ANOMALY_NUMBER.process_stage",
+          operator: "equals",
+          values: mapProcessStageToStageTypes(processStage),
+        },
+        {
           member: "ANOMALY_NUMBER.updated_at",
           operator: "inDateRange",
           values: dateRangeValues,
@@ -686,6 +707,7 @@ export const useActiveAlerts = (filters?: {
     [
       alertStage,
       alertSeverity,
+      processStage,
       selectedAlertStatusTab,
       dateRangeValues,
       page,
@@ -701,6 +723,7 @@ export const useActiveAlerts = (filters?: {
     [
       alertStage,
       alertSeverity,
+      processStage,
       selectedAlertStatusTab,
       fromDateString,
       toDateString,
@@ -731,6 +754,11 @@ export const useActiveAlerts = (filters?: {
           values: mapAlertSeverityToSeverityTypes(alertSeverity),
         },
         {
+          member: "ANOMALY_NUMBER.process_stage",
+          operator: "equals",
+          values: mapProcessStageToStageTypes(processStage),
+        },
+        {
           member: "ANOMALY_NUMBER.updated_at",
           operator: "inDateRange",
           values: dateRangeValues,
@@ -739,7 +767,13 @@ export const useActiveAlerts = (filters?: {
       timeDimensions: [],
       order: {},
     }),
-    [alertStage, alertSeverity, selectedAlertStatusTab, dateRangeValues]
+    [
+      alertStage,
+      alertSeverity,
+      processStage,
+      selectedAlertStatusTab,
+      dateRangeValues,
+    ]
   );
 
   // Get total count for pagination - separate query with different dependencies
@@ -750,6 +784,7 @@ export const useActiveAlerts = (filters?: {
     [
       alertStage,
       alertSeverity,
+      processStage,
       selectedAlertStatusTab,
       fromDateString,
       toDateString,
