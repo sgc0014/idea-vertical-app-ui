@@ -1,8 +1,4 @@
-import { Button } from "@/components/ui/button";
-import {
-  AlertStatusFilter,
-  useAlertManagement,
-} from "@/hooks/use-alert-management";
+import { useAlertManagement } from "@/hooks/use-alert-management";
 import {
   Select,
   SelectContent,
@@ -11,18 +7,11 @@ import {
   SelectValue,
 } from "@workspace/ui/components/select/select";
 import { Tabs, TabsList, TabsTrigger } from "@workspace/ui/components/tabs";
-import { Tooltip } from "@workspace/ui/components/tooltip";
-import {
-  AlertCircle,
-  Bell,
-  Grid3X3,
-  Loader2,
-  User,
-  UserCheck,
-} from "lucide-react";
+import { AlertCircle, Bell, Grid3X3, Loader2 } from "lucide-react";
 import { DateRangePicker } from "../../ui/date-range-picker";
 import AlertsPagination from "./components/alerts-pagination";
 import AlertCard from "./components/alert-card";
+import AcknowledgeButton from "./components/acknowledge-button";
 
 export default function AlertSection() {
   const {
@@ -218,43 +207,11 @@ export default function AlertSection() {
                   allowAnalysisToExpand={true}
                   className="bg-sidebar dark:bg-gray-50 rounded-lg "
                   actionButtons={
-                    alert?.status?.toLowerCase() !==
-                    ("acknowledged" as AlertStatusFilter) ? (
-                      <Tooltip message="Mark as acknowledged">
-                        <Button
-                          size="sm"
-                          disabled={isUpdatingStatus}
-                          onClick={() =>
-                            acknowledgeAlert(
-                              alert,
-                              "acknowledged" as AlertStatusFilter
-                            )
-                          }
-                          className="h-8 px-3 bg-primary hover:bg-primary-lighter text-white"
-                        >
-                          <User className="h-3 w-3 mr-1" />
-                          Acknowledge
-                        </Button>
-                      </Tooltip>
-                    ) : (
-                      <Tooltip message="Unmark">
-                        <Button
-                          size="sm"
-                          disabled={isUpdatingStatus}
-                          onClick={() =>
-                            acknowledgeAlert(
-                              alert,
-                              "active" as AlertStatusFilter
-                            )
-                          }
-                          className="h-8 px-3 "
-                          variant="outline"
-                        >
-                          <UserCheck className="h-3 w-3 mr-1" />
-                          Acknowledged
-                        </Button>
-                      </Tooltip>
-                    )
+                    <AcknowledgeButton
+                      alert={alert}
+                      isUpdatingStatus={isUpdatingStatus}
+                      onAcknowledge={acknowledgeAlert}
+                    />
                   }
                 />
               ))}

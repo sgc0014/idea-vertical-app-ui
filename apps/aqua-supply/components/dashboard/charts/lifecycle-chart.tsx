@@ -34,6 +34,8 @@ import AnomaliesPagination from "@/components/ui/anomalies-pagination";
 // Generic card data structure that matches the data morphing layer output
 import { alertStageOptions } from "@/hooks/use-alert-management";
 import AlertCard from "@/components/alerts/system-alert-section/components/alert-card";
+import AcknowledgeButton from "@/components/alerts/system-alert-section/components/acknowledge-button";
+import { useAlert } from "@/contexts/alert-context";
 
 export interface LifecycleCardData {
   id: string;
@@ -436,6 +438,7 @@ const LifecycleAnomalies: React.FC<{
   loading?: boolean;
   filter?: Record<string, string>;
 }> = ({ data, loading = false }) => {
+  const { acknowledgeAlert, isUpdatingStatus } = useAlert();
   const { setLifecycleAnomaliesAccordionOpen } = useDashboardStore();
 
   // Pagination state
@@ -519,6 +522,21 @@ const LifecycleAnomalies: React.FC<{
                       }
                       alert={transformAnomalyToAlert(anomaly)}
                       className="bg-background-second"
+                      actionButtons={
+                        <AcknowledgeButton
+                          alert={transformAnomalyToAlert(anomaly)}
+                          isUpdatingStatus={isUpdatingStatus}
+                          onAcknowledge={(alert, status) => {
+                            console.log(
+                              "alert",
+                              alert,
+                              transformAnomalyToAlert(anomaly)
+                            );
+                            console.log("status", status);
+                            acknowledgeAlert(alert, status);
+                          }}
+                        />
+                      }
                     />
                   ))
                 ) : (
