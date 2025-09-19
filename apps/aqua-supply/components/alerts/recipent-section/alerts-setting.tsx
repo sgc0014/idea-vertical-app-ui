@@ -298,11 +298,11 @@ export default function AlertSettings({
                   </div>
 
                   {/* Save button for Alert Type Toggles */}
-                  <div className="flex justify-end pt-2">
+                  <div className="flex w-full justify-end pt-2">
                     <Button
                       onClick={saveAlertStatus}
                       disabled={isSaving && savingSection === "alert_status"}
-                      className="bg-primary hover:bg-primary/90"
+                      className="bg-primary hover:bg-primary/90 w-full"
                       size="sm"
                     >
                       {isSaving && savingSection === "alert_status"
@@ -431,13 +431,18 @@ export default function AlertSettings({
                                       );
                                     }}
                                     className={cn(
-                                      "flex-1",
+                                      "flex-1 bg-transparent dark:bg-transparent",
                                       inputErrors[alert.id] && "border-red-500"
                                     )}
                                   />
 
                                   <Button
-                                    onClick={() => addRecipient(alert.id,alert.input?.validation)}
+                                    onClick={() =>
+                                      addRecipient(
+                                        alert.id,
+                                        alert.input?.validation
+                                      )
+                                    }
                                     size="sm"
                                     className="bg-gray-secondary hover:bg-gray-secondary/90 dark:bg-gray-100 text-sm text-text"
                                   >
@@ -459,11 +464,11 @@ export default function AlertSettings({
                   ))}
 
                   {/* Save button for Stage-specific Recipients */}
-                  <div className="flex justify-end pt-2">
+                  <div className="flex w-full justify-end pt-2">
                     <Button
                       onClick={saveRecipients}
                       disabled={isSaving && savingSection === "recipients"}
-                      className="bg-primary hover:bg-primary/90"
+                      className="bg-primary hover:bg-primary/90 w-full"
                       size="sm"
                     >
                       {isSaving && savingSection === "recipients"

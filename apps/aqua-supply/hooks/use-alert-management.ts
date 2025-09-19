@@ -1,43 +1,31 @@
 import { AlertStageOptionsType, useAlert } from "@/contexts/alert-context";
 import { AlertStatusFilter } from "./data-fetching/useAlerts";
-import {
-  Cog,
-  Grid3X3,
-  ShieldCheck,
-  Timer,
-  AlertTriangle,
-  Zap,
-  Package,
-  CookingPot,
-  SearchCheck,
-  Droplets,
-} from "lucide-react";
 
 // Re-export AlertStatusFilter for external use
 export type { AlertStatusFilter };
 
 // Re-export Alert interface from context
-export type { Alert } from "@/contexts/alert-context";
+  export type { Alert } from "@/contexts/alert-context";
 
 export const alertStageOptions: AlertStageOptionsType[] = [
-  { label: "All Types", value: "all", icon: Grid3X3 },
-  { label: "Yield Anomalies", value: "yield_anomalies", icon: Cog },
-  { label: "Process Anomalies", value: "process_delays", icon: ShieldCheck },
-  { label: "Quality Anomalies", value: "quality_issues", icon: Timer },
+  { label: "All Types", value: "all" },
+  { label: "Yield Anomalies", value: "yield_anomalies" },
+  { label: "Process Anomalies", value: "process_delays" },
+  { label: "Quality Anomalies", value: "quality_issues" },
 ];
 
-export const alertSeverityOptions = [
-  { label: "All", value: "all", icon: Grid3X3 },
-  { label: "Critical", value: "critical", icon: Zap },
-  { label: "Warning", value: "warning", icon: AlertTriangle },
+export const alertSeverityOptions: AlertStageOptionsType[] = [
+  { label: "All", value: "all" },
+  { label: "Critical", value: "critical" },
+  { label: "Warning", value: "warning" },
 ];
 
 export const processStageOptions: AlertStageOptionsType[] = [
-  { label: "All Stages", value: "all", icon: Grid3X3 },
-  { label: "Cooking Stage", value: "COOKING_STAGE", icon: CookingPot },
-  { label: "Packing Stage", value: "PACKING_STAGE", icon: Package },
-  { label: "Grading Stage", value: "GRADING_STAGE", icon: SearchCheck },
-  { label: "Soaking Stage", value: "SOAKING_STAGE", icon: Droplets },
+  { label: "All Stages", value: "all" },
+  { label: "Cooking Stage", value: "COOKING_STAGE" },
+  { label: "Packing Stage", value: "PACKING_STAGE" },
+  { label: "Grading Stage", value: "GRADING_STAGE" },
+  { label: "Soaking Stage", value: "SOAKING_STAGE" },
 ];
 
 export const tabOptions = [

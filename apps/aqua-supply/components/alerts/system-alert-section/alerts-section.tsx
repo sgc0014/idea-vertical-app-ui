@@ -1,4 +1,4 @@
-import { useAlertManagement } from "@/hooks/use-alert-management";
+import { Alert, useAlertManagement } from "@/hooks/use-alert-management";
 import {
   Select,
   SelectContent,
@@ -7,11 +7,19 @@ import {
   SelectValue,
 } from "@workspace/ui/components/select/select";
 import { Tabs, TabsList, TabsTrigger } from "@workspace/ui/components/tabs";
-import { AlertCircle, Bell, Grid3X3, Loader2 } from "lucide-react";
+import {
+  AlertCircle,
+  AlertOctagon,
+  Bell,
+  Grid3X3,
+  Loader2,
+  Network,
+} from "lucide-react";
 import { DateRangePicker } from "@workspace/ui/components/date-range-picker";
 import AlertsPagination from "./components/alerts-pagination";
 import AlertCard from "./components/alert-card";
 import AcknowledgeButton from "./components/acknowledge-button";
+import BugSvg from "@/public/images/bug";
 
 export default function AlertSection() {
   const {
@@ -44,6 +52,23 @@ export default function AlertSection() {
         <h2 className="text-xl font-semibold text-foreground dark:text-text">
           System Alerts
         </h2>
+        <Tabs
+          value={selectedAlertStatusTab}
+          onValueChange={setSelectedAlertStatusTab}
+          className=""
+        >
+          <TabsList className="h-[36px] w-auto bg-graySecondary p-1 gap-1 rounded-sm justify-start dark:bg-gray-50">
+            {tabOptions.map((tab) => (
+              <TabsTrigger
+                value={tab.value}
+                key={tab.value}
+                className="h-7 w-28 text-sm rounded-sm data-[state=active]:bg-white dark:data-[state=active]:bg-gray-100 data-[state=active]:text-text   data-[state=inactive]:text-text/40 after:content-none"
+              >
+                {tab.label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
       </div>
 
       <div className="flex items-center justify-between ">
@@ -58,14 +83,14 @@ export default function AlertSection() {
             className="w-[490px]"
           />
           {/* Alerts stages dropdown */}
-          <div className="w-[200px]">
+          <div className="min-w-[157px]">
             <Select value={alertStage} onValueChange={setAlertStage}>
               <SelectTrigger
                 className="justify-between font-medium"
                 iconClassName="w-4 h-4"
               >
                 <div className="flex items-center gap-3">
-                  <Grid3X3 size={"16px"} />
+                  <BugSvg width={16} height={16} />
                   <SelectValue
                     placeholder="Select Alert Stage"
                     className="text-gray-500 font-medium text-sm placeholder:text-gray-500"
@@ -88,14 +113,14 @@ export default function AlertSection() {
             </Select>
           </div>
           {/* Alerts severity dropdown */}
-          <div className="w-[200px]">
+          <div className="min-w-[150px]">
             <Select value={alertSeverity} onValueChange={setAlertSeverity}>
               <SelectTrigger
                 className="justify-between font-medium"
                 iconClassName="w-4 h-4"
               >
                 <div className="flex items-center gap-3">
-                  <AlertCircle size={"16px"} />
+                  <AlertOctagon size={"16px"} />
                   <SelectValue
                     placeholder="Select Alert Severity"
                     className="text-gray-500 font-medium text-sm placeholder:text-gray-500"
@@ -105,7 +130,7 @@ export default function AlertSection() {
               <SelectContent>
                 {alertSeverityOptions.map((severity) => (
                   <SelectItem
-                    icon={severity.icon}
+                    icon={severity?.icon}
                     key={severity.value}
                     value={severity.value}
                     className="font-medium"
@@ -117,57 +142,38 @@ export default function AlertSection() {
               </SelectContent>
             </Select>
           </div>
-        </div>
-      </div>
-      <div className="flex items-center justify-between gap-2">
-        {/* Process stage dropdown */}
-        <div className="w-[200px]">
-          <Select value={processStage} onValueChange={setProcessStage}>
-            <SelectTrigger
-              className="justify-between font-medium"
-              iconClassName="w-4 h-4"
-            >
-              <div className="flex items-center gap-3">
-                <Grid3X3 size={"16px"} />
-
-                <SelectValue
-                  placeholder="Select Process Stage"
-                  className="text-gray-500 font-medium text-sm placeholder:text-gray-500"
-                />
-              </div>
-            </SelectTrigger>
-            <SelectContent>
-              {processStageOptions.map((stage) => (
-                <SelectItem
-                  icon={stage.icon}
-                  key={stage.value}
-                  value={stage.value}
-                  className="font-medium"
-                  iconClassName="w-4 h-4 text-gray-900"
-                >
-                  {stage.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <Tabs
-          value={selectedAlertStatusTab}
-          onValueChange={setSelectedAlertStatusTab}
-          className=""
-        >
-          <TabsList className="h-[36px] w-auto bg-graySecondary p-1 gap-1 rounded-sm justify-start dark:bg-gray-50">
-            {tabOptions.map((tab) => (
-              <TabsTrigger
-                value={tab.value}
-                key={tab.value}
-                className="h-7 w-28 text-sm rounded-sm data-[state=active]:bg-white dark:data-[state=active]:bg-gray-100 data-[state=active]:text-text   data-[state=inactive]:text-text/40 after:content-none"
+          {/* Process stage dropdown */}
+          <div className="min-w-[150px]">
+            <Select value={processStage} onValueChange={setProcessStage}>
+              <SelectTrigger
+                className="justify-between font-medium"
+                iconClassName="w-4 h-4"
               >
-                {tab.label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
+                <div className="flex items-center gap-3">
+                  <Network size={"16px"} />
+
+                  <SelectValue
+                    placeholder="Select Process Stage"
+                    className="text-gray-500 font-medium text-sm placeholder:text-gray-500"
+                  />
+                </div>
+              </SelectTrigger>
+              <SelectContent>
+                {processStageOptions.map((stage) => (
+                  <SelectItem
+                    icon={stage?.icon}
+                    key={stage.value}
+                    value={stage.value}
+                    className="font-medium"
+                    iconClassName="w-4 h-4 text-gray-900"
+                  >
+                    {stage.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
       </div>
 
       {isLoading ? (
@@ -200,7 +206,7 @@ export default function AlertSection() {
                   alert?.status?.toLowerCase() ===
                   selectedAlertStatusTab.toLowerCase()
               )
-              .map((alert) => (
+              .map((alert: Alert) => (
                 <AlertCard
                   key={alert.id}
                   alert={alert}

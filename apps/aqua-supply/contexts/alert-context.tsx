@@ -32,7 +32,7 @@ import { formatDateTime } from "@/lib/utils";
 export interface AlertStageOptionsType {
   label: string;
   value: string;
-  icon: React.ComponentType<{ className?: string }>;
+  icon?: React.ComponentType<{ className?: string }>;
 }
 export interface Alert {
   id: string;

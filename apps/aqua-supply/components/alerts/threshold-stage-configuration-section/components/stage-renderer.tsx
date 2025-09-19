@@ -118,7 +118,7 @@ const StageRenderer = memo(
                     variant="outline"
                     size="sm"
                     onClick={() => setIsDialogOpen(true)}
-                    className="w-full"
+                    className="w-full bg-transparent"
                   >
                     Show More
                   </Button>

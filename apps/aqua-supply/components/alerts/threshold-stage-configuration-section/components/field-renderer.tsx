@@ -50,8 +50,6 @@ const FieldRenderer = memo(
           onChange={onChange}
           error={error}
           showLabel={showLabel}
-          
-
         />
       );
     }
@@ -65,7 +63,7 @@ const FieldRenderer = memo(
           isRequired={field.required}
           value={value}
           onChange={onChange}
-          className={error ? "border-red-500" : ""}
+          className={error ? "border-red-500 bg-transparent" : "bg-transparent"}
         />
         {error && <p className="text-sm text-red-500">{error}</p>}
       </div>
