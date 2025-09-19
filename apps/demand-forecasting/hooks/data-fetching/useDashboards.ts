@@ -193,7 +193,8 @@ export interface DashboardItem {
           | "status"
           | "badge"
           | "date"
-          | "rank";
+          | "rank"
+          | "nested"; // Support for nested tables
         sortable?: boolean;
         filterable?: boolean;
         multiSelect?: boolean; // Enable multi-select for filters
@@ -213,6 +214,91 @@ export interface DashboardItem {
           badgeStyle?: "pill" | "rounded" | "square";
           textColor?: string;
           backgroundColor?: string;
+        };
+        // Nested table configuration
+        nestedConfig?: {
+          // Columns for the nested subtable
+          subtableColumns: Array<{
+            key: string;
+            title: string;
+            type?:
+              | "text"
+              | "number"
+              | "percentage"
+              | "status"
+              | "badge"
+              | "date"
+              | "rank";
+            sortable?: boolean;
+            filterable?: boolean;
+            width?: string;
+            align?: "left" | "center" | "right";
+            filterQuery?: {
+              source: "cube" | "api" | "static";
+              cubeQuery?: {
+                measures: string[];
+                dimensions: string[];
+                filters: Array<{
+                  member: string;
+                  operator: string;
+                  values?: string[];
+                }>;
+                timeDimensions: Array<{
+                  dimension: string;
+                  dateRange?: [string, string];
+                  granularity?: string;
+                }>;
+                order?: Record<string, "asc" | "desc">;
+                limit?: number;
+                dataElement?: string;
+              };
+              apiEndpoint?: string;
+              staticData?: Array<{ label: string; value: string | number }>;
+            };
+            badgeConfig?: {
+              positiveColor?: string;
+              negativeColor?: string;
+              neutralColor?: string;
+              threshold?: number;
+              showPercentage?: boolean;
+              badgeStyle?: "pill" | "rounded" | "square";
+              textColor?: string;
+              backgroundColor?: string;
+            };
+            conditionalStyle?: {
+              conditions: Array<{
+                operator:
+                  | "equals"
+                  | "notEquals"
+                  | "greaterThan"
+                  | "lessThan"
+                  | "contains"
+                  | "startsWith"
+                  | "endsWith";
+                value: any;
+                style: {
+                  backgroundColor?: string;
+                  textColor?: string;
+                  fontWeight?: "normal" | "medium" | "semibold" | "bold";
+                  fontSize?: string;
+                };
+              }>;
+            };
+          }>;
+          // Key to access nested data from row
+          dataKey: string;
+          // Whether to show nested table header
+          showSubtableHeader?: boolean;
+          // Whether nested content is expandable
+          expandable?: boolean;
+          // Default expanded state
+          defaultExpanded?: boolean;
+          // Custom renderer for nested content
+          renderNested?: (
+            data: any,
+            row: any,
+            index: number
+          ) => React.ReactNode;
         };
         // Dynamic styling options
         style?: {
@@ -269,7 +355,66 @@ export interface DashboardItem {
           staticData?: Array<{ label: string; value: string | number }>;
         };
       }>;
-      data: any[];
+      data:
+        | any[]
+        | Array<{
+            // Primary row data (spans across all sub-rows)
+            primaryData: Record<string, any>;
+            // Subtable data (array of rows for nested content)
+            subtableData: Array<Record<string, any>>;
+            // Configuration for the subtable
+            subtableConfig?: {
+              columns: Array<{
+                key: string;
+                title: string;
+                type?:
+                  | "text"
+                  | "number"
+                  | "percentage"
+                  | "status"
+                  | "badge"
+                  | "date"
+                  | "rank";
+                sortable?: boolean;
+                filterable?: boolean;
+                width?: string;
+                align?: "left" | "center" | "right";
+                badgeConfig?: {
+                  positiveColor?: string;
+                  negativeColor?: string;
+                  neutralColor?: string;
+                  threshold?: number;
+                  showPercentage?: boolean;
+                  badgeStyle?: "pill" | "rounded" | "square";
+                  textColor?: string;
+                  backgroundColor?: string;
+                };
+                conditionalStyle?: {
+                  conditions: Array<{
+                    operator:
+                      | "equals"
+                      | "notEquals"
+                      | "greaterThan"
+                      | "lessThan"
+                      | "contains"
+                      | "startsWith"
+                      | "endsWith";
+                    value: any;
+                    style: {
+                      backgroundColor?: string;
+                      textColor?: string;
+                      fontWeight?: "normal" | "medium" | "semibold" | "bold";
+                      fontSize?: string;
+                    };
+                  }>;
+                };
+              }>;
+              title?: string;
+              showHeader?: boolean;
+              expandable?: boolean;
+              defaultExpanded?: boolean;
+            };
+          }>; // Support both regular data and nested table data
       sortable?: boolean;
       filterable?: boolean;
       pagination?: {
@@ -292,6 +437,31 @@ export interface DashboardItem {
           borderColor?: string;
         };
       };
+      // Fallback data for development/testing when Cube queries are not available
+      fallbackData?: Array<{
+        primaryData: Record<string, any>;
+        subtableData: Array<Record<string, any>>;
+        subtableConfig?: {
+          columns: Array<{
+            key: string;
+            title: string;
+            type?:
+              | "text"
+              | "number"
+              | "percentage"
+              | "status"
+              | "badge"
+              | "date"
+              | "rank";
+            width?: string;
+            align?: "left" | "center" | "right";
+          }>;
+          title?: string;
+          showHeader?: boolean;
+          expandable?: boolean;
+          defaultExpanded?: boolean;
+        };
+      }>;
     };
 
     // Lifecycle chart specific
@@ -1007,7 +1177,702 @@ const mockDashboards: Dashboard[] = [
             },
           },
         },
-        position: { x: 0, y: 1.2, width: 12, height: 2.5 },
+        position: { x: 0, y: 1.2, width: 12, height: 3.5 },
+        isResizable: true,
+        isDraggable: true,
+        isEditable: true,
+      },
+      {
+        id: "chart-weekly-planning-matrix",
+        type: "data-table",
+        title: "Weekly Planning Matrix",
+        description: "Stock status by SKU and week with nested weekly metrics",
+        config: {
+          hideTitle: false,
+          appearance: {
+            style: "seamless",
+            borderStyle: "curved",
+          },
+          dataTableConfig: {
+            title: "Weekly Planning Matrix",
+            subtitle: "Stock status by SKU and week | Target WOS: 12 weeks",
+            titleIcon: {
+              name: "table",
+              color: "#1984FF",
+              size: 20,
+            },
+            actions: {
+              enabled: false,
+              buttons: [],
+            },
+            columns: [
+              {
+                key: "itemNumber",
+                title: "Item #",
+                type: "text",
+                sortable: true,
+                filterable: true,
+                width: "120px",
+                align: "left",
+                // filterQuery: {
+                //   source: "cube",
+                //   cubeQuery: {
+                //     measures: [],
+                //     dimensions: ["WEEKLY_PLANNING_MATRIX.itemNumber"],
+                //     filters: [],
+                //     timeDimensions: [],
+                //     order: { "WEEKLY_PLANNING_MATRIX.itemNumber": "asc" },
+                //     limit: 100,
+                //   },
+                // },
+              },
+              {
+                key: "itemName",
+                title: "Item Name",
+                type: "text",
+                sortable: true,
+                filterable: true,
+                width: "200px",
+                align: "left",
+                // filterQuery: {
+                //   source: "cube",
+                //   cubeQuery: {
+                //     measures: [],
+                //     dimensions: ["WEEKLY_PLANNING_MATRIX.itemName"],
+                //     filters: [],
+                //     timeDimensions: [],
+                //     order: { "WEEKLY_PLANNING_MATRIX.itemName": "asc" },
+                //     limit: 100,
+                //   },
+                // },
+              },
+              {
+                key: "type",
+                title: "Type",
+                type: "text",
+                sortable: true,
+                filterable: true,
+                width: "100px",
+                align: "left",
+                // filterQuery: {
+                //   source: "cube",
+                //   cubeQuery: {
+                //     measures: [],
+                //     dimensions: ["WEEKLY_PLANNING_MATRIX.type"],
+                //     filters: [],
+                //     timeDimensions: [],
+                //     order: { "WEEKLY_PLANNING_MATRIX.type": "asc" },
+                //     limit: 100,
+                //   },
+                // },
+              },
+              {
+                key: "targetWos",
+                title: "Target WOS",
+                type: "number",
+                sortable: true,
+                filterable: true,
+                width: "100px",
+                align: "right",
+                // filterQuery: {
+                //   source: "cube",
+                //   cubeQuery: {
+                //     measures: [],
+                //     dimensions: ["WEEKLY_PLANNING_MATRIX.targetWos"],
+                //     filters: [],
+                //     timeDimensions: [],
+                //     order: { "WEEKLY_PLANNING_MATRIX.targetWos": "asc" },
+                //     limit: 100,
+                //   },
+                // },
+              },
+              {
+                key: "supplierName",
+                title: "Supplier Name",
+                type: "text",
+                sortable: true,
+                filterable: true,
+                width: "180px",
+                align: "left",
+                // filterQuery: {
+                //   source: "cube",
+                //   cubeQuery: {
+                //     measures: [],
+                //     dimensions: ["WEEKLY_PLANNING_MATRIX.supplierName"],
+                //     filters: [],
+                //     timeDimensions: [],
+                //     order: { "WEEKLY_PLANNING_MATRIX.supplierName": "asc" },
+                //     limit: 100,
+                //   },
+                // },
+              },
+              {
+                key: "weeklyData",
+                title: "Weekly Data",
+                type: "nested",
+                sortable: false,
+                filterable: false,
+                width: "800px",
+                align: "left",
+                nestedConfig: {
+                  dataKey: "weeklyData",
+                  showSubtableHeader: true,
+                  expandable: true,
+                  defaultExpanded: true,
+                  subtableColumns: [
+                    {
+                      key: "metric",
+                      title: "Metric",
+                      type: "text",
+                      width: "150px",
+                      align: "left",
+                    },
+                    {
+                      key: "week2",
+                      title: "Week 2",
+                      type: "number",
+                      width: "120px",
+                      align: "right",
+                      // filterQuery: {
+                      //   source: "cube",
+                      //   cubeQuery: {
+                      //     measures: [
+                      //       "WEEKLY_PLANNING_MATRIX.forecast",
+                      //       "WEEKLY_PLANNING_MATRIX.openOrder",
+                      //       "WEEKLY_PLANNING_MATRIX.whiInventory",
+                      //       "WEEKLY_PLANNING_MATRIX.weeklyReceipts",
+                      //       "WEEKLY_PLANNING_MATRIX.onWater",
+                      //       "WEEKLY_PLANNING_MATRIX.netClosingInv",
+                      //       "WEEKLY_PLANNING_MATRIX.wosOnForecast",
+                      //       "WEEKLY_PLANNING_MATRIX.incomingRec",
+                      //       "WEEKLY_PLANNING_MATRIX.totalContainerRecommendation",
+                      //       "WEEKLY_PLANNING_MATRIX.totalContainerWeeklyReceipts",
+                      //     ],
+                      //     dimensions: [
+                      //       "WEEKLY_PLANNING_MATRIX.metric",
+                      //       "WEEKLY_PLANNING_MATRIX.week",
+                      //     ],
+                      //     filters: [
+                      //       {
+                      //         member: "WEEKLY_PLANNING_MATRIX.week",
+                      //         operator: "equals",
+                      //         values: ["Week 2"],
+                      //       },
+                      //     ],
+                      //     timeDimensions: [],
+                      //     order: { "WEEKLY_PLANNING_MATRIX.metric": "asc" },
+                      //     limit: 100,
+                      //   },
+                      // },
+                    },
+                    {
+                      key: "week3",
+                      title: "Week 3",
+                      type: "number",
+                      width: "120px",
+                      align: "right",
+                      // filterQuery: {
+                      //   source: "cube",
+                      //   cubeQuery: {
+                      //     measures: [
+                      //       "WEEKLY_PLANNING_MATRIX.forecast",
+                      //       "WEEKLY_PLANNING_MATRIX.openOrder",
+                      //       "WEEKLY_PLANNING_MATRIX.whiInventory",
+                      //       "WEEKLY_PLANNING_MATRIX.weeklyReceipts",
+                      //       "WEEKLY_PLANNING_MATRIX.onWater",
+                      //       "WEEKLY_PLANNING_MATRIX.netClosingInv",
+                      //       "WEEKLY_PLANNING_MATRIX.wosOnForecast",
+                      //       "WEEKLY_PLANNING_MATRIX.incomingRec",
+                      //       "WEEKLY_PLANNING_MATRIX.totalContainerRecommendation",
+                      //       "WEEKLY_PLANNING_MATRIX.totalContainerWeeklyReceipts",
+                      //     ],
+                      //     dimensions: [
+                      //       "WEEKLY_PLANNING_MATRIX.metric",
+                      //       "WEEKLY_PLANNING_MATRIX.week",
+                      //     ],
+                      //     filters: [
+                      //       {
+                      //         member: "WEEKLY_PLANNING_MATRIX.week",
+                      //         operator: "equals",
+                      //         values: ["Week 3"],
+                      //       },
+                      //     ],
+                      //     timeDimensions: [],
+                      //     order: { "WEEKLY_PLANNING_MATRIX.metric": "asc" },
+                      //     limit: 100,
+                      //   },
+                      // },
+                    },
+                    {
+                      key: "week4",
+                      title: "Week 4",
+                      type: "number",
+                      width: "120px",
+                      align: "right",
+                      // filterQuery: {
+                      //   source: "cube",
+                      //   cubeQuery: {
+                      //     measures: [
+                      //       "WEEKLY_PLANNING_MATRIX.forecast",
+                      //       "WEEKLY_PLANNING_MATRIX.openOrder",
+                      //       "WEEKLY_PLANNING_MATRIX.whiInventory",
+                      //       "WEEKLY_PLANNING_MATRIX.weeklyReceipts",
+                      //       "WEEKLY_PLANNING_MATRIX.onWater",
+                      //       "WEEKLY_PLANNING_MATRIX.netClosingInv",
+                      //       "WEEKLY_PLANNING_MATRIX.wosOnForecast",
+                      //       "WEEKLY_PLANNING_MATRIX.incomingRec",
+                      //       "WEEKLY_PLANNING_MATRIX.totalContainerRecommendation",
+                      //       "WEEKLY_PLANNING_MATRIX.totalContainerWeeklyReceipts",
+                      //     ],
+                      //     dimensions: [
+                      //       "WEEKLY_PLANNING_MATRIX.metric",
+                      //       "WEEKLY_PLANNING_MATRIX.week",
+                      //     ],
+                      //     filters: [
+                      //       {
+                      //         member: "WEEKLY_PLANNING_MATRIX.week",
+                      //         operator: "equals",
+                      //         values: ["Week 4"],
+                      //       },
+                      //     ],
+                      //     timeDimensions: [],
+                      //     order: { "WEEKLY_PLANNING_MATRIX.metric": "asc" },
+                      //     limit: 100,
+                      //   },
+                      // },
+                    },
+                    {
+                      key: "week5",
+                      title: "Week 5",
+                      type: "number",
+                      width: "120px",
+                      align: "right",
+                      // filterQuery: {
+                      //   source: "cube",
+                      //   cubeQuery: {
+                      //     measures: [
+                      //       "WEEKLY_PLANNING_MATRIX.forecast",
+                      //       "WEEKLY_PLANNING_MATRIX.openOrder",
+                      //       "WEEKLY_PLANNING_MATRIX.whiInventory",
+                      //       "WEEKLY_PLANNING_MATRIX.weeklyReceipts",
+                      //       "WEEKLY_PLANNING_MATRIX.onWater",
+                      //       "WEEKLY_PLANNING_MATRIX.netClosingInv",
+                      //       "WEEKLY_PLANNING_MATRIX.wosOnForecast",
+                      //       "WEEKLY_PLANNING_MATRIX.incomingRec",
+                      //       "WEEKLY_PLANNING_MATRIX.totalContainerRecommendation",
+                      //       "WEEKLY_PLANNING_MATRIX.totalContainerWeeklyReceipts",
+                      //     ],
+                      //     dimensions: [
+                      //       "WEEKLY_PLANNING_MATRIX.metric",
+                      //       "WEEKLY_PLANNING_MATRIX.week",
+                      //     ],
+                      //     filters: [
+                      //       {
+                      //         member: "WEEKLY_PLANNING_MATRIX.week",
+                      //         operator: "equals",
+                      //         values: ["Week 5"],
+                      //       },
+                      //     ],
+                      //     timeDimensions: [],
+                      //     order: { "WEEKLY_PLANNING_MATRIX.metric": "asc" },
+                      //     limit: 100,
+                      //   },
+                      // },
+                    },
+                    {
+                      key: "week6",
+                      title: "Week 6",
+                      type: "number",
+                      width: "120px",
+                      align: "right",
+                      // filterQuery: {
+                      //   source: "cube",
+                      //   cubeQuery: {
+                      //     measures: [
+                      //       "WEEKLY_PLANNING_MATRIX.forecast",
+                      //       "WEEKLY_PLANNING_MATRIX.openOrder",
+                      //       "WEEKLY_PLANNING_MATRIX.whiInventory",
+                      //       "WEEKLY_PLANNING_MATRIX.weeklyReceipts",
+                      //       "WEEKLY_PLANNING_MATRIX.onWater",
+                      //       "WEEKLY_PLANNING_MATRIX.netClosingInv",
+                      //       "WEEKLY_PLANNING_MATRIX.wosOnForecast",
+                      //       "WEEKLY_PLANNING_MATRIX.incomingRec",
+                      //       "WEEKLY_PLANNING_MATRIX.totalContainerRecommendation",
+                      //       "WEEKLY_PLANNING_MATRIX.totalContainerWeeklyReceipts",
+                      //     ],
+                      //     dimensions: [
+                      //       "WEEKLY_PLANNING_MATRIX.metric",
+                      //       "WEEKLY_PLANNING_MATRIX.week",
+                      //     ],
+                      //     filters: [
+                      //       {
+                      //         member: "WEEKLY_PLANNING_MATRIX.week",
+                      //         operator: "equals",
+                      //         values: ["Week 6"],
+                      //       },
+                      //     ],
+                      //     timeDimensions: [],
+                      //     order: { "WEEKLY_PLANNING_MATRIX.metric": "asc" },
+                      //     limit: 100,
+                      //   },
+                      // },
+                    },
+                  ],
+                },
+              },
+            ],
+            // Main data source configuration for nested table (commented out for now)
+            // data: [
+            //   {
+            //     source: "cube",
+            //     cubeQuery: [
+            //       {
+            //         measures: [
+            //           "WEEKLY_PLANNING_MATRIX.forecast",
+            //           "WEEKLY_PLANNING_MATRIX.openOrder",
+            //           "WEEKLY_PLANNING_MATRIX.whiInventory",
+            //           "WEEKLY_PLANNING_MATRIX.weeklyReceipts",
+            //           "WEEKLY_PLANNING_MATRIX.onWater",
+            //           "WEEKLY_PLANNING_MATRIX.netClosingInv",
+            //           "WEEKLY_PLANNING_MATRIX.wosOnForecast",
+            //           "WEEKLY_PLANNING_MATRIX.incomingRec",
+            //           "WEEKLY_PLANNING_MATRIX.totalContainerRecommendation",
+            //           "WEEKLY_PLANNING_MATRIX.totalContainerWeeklyReceipts",
+            //         ],
+            //         dimensions: [
+            //           "WEEKLY_PLANNING_MATRIX.itemNumber",
+            //           "WEEKLY_PLANNING_MATRIX.itemName",
+            //           "WEEKLY_PLANNING_MATRIX.type",
+            //           "WEEKLY_PLANNING_MATRIX.targetWos",
+            //           "WEEKLY_PLANNING_MATRIX.supplierName",
+            //           "WEEKLY_PLANNING_MATRIX.metric",
+            //           "WEEKLY_PLANNING_MATRIX.week",
+            //         ],
+            //         filters: [
+            //           {
+            //             member: "WEEKLY_PLANNING_MATRIX.itemNumber",
+            //             operator: "equals",
+            //             values: ["658806980", "659265414"],
+            //           },
+            //         ],
+            //         timeDimensions: [],
+            //         order: {
+            //           "WEEKLY_PLANNING_MATRIX.itemNumber": "asc",
+            //           "WEEKLY_PLANNING_MATRIX.metric": "asc",
+            //           "WEEKLY_PLANNING_MATRIX.week": "asc",
+            //         },
+            //         limit: 1000,
+            //       },
+            //     ],
+            //   },
+            // ],
+            // Using mock data for development/testing
+            data: [
+              {
+                primaryData: {
+                  itemNumber: "658806980",
+                  itemName: "FZ GV FLNDR FIL 2LB",
+                  type: "Fish",
+                  targetWos: 12,
+                  supplierName: "Dalian Haiqing",
+                },
+                subtableData: [
+                  {
+                    metric: "Forecast",
+                    week2: "3,412",
+                    week3: "2,683",
+                    week4: "2,891",
+                    week5: "3,156",
+                    week6: "2,945",
+                  },
+                  {
+                    metric: "Open Order",
+                    week2: "584",
+                    week3: "772",
+                    week4: "650",
+                    week5: "890",
+                    week6: "720",
+                  },
+                  {
+                    metric: "WHI Inventory",
+                    week2: "720",
+                    week3: "683",
+                    week4: "750",
+                    week5: "680",
+                    week6: "710",
+                  },
+                  {
+                    metric: "Weekly Receipts",
+                    week2: "0",
+                    week3: "0",
+                    week4: "0",
+                    week5: "0",
+                    week6: "0",
+                  },
+                  {
+                    metric: "On Water",
+                    week2: "17,648",
+                    week3: "17,951",
+                    week4: "18,200",
+                    week5: "17,800",
+                    week6: "18,100",
+                  },
+                  {
+                    metric: "Net Closing Inv",
+                    week2: "16,813",
+                    week3: "4,390",
+                    week4: "3,891",
+                    week5: "4,156",
+                    week6: "3,945",
+                  },
+                  {
+                    metric: "WOS on Forecast",
+                    week2: "5.4",
+                    week3: "4.8",
+                    week4: "4.2",
+                    week5: "4.5",
+                    week6: "4.1",
+                  },
+                  {
+                    metric: "Incoming Rec",
+                    week2: "39,971",
+                    week3: "22,501",
+                    week4: "21,891",
+                    week5: "22,156",
+                    week6: "21,945",
+                  },
+                  {
+                    metric: "Total Container (Recommendation)",
+                    week2: "1",
+                    week3: "3",
+                    week4: "2",
+                    week5: "2",
+                    week6: "2",
+                  },
+                  {
+                    metric: "Total Container (Weekly Receipts)",
+                    week2: "0",
+                    week3: "0",
+                    week4: "0",
+                    week5: "0",
+                    week6: "0",
+                  },
+                ],
+                subtableConfig: {
+                  title: "Weekly Metrics",
+                  showHeader: true,
+                  expandable: true,
+                  defaultExpanded: true,
+                  columns: [
+                    {
+                      key: "metric",
+                      title: "Metric",
+                      type: "text",
+                      width: "150px",
+                      align: "left",
+                    },
+                    {
+                      key: "week2",
+                      title: "Week 2",
+                      type: "text",
+                      width: "120px",
+                      align: "center",
+                    },
+                    {
+                      key: "week3",
+                      title: "Week 3",
+                      type: "text",
+                      width: "120px",
+                      align: "center",
+                    },
+                    {
+                      key: "week4",
+                      title: "Week 4",
+                      type: "text",
+                      width: "120px",
+                      align: "center",
+                    },
+                    {
+                      key: "week5",
+                      title: "Week 5",
+                      type: "text",
+                      width: "120px",
+                      align: "center",
+                    },
+                    {
+                      key: "week6",
+                      title: "Week 6",
+                      type: "text",
+                      width: "120px",
+                      align: "center",
+                    },
+                  ],
+                },
+              },
+              {
+                primaryData: {
+                  itemNumber: "659265414",
+                  itemName: "FZ 31/40 RAW PD SHMP",
+                  type: "Raw Shrimp",
+                  targetWos: 12,
+                  supplierName: "Sandhya Aqua Exports",
+                },
+                subtableData: [
+                  {
+                    metric: "Forecast",
+                    week2: "3,888",
+                    week3: "3,030",
+                    week4: "3,250",
+                    week5: "3,450",
+                    week6: "3,100",
+                  },
+                  {
+                    metric: "Open Order",
+                    week2: "2,121",
+                    week3: "920",
+                    week4: "1,100",
+                    week5: "1,200",
+                    week6: "950",
+                  },
+                  {
+                    metric: "WHI Inventory",
+                    week2: "62",
+                    week3: "812",
+                    week4: "750",
+                    week5: "680",
+                    week6: "720",
+                  },
+                  {
+                    metric: "Weekly Receipts",
+                    week2: "0",
+                    week3: "28,256",
+                    week4: "0",
+                    week5: "0",
+                    week6: "0",
+                  },
+                  {
+                    metric: "On Water",
+                    week2: "19,265",
+                    week3: "20,737",
+                    week4: "21,000",
+                    week5: "20,500",
+                    week6: "21,200",
+                  },
+                  {
+                    metric: "Net Closing Inv",
+                    week2: "20,471",
+                    week3: "45,712",
+                    week4: "42,100",
+                    week5: "40,830",
+                    week6: "42,970",
+                  },
+                  {
+                    metric: "WOS on Forecast",
+                    week2: "4.1",
+                    week3: "7.1",
+                    week4: "6.5",
+                    week5: "6.0",
+                    week6: "6.3",
+                  },
+                  {
+                    metric: "Incoming Rec",
+                    week2: "27,424",
+                    week3: "24,700",
+                    week4: "22,100",
+                    week5: "21,830",
+                    week6: "22,970",
+                  },
+                  {
+                    metric: "Total Container (Recommendation)",
+                    week2: "2",
+                    week3: "0",
+                    week4: "0",
+                    week5: "0",
+                    week6: "0",
+                  },
+                  {
+                    metric: "Total Container (Weekly Receipts)",
+                    week2: "0",
+                    week3: "1",
+                    week4: "0",
+                    week5: "0",
+                    week6: "0",
+                  },
+                ],
+                subtableConfig: {
+                  title: "Weekly Metrics",
+                  showHeader: true,
+                  expandable: true,
+                  defaultExpanded: true,
+                  columns: [
+                    {
+                      key: "metric",
+                      title: "Metric",
+                      type: "text",
+                      width: "150px",
+                      align: "left",
+                    },
+                    {
+                      key: "week2",
+                      title: "Week 2",
+                      type: "text",
+                      width: "120px",
+                      align: "center",
+                    },
+                    {
+                      key: "week3",
+                      title: "Week 3",
+                      type: "text",
+                      width: "120px",
+                      align: "center",
+                    },
+                    {
+                      key: "week4",
+                      title: "Week 4",
+                      type: "text",
+                      width: "120px",
+                      align: "center",
+                    },
+                    {
+                      key: "week5",
+                      title: "Week 5",
+                      type: "text",
+                      width: "120px",
+                      align: "center",
+                    },
+                    {
+                      key: "week6",
+                      title: "Week 6",
+                      type: "text",
+                      width: "120px",
+                      align: "center",
+                    },
+                  ],
+                },
+              },
+            ],
+            sortable: true,
+            filterable: true,
+            pagination: {
+              enabled: false,
+            },
+            emptyMessage: "No planning data available",
+            tableStyle: {
+              headerStyle: {
+                backgroundColor: "#f8fafc",
+                textColor: "#374151",
+                fontWeight: "semibold",
+                fontSize: "14px",
+              },
+              rowStyle: {
+                backgroundColor: "#ffffff",
+                hoverBackgroundColor: "#f9fafb",
+                borderColor: "#e5e7eb",
+              },
+            },
+          },
+        },
+        position: { x: 0, y: 8, width: 12, height: 6 },
         isResizable: true,
         isDraggable: true,
         isEditable: true,

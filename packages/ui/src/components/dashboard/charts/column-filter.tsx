@@ -15,7 +15,8 @@ export interface ColumnFilterConfig {
     | "status"
     | "badge"
     | "date"
-    | "rank";
+    | "rank"
+    | "nested";
   filterable?: boolean;
   filterOptions?: Array<{ label: string; value: string | number }>;
   filterQuery?: {
