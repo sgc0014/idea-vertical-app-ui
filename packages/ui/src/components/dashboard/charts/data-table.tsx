@@ -175,10 +175,20 @@ export interface DataTableConfig {
   }>;
   columnFilters?: Record<
     string,
-    string | number | Array<string | number> | null
+    string | number | Array<string | number> | [string, string] | null
   >;
   onColumnFilterChange?: (
-    filters: Record<string, string | number | Array<string | number> | null>
+    filters: Record<
+      string,
+      string | number | Array<string | number> | [string, string] | null
+    >
+  ) => void;
+  onQueryFilterChange?: (
+    queryFilters: Array<{
+      dimension: string;
+      operator: string;
+      values: string[];
+    }>
   ) => void;
   // Table-level styling
   tableStyle?: {
@@ -757,7 +767,10 @@ export const DataTable: React.FC<DataTableProps> = ({
 }) => {
   // Use passed columnFilters if available, otherwise use local state
   const [localColumnFilters, setLocalColumnFilters] = useState<
-    Record<string, string | number | Array<string | number> | null>
+    Record<
+      string,
+      string | number | Array<string | number> | [string, string] | null
+    >
   >({});
 
   const columnFilters = config.columnFilters || localColumnFilters;
@@ -777,11 +790,15 @@ export const DataTable: React.FC<DataTableProps> = ({
   // Filter handlers
   const handleColumnFilterChange = (
     columnKey: string,
-    value: string | number | Array<string | number> | null
+    value: string | number | Array<string | number> | [string, string] | null
   ) => {
     const newFilters = { ...columnFilters, [columnKey]: value };
     setLocalColumnFilters(newFilters);
     config.onColumnFilterChange?.(newFilters);
+   
+    // Also provide the converted query format for date range filters
+    const queryFilters = convertFiltersToQuery(newFilters);
+    config.onQueryFilterChange?.(queryFilters);
   };
 
   const handleLoadMoreFilterOptions = async (
@@ -818,6 +835,54 @@ export const DataTable: React.FC<DataTableProps> = ({
       ...prev,
       [columnKey]: options,
     }));
+  };
+
+  // Helper function to convert filters to query format
+  const convertFiltersToQuery = (
+    filters: Record<
+      string,
+      string | number | Array<string | number> | [string, string] | null
+    >
+  ) => {
+    const queryFilters: Array<{
+      dimension: string;
+      operator: string;
+      values: string[];
+    }> = [];
+
+    Object.entries(filters).forEach(([columnKey, value]) => {
+      if (value === null || value === undefined) return;
+
+      // Check if this is a date range filter
+      if (
+        Array.isArray(value) &&
+        value.length === 2 &&
+        typeof value[0] === "string" &&
+        typeof value[1] === "string"
+      ) {
+        // This is a date range filter
+        queryFilters.push({
+          dimension: columnKey,
+          operator: "inDateRange",
+          values: value as string[],
+        });
+      } else if (Array.isArray(value)) {
+        // This is a multi-select filter
+        queryFilters.push({
+          dimension: columnKey,
+          operator: "equals",
+          values: value.map((v) => String(v)),
+        });
+      } else {
+        // This is a single value filter
+        queryFilters.push({
+          dimension: columnKey,
+          operator: "equals",
+          values: [String(value)],
+        });
+      }
+    });
+    return queryFilters;
   };
 
   // Filter and sort data

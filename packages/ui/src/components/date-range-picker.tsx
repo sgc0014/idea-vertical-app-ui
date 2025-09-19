@@ -25,7 +25,7 @@ import {
   ChevronDown,
   ChevronUp,
 } from "lucide-react";
-import { toast } from "@/hooks/use-toast";
+import { toast } from "../hooks/use-toast";
 
 export interface DateRangePickerProps {
   /** Click handler for applying the updates from DateRangePicker. */
@@ -48,6 +48,8 @@ export interface DateRangePickerProps {
   showDateInput?: boolean;
   /** Option for showing presets */
   showPresets?: boolean;
+  /** Option for showing className */
+  className?: string;
 }
 
 const formatDate = (date: Date, locale: string = "en-us"): string => {
@@ -108,6 +110,7 @@ export const DateRangePicker: FC<DateRangePickerProps> = ({
   showCompare = true,
   showDateInput = true,
   showPresets = true,
+  className,
 }): React.JSX.Element => {
   const [isOpen, setIsOpen] = useState(false);
 
@@ -139,6 +142,12 @@ export const DateRangePicker: FC<DateRangePickerProps> = ({
   const [isSmallScreen, setIsSmallScreen] = useState(
     typeof window !== "undefined" ? window.innerWidth < 960 : false
   );
+  //auto close if both range s
+  useEffect(() => {
+    if (range.from && range.to) {
+      setIsOpen(false);
+    }
+  }, [range]);
 
   useEffect(() => {
     const handleResize = (): void => {
@@ -500,7 +509,7 @@ export const DateRangePicker: FC<DateRangePickerProps> = ({
                 <Calendar
                   mode="range"
                   buttonVariant="outline"
-                  className="bg-transparent border-gray-100 border rounded-md shadow-md"
+                  className={`bg-transparent border-gray-100 border rounded-md shadow-md ${className}`}
                   onSelect={(value: { from?: Date; to?: Date } | undefined) => {
                     setRange((prev): any => {
                       // If both from and to are already selected, treat any new date click as starting a new range

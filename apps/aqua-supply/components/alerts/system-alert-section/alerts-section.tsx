@@ -8,7 +8,7 @@ import {
 } from "@workspace/ui/components/select/select";
 import { Tabs, TabsList, TabsTrigger } from "@workspace/ui/components/tabs";
 import { AlertCircle, Bell, Grid3X3, Loader2 } from "lucide-react";
-import { DateRangePicker } from "../../ui/date-range-picker";
+import { DateRangePicker } from "@workspace/ui/components/date-range-picker";
 import AlertsPagination from "./components/alerts-pagination";
 import AlertCard from "./components/alert-card";
 import AcknowledgeButton from "./components/acknowledge-button";
@@ -55,6 +55,7 @@ export default function AlertSection() {
             showDateInput={false}
             showPresets={false}
             onUpdate={(dateRange) => setDateRange(dateRange.range)}
+            className="w-[490px]"
           />
           {/* Alerts stages dropdown */}
           <div className="w-[200px]">
