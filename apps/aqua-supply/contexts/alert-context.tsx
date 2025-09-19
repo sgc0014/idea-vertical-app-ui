@@ -25,7 +25,7 @@ import {
   useUpdateAlertStatus,
   AlertStatusFilter,
 } from "@/hooks/data-fetching/useAlerts";
-import { DateRange } from "@/components/ui/date-range-picker";
+import { DateRange } from "@workspace/ui/components/date-range-picker";
 import { formatDateTime } from "@/lib/utils";
 
 // Alert interface for the management system
