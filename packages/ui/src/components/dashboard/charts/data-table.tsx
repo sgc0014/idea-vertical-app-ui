@@ -6,6 +6,22 @@ import SuggestPODialog from "./suggest-po-dialog";
 import ExpandableCell from "./expandable-cell";
 import { getIconComponent } from "@workspace/ui/lib/icon-mapper";
 import "@workspace/ui/styles/scrollbar.module.css";
+// Types for nested table support
+export interface NestedTableData {
+  // Primary row data (spans across all sub-rows)
+  primaryData: Record<string, any>;
+  // Subtable data (array of rows for nested content)
+  subtableData: Array<Record<string, any>>;
+  // Configuration for the subtable
+  subtableConfig?: {
+    columns: DataTableColumn[];
+    title?: string;
+    showHeader?: boolean;
+    expandable?: boolean;
+    defaultExpanded?: boolean;
+  };
+}
+
 // Types for data table
 export interface DataTableColumn {
   key: string;
@@ -17,13 +33,29 @@ export interface DataTableColumn {
     | "status"
     | "badge"
     | "date"
-    | "rank";
+    | "rank"
+    | "nested"; // New type for nested tables
   sortable?: boolean;
   filterable?: boolean;
   multiSelect?: boolean; // Enable multi-select for filters
   width?: string;
   align?: "left" | "center" | "right";
   render?: (value: any, row: any, index: number) => React.ReactNode;
+  // Nested table configuration
+  nestedConfig?: {
+    // Columns for the nested subtable
+    subtableColumns: DataTableColumn[];
+    // Key to access nested data from row
+    dataKey: string;
+    // Whether to show nested table header
+    showSubtableHeader?: boolean;
+    // Whether nested content is expandable
+    expandable?: boolean;
+    // Default expanded state
+    defaultExpanded?: boolean;
+    // Custom renderer for nested content
+    renderNested?: (data: any, row: any, index: number) => React.ReactNode;
+  };
   // Expandable cell configuration
   expandable?: boolean;
   maxLength?: number;
@@ -502,6 +534,134 @@ const ActionsCell: React.FC<{
 };
 
 // Cell renderer component
+// Nested Table Row Component
+const NestedTableRow: React.FC<{
+  row: NestedTableData;
+  columns: DataTableColumn[];
+  index: number;
+  onRowClick?: (row: any, index: number) => void;
+  tableStyle?: DataTableConfig["tableStyle"];
+}> = ({ row, columns, index, onRowClick, tableStyle }) => {
+  const renderNestedTable = () => {
+    if (!row.subtableData.length) return null;
+
+    return (
+      <div className="bg-background">
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse">
+            {row.subtableConfig?.showHeader !== false && (
+              <thead>
+                <tr className="bg-muted/30">
+                  {row.subtableConfig?.columns.map((col) => (
+                    <th
+                      key={col.key}
+                      className={cn(
+                        "h-12 px-4 pt-3 pb-2 bg-muted/30 align-top font-medium text-muted-foreground [&:has([role=checkbox])]:pr-0",
+                        col.width && `w-[${col.width}]`,
+                        col.align === "center" && "text-center",
+                        col.align === "right" && "text-right",
+                        col.align === "left" && "text-left"
+                      )}
+                      style={{
+                        textAlign: col.align || "left",
+                        width: col.width || "auto",
+                      }}
+                    >
+                      <div className="text-xs font-medium text-muted-foreground uppercase tracking-wider w-full">
+                        {col.title}
+                      </div>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+            )}
+            <tbody>
+              {row.subtableData.map((subRow, subIndex) => (
+                <tr
+                  key={subIndex}
+                  className="bg-background-second transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted"
+                >
+                  {row.subtableConfig?.columns.map((col) => (
+                    <td
+                      key={col.key}
+                      className={cn(
+                        "p-4 align-middle bg-background-second [&:has([role=checkbox])]:pr-0",
+                        col.align === "center" && "text-center",
+                        col.align === "right" && "text-right",
+                        col.align === "left" && "text-left"
+                      )}
+                      style={{
+                        textAlign: col.align || "left",
+                        width: col.width || "auto",
+                      }}
+                    >
+                      <div className="flex items-center gap-2 w-full">
+                        <span className="text-sm">{subRow[col.key]}</span>
+                      </div>
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <>
+      {/* Primary row */}
+      <tr
+        className={cn(
+          "bg-background-second transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted",
+          onRowClick && "cursor-pointer"
+        )}
+        onClick={() => onRowClick?.(row.primaryData, index)}
+      >
+        {columns.map((column, colIndex) => {
+          const value = row.primaryData[column.key];
+          const isNestedColumn = column.type === "nested";
+
+          return (
+            <td
+              key={column.key}
+              className={cn(
+                "p-4 align-top bg-background-second [&:has([role=checkbox])]:pr-0",
+                column.align === "center" && "text-center",
+                column.align === "right" && "text-right",
+                column.align === "left" && "text-left"
+              )}
+              style={{
+                textAlign: column.align || "left",
+                width: column.width || "auto",
+              }}
+            >
+              {isNestedColumn ? (
+                <div className="w-full">
+                  {row.subtableConfig?.title && (
+                    <div className="text-sm font-semibold text-foreground mb-2">
+                      {row.subtableConfig.title}
+                    </div>
+                  )}
+                  {renderNestedTable()}
+                </div>
+              ) : (
+                <TableCell
+                  column={column}
+                  value={value}
+                  row={row.primaryData}
+                  index={index}
+                />
+              )}
+            </td>
+          );
+        })}
+      </tr>
+    </>
+  );
+};
+
 const TableCell: React.FC<{
   column: DataTableColumn;
   value: any;
@@ -1145,35 +1305,58 @@ export const DataTable: React.FC<DataTableProps> = ({
                       </td>
                     </tr>
                   ) : (
-                    paginatedData.map((row, index) => (
-                      <tr
-                        key={index}
-                        className={cn(
-                          "bg-background-second transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted",
-                          config.onRowClick && "cursor-pointer"
-                        )}
-                        onClick={() => handleRowClick(row, index)}
-                      >
-                        {config.columns.map((column) => (
-                          <TableCell
-                            key={column.key}
-                            column={column}
-                            value={row[column.key]}
-                            row={row}
+                    paginatedData.map((row, index) => {
+                      // Check if this is nested table data
+                      const isNestedData =
+                        row &&
+                        typeof row === "object" &&
+                        "primaryData" in row &&
+                        "subtableData" in row;
+
+                      if (isNestedData) {
+                        return (
+                          <NestedTableRow
+                            key={index}
+                            row={row as NestedTableData}
+                            columns={config.columns}
                             index={index}
+                            onRowClick={config.onRowClick}
+                            tableStyle={config.tableStyle}
                           />
-                        ))}
-                        {/* Actions Column */}
-                        {config.actions?.enabled && (
-                          <ActionsCell
-                            key={`actions-${index}`}
-                            actions={config.actions}
-                            row={row}
-                            index={index}
-                          />
-                        )}
-                      </tr>
-                    ))
+                        );
+                      }
+
+                      // Regular row rendering
+                      return (
+                        <tr
+                          key={index}
+                          className={cn(
+                            "bg-background-second transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted",
+                            config.onRowClick && "cursor-pointer"
+                          )}
+                          onClick={() => handleRowClick(row, index)}
+                        >
+                          {config.columns.map((column) => (
+                            <TableCell
+                              key={column.key}
+                              column={column}
+                              value={row[column.key]}
+                              row={row}
+                              index={index}
+                            />
+                          ))}
+                          {/* Actions Column */}
+                          {config.actions?.enabled && (
+                            <ActionsCell
+                              key={`actions-${index}`}
+                              actions={config.actions}
+                              row={row}
+                              index={index}
+                            />
+                          )}
+                        </tr>
+                      );
+                    })
                   )}
                 </tbody>
               </table>
