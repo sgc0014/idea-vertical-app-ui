@@ -3,7 +3,9 @@ import { MainResponse } from "./types";
 import { useQuery } from "@tanstack/react-query";
 
 export type LifeCycleChartAnomaliesResponse = {
-  response: string;
+  recommended_actions: string[];
+  potential_causes: string[];
+  issue: string;
 };
 
 // Get lifecycle chart anomalies

@@ -1,5 +1,5 @@
+import { RecommendationComponent } from "@/components/recommendation-component";
 import LoadingBar from "@/components/ui/loading-bar";
-import { StreamingMarkdownRenderer } from "@/components/ui/markdown-renderer";
 import { useLifeCycleChartRecommendation } from "@/hooks/data-fetching/useGetAIRecommendation";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@workspace/ui/lib/utils";
@@ -44,11 +44,7 @@ export const AiRecommendationStream = ({
     >
       {" "}
       {!isLoadingRecommendation ? (
-        <StreamingMarkdownRenderer
-          content={anamolyData?.data?.response ?? ""}
-          showCopyButton={false}
-          allowCompleteHeight={allowAnalysisToExpand}
-        />
+        <RecommendationComponent data={anamolyData?.data} />
       ) : (
         <LoadingBar loading={true} endProgress={85} />
       )}
