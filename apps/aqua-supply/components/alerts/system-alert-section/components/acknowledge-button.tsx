@@ -17,7 +17,6 @@ export default function AcknowledgeButton({
   className = "",
 }: AcknowledgeButtonProps) {
   const isAcknowledged = alert?.status?.toLowerCase() === "acknowledged";
-
   if (isAcknowledged) {
     return (
       <Tooltip message="Unmark">

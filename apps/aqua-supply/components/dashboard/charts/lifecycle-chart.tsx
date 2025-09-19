@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { cn } from "@workspace/ui/lib/utils";
 import {
   smartFormat,
@@ -81,6 +81,8 @@ export interface LifecycleChartConfig {
     filterLabel: string,
     options: Array<{ label: string; value: string }>
   ) => void;
+  // Callback to refetch recommendations data
+  onRefetchRecommendations?: () => void;
   // Recommendations configuration
   recommendations?: {
     title?: string;
@@ -445,28 +447,36 @@ const LifecycleAnomalies: React.FC<{
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
+  // Local state for anomalies with updated status
+  const [localAnomalies, setLocalAnomalies] = useState<AnomalyData[]>([]);
+
   const handleAccordionChange = (value: string) => {
     setLifecycleAnomaliesAccordionOpen(value === "item-1");
   };
 
-  // Calculate pagination values
-  const totalCount = data?.anomalyCount || 0;
+  // Calculate pagination values based on local anomalies
+  const totalCount = localAnomalies.length || 0;
   const totalPages = Math.ceil(totalCount / pageSize);
   const hasNextPage = currentPage < totalPages;
   const hasPreviousPage = currentPage > 1;
 
-  // Get paginated anomalies
+  // Sync local anomalies with data prop
+  useEffect(() => {
+    if (data?.anomalies) {
+      setLocalAnomalies(data.anomalies);
+    }
+  }, [data?.anomalies]);
+
+  // Get paginated anomalies from local state
   const paginatedAnomalies = useMemo(() => {
-    if (!data?.anomalies) return [];
+    if (!localAnomalies || localAnomalies.length === 0) return [];
 
     const startIndex = (currentPage - 1) * pageSize;
     const endIndex = startIndex + pageSize;
-    return data.anomalies.slice(startIndex, endIndex);
-  }, [data?.anomalies, currentPage, pageSize]);
+    return localAnomalies.slice(startIndex, endIndex);
+  }, [localAnomalies, currentPage, pageSize]);
 
-  console.log("paginatedAnomalies", paginatedAnomalies);
-
-  // Reset to first page when data changes
+  // Reset to first page when data changes (only when new data is loaded, not when status updates)
   useEffect(() => {
     setCurrentPage(1);
   }, [data?.anomalyCount]);
@@ -480,6 +490,27 @@ const LifecycleAnomalies: React.FC<{
     setCurrentPage(1); // Reset to first page when page size changes
   };
 
+  // Custom acknowledge handler that updates local anomalies status
+  const handleAcknowledge = useCallback(
+    (alert: any, status: any) => {
+      acknowledgeAlert(alert, status);
+
+      // Update local anomalies status immediately
+      setLocalAnomalies((prevAnomalies) =>
+        prevAnomalies.map((anomaly) => {
+          const anomalyId = anomaly["ANOMALY_NUMBER.id"];
+          if (anomalyId === alert.id) {
+            return {
+              ...anomaly,
+              "ANOMALY_NUMBER.status": status.toUpperCase(),
+            };
+          }
+          return anomaly;
+        })
+      );
+    },
+    [acknowledgeAlert]
+  );
   return (
     <div>
       <Accordion
@@ -526,15 +557,7 @@ const LifecycleAnomalies: React.FC<{
                         <AcknowledgeButton
                           alert={transformAnomalyToAlert(anomaly)}
                           isUpdatingStatus={isUpdatingStatus}
-                          onAcknowledge={(alert, status) => {
-                            console.log(
-                              "alert",
-                              alert,
-                              transformAnomalyToAlert(anomaly)
-                            );
-                            console.log("status", status);
-                            acknowledgeAlert(alert, status);
-                          }}
+                          onAcknowledge={handleAcknowledge}
                         />
                       }
                     />
@@ -645,7 +668,6 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
   style,
 }) => {
   const { setLifecycleAnomaliesAccordionOpen } = useDashboardStore();
-
   const [filterValues, setFilterValues] = useState<Record<string, string>>(
     () => {
       // Initialize with empty values - let user choose

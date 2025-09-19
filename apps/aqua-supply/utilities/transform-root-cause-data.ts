@@ -51,6 +51,7 @@ export function transformAnomalyToAlert(anomalyData: AnomalyData): Alert {
     acknowledged,
     customer_po: anomalyData["ANOMALY_NUMBER.customer_po"],
     product_sku: anomalyData["ANOMALY_NUMBER.sku"],
+    status: anomalyData["ANOMALY_NUMBER.status"],
   };
 }
 
