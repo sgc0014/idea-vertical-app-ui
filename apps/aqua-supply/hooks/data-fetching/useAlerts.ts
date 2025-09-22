@@ -692,7 +692,7 @@ export const useActiveAlerts = (filters?: {
           values: mapProcessStageToStageTypes(processStage),
         },
         {
-          member: "ANOMALY_NUMBER.updated_at",
+          member: "ANOMALY_NUMBER.source_created_at",
           operator: "inDateRange",
           values: dateRangeValues,
         },
@@ -759,7 +759,7 @@ export const useActiveAlerts = (filters?: {
           values: mapProcessStageToStageTypes(processStage),
         },
         {
-          member: "ANOMALY_NUMBER.updated_at",
+          member: "ANOMALY_NUMBER.source_created_at",
           operator: "inDateRange",
           values: dateRangeValues,
         },
