@@ -25,14 +25,14 @@ import {
   useUpdateAlertStatus,
   AlertStatusFilter,
 } from "@/hooks/data-fetching/useAlerts";
-import { DateRange } from "@/components/ui/date-range-picker";
+import { DateRange } from "@workspace/ui/components/date-range-picker";
 import { formatDateTime } from "@/lib/utils";
 
 // Alert interface for the management system
 export interface AlertStageOptionsType {
   label: string;
   value: string;
-  icon: React.ComponentType<{ className?: string }>;
+  icon?: React.ComponentType<{ className?: string }>;
 }
 export interface Alert {
   id: string;

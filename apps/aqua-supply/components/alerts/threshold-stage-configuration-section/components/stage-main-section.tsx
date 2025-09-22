@@ -28,17 +28,26 @@ const StageMainSection = memo(({ stage }: StageMainSectionProps) => {
       </p>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-        {stage.fields.map((field) => (
-          <div key={field.id} className="col-span-1">
-            <FieldRenderer
-              field={field}
-              value={stageMain[stage.id]?.[field.id] ?? ""}
-              onChange={(value) => handleFieldChange(stage.id, field.id, value)}
-              error={validationErrors[stage.id]?.[field.id]}
-              showLabel={false}
-            />
-          </div>
-        ))}
+        {stage.fields.map((field) => {
+          console.log("field", field);
+
+          return (
+            <div
+              key={field.id}
+              className={`${field.id.includes("sku") || field.id.includes("species") ? "col-span-2" : "col-span-1"}`}
+            >
+              <FieldRenderer
+                field={field}
+                value={stageMain[stage.id]?.[field.id] ?? ""}
+                onChange={(value) =>
+                  handleFieldChange(stage.id, field.id, value)
+                }
+                error={validationErrors[stage.id]?.[field.id]}
+                showLabel={false}
+              />
+            </div>
+          );
+        })}
       </div>
 
       {/* Validation errors for main fields */}
@@ -63,7 +72,7 @@ const StageMainSection = memo(({ stage }: StageMainSectionProps) => {
             ) : (
               <Plus className="h-4 w-4 mr-2" />
             )}
-            {isValidationLoading ? "Adding..." : action.label}
+            {isValidationLoading ? "Adding..." : "Add"}
           </Button>
         ))}
       </div>

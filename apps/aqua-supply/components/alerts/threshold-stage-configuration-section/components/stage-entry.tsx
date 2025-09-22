@@ -88,7 +88,10 @@ const StageEntry = memo(
                 const val = entry[field.id] ?? "";
                 const err = validationErrors[stageId]?.[`${field.id}`] || "";
                 return (
-                  <div key={field.id} className="col-span-1">
+                  <div
+                    key={field.id}
+                    className={`${field.id === "sku" ? "col-span-2" : "col-span-1"}`}
+                  >
                     <FieldRenderer
                       field={field}
                       value={val}

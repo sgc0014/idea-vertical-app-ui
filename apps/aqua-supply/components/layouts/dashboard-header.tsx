@@ -218,8 +218,8 @@ export default function DashboardHeader() {
   };
 
   return (
-    <header className="bg-background-second shadow-sm relative border-b border-gray-200 px-6 py-4 z-20">
-      <div className="flex items-center justify-between container mx-auto">
+    <header className="bg-background-second shadow-sm relative border-b border-gray-200 px-8 py-4 z-20">
+      <div className="flex items-center justify-between w-[95%] max-w-[1584px] mx-auto">
         <BrandingSection />
         <NavigationSection
           activePath={activePath}

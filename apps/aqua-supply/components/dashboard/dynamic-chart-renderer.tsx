@@ -969,7 +969,17 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                 if (existingFilter) {
                   // Update existing filter
                   if (Array.isArray(filterValue)) {
-                    existingFilter.operator = "in";
+                    // Check if this is a date range filter (array with 2 date strings)
+                    const isDateRange =
+                      filterValue.length === 2 &&
+                      typeof filterValue[0] === "string" &&
+                      typeof filterValue[1] === "string" &&
+                      /^\d{4}-\d{2}-\d{2}$/.test(filterValue[0]) &&
+                      /^\d{4}-\d{2}-\d{2}$/.test(filterValue[1]);
+
+                    existingFilter.operator = isDateRange
+                      ? "inDateRange"
+                      : "in";
                     existingFilter.values = filterValue;
                   } else {
                     existingFilter.operator = "equals";
@@ -978,9 +988,17 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                 } else {
                   // Add new filter
                   if (Array.isArray(filterValue)) {
+                    // Check if this is a date range filter (array with 2 date strings)
+                    const isDateRange =
+                      filterValue.length === 2 &&
+                      typeof filterValue[0] === "string" &&
+                      typeof filterValue[1] === "string" &&
+                      /^\d{4}-\d{2}-\d{2}$/.test(filterValue[0]) &&
+                      /^\d{4}-\d{2}-\d{2}$/.test(filterValue[1]);
+
                     appliedFilters.push({
                       member: cubeDimension,
-                      operator: "in",
+                      operator: isDateRange ? "inDateRange" : "in",
                       values: filterValue, // Don't wrap in array if it's already an array
                     });
                   } else {
@@ -1444,7 +1462,17 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                 if (existingFilter) {
                   // Update existing filter
                   if (Array.isArray(filterValue)) {
-                    existingFilter.operator = "in";
+                    // Check if this is a date range filter (array with 2 date strings)
+                    const isDateRange =
+                      filterValue.length === 2 &&
+                      typeof filterValue[0] === "string" &&
+                      typeof filterValue[1] === "string" &&
+                      /^\d{4}-\d{2}-\d{2}$/.test(filterValue[0]) &&
+                      /^\d{4}-\d{2}-\d{2}$/.test(filterValue[1]);
+
+                    existingFilter.operator = isDateRange
+                      ? "inDateRange"
+                      : "in";
                     existingFilter.values = filterValue;
                   } else {
                     existingFilter.operator = "equals";
@@ -1453,9 +1481,17 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                 } else {
                   // Add new filter
                   if (Array.isArray(filterValue)) {
+                    // Check if this is a date range filter (array with 2 date strings)
+                    const isDateRange =
+                      filterValue.length === 2 &&
+                      typeof filterValue[0] === "string" &&
+                      typeof filterValue[1] === "string" &&
+                      /^\d{4}-\d{2}-\d{2}$/.test(filterValue[0]) &&
+                      /^\d{4}-\d{2}-\d{2}$/.test(filterValue[1]);
+
                     appliedFilters.push({
                       member: cubeDimension,
-                      operator: "in",
+                      operator: isDateRange ? "inDateRange" : "in",
                       values: filterValue, // Don't wrap in array if it's already an array
                     });
                   } else {
@@ -2247,7 +2283,6 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
           if (!column?.filterQuery) {
             return { options: [], hasMore: false, total: 0 };
           }
-
           // Execute the filter query
           if (
             column.filterQuery.source === "cube" &&
@@ -2408,7 +2443,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         onColumnFilterChange: (
           filters: Record<
             string,
-            string | number | Array<string | number> | null
+            string | number | Array<string | number> | [string, string] | null
           >
         ) => {
           // Update column filters state - this will trigger useCubeQueries to re-run

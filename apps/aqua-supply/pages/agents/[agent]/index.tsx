@@ -17,7 +17,7 @@ export default function AgentPage() {
 
 AgentPage.getLayout = function getLayout(page: ReactElement) {
   return (
-    <DashboardLayout className="flex flex-col h-screen w-full overflow-hidden min-h-full">
+    <DashboardLayout centerChildren={true}>
       <div className="flex w-full flex-1 gap-3 overflow-hidden">
         <div className="h-full z-0">
           <AIHubSidebar />
