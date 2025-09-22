@@ -72,7 +72,7 @@ const StageMainSection = memo(({ stage }: StageMainSectionProps) => {
             ) : (
               <Plus className="h-4 w-4 mr-2" />
             )}
-            {isValidationLoading ? "Adding..." : action.label}
+            {isValidationLoading ? "Adding..." : "Add"}
           </Button>
         ))}
       </div>
