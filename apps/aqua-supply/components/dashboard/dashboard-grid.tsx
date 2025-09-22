@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useMemo } from "react";
+import React, { useState, useCallback, useMemo, useEffect } from "react";
 import { Responsive, WidthProvider } from "react-grid-layout";
 import { cn } from "@workspace/ui/lib/utils";
 import {
@@ -56,7 +56,10 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
   const [selectedWidget, setSelectedWidget] = useState<string | null>(null);
   const [drilldownConfig, setDrilldownConfig] = useState<any>(null);
   const [isDrilldownOpen, setIsDrilldownOpen] = useState(false);
-  const { lifecycleAnomaliesAccordionOpen } = useDashboardStore();
+  const {
+    lifecycleAnomaliesAccordionOpen,
+    setLifecycleAnomaliesAccordionOpen,
+  } = useDashboardStore();
 
   const handleWidgetClick = useCallback(
     (widgetId: string) => {
@@ -84,6 +87,10 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
     },
     [onWidgetDelete]
   );
+
+  useEffect(() => {
+    return () => setLifecycleAnomaliesAccordionOpen(false);
+  }, [setLifecycleAnomaliesAccordionOpen]);
 
   // Convert widgets to react-grid-layout format
   const layout = useMemo(() => {

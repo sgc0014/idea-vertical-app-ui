@@ -9,7 +9,6 @@ import {
   Content,
   Arrow,
 } from "@radix-ui/react-tooltip";
-import { MessageSquare } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/router";
 
