@@ -154,6 +154,7 @@ export default {
       boxShadow: {
         "soft-1": "0px 1px 3px 0px #1018281A",
         "soft-2": "0px 1px 2px -1px #0000001A",
+        custom: "0 4px 20px #3541ED1B",
       },
       container: {
         center: true,

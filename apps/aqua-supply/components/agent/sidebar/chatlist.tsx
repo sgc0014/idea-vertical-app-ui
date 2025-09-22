@@ -34,7 +34,6 @@ const ListItem = ({ agent }: { agent: Agent }) => {
                 )}
               >
                 <div className="flex items-center gap-2">
-                  <MessageSquare className="min-w-4 h-4" />
                   <h3
                     className={cn(
                       `font-medium text-sm ${agentId === agent.id ? "text-primary" : ""} truncate`

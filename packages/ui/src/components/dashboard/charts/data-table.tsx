@@ -331,7 +331,7 @@ const SortableHeader: React.FC<{
       onClick={handleSort}
       disabled={!column.sortable}
       className={cn(
-        "flex items-start gap-1 text-xs font-medium text-muted-foreground uppercase tracking-wider w-full text-left",
+        "flex items-start gap-1 text-xs font-medium text-text uppercase tracking-wider w-full text-left",
         column.align === "center" && "justify-center text-center",
         column.align === "right" && "justify-end text-right",
         column.align === "left" && "justify-start text-left",
@@ -346,9 +346,7 @@ const SortableHeader: React.FC<{
           <svg
             className={cn(
               "w-3 h-3",
-              sortDirection === "asc"
-                ? "text-blue-600"
-                : "text-muted-foreground"
+              sortDirection === "asc" ? "text-blue-600" : "text-text"
             )}
             fill="currentColor"
             viewBox="0 0 20 20"
@@ -362,9 +360,7 @@ const SortableHeader: React.FC<{
           <svg
             className={cn(
               "w-3 h-3 -mt-1",
-              sortDirection === "desc"
-                ? "text-blue-600"
-                : "text-muted-foreground"
+              sortDirection === "desc" ? "text-blue-600" : "text-text"
             )}
             fill="currentColor"
             viewBox="0 0 20 20"
@@ -1089,7 +1085,7 @@ export const DataTable: React.FC<DataTableProps> = ({
     return (
       <div
         className={cn(
-          "rounded-lg overflow-hidden border border-border p-4",
+          "rounded-2xl overflow-hidden border border-border p-4",
           className
         )}
         style={style}
@@ -1117,7 +1113,7 @@ export const DataTable: React.FC<DataTableProps> = ({
   return (
     <div
       className={cn(
-        "rounded-lg border border-border shadow-sm h-full flex flex-col", // Fill parent and use flex layout
+        "rounded-2xl border border-border shadow-sm h-full flex flex-col bg-background-second", // Fill parent and use flex layout
         className
       )}
       style={{
@@ -1126,7 +1122,7 @@ export const DataTable: React.FC<DataTableProps> = ({
     >
       {/* Header */}
       {(config.title || config.subtitle) && (
-        <div className="px-4 py-3 rounded-lg border-b border-border bg-background-second">
+        <div className="px-4 py-3 rounded-t-2xl bg-background-second">
           <div className="flex items-center gap-2">
             {config.titleIcon ? (
               (() => {
@@ -1183,8 +1179,8 @@ export const DataTable: React.FC<DataTableProps> = ({
       )}
 
       {/* Table */}
-      <div className="mt-0 flex flex-col flex-1 min-h-0">
-        <div className="rounded-md border border-border bg-background-second flex flex-col flex-1 min-h-[450px]">
+      <div className="mt-0 flex flex-col flex-1 min-h-0 p-3 pt-0">
+        <div className="bg-background-second flex flex-col flex-1 min-h-[450px]">
           {/* Single Horizontal Scroll Container for Header and Body */}
           <div className={cn("flex-1 min-h-0 overflow-auto scrollbarStyle")}>
             <div className="min-w-full">
@@ -1196,12 +1192,12 @@ export const DataTable: React.FC<DataTableProps> = ({
               >
                 <thead className="bg-muted/30 sticky top-0 z-10">
                   {/* Column Title Row */}
-                  <tr className="bg-background-second">
+                  <tr className="bg-gray-200">
                     {config.columns.map((column, index) => (
                       <th
                         key={column.key}
                         className={cn(
-                          "h-12 px-4 pt-3 pb-2 bg-background-second align-top font-medium text-muted-foreground bg-muted/30 [&:has([role=checkbox])]:pr-0",
+                          "h-12 px-3 pt-3 pb-2 bg-background-second align-top font-medium text-muted-foreground bg-muted/30 [&:has([role=checkbox])]:pr-0",
                           column.align === "center" && "text-center",
                           column.align === "right" && "text-right",
                           column.align === "left" && "text-left",
@@ -1221,15 +1217,41 @@ export const DataTable: React.FC<DataTableProps> = ({
                         }}
                       >
                         {column.sortable ? (
-                          <SortableHeader
-                            column={column}
-                            currentSort={sortConfig || undefined}
-                            onSort={handleSort}
-                          />
+                          <div className="flex items-start gap-2">
+                            {column.filterable && (
+                              <ColumnFilter
+                                column={{
+                                  key: column.key,
+                                  title: column.title,
+                                  type: column.type,
+                                  filterable: column.filterable,
+                                  multiSelect: column.multiSelect,
+                                  filterOptions: filterOptions[column.key],
+                                  filterQuery: column.filterQuery,
+                                }}
+                                currentValue={
+                                  columnFilters[column.key] || undefined
+                                }
+                                onFilterChange={handleColumnFilterChange}
+                                onLoadMoreFilterOptions={
+                                  handleLoadMoreFilterOptions
+                                }
+                                onFilterOptionsUpdate={
+                                  handleFilterOptionsUpdate
+                                }
+                                loading={config.loading}
+                              />
+                            )}
+                            <SortableHeader
+                              column={column}
+                              currentSort={sortConfig || undefined}
+                              onSort={handleSort}
+                            />
+                          </div>
                         ) : (
                           <div
                             className={cn(
-                              "text-xs font-medium text-muted-foreground uppercase tracking-wider w-full",
+                              "text-xs font-medium text-text uppercase tracking-wider w-full",
                               column.align === "center" && "text-center",
                               column.align === "right" && "text-right",
                               column.align === "left" && "text-left",
@@ -1264,67 +1286,6 @@ export const DataTable: React.FC<DataTableProps> = ({
                   </tr>
 
                   {/* Filter Row */}
-                  {config.filterable && (
-                    <tr className="bg-muted">
-                      {config.columns.map((column, index) => (
-                        <th
-                          key={`filter-${column.key}`}
-                          className={cn(
-                            "h-10 px-4 bg-muted align-middle [&:has([role=checkbox])]:pr-0",
-                            column.align === "center" && "text-center",
-                            column.align === "right" && "text-right",
-                            column.align === "left" && "text-left",
-                            !column.align && "text-left",
-                            index === 0 && "rounded-tl-md",
-                            index === config.columns.length - 1 &&
-                              !config.actions?.enabled &&
-                              "rounded-tr-md"
-                          )}
-                          style={{
-                            width: column.width || "auto",
-                            textAlign: column.align || "left",
-                          }}
-                        >
-                          <div className="flex flex-col gap-2">
-                            <ColumnFilter
-                              column={{
-                                key: column.key,
-                                title: column.title,
-                                type: column.type,
-                                filterable: column.filterable,
-                                multiSelect: column.multiSelect,
-                                filterOptions: filterOptions[column.key],
-                                filterQuery: column.filterQuery,
-                              }}
-                              currentValue={
-                                columnFilters[column.key] || undefined
-                              }
-                              onFilterChange={handleColumnFilterChange}
-                              onLoadMoreFilterOptions={
-                                handleLoadMoreFilterOptions
-                              }
-                              onFilterOptionsUpdate={handleFilterOptionsUpdate}
-                              loading={config.loading}
-                            />
-                          </div>
-                        </th>
-                      ))}
-                      {/* Actions Column Filter (empty) */}
-                      {config.actions?.enabled && (
-                        <th
-                          className={cn(
-                            "h-10 px-4 bg-muted align-middle [&:has([role=checkbox])]:pr-0 text-center rounded-tr-md"
-                          )}
-                          style={{
-                            width: config.actions.width || "120px",
-                            textAlign: "center",
-                          }}
-                        >
-                          {/* Empty filter cell for actions column */}
-                        </th>
-                      )}
-                    </tr>
-                  )}
                 </thead>
                 <tbody className="bg-background divide-y divide-border/60">
                   {config.loading ? (

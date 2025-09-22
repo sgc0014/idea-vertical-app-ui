@@ -310,7 +310,7 @@ const LifecycleCard: React.FC<{
 
   return (
     <div
-      className="rounded-lg p-1 border border-border relative bg-background overflow-hidden"
+      className="rounded-2xl p-1 border border-border relative bg-background overflow-hidden"
       style={{
         opacity: 0,
         transform: "translateY(20px)",
@@ -319,7 +319,7 @@ const LifecycleCard: React.FC<{
     >
       {/* Header Section with Colored Background */}
       <div
-        className="p-3 text-white relative rounded-lg mb-4"
+        className="p-3 text-white relative rounded-2xl mb-4"
         style={{ backgroundColor: backgroundColor }}
       >
         {/* Process Step Number */}
@@ -735,7 +735,7 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
     >
       {/* Container with background */}
       <div
-        className="bg-background-second rounded-xl h-full border p-4 relative overflow-visible"
+        className="bg-background-second rounded-2xl h-full border p-4 relative overflow-visible"
         style={{
           borderColor:
             config.lifecycleConfig?.borderColor || "hsl(var(--border))",

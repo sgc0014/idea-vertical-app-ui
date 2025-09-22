@@ -436,31 +436,23 @@ export const ColumnFilter: React.FC<ColumnFilterProps> = ({
       <button
         onClick={() => setIsOpen(!isOpen)}
         className={cn(
-          "flex items-center gap-1 px-2 py-1 rounded text-xs transition-colors",
+          "relative flex items-center gap-1 rounded text-xs transition-colors pt-[2px]",
           hasActiveFilter
             ? "bg-blue-100 dark:bg-background-second text-blue-700 dark:text-blue-500 border border-blue-300"
             : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
         )}
         title={`Filter ${column.title}`}
       >
-        <Filter className="w-3 h-3" />
+        <Filter className="w-4 h-4 text-text" />
         {hasActiveFilter && (
-          <span className="text-xs font-medium">
+          <span className="absolute -top-1 -right-1 bg-blue-600 text-white text-[8px] font-bold rounded-full w-4 h-4 flex items-center justify-center leading-none">
             {isDateColumn
-              ? tempDateRange
-                ? ``
-                : ""
+              ? ""
               : column.multiSelect
-                ? `${tempSelectedValues.length} selected`
-                : typeof normalizedCurrentValue === "string" &&
-                    normalizedCurrentValue.length > 10
-                  ? `${normalizedCurrentValue.substring(0, 10)}...`
-                  : normalizedCurrentValue}
+                ? tempSelectedValues.length
+                : 1}
           </span>
         )}
-        <ChevronDown
-          className={cn("w-3 h-3 transition-transform", isOpen && "rotate-180")}
-        />
       </button>
 
       {/* Filter Dropdown */}

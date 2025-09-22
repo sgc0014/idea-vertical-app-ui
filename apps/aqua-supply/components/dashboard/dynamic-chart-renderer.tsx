@@ -2514,7 +2514,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       return (
         <div
           ref={containerRef}
-          className="w-full h-full flex-1 flex flex-col"
+          className="w-full h-full flex-1 flex flex-col rounded-2xl"
           // style={{
           //   backgroundColor:
           //     theme === "dark" ? "hsl(var(--background))" : "#ffffff",
@@ -2558,7 +2558,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       return (
         <div
           ref={containerRef}
-          className="w-full h-full flex-1 flex flex-col"
+          className="w-full h-full flex-1 flex flex-col rounded-2xl"
           // style={{
           //   backgroundColor:
           //     theme === "dark" ? "hsl(var(--background))" : "#ffffff",
@@ -2583,7 +2583,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
   return (
     <div
       ref={containerRef}
-      className="w-full h-full flex-1 flex flex-col"
+      className="w-full h-full flex-1 flex flex-col rounded-2xl"
       // style={{
       //   backgroundColor:
       //     theme === "dark" ? "hsl(var(--background))" : "#ffffff",
