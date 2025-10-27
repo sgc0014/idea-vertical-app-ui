@@ -110,7 +110,10 @@ export default function AlertCard({
         </div>
       </div>
 
-      <p className="text-sm text-gray-500 mb-5">{alert.description}</p>
+      <p
+        className="text-sm text-gray-500 mb-5"
+        dangerouslySetInnerHTML={{ __html: alert?.description ?? "" }}
+      />
 
       <div className="flex items-center justify-end gap-2">
         <Button
