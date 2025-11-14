@@ -194,7 +194,7 @@ export default function AlertSettings({
               (r: any) => r.alert_type?.toLowerCase?.() ?? r.alert_type
             ),
             ...(config.originalRecipients || []).map(
-              (r: any) => r.alert_type?.toLowerCase?.() ?? r.alert_type
+              (r: any) => r.alert_type.toLowerCase?.() ?? r.alert_type
             ),
           ])
         ).filter(Boolean);
@@ -240,7 +240,13 @@ export default function AlertSettings({
             );
 
             if (newlyAdded.length > 0 || newlyRemoved.length > 0) {
-              unitRecipients[(alertType as string).toUpperCase()] = {
+              //UNIT KEY FORMATTING FOR SAVING TO API
+              const unitKey = (alertType as string)
+                .toLowerCase()
+                .startsWith("unit")
+                ? (alertType as string).toLowerCase().replace(/[\s-]+/g, "_")
+                : (alertType as string);
+              unitRecipients[unitKey.toUpperCase()] = {
                 add: newlyAdded,
                 remove: newlyRemoved,
               };
@@ -269,7 +275,6 @@ export default function AlertSettings({
         });
         return;
       }
-
       await saveSettings({ stages });
       resetRecipientOriginalState();
       toast({

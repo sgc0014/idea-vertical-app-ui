@@ -705,10 +705,12 @@ export function AlertProvider({ children }: { children: ReactNode }) {
             });
           }
         });
-
         // Dynamic unit types (any key that matches unit_* pattern)
         Object.keys(stageRecipients).forEach((key) => {
-          if (key.startsWith("unit_") && !staticTypes.includes(key)) {
+          if (
+            key.toLowerCase().startsWith("unit") &&
+            !staticTypes.includes(key)
+          ) {
             recipients.push({
               alert_type: key,
               value: { add: stageRecipients[key] || [], remove: [] },

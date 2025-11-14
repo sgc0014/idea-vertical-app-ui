@@ -596,7 +596,13 @@ const UserDropdown: React.FC = () => {
               Help
             </div>
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => {}}>
+          <DropdownMenuItem
+            onClick={() => {
+              document.cookie =
+                "auth_token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+              router.push(`/auth/login`);
+            }}
+          >
             <LogOut width={16} height={16} />
             Sign Out
           </DropdownMenuItem>
