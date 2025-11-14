@@ -6,6 +6,7 @@ import { DashboardSkeleton } from "@workspace/ui/components/dashboard-skeleton";
 import { GlobalFiltersPanel } from "@/components/dashboard/global-filters-panel";
 import { useDashboardRefresh } from "@workspace/ui/hooks/data-fetching/useDashboardRefresh";
 import { useDashboardStore } from "@workspace/ui/context/dashboard-context";
+import { formatDateToIST } from "@/utilities/date-format-utils";
 
 export default function DashboardsPage() {
   const { manifests, loading } = useDashboards();
@@ -30,22 +31,7 @@ export default function DashboardsPage() {
   useEffect(() => {
     if (lastUpdated) {
       const formatTime = () => {
-        const now = new Date();
-        const diff = Math.floor((now.getTime() - lastUpdated.getTime()) / 1000);
-
-        if (diff < 60) {
-          setFormattedTime("just now");
-        } else if (diff < 3600) {
-          const minutes = Math.floor(diff / 60);
-          setFormattedTime(`${minutes} minute${minutes > 1 ? "s" : ""} ago`);
-        } else {
-          const hours = lastUpdated.getHours();
-          const minutes = lastUpdated.getMinutes();
-          const ampm = hours >= 12 ? "PM" : "AM";
-          const displayHours = hours % 12 || 12;
-          const displayMinutes = minutes.toString().padStart(2, "0");
-          setFormattedTime(`${displayHours}:${displayMinutes} ${ampm}`);
-        }
+        setFormattedTime(formatDateToIST(lastUpdated));
       };
 
       formatTime();
@@ -83,7 +69,7 @@ export default function DashboardsPage() {
       {enableAutoRefresh && lastUpdated && (
         <div className="w-full flex justify-end pb-2">
           <span className="text-xs text-muted-foreground">
-            Last updated: {formattedTime}
+            Last Refreshed : {formattedTime}
           </span>
         </div>
       )}

@@ -80,8 +80,32 @@ export const useRoles = (options?: {
     ],
     queryFn: async () => {
       if (shouldFetchAll) {
-        // Fetch all roles without pagination params
-        const response = await get<any>("/roles/fetch");
+        // Fetch all roles without pagination params, but include filter params
+        const params: any = {};
+
+        // Add filter params if provided
+        if (users.length > 0) {
+          users.forEach((userId) => {
+            params.users = params.users || [];
+            params.users.push(userId);
+          });
+        }
+        if (policies.length > 0) {
+          policies.forEach((policyId) => {
+            params.policies = params.policies || [];
+            params.policies.push(policyId);
+          });
+        }
+        if (groups.length > 0) {
+          groups.forEach((groupId) => {
+            params.groups = params.groups || [];
+            params.groups.push(groupId);
+          });
+        }
+
+        const response = await get<any>("/roles/fetch", {
+          params: Object.keys(params).length > 0 ? params : undefined,
+        });
         const roles = (response.data?.data || []).map((role: any) => ({
           id: role.id,
           name: role.name,
