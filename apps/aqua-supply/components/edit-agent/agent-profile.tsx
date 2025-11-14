@@ -13,7 +13,11 @@ interface AgentProfileProps {
   isLoading?: boolean;
 }
 
-export default function AgentProfile({ agentConfig, onConfigChange, isLoading = false }: AgentProfileProps) {
+export default function AgentProfile({
+  agentConfig,
+  onConfigChange,
+  isLoading = false,
+}: AgentProfileProps) {
   const router = useRouter();
   const { data: agentResponse } = useGetAgent(router.query.agent as string);
 
@@ -53,11 +57,16 @@ export default function AgentProfile({ agentConfig, onConfigChange, isLoading = 
         <>
           {agent?.agent_icon_uri ? (
             <div className="w-10 h-10 bg-gray-100 rounded-full border border-gray-200 flex items-center justify-center">
-              <Image src={agent?.agent_icon_uri || ""} alt="Agent Icon" width={24} height={24} />
+              <Image
+                src={agent?.agent_icon_uri || ""}
+                alt="Agent Icon"
+                width={24}
+                height={24}
+              />
             </div>
           ) : (
             <div className="w-10 h-10 rounded-full overflow-hidden">
-              <LogoSvg width={40} height={40} />
+              <LogoSvg size={40} />
             </div>
           )}
         </>
@@ -76,7 +85,9 @@ export default function AgentProfile({ agentConfig, onConfigChange, isLoading = 
             className="bg-transparent"
             value={agentConfig?.description}
             rows={3}
-            onChange={(e) => onConfigChange({ ...agentConfig, description: e.target.value })}
+            onChange={(e) =>
+              onConfigChange({ ...agentConfig, description: e.target.value })
+            }
           />
         </div>
 
@@ -90,7 +101,10 @@ export default function AgentProfile({ agentConfig, onConfigChange, isLoading = 
               if (agentConfig?.config) {
                 onConfigChange({
                   ...agentConfig,
-                  config: { ...agentConfig?.config, agent_instruction: e.target.value }
+                  config: {
+                    ...agentConfig?.config,
+                    agent_instruction: e.target.value,
+                  },
                 });
               }
             }}

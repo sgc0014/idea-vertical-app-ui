@@ -24,6 +24,7 @@ import {
   Check,
   ChevronDown,
   ChevronUp,
+  X,
 } from "lucide-react";
 import { toast } from "../hooks/use-toast";
 
@@ -50,6 +51,10 @@ export interface DateRangePickerProps {
   showPresets?: boolean;
   /** Option for showing className */
   className?: string;
+  /** Require both dates to be selected before auto-closing (default: true) */
+  requireBothDates?: boolean;
+  /** Show clear button to reset dates (default: false) */
+  showClearButton?: boolean;
 }
 
 const formatDate = (date: Date, locale: string = "en-us"): string => {
@@ -61,7 +66,13 @@ const formatDate = (date: Date, locale: string = "en-us"): string => {
     : "";
 };
 
-const getDateAdjustedForTimezone = (dateInput: Date | string): Date => {
+const getDateAdjustedForTimezone = (
+  dateInput: Date | string | undefined
+): Date | undefined => {
+  if (!dateInput) {
+    return undefined;
+  }
+
   if (typeof dateInput === "string") {
     // Split the date string to get year, month, and day parts
     const parts = dateInput.split("-").map((part) => parseInt(part, 10));
@@ -76,7 +87,7 @@ const getDateAdjustedForTimezone = (dateInput: Date | string): Date => {
 };
 
 export interface DateRange {
-  from: Date;
+  from: Date | undefined;
   to: Date | undefined;
 }
 
@@ -100,7 +111,7 @@ const PRESETS: Preset[] = [
 
 /** The DateRangePicker component allows a user to select a range of dates */
 export const DateRangePicker: FC<DateRangePickerProps> = ({
-  initialDateFrom = new Date(new Date().setHours(0, 0, 0, 0)),
+  initialDateFrom,
   initialDateTo,
   initialCompareFrom,
   initialCompareTo,
@@ -111,14 +122,14 @@ export const DateRangePicker: FC<DateRangePickerProps> = ({
   showDateInput = true,
   showPresets = true,
   className,
+  requireBothDates = true,
+  showClearButton = false,
 }): React.JSX.Element => {
   const [isOpen, setIsOpen] = useState(false);
 
   const [range, setRange] = useState<DateRange>({
     from: getDateAdjustedForTimezone(initialDateFrom),
-    to: initialDateTo
-      ? getDateAdjustedForTimezone(initialDateTo)
-      : getDateAdjustedForTimezone(initialDateFrom),
+    to: getDateAdjustedForTimezone(initialDateTo),
   });
   const [rangeCompare, setRangeCompare] = useState<DateRange | undefined>(
     initialCompareFrom
@@ -142,12 +153,25 @@ export const DateRangePicker: FC<DateRangePickerProps> = ({
   const [isSmallScreen, setIsSmallScreen] = useState(
     typeof window !== "undefined" ? window.innerWidth < 960 : false
   );
-  //auto close if both range s
+
+  // Track if we just completed selecting both dates
+  const [justCompletedSelection, setJustCompletedSelection] = useState(false);
+
+  //auto close if both range dates are selected
   useEffect(() => {
-    if (range.from && range.to) {
-      setIsOpen(false);
+    if (requireBothDates) {
+      // Only close when both dates are selected AND we just completed the selection
+      if (range.from && range.to && justCompletedSelection) {
+        setIsOpen(false);
+        setJustCompletedSelection(false);
+      }
+    } else {
+      // Original behavior: close immediately when both dates are selected
+      if (range.from && range.to) {
+        setIsOpen(false);
+      }
     }
-  }, [range]);
+  }, [range, justCompletedSelection, requireBothDates]);
 
   useEffect(() => {
     const handleResize = (): void => {
@@ -226,7 +250,10 @@ export const DateRangePicker: FC<DateRangePickerProps> = ({
   const setPreset = (preset: string): void => {
     const range = getPresetRange(preset);
     setRange(range);
-    if (rangeCompare) {
+    if (requireBothDates) {
+      setJustCompletedSelection(true);
+    }
+    if (rangeCompare && range.from) {
       const rangeCompare = {
         from: new Date(
           range.from.getFullYear() - 1,
@@ -246,13 +273,15 @@ export const DateRangePicker: FC<DateRangePickerProps> = ({
   };
 
   const checkPreset = (): void => {
+    if (!range.from) return;
+
     for (const preset of PRESETS) {
       const presetRange = getPresetRange(preset.name);
 
       const normalizedRangeFrom = new Date(range.from);
       normalizedRangeFrom.setHours(0, 0, 0, 0);
       const normalizedPresetFrom = new Date(
-        presetRange.from.setHours(0, 0, 0, 0)
+        presetRange.from?.setHours(0, 0, 0, 0) ?? 0
       );
 
       const normalizedRangeTo = new Date(range.to ?? 0);
@@ -309,9 +338,23 @@ export const DateRangePicker: FC<DateRangePickerProps> = ({
     if (isOpen) {
       openedRangeRef.current = range;
       openedRangeCompareRef.current = rangeCompare;
+      setJustCompletedSelection(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
+
+  const handleClear = () => {
+    setRange({
+      from: undefined,
+      to: undefined,
+    });
+    setRangeCompare(undefined);
+    setJustCompletedSelection(false);
+    onUpdate?.({
+      range: { from: undefined, to: undefined },
+      rangeCompare: undefined,
+    });
+  };
 
   return (
     <Popover
@@ -332,23 +375,25 @@ export const DateRangePicker: FC<DateRangePickerProps> = ({
     >
       <PopoverTrigger asChild>
         <Button
-          size={"sm"}
           variant="outline"
-          className="border-gray-secondary rounded-[6px] bg-transparent w-[180px]"
+          className={`border-gray-secondary rounded-[6px] bg-transparent md:text-muted-foreground ${range.from && range.to ? "lg:w-[185px]" : "lg:w-[210px]"} md:w-[326px] `}
         >
           <div>
-            <CalendarIcon className="!w-4 !h-4" />
+            <CalendarIcon className="!w-4 !h-4 text-text" />
           </div>
-          <div className="text-right">
+          <div className="lg:text-right md:text-left flex-1">
             <div className="">
-              <div className="text-sm">{`${formatDate(range.from, locale)} - ${
+              <div className="text-sm">{`${range.from ? formatDate(range.from, locale) : "Start Date"} - ${
                 range.to != null ? formatDate(range.to, locale) : "End Date"
               }`}</div>
             </div>
             {rangeCompare != null && (
               <div className="opacity-60 text-xs -mt-1">
                 <>
-                  vs. {formatDate(rangeCompare.from, locale)}
+                  vs.{" "}
+                  {rangeCompare.from
+                    ? formatDate(rangeCompare.from, locale)
+                    : "Start Date"}
                   {rangeCompare.to != null
                     ? ` - ${formatDate(rangeCompare.to, locale)}`
                     : ""}
@@ -356,7 +401,18 @@ export const DateRangePicker: FC<DateRangePickerProps> = ({
               </div>
             )}
           </div>
-          <div className="pl-1 opacity-1  -mr-2 text-gray-900">
+          {showClearButton && (range.from || range.to) && (
+            <div
+              onClick={(e) => {
+                e.stopPropagation();
+                handleClear();
+              }}
+              className="pl-1 hover:bg-muted/50 rounded p-0.5 transition-colors"
+            >
+              <X className="!w-3 !h-3 text-gray-600 hover:text-gray-900" />
+            </div>
+          )}
+          <div className="pl-1 opacity-1 -mr-2 text-gray-900">
             {isOpen ? (
               <ChevronUp className="!w-4 !h-4 text-gray-900" />
             ) : (
@@ -377,31 +433,35 @@ export const DateRangePicker: FC<DateRangePickerProps> = ({
                       onCheckedChange={(checked: boolean) => {
                         if (checked) {
                           if (!range.to) {
-                            setRange({
-                              from: range.from,
-                              to: range.from,
-                            });
+                            if (range.from) {
+                              setRange({
+                                from: range.from,
+                                to: range.from,
+                              });
+                            }
                           }
-                          setRangeCompare({
-                            from: new Date(
-                              range.from.getFullYear(),
-                              range.from.getMonth(),
-                              range.from.getDate() - 365
-                            ),
-                            to: range.to
-                              ? new Date(
-                                  range.to.getFullYear() - 1,
-                                  range.to.getMonth(),
-                                  range.to.getDate()
-                                )
-                              : new Date(
-                                  range.from.getFullYear() - 1,
-                                  range.from.getMonth(),
-                                  range.from.getDate()
-                                ),
-                          });
-                        } else {
-                          setRangeCompare(undefined);
+                          if (range.from) {
+                            setRangeCompare({
+                              from: new Date(
+                                range.from.getFullYear(),
+                                range.from.getMonth(),
+                                range.from.getDate() - 365
+                              ),
+                              to: range.to
+                                ? new Date(
+                                    range.to.getFullYear() - 1,
+                                    range.to.getMonth(),
+                                    range.to.getDate()
+                                  )
+                                : new Date(
+                                    range.from.getFullYear() - 1,
+                                    range.from.getMonth(),
+                                    range.from.getDate()
+                                  ),
+                            });
+                          } else {
+                            setRangeCompare(undefined);
+                          }
                         }
                       }}
                       id="compare-mode"
@@ -431,7 +491,7 @@ export const DateRangePicker: FC<DateRangePickerProps> = ({
                         value={range.to}
                         onChange={(date) => {
                           const fromDate =
-                            date < range.from ? date : range.from;
+                            range.from && date < range.from ? date : range.from;
                           setRange((prevRange) => ({
                             ...prevRange,
                             from: fromDate,
@@ -493,7 +553,7 @@ export const DateRangePicker: FC<DateRangePickerProps> = ({
                     setPreset(value);
                   }}
                 >
-                  <SelectTrigger className="w-[180px] mx-auto mb-2">
+                  <SelectTrigger className="w-[185px] mx-auto mb-2">
                     <SelectValue placeholder="Select..." />
                   </SelectTrigger>
                   <SelectContent>
@@ -514,6 +574,7 @@ export const DateRangePicker: FC<DateRangePickerProps> = ({
                     setRange((prev): any => {
                       // If both from and to are already selected, treat any new date click as starting a new range
                       if (prev?.from && prev?.to) {
+                        setJustCompletedSelection(false);
                         if (
                           value?.from &&
                           value?.from !== prev?.from &&
@@ -526,7 +587,24 @@ export const DateRangePicker: FC<DateRangePickerProps> = ({
                         return { from: value?.to, to: undefined };
                       }
 
-                      // If neither 'from' nor 'to' is set, or if we're starting fresh
+                      // If requireBothDates is enabled and we only have from but no to yet
+                      if (requireBothDates && prev?.from && !prev?.to) {
+                        // If the new value has a 'to' date, we're completing the range
+                        if (value?.to) {
+                          setJustCompletedSelection(true);
+                          return { from: value?.from, to: value?.to };
+                        }
+                        // Otherwise keep the current 'from' and don't set 'to' yet
+                        return prev;
+                      }
+
+                      // For the first click when requireBothDates is enabled
+                      if (requireBothDates && !prev?.from && value?.from) {
+                        // Only set 'from', explicitly set 'to' to undefined
+                        return { from: value?.from, to: undefined };
+                      }
+
+                      // Default behavior for non-requireBothDates mode
                       return { from: value?.from, to: value?.to };
                     });
                   }}

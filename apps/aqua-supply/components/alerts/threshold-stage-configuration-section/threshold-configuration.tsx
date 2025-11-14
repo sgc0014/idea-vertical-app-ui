@@ -20,6 +20,8 @@ function ThresholdConfiguration() {
     removeDynamicEntry,
     listForStage,
     isValidationLoading,
+    hasChanges,
+    resetOriginalState,
   } = useThresholdConfiguration();
 
   const { saveStageConfig, stageSavingStates } = useAlert();
@@ -31,6 +33,7 @@ function ThresholdConfiguration() {
       setSavingSection(stageId);
       try {
         await saveStageConfig(stageId as any);
+        resetOriginalState(stageId);
         toast({
           title: "Success",
           description: `${stageId.charAt(0).toUpperCase() + stageId.slice(1)} threshold settings saved successfully`,
@@ -46,7 +49,7 @@ function ThresholdConfiguration() {
         setSavingSection(null);
       }
     },
-    [saveStageConfig]
+    [saveStageConfig, resetOriginalState]
   );
 
   // Memoize filtered entries for each stage
@@ -93,6 +96,7 @@ function ThresholdConfiguration() {
         updateDynamicEntry={updateDynamicEntry}
         saveStageThresholds={saveStageThresholds}
         isValidationLoading={isValidationLoading}
+        hasChanges={hasChanges(stage.id)}
       />
     ));
   }, [
@@ -109,6 +113,7 @@ function ThresholdConfiguration() {
     updateDynamicEntry,
     saveStageThresholds,
     isValidationLoading,
+    hasChanges,
   ]);
 
   return (

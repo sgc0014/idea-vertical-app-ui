@@ -47,6 +47,7 @@ interface EntriesTableDialogProps {
   saveStageThresholds: (stageId: string) => void;
   stageSavingStates: Record<string, boolean>;
   savingSection: string | null;
+  hasChanges: boolean;
 }
 
 const EntriesTableDialog = memo(
@@ -59,6 +60,7 @@ const EntriesTableDialog = memo(
     saveStageThresholds,
     stageSavingStates,
     savingSection,
+    hasChanges,
   }: EntriesTableDialogProps) => {
     const { validationErrors, updateDynamicEntry } =
       useThresholdConfiguration();
@@ -383,7 +385,9 @@ const EntriesTableDialog = memo(
                 disabled={
                   stageSavingStates[
                     stage.id as keyof typeof stageSavingStates
-                  ] || savingSection === stage.id
+                  ] ||
+                  savingSection === stage.id ||
+                  !hasChanges
                 }
                 variant="default"
                 size="sm"

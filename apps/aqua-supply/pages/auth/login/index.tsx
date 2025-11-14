@@ -61,8 +61,12 @@ export default function Login() {
           });
         },
         onError: (error) => {
-          // Handle error (already handled in mutation, but can add additional handling)
           console.error("Login error:", error.message);
+          toast({
+            title: "Login failed",
+            description: error.message || "Invalid email or password. Please try again.",
+            variant: "destructive"
+          });
         },
       }
     );

@@ -3,6 +3,7 @@ import { DashboardGrid } from "@/components/dashboard/dashboard-grid";
 import { useDashboards } from "@/hooks/data-fetching/useDashboards";
 import DashboardLayout from "@/components/layouts/dashboard-layout";
 import { DashboardSkeleton } from "@workspace/ui/components/dashboard-skeleton";
+import { GlobalFiltersPanel } from "@/components/dashboard/global-filters-panel";
 
 export default function DashboardsPage() {
   const { manifests, loading } = useDashboards();
@@ -34,6 +35,10 @@ export default function DashboardsPage() {
 
   return (
     <div className="w-full">
+      {/* Global Filters (collapsible) */}
+      {dashboard.globalFilters && dashboard.globalFilters.length > 0 && (
+        <GlobalFiltersPanel filters={dashboard.globalFilters} />
+      )}
       {/* Dashboard Grid */}
       <div className="w-full px-12 py-6">
         <DashboardGrid

@@ -6,6 +6,10 @@ import {
   type DynamicChartConfig,
 } from "./dynamic-chart-renderer";
 import DrilldownDialog from "./charts/drilldown-dialog";
+import {
+  ForecastingSidePanel,
+  useForecastingSidePanel,
+} from "@workspace/ui/components/dashboard/charts/forecasting-side-panel";
 
 // Import CSS for react-grid-layout
 import "react-grid-layout/css/styles.css";
@@ -20,7 +24,8 @@ export type ChartType =
   | "data-table"
   | "echarts"
   | "lifecycle"
-  | "po-assignment";
+  | "po-assignment"
+  | "forecasting-table";
 
 export interface DashboardWidget {
   id: string;
@@ -57,6 +62,16 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
   const [drilldownConfig, setDrilldownConfig] = useState<any>(null);
   const [isDrilldownOpen, setIsDrilldownOpen] = useState(false);
   const { lifecycleAnomaliesAccordionOpen } = useDashboardStore();
+
+  // Extract panel data query from forecasting table widgets
+  const panelDataQuery = widgets.find(
+    (w) =>
+      w.type === "forecasting-table" &&
+      w.config?.forecastingTableConfig?.sidePanel?.panelDataQuery
+  )?.config?.forecastingTableConfig?.sidePanel?.panelDataQuery;
+
+  // Side panel state management with query configuration
+  const sidePanelState = useForecastingSidePanel(panelDataQuery);
 
   const handleWidgetClick = useCallback(
     (widgetId: string) => {
@@ -98,7 +113,7 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
 
       return widgets.map((widget, index) => {
         // Only extract the necessary position data to avoid circular references
-        const { id, position, type } = widget;
+        const { id, position, type, config } = widget;
 
         // Validate that we have the required data
         if (!id || !position) {
@@ -140,6 +155,18 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
 
         if (type === "lifecycle" && lifecycleAnomaliesAccordionOpen) {
           adjustedHeight = 5; // Set height to 5 when accordion is open
+        } else if (type === "data-table") {
+          // Check if data-table has export or copy buttons enabled
+          const hasExportCopyButtons =
+            config?.dataTableConfig?.exportConfig?.enabled ||
+            config?.dataTableConfig?.copyConfig?.enabled;
+
+          if (hasExportCopyButtons) {
+            // Add extra height for export/copy buttons (approximately 0.5 grid units)
+            adjustedHeight = Math.max(1, position?.height || 1) + 0.5;
+          } else {
+            adjustedHeight = Math.max(1, position?.height || 1);
+          }
         } else {
           adjustedHeight = Math.max(1, position?.height || 1);
         }
@@ -241,15 +268,26 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
     );
 
     const renderChart = () => {
+      // Add side panel handler for forecasting table widgets
+      const enhancedConfig = {
+        chartType: type as any,
+        ...config,
+        onNumberChartClick: () => {},
+        onAdvancedMetricsClick: () => {},
+        onDataTableRowClick: () => {},
+      };
+
+      // If this is a forecasting table widget, add the side panel handler
+      if (type === "forecasting-table" && config.forecastingTableConfig) {
+        enhancedConfig.forecastingTableConfig = {
+          ...config.forecastingTableConfig,
+          onRowClick: sidePanelState.handleRowClick,
+        };
+      }
+
       return (
         <DynamicChartRenderer
-          config={{
-            chartType: type as any,
-            ...config,
-            onNumberChartClick: () => {},
-            onAdvancedMetricsClick: () => {},
-            onDataTableRowClick: () => {},
-          }}
+          config={enhancedConfig}
           onDrilldown={handleDrilldown}
           style={{ width: "100%" }}
         />
@@ -399,6 +437,15 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
         isOpen={isDrilldownOpen}
         onClose={handleDrilldownClose}
         drilldownConfig={drilldownConfig}
+      />
+
+      {/* Forecasting Side Panel - Rendered outside the grid for full screen height */}
+      <ForecastingSidePanel
+        isOpen={sidePanelState.isPanelOpen}
+        onClose={sidePanelState.onClose}
+        selectedRow={sidePanelState.selectedRow}
+        panelData={sidePanelState.panelData}
+        loadingPanelData={sidePanelState.loadingPanelData}
       />
     </div>
   );

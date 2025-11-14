@@ -70,7 +70,8 @@ const getAuthToken = () => {
 };
 
 // Cube API configuration
-const CUBE_API_BASE_URL = "https://cube.ideaboxai.com";
+const CUBE_API_BASE_URL =
+  process.env.NEXT_PUBLIC_CUBE_API_BASE_URL || "https://cube.ideaboxai.com";
 const CUBE_API_ENDPOINT = `${CUBE_API_BASE_URL}/cubejs-api/v1/load`;
 
 // Types for Cube.js API
@@ -173,6 +174,7 @@ export interface CubeQuery {
   order: Array<{ id: string; desc: boolean }> | Record<string, "asc" | "desc">;
   limit?: number;
   offset?: number; // Add offset support for pagination
+  renewQuery?: boolean;
 }
 
 interface MultiQueryResponse {
@@ -416,19 +418,28 @@ const getPreviousPeriodFilter = (
 
 // Execute multi-query for trend calculations
 export const executeMultiQuery = async (
-  baseQuery: CubeQuery
+  baseQuery: CubeQuery & { context?: Record<string, any> }
 ): Promise<MultiQueryResponse> => {
   try {
+    // Extract context from base query
+    const { context, ...queryWithoutContext } = baseQuery;
+
+    // Build context params if provided
+    const contextParams: Record<string, string> = {};
+    if (context) {
+      contextParams.context = JSON.stringify(context);
+    }
+
     // Find time dimension filter
-    const timeFilter = baseQuery.filters.find(
+    const timeFilter = queryWithoutContext.filters.find(
       (filter) =>
         filter.member.toLowerCase().includes("date") ||
         filter.member.toLowerCase().includes("time")
     );
 
     if (timeFilter?.values?.length === 2) {
-      const currentQuery = { ...baseQuery };
-      const previousQuery = { ...baseQuery };
+      const currentQuery = { ...queryWithoutContext };
+      const previousQuery = { ...queryWithoutContext };
 
       // Get previous period filter values
       const previousFilterValues = getPreviousPeriodFilter(
@@ -443,13 +454,13 @@ export const executeMultiQuery = async (
           : filter
       );
 
-      // Execute both queries in parallel
+      // Execute both queries in parallel with context params
       const [currentResponse, previousResponse] = await Promise.all([
         cubeGet<CubeApiResponse>(CUBE_API_ENDPOINT, {
-          params: { query: JSON.stringify(currentQuery) },
+          params: { query: JSON.stringify(currentQuery), ...contextParams },
         }),
         cubeGet<CubeApiResponse>(CUBE_API_ENDPOINT, {
-          params: { query: JSON.stringify(previousQuery) },
+          params: { query: JSON.stringify(previousQuery), ...contextParams },
         }),
       ]);
 
@@ -464,7 +475,7 @@ export const executeMultiQuery = async (
 
     // If no time filter, just execute single query
     const response = await cubeGet<CubeApiResponse>(CUBE_API_ENDPOINT, {
-      params: { query: JSON.stringify(baseQuery) },
+      params: { query: JSON.stringify(queryWithoutContext), ...contextParams },
     });
 
     return {
@@ -487,11 +498,13 @@ export const executeMultiQuery = async (
 
 // Execute single Cube.js query with caching
 export const executeCubeQuery = async (
-  query: CubeQuery,
+  query: CubeQuery & { context?: Record<string, any> },
   chartType?: string,
   useCache: boolean = true
 ): Promise<CubeApiResponse> => {
-  const queryString = JSON.stringify(query);
+  // Extract context before stringifying to avoid including it in the query JSON
+  const { context, ...queryWithoutContext } = query;
+  const queryString = JSON.stringify(queryWithoutContext);
   const cacheKey = `cube_query_${btoa(queryString)}`;
 
   if (useCache) {
@@ -560,6 +573,11 @@ export const executeCubeQuery = async (
     // Add offset parameter if specified
     if (query.offset !== undefined) {
       queryParams.offset = query.offset.toString();
+    }
+
+    // Add context parameter if specified
+    if (context) {
+      queryParams.context = JSON.stringify(context);
     }
 
     const response = await cubeGet<CubeApiResponse>(CUBE_API_ENDPOINT, {

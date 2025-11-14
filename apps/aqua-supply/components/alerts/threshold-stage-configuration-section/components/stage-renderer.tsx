@@ -32,6 +32,7 @@ interface StageRendererProps {
     value: any
   ) => void;
   saveStageThresholds: (stageId: string) => void;
+  hasChanges: boolean;
 }
 
 const StageRenderer = memo(
@@ -45,6 +46,7 @@ const StageRenderer = memo(
     removeDynamicEntry,
     updateDynamicEntry,
     saveStageThresholds,
+    hasChanges,
   }: StageRendererProps) => {
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     // Separate entries: temp entries (show all) and saved entries (limit to 2)
@@ -133,7 +135,8 @@ const StageRenderer = memo(
             onClick={() => saveStageThresholds(stage.id)}
             disabled={
               stageSavingStates[stage.id as keyof typeof stageSavingStates] ||
-              savingSection === stage.id
+              savingSection === stage.id ||
+              !hasChanges
             }
             variant="default"
             size="sm"
@@ -157,6 +160,7 @@ const StageRenderer = memo(
           saveStageThresholds={saveStageThresholds}
           stageSavingStates={stageSavingStates}
           savingSection={savingSection}
+          hasChanges={hasChanges}
         />
       </div>
     );

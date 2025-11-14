@@ -1,13 +1,20 @@
 import { AgentAvatar } from "@/components/agent/agent-description";
 import { AIHubSidebar } from "@/components/agent/sidebar/ai-hub-sidebar";
 import { ChatInput } from "@/components/chat-input";
+import { ChatList } from "@/components/agent/sidebar/chatlist";
 import { ChatMessages, Message } from "@/components/chat-messages";
 import DashboardLayout from "@/components/layouts/dashboard-layout";
 import ResourceSidebar from "@/components/resource-sidebar";
 import AgentQuestionSidebar from "@/components/ui/agent-question-sidebar";
+import { Button } from "@/components/ui/button";
 import ChatStepsSidebar from "@/components/ui/chat-steps-sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Large, Small } from "@/components/ui/typography";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import {
   AttachmentProvider,
   useAttachmentIds,
@@ -23,8 +30,11 @@ import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import scrollStyles from "@/styles/components/ui/scrollbar.module.css";
 import { useQueryClient } from "@tanstack/react-query";
+import SmallAgentSvg from "@/public/images/smallAgentSvg";
+
 import { useRouter } from "next/router";
 import { ReactElement, useEffect, useRef, useState } from "react";
+import { ChevronRight } from "lucide-react";
 
 // Add AttachmentMeta type for attachments
 interface AttachmentMeta {
@@ -48,6 +58,7 @@ export default function AgentChatPage() {
   const [questionOpen, setQuestionOpen] = useState(false);
   const [defaultMessage, setDefaultMessage] = useState("");
   const [tick, setTick] = useState(0);
+  const [isAgentPopoverOpen, setIsAgentPopoverOpen] = useState(false);
 
   const {
     attachmentIds,
@@ -446,6 +457,33 @@ export default function AgentChatPage() {
   return (
     <div className="flex h-full">
       <div className="flex flex-col h-full w-full pb-6 overflow-hidden ">
+        <div className=" px-4 pt-4">
+          <Popover
+            open={isAgentPopoverOpen}
+            onOpenChange={setIsAgentPopoverOpen}
+          >
+            <PopoverTrigger asChild>
+              <Button
+                variant="secondary"
+                className="lg:hidden bg-background-hover justify-between gap-2 "
+              >
+                <SmallAgentSvg />
+                <span className="text-sm font-semibold text-gray-700 dark:text-gray-200">
+                  Agents
+                </span>
+                <ChevronRight />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent align="start" className="w-[320px] p-0">
+              <div className="max-h-80 overflow-y-auto p-2">
+                <ChatList
+                  isCollapsed
+                  onAgentSelect={() => setIsAgentPopoverOpen(false)}
+                />
+              </div>
+            </PopoverContent>
+          </Popover>
+        </div>
         <div
           className={cn(
             "flex-1 overflow-y-auto mb-4 scroll-contain",
@@ -566,7 +604,7 @@ AgentChatPage.getLayout = function getLayout(page: ReactElement) {
       className="flex flex-col h-screen w-full overflow-hidden min-h-full"
     >
       <div className="flex w-full flex-1 gap-3 overflow-hidden">
-        <div className="h-full z-0">
+        <div className="hidden h-full z-0 lg:block">
           <AIHubSidebar />
         </div>
 

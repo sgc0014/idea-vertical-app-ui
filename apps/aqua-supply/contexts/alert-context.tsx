@@ -1,32 +1,33 @@
 import {
-  createContext,
-  useContext,
-  ReactNode,
-  useState,
-  useEffect,
-  useMemo,
-  useCallback,
-} from "react";
-import {
-  useAlertSettings,
-  useAlertManifest,
+  AlertData,
   AlertManifest,
-  useGradingConfig,
+  AlertStatusFilter,
+  StageConfigParams,
+  useAcknowledgedAlertsQuery,
+  useActiveAlertsQuery,
+  useAlertManifest,
+  useAlertSettings,
   useCookingConfig,
+  useGradingConfig,
   usePackingConfig,
-  useSoakingConfig,
-  useSaveGradingConfig,
   useSaveCookingConfig,
+  useSaveGradingConfig,
   useSavePackingConfig,
   useSaveSoakingConfig,
-  StageConfigParams,
-  useActiveAlerts,
-  AlertData,
+  useSoakingConfig,
   useUpdateAlertStatus,
-  AlertStatusFilter,
 } from "@/hooks/data-fetching/useAlerts";
 import { DateRange } from "@workspace/ui/components/date-range-picker";
-import { formatDateTime } from "@/lib/utils";
+import { format } from "date-fns";
+import {
+  createContext,
+  ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 
 // Alert interface for the management system
 export interface AlertStageOptionsType {
@@ -135,6 +136,13 @@ export interface AlertSettingsPayload {
         add: string[];
         remove: string[];
       };
+      UNIT_RECIPIENTS?: Record<
+        string,
+        {
+          add: string[];
+          remove: string[];
+        }
+      >;
     };
     COOKING_STAGE?: {
       QUALITY_ISSUES?: {
@@ -145,6 +153,13 @@ export interface AlertSettingsPayload {
         add: string[];
         remove: string[];
       };
+      UNIT_RECIPIENTS?: Record<
+        string,
+        {
+          add: string[];
+          remove: string[];
+        }
+      >;
     };
     SOAKING_STAGE?: {
       YIELD_ANOMALIES?: {
@@ -159,6 +174,13 @@ export interface AlertSettingsPayload {
         add: string[];
         remove: string[];
       };
+      UNIT_RECIPIENTS?: Record<
+        string,
+        {
+          add: string[];
+          remove: string[];
+        }
+      >;
     };
     PACKING_STAGE?: {
       YIELD_ANOMALIES?: {
@@ -169,6 +191,13 @@ export interface AlertSettingsPayload {
         add: string[];
         remove: string[];
       };
+      UNIT_RECIPIENTS?: Record<
+        string,
+        {
+          add: string[];
+          remove: string[];
+        }
+      >;
     };
     // Legacy structure for backward compatibility
     grading?: {
@@ -291,12 +320,18 @@ interface AlertContextType {
 
   // Alert management state
   alerts: Alert[];
+  activeAlerts: Alert[];
+  acknowledgedAlerts: Alert[];
   alertStatusFilter: AlertStatusFilter;
   alertStage: string;
   alertSeverity: string;
   processStage: string;
   selectedAlertStatusTab: string;
   dateRange: DateRange;
+  columnFilters: Record<
+    string,
+    string | number | Array<string | number> | null
+  >;
   isLoadingAlerts: boolean;
   alertError: Error | null;
   pagination: {
@@ -319,6 +354,9 @@ interface AlertContextType {
   setProcessStage: (stage: string) => void;
   setSelectedAlertStatusTab: (tab: string) => void;
   setDateRange: (range: DateRange) => void;
+  setColumnFilters: (
+    filters: Record<string, string | number | Array<string | number> | null>
+  ) => void;
   handlePageChange: (page: number) => void;
   handlePageSizeChange: (pageSize: number) => void;
   acknowledgeAlert: (alert: Alert, status: AlertStatusFilter) => void;
@@ -326,7 +364,8 @@ interface AlertContextType {
   updateAlertStatus: (alert: Alert, status: AlertStatusFilter) => void;
   clearAcknowledgedAlerts: () => void;
   refetchAlerts: () => void;
-  setCubeAlerts: (alerts: Alert[]) => void;
+  setActiveAlerts: (alerts: Alert[]) => void;
+  setAcknowledgedAlerts: (alerts: Alert[]) => void;
 }
 
 export type StageKey = "grading" | "cooking" | "packing" | "soaking";
@@ -421,9 +460,13 @@ export function AlertProvider({ children }: { children: ReactNode }) {
     };
   });
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
-  const [cubeAlerts, setCubeAlerts] = useState<Alert[]>([]);
+  const [activeAlerts, setActiveAlerts] = useState<Alert[]>([]);
+  const [acknowledgedAlerts, setAcknowledgedAlerts] = useState<Alert[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+  const [columnFilters, setColumnFilters] = useState<
+    Record<string, string | number | Array<string | number> | null>
+  >({});
 
   // Stage-specific parameters for pagination and search
   const [stageParams, setStageParams] = useState<
@@ -442,56 +485,95 @@ export function AlertProvider({ children }: { children: ReactNode }) {
   const { data: manifestData, isLoading: isManifestLoading } =
     useAlertManifest();
 
-  // Alert management hooks
+  // Alert management hooks - separate queries for active and acknowledged alerts
   const {
-    data: allAlerts,
-    isLoading: isLoadingAlerts,
-    error: alertError,
-    refetch: refetchAlerts,
-    pagination,
-  } = useActiveAlerts({
+    data: activeAlertsData,
+    isLoading: isLoadingActiveAlerts,
+    error: activeAlertsError,
+    refetch: refetchActiveAlerts,
+    pagination: activeAlertsPagination,
+  } = useActiveAlertsQuery({
     dateRange,
     alertStage,
     alertSeverity,
     processStage,
-    selectedAlertStatusTab,
     page: currentPage,
     pageSize,
+    columnFilters,
+  });
+
+  const {
+    data: acknowledgedAlertsData,
+    isLoading: isLoadingAcknowledgedAlerts,
+    error: acknowledgedAlertsError,
+    refetch: refetchAcknowledgedAlerts,
+    pagination: acknowledgedAlertsPagination,
+  } = useAcknowledgedAlertsQuery({
+    dateRange,
+    alertStage,
+    alertSeverity,
+    processStage,
+    page: currentPage,
+    pageSize,
+    columnFilters,
   });
 
   const updateAlertStatusMutation = useUpdateAlertStatus();
 
+  // Combined refetch function for both active and acknowledged alerts
+  const refetchAllAlerts = useCallback(() => {
+    refetchActiveAlerts(true);
+    refetchAcknowledgedAlerts(true);
+  }, [refetchActiveAlerts, refetchAcknowledgedAlerts]);
+
   // Transform Cube.js data to our Alert interface - memoized for performance
   const transformCubeDataToAlerts = useCallback(
     (cubeData: AlertData[]): Alert[] => {
-      return cubeData.map((item) => ({
-        id: `${item["ANOMALY_NUMBER.id"]}`,
-        title: item["ANOMALY_NUMBER.title"] || "Anomaly Detected",
-        description:
-          item["ANOMALY_NUMBER.message"] || "Anomaly detected in the process",
-        severity: item["ANOMALY_NUMBER.anomaly_severity"]?.toLowerCase() as
-          | "critical"
-          | "warning"
-          | "info",
-        type: item["ANOMALY_NUMBER.anomaly_type"]?.toLowerCase(),
-        time: formatDateTime(item["ANOMALY_NUMBER.updated_at"]),
-        status: item["ANOMALY_NUMBER.status"],
-        lot: item["ANOMALY_NUMBER.lot_number"],
-        stage: item["ANOMALY_NUMBER.process_stage"] || "Unknown",
-        acknowledged: false,
-        customer_po: item["ANOMALY_NUMBER.customer_po"],
-        product_sku: item["ANOMALY_NUMBER.sku"],
-      }));
+      return cubeData.map((item) => {
+        const utcDate = new Date(item["ANOMALY_NUMBER.updated_at"] + "Z");
+
+        const formatted = format(utcDate, "MMM d, yyyy, h:mm a");
+
+        return {
+          id: `${item["ANOMALY_NUMBER.id"]}`,
+          title: item["ANOMALY_NUMBER.title"] || "Anomaly Detected",
+          description:
+            item["ANOMALY_NUMBER.message"] || "Anomaly detected in the process",
+          severity: item["ANOMALY_NUMBER.anomaly_severity"]?.toLowerCase() as
+            | "critical"
+            | "warning"
+            | "info",
+          type: item["ANOMALY_NUMBER.anomaly_type"]?.toLowerCase(),
+          time: formatted,
+          status: item["ANOMALY_NUMBER.status"],
+          lot: item["ANOMALY_NUMBER.lot_number"],
+          stage: item["ANOMALY_NUMBER.process_stage"] || "Unknown",
+          acknowledged: false,
+          customer_po: item["ANOMALY_NUMBER.customer_po"],
+          product_sku: item["ANOMALY_NUMBER.sku"],
+        };
+      });
     },
     []
   );
 
-  // Use transformed Cube.js data or fallback to empty array
+  // Use transformed Cube.js data from separate queries
   useEffect(() => {
-    if (allAlerts && Array.isArray(allAlerts)) {
-      setCubeAlerts(transformCubeDataToAlerts(allAlerts));
+    if (activeAlertsData && Array.isArray(activeAlertsData)) {
+      const transformedActiveAlerts =
+        transformCubeDataToAlerts(activeAlertsData);
+      setActiveAlerts(transformedActiveAlerts);
     }
-  }, [allAlerts, transformCubeDataToAlerts]);
+  }, [activeAlertsData, transformCubeDataToAlerts]);
+
+  useEffect(() => {
+    if (acknowledgedAlertsData && Array.isArray(acknowledgedAlertsData)) {
+      const transformedAcknowledgedAlerts = transformCubeDataToAlerts(
+        acknowledgedAlertsData
+      );
+      setAcknowledgedAlerts(transformedAcknowledgedAlerts);
+    }
+  }, [acknowledgedAlertsData, transformCubeDataToAlerts]);
 
   // Stage-specific data fetching
   const { data: gradingData, isLoading: gradingLoading } = useGradingConfig(
@@ -606,22 +688,35 @@ export function AlertProvider({ children }: { children: ReactNode }) {
   // Update local state when data is fetched
   useEffect(() => {
     if (settingsData?.data) {
-      // Format and set recipients to ensure correct structure
       const formatRecipientsForStage = (stageRecipients: any) => {
-        return [
-          {
-            alert_type: "yield_anomalies",
-            value: { add: stageRecipients.yield_anomalies || [], remove: [] },
-          },
-          {
-            alert_type: "quality_issues",
-            value: { add: stageRecipients.quality_issues || [], remove: [] },
-          },
-          {
-            alert_type: "process_delays",
-            value: { add: stageRecipients.process_delays || [], remove: [] },
-          },
+        const recipients: RecipientEntry[] = [];
+
+        // Static alert types
+        const staticTypes = [
+          "yield_anomalies",
+          "quality_issues",
+          "process_delays",
         ];
+        staticTypes.forEach((alertType) => {
+          if (stageRecipients[alertType]) {
+            recipients.push({
+              alert_type: alertType,
+              value: { add: stageRecipients[alertType] || [], remove: [] },
+            });
+          }
+        });
+
+        // Dynamic unit types (any key that matches unit_* pattern)
+        Object.keys(stageRecipients).forEach((key) => {
+          if (key.startsWith("unit_") && !staticTypes.includes(key)) {
+            recipients.push({
+              alert_type: key,
+              value: { add: stageRecipients[key] || [], remove: [] },
+            });
+          }
+        });
+
+        return recipients;
       };
 
       // Add operation field to each threshold with value "update"
@@ -1046,21 +1141,10 @@ export function AlertProvider({ children }: { children: ReactNode }) {
       saveSoakingConfig,
     ]
   );
-
   // Alert management functions
   const updateAlertStatus = useCallback(
     (alert: Alert, status: AlertStatusFilter) => {
       setIsUpdatingStatus(true);
-
-      // Optimistically update local state immediately for UI responsiveness
-      const updatedStatus = status.toUpperCase() as AlertStatusFilter;
-      setCubeAlerts((prevAlerts) =>
-        prevAlerts.map((cubeAlert) =>
-          cubeAlert.id === alert.id
-            ? { ...cubeAlert, status: updatedStatus }
-            : cubeAlert
-        )
-      );
 
       updateAlertStatusMutation.mutate(
         {
@@ -1070,26 +1154,19 @@ export function AlertProvider({ children }: { children: ReactNode }) {
         {
           onSuccess: () => {
             setIsUpdatingStatus(false);
-            // Refetch to ensure data consistency with server
-            refetchAlerts();
+            refetchAllAlerts();
           },
           onError: (error) => {
             setIsUpdatingStatus(false);
             // Revert optimistic update on error
             console.error(`Failed to update alert status to ${status}:`, error);
-            // Revert the optimistic update
-            setCubeAlerts((prevAlerts) =>
-              prevAlerts.map((cubeAlert) =>
-                cubeAlert.id === alert.id
-                  ? { ...cubeAlert, status: alert.status }
-                  : cubeAlert
-              )
-            );
+            // Revert the optimistic update by refetching data
+            refetchAllAlerts();
           },
         }
       );
     },
-    [updateAlertStatusMutation, refetchAlerts]
+    [updateAlertStatusMutation, refetchAllAlerts]
   );
 
   const acknowledgeAlert = useCallback(
@@ -1169,16 +1246,28 @@ export function AlertProvider({ children }: { children: ReactNode }) {
       thresholdSoakingStage,
       setGenericThresholdStage,
       // Alert management properties
-      alerts: cubeAlerts,
+      alerts: [...activeAlerts, ...acknowledgedAlerts], // Combined alerts for backward compatibility
+      activeAlerts,
+      acknowledgedAlerts,
       alertStatusFilter,
       alertStage,
       alertSeverity,
       processStage,
       selectedAlertStatusTab,
       dateRange,
-      isLoadingAlerts,
-      alertError,
-      pagination,
+      columnFilters,
+      isLoadingAlerts:
+        selectedAlertStatusTab === "active"
+          ? isLoadingActiveAlerts
+          : isLoadingAcknowledgedAlerts,
+      alertError:
+        selectedAlertStatusTab === "active"
+          ? activeAlertsError
+          : acknowledgedAlertsError,
+      pagination:
+        selectedAlertStatusTab === "active"
+          ? activeAlertsPagination
+          : acknowledgedAlertsPagination,
       currentPage,
       pageSize,
       isUpdatingStatus,
@@ -1189,14 +1278,16 @@ export function AlertProvider({ children }: { children: ReactNode }) {
       setProcessStage: handleSetProcessStage,
       setSelectedAlertStatusTab: handleSetSelectedAlertStatusTab,
       setDateRange: handleSetDateRange,
+      setColumnFilters,
       handlePageChange,
       handlePageSizeChange,
       acknowledgeAlert,
       unacknowledgeAlert,
       updateAlertStatus,
       clearAcknowledgedAlerts,
-      refetchAlerts,
-      setCubeAlerts,
+      refetchAlerts: refetchAllAlerts,
+      setActiveAlerts,
+      setAcknowledgedAlerts,
     }),
     [
       alertSettings,
@@ -1221,16 +1312,21 @@ export function AlertProvider({ children }: { children: ReactNode }) {
       thresholdSoakingStage,
       setGenericThresholdStage,
       // Alert management dependencies
-      cubeAlerts,
+      activeAlerts,
+      acknowledgedAlerts,
       alertStatusFilter,
       alertStage,
       alertSeverity,
       processStage,
       selectedAlertStatusTab,
       dateRange,
-      isLoadingAlerts,
-      alertError,
-      pagination,
+      columnFilters,
+      isLoadingActiveAlerts,
+      isLoadingAcknowledgedAlerts,
+      activeAlertsError,
+      acknowledgedAlertsError,
+      activeAlertsPagination,
+      acknowledgedAlertsPagination,
       currentPage,
       pageSize,
       isUpdatingStatus,
@@ -1246,7 +1342,7 @@ export function AlertProvider({ children }: { children: ReactNode }) {
       unacknowledgeAlert,
       updateAlertStatus,
       clearAcknowledgedAlerts,
-      refetchAlerts,
+      refetchAllAlerts,
     ]
   );
 

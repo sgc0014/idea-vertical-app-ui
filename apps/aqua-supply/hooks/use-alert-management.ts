@@ -5,7 +5,7 @@ import { AlertStatusFilter } from "./data-fetching/useAlerts";
 export type { AlertStatusFilter };
 
 // Re-export Alert interface from context
-  export type { Alert } from "@/contexts/alert-context";
+export type { Alert } from "@/contexts/alert-context";
 
 export const alertStageOptions: AlertStageOptionsType[] = [
   { label: "All Types", value: "all" },
@@ -37,12 +37,15 @@ export const useAlertManagement = (filterBy?: { value: string }) => {
   const {
     // Alert data and state
     alerts,
+    activeAlerts,
+    acknowledgedAlerts,
     alertStatusFilter,
     alertStage,
     alertSeverity,
     processStage,
     selectedAlertStatusTab,
     dateRange,
+    columnFilters,
     isLoadingAlerts: isLoading,
     alertError: error,
     pagination,
@@ -58,6 +61,7 @@ export const useAlertManagement = (filterBy?: { value: string }) => {
     setProcessStage,
     setSelectedAlertStatusTab,
     setDateRange,
+    setColumnFilters,
     handlePageChange,
     handlePageSizeChange,
     acknowledgeAlert,
@@ -65,7 +69,8 @@ export const useAlertManagement = (filterBy?: { value: string }) => {
     updateAlertStatus,
     clearAcknowledgedAlerts,
     refetchAlerts: refetch,
-    setCubeAlerts,
+    setActiveAlerts,
+    setAcknowledgedAlerts,
   } = useAlert();
 
   // Enhanced updateAlertStatus with toast notifications
@@ -79,7 +84,6 @@ export const useAlertManagement = (filterBy?: { value: string }) => {
     // The context will handle success/error states and can be extended
     // to include toast notifications if needed
   };
-
   return {
     alerts,
     alertStatusFilter,
@@ -105,6 +109,8 @@ export const useAlertManagement = (filterBy?: { value: string }) => {
     tabOptions,
     dateRange,
     setDateRange,
+    columnFilters,
+    setColumnFilters,
     refetch,
     isUpdatingStatus,
     updateAlertStatusError,
@@ -116,6 +122,9 @@ export const useAlertManagement = (filterBy?: { value: string }) => {
     handlePageSizeChange,
     // Local state for direct mutation
     cubeAlerts: alerts,
-    setCubeAlerts,
+    activeAlerts,
+    acknowledgedAlerts,
+    setActiveAlerts,
+    setAcknowledgedAlerts,
   };
 };

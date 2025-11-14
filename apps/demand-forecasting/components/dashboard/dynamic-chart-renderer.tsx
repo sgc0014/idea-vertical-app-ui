@@ -13,6 +13,8 @@ import {
   POAssignment,
   type POAssignmentConfig,
 } from "@workspace/ui/components/dashboard/charts/po-assignment";
+import { ForecastingTable } from "@workspace/ui/components/dashboard/charts/forecasting-table";
+import type { ForecastingTableConfig } from "@workspace/ui/components/dashboard/charts/forecasting-table";
 
 import {
   DataMorphingLayer,
@@ -25,6 +27,7 @@ import {
   useCubeQueries,
 } from "@workspace/ui/hooks/data-fetching/useCubeQuery";
 import { CubeQuery, executeCubeQuery } from "@workspace/ui/lib/api/cubeApi";
+import { useDashboardStore } from "@workspace/ui/context/dashboard-context";
 
 export type DynamicChartType =
   | "number"
@@ -32,7 +35,8 @@ export type DynamicChartType =
   | "data-table"
   | "lifecycle"
   | "echarts"
-  | "po-assignment";
+  | "po-assignment"
+  | "forecasting-table";
 
 // Lifecycle chart configuration interface
 export interface LifecycleChartConfig {
@@ -159,6 +163,14 @@ export interface DynamicChartConfig {
   chartType: DynamicChartType;
   title?: string;
   description?: string;
+  globalFilterInsensitive?: boolean; // If true, this chart will not adhere to global filters
+
+  // Tooltip configuration
+  tooltip?: {
+    enabled?: boolean;
+    message: string;
+    side?: "top" | "right" | "bottom" | "left";
+  };
 
   // Number chart specific
   numberConfig?: NumberChartConfig;
@@ -172,10 +184,13 @@ export interface DynamicChartConfig {
   // PO Assignment specific
   poAssignmentConfig?: POAssignmentConfig;
 
+  // Forecasting Table specific
+  forecastingTableConfig?: ForecastingTableConfig;
+
   // Data source configuration
-  data?: {
+  data?: Array<{
     source: "cube" | "api" | "static";
-    cubeQuery?: Array<{
+    cubeQuery?: {
       measures: string[];
       dimensions: string[];
       filters: Array<{
@@ -191,8 +206,10 @@ export interface DynamicChartConfig {
       order?: Record<string, "asc" | "desc">;
       limit?: number;
       dataElement?: "mainValue" | "descriptionValue" | "trendValue";
-    }>;
-  };
+    };
+    apiEndpoint?: string;
+    staticData?: any;
+  }>;
 
   // Styling
   style?: React.CSSProperties;
@@ -287,8 +304,23 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
   const [selectedFilterValues, setSelectedFilterValues] = useState<
     Record<string, string>
   >({});
+
+  // Merge global filter values with local chart filter values
+  // Skip global filters if globalFilterInsensitive is true
+  const { globalFilterValues, globalFilterConfigs } = useDashboardStore();
+  const effectiveSelectedFilterValues = React.useMemo(
+    () =>
+      config.globalFilterInsensitive
+        ? { ...selectedFilterValues }
+        : { ...globalFilterValues, ...selectedFilterValues },
+    [globalFilterValues, selectedFilterValues, config.globalFilterInsensitive]
+  );
   const [recommendationsData, setRecommendationsData] = useState<any>(null);
   const [recommendationsLoading, setRecommendationsLoading] = useState(false);
+
+  // Local cache for expanded data to prevent re-running same queries
+  const expandedDataCache = useRef<Map<string, any>>(new Map());
+
   // Individual filter loading states
   const [filterLoadingStates, setFilterLoadingStates] = useState<
     Record<string, boolean>
@@ -300,6 +332,105 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
 
   // Removed forceUpdate to prevent infinite loops
   const filterValuesRef = useRef<Record<string, string>>({});
+
+  // Memoized function to group forecasting data by item number and collect suppliers
+  const groupForecastingDataByItem = React.useMemo(() => {
+    return (cubeData: any[], mainColumns: any[]) => {
+      // Group data by customer_item_number
+      const groupedByItem = new Map<string, any[]>();
+
+      cubeData.forEach((row: any) => {
+        // Find the customer_item_number key
+        const itemNumberKey = Object.keys(row).find(
+          (key) =>
+            key.endsWith(".customer_item_number") ||
+            key === "customer_item_number"
+        );
+        const itemNumber = itemNumberKey ? row[itemNumberKey] : null;
+
+        if (itemNumber) {
+          if (!groupedByItem.has(itemNumber)) {
+            groupedByItem.set(itemNumber, []);
+          }
+          groupedByItem.get(itemNumber)!.push(row);
+        }
+      });
+
+      // Transform grouped data into unique rows by item number
+      return Array.from(groupedByItem.entries()).map(
+        ([itemNumber, itemRows]) => {
+          const mainData: any = {};
+          const monthData: any = {};
+
+          // Map Cube.js keys to column keys using the first row as base
+          const firstRow = itemRows[0];
+          mainColumns.forEach((column) => {
+            // Try to find the corresponding Cube.js key
+            const cubeKey = Object.keys(firstRow).find(
+              (key) => key.endsWith(`.${column.key}`) || key === column.key
+            );
+
+            if (cubeKey) {
+              // Special handling for vendor column - collect all unique vendors with their MOQ
+              if (column.key === "vendor") {
+                // Collect all unique vendors for this item with MOQ
+                const vendors = itemRows
+                  .map((row) => {
+                    // Find MOQ key in the row
+                    const moqKey = Object.keys(row).find(
+                      (key) => key.endsWith(".moq") || key === "moq"
+                    );
+
+                    return {
+                      name: row[cubeKey],
+                      vendor_id:
+                        row[
+                          Object.keys(row).find(
+                            (key) =>
+                              key.endsWith(".vendor_id") || key === "vendor_id"
+                          ) || ""
+                        ],
+                      moq: moqKey ? row[moqKey] : null,
+                    };
+                  })
+                  .filter(
+                    (v, index, self) =>
+                      v.name &&
+                      self.findIndex((t) => t.name === v.name) === index
+                  );
+
+                mainData[column.key] =
+                  vendors.length > 0 ? vendors[0].name : null;
+                mainData["vendors"] = vendors; // Store all vendors for dropdown with MOQ
+                mainData["vendor_id"] =
+                  vendors.length > 0 ? vendors[0].vendor_id : null;
+                // Set initial MOQ from first vendor
+                mainData["moq"] = vendors.length > 0 ? vendors[0].moq : null;
+              } else {
+                mainData[column.key] = firstRow[cubeKey];
+              }
+            } else {
+              mainData[column.key] = null;
+            }
+          });
+
+          return {
+            mainData,
+            monthData,
+            weekData: {},
+            weekNumbers: [],
+            isExpanded: false,
+            expandedData: [],
+            isLoadingExpanded: false,
+            rowId: itemNumber,
+            metadata: {
+              allSuppliers: mainData["vendors"] || [],
+            },
+          };
+        }
+      );
+    };
+  }, []); // Empty dependency array - pure transformation function
 
   // Handle filter value changes from lifecycle chart
   const handleFilterValueChange = (filterLabel: string, newValue: string) => {
@@ -712,13 +843,13 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
               issue: "Anomalies detected in production process",
               potentialCauses: response.data.map(
                 (anomaly: any) =>
-                  anomaly.ANOMALY_NUMBER?.anomaly_root_cause ||
+                  anomaly.ANOMALIES_DATA?.anomaly_root_cause ||
                   anomaly.anomaly_root_cause ||
                   "Root cause analysis pending"
               ),
               recommendations: response.data.map(
                 (anomaly: any) =>
-                  anomaly.ANOMALY_NUMBER?.message ||
+                  anomaly.ANOMALIES_DATA?.message ||
                   anomaly.message ||
                   "Review process parameters"
               ),
@@ -858,62 +989,66 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
           const baseFilters = mainDataSource.cubeQuery!.filters || [];
           const appliedFilters = [...baseFilters];
 
-          // Add filter panel values as additional filters for data tables
-          if (config.filters) {
-            Object.entries(selectedFilterValues).forEach(
-              ([filterLabel, filterValue]) => {
-                // Only apply filter if user has explicitly selected a value
-                if (!filterValue || filterValue.toString().trim() === "") {
-                  return; // Skip this filter - no selection made
-                }
+          // Apply global filters and filter panel values as additional filters for data tables
+          Object.entries(effectiveSelectedFilterValues).forEach(
+            ([filterLabel, filterValue]) => {
+              // Only apply filter if user has explicitly selected a value
+              if (!filterValue || filterValue.toString().trim() === "") {
+                return; // Skip this filter - no selection made
+              }
 
-                // Find the corresponding filter configuration to get the dimension
-                const filterConfig = config.filters!.find(
+              // First try to find in chart-specific filters
+              let filterConfig = config.filters?.find(
+                (f) => f.label === filterLabel
+              );
+
+              // If not found, try global filters
+              if (!filterConfig) {
+                filterConfig = globalFilterConfigs.find(
                   (f) => f.label === filterLabel
                 );
+              }
 
-                if (filterConfig?.data?.[0]?.cubeQuery?.dimensions) {
-                  // Get the dimension from the filter query
-                  const filterDimension =
-                    filterConfig.data[0].cubeQuery!.dimensions[0];
+              if (filterConfig?.data?.[0]?.cubeQuery?.dimensions) {
+                // Get the dimension from the filter query
+                const filterDimension =
+                  filterConfig.data[0].cubeQuery!.dimensions[0];
 
-                  // Extract the field name without cube prefix (e.g., "farmer_name" from "FARMER_RANK.farmer_name")
-                  const fieldName = filterDimension.split(".")[1];
+                // Extract the field name from the filter dimension (e.g., "unit_name" from "UNIT_CODES.unit_name")
+                const fieldName = filterDimension.split(".")[1];
 
-                  // Get the cube name from the main query
-                  const firstDimension =
-                    mainDataSource.cubeQuery!.dimensions[0];
-                  const cubeName = firstDimension
-                    ? firstDimension.split(".")[0]
-                    : mainDataSource.cubeQuery!.measures[0]?.split(".")[0] ||
-                      "FARMER_RANK";
+                // Get the cube name from the main query (never change the cube name)
+                const firstDimension = mainDataSource.cubeQuery!.dimensions[0];
+                const cubeName = firstDimension
+                  ? firstDimension.split(".")[0]
+                  : mainDataSource.cubeQuery!.measures[0]?.split(".")[0] ||
+                    "FARMER_RANK";
 
-                  // Create the dimension key for the main table query
-                  const mainTableDimension = `${cubeName}.${fieldName}`;
+                // Always map to the main query's cube name (e.g., "PRODUCTION_UNITS.unit_name")
+                const mainTableDimension = `${cubeName}.${fieldName}`;
 
-                  // Add the filter if it's not already present
-                  const existingFilter = appliedFilters.find(
-                    (f) => f.member === mainTableDimension
-                  );
+                // Add the filter if it's not already present
+                const existingFilter = appliedFilters.find(
+                  (f) => f.member === mainTableDimension
+                );
 
-                  if (!existingFilter) {
-                    appliedFilters.push({
-                      member: mainTableDimension,
-                      operator: "equals",
-                      values: Array.isArray(filterValue)
-                        ? filterValue
-                        : [filterValue], // Handle both single values and arrays
-                    });
-                  } else {
-                    // Update existing filter value
-                    existingFilter.values = Array.isArray(filterValue)
+                if (!existingFilter) {
+                  appliedFilters.push({
+                    member: mainTableDimension,
+                    operator: "equals",
+                    values: Array.isArray(filterValue)
                       ? filterValue
-                      : [filterValue]; // Handle both single values and arrays
-                  }
+                      : [filterValue], // Handle both single values and arrays
+                  });
+                } else {
+                  // Update existing filter value
+                  existingFilter.values = Array.isArray(filterValue)
+                    ? filterValue
+                    : [filterValue]; // Handle both single values and arrays
                 }
               }
-            );
-          }
+            }
+          );
 
           // Add column filters as additional filters
           Object.entries(columnFilters).forEach(([columnKey, filterValue]) => {
@@ -970,10 +1105,10 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                   // Update existing filter
                   if (Array.isArray(filterValue)) {
                     existingFilter.operator = "in";
-                    existingFilter.values = filterValue;
+                    existingFilter.values = filterValue.map((v) => String(v));
                   } else {
                     existingFilter.operator = "equals";
-                    existingFilter.values = [filterValue];
+                    existingFilter.values = [String(filterValue)];
                   }
                 } else {
                   // Add new filter
@@ -981,13 +1116,13 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                     appliedFilters.push({
                       member: cubeDimension,
                       operator: "in",
-                      values: filterValue, // Don't wrap in array if it's already an array
+                      values: filterValue.map((v) => String(v)), // Convert to strings
                     });
                   } else {
                     appliedFilters.push({
                       member: cubeDimension,
                       operator: "equals",
-                      values: [filterValue], // Wrap single value in array
+                      values: [String(filterValue)], // Convert to string and wrap in array
                     });
                   }
                 }
@@ -1045,7 +1180,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
             // Add a unique identifier to force query re-execution when column filters change
             columnFiltersHash: JSON.stringify(columnFilters),
             // Add a unique identifier to force query re-execution when filter panel values change
-            filterPanelHash: JSON.stringify(selectedFilterValues),
+            filterPanelHash: JSON.stringify(effectiveSelectedFilterValues),
           };
 
           return [queryConfig];
@@ -1067,15 +1202,21 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
           // Add selected filter values as additional filters for number charts and data tables
           // Only apply filters when user has explicitly selected values
           if (
-            (config.chartType === "number" ||
-              config.chartType === "data-table") &&
-            config.filters
+            config.chartType === "number" ||
+            config.chartType === "data-table"
           ) {
             // First, remove any existing dynamic filters that might have been applied previously
             // This ensures that when a filter is cleared, it's properly removed
             const dynamicFilterDimensions = new Set<string>();
 
-            config.filters.forEach((filterConfig) => {
+            // Include both chart-specific and global filters in dynamic filter dimensions tracking
+            // Skip global filters if globalFilterInsensitive is true
+            const allFilters = [
+              ...(config.filters || []),
+              ...(config.globalFilterInsensitive ? [] : globalFilterConfigs),
+            ];
+
+            allFilters.forEach((filterConfig) => {
               if (filterConfig.data?.[0]?.cubeQuery?.dimensions) {
                 const filterDimension =
                   filterConfig.data[0].cubeQuery!.dimensions[0];
@@ -1095,31 +1236,38 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
             appliedFilters.push(...filteredAppliedFilters);
 
             // Now apply only the filters that have actual values
-            Object.entries(selectedFilterValues).forEach(
+            Object.entries(effectiveSelectedFilterValues).forEach(
               ([filterLabel, filterValue]) => {
                 // Only apply filter if user has explicitly selected a value
                 if (!filterValue || filterValue.toString().trim() === "") {
                   return; // Skip this filter - no selection made
                 }
 
-                // Find the corresponding filter configuration to get the dimension
-                const filterConfig = config.filters!.find(
+                // First try to find in chart-specific filters
+                let filterConfig = config.filters?.find(
                   (f) => f.label === filterLabel
                 );
+
+                // If not found, try global filters
+                if (!filterConfig) {
+                  filterConfig = globalFilterConfigs.find(
+                    (f) => f.label === filterLabel
+                  );
+                }
 
                 if (filterConfig?.data?.[0]?.cubeQuery?.dimensions) {
                   // Get the dimension from the filter query
                   const filterDimension =
                     filterConfig.data[0].cubeQuery!.dimensions[0];
 
-                  // Extract the field name without cube prefix (e.g., "unit_name" from "PRODUCTION_UNITS.unit_name")
+                  // Extract the field name from the filter dimension (e.g., "unit_name" from "UNIT_CODES.unit_name")
                   const fieldName = filterDimension.split(".")[1];
 
-                  // Get the cube name from the card's measures (e.g., "FILTERED_PRODUCTION" from "FILTERED_PRODUCTION.total_count")
+                  // Get the cube name from the card's measures (never change the cube name)
                   const cardCubeName =
                     dataSource.cubeQuery!.measures[0].split(".")[0];
 
-                  // Create the correct dimension for this card's cube
+                  // Always map to the card's cube name (e.g., "FILTERED_PRODUCTION.unit_name")
                   const cardDimension = `${cardCubeName}.${fieldName}`;
 
                   // Add the filter if it's not already present
@@ -1166,10 +1314,10 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                       const mappedFilterLabel = filterLabelMap[filterKey];
                       const filterValue = mappedFilterLabel
                         ? filterValuesRef.current[mappedFilterLabel] ||
-                          selectedFilterValues[mappedFilterLabel] ||
+                          effectiveSelectedFilterValues[mappedFilterLabel] ||
                           ""
                         : filterValuesRef.current[filterKey] ||
-                          selectedFilterValues[filterKey] ||
+                          effectiveSelectedFilterValues[filterKey] ||
                           "";
 
                       // Only return filter value if it's not empty
@@ -1276,10 +1424,10 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                         const mappedFilterLabel = filterLabelMap[filterKey];
                         const filterValue = mappedFilterLabel
                           ? filterValuesRef.current[mappedFilterLabel] ||
-                            selectedFilterValues[mappedFilterLabel] ||
+                            effectiveSelectedFilterValues[mappedFilterLabel] ||
                             ""
                           : filterValuesRef.current[filterKey] ||
-                            selectedFilterValues[filterKey] ||
+                            effectiveSelectedFilterValues[filterKey] ||
                             "";
 
                         // Only return filter value if it's not empty
@@ -1307,6 +1455,65 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                 })
                 .filter(Boolean); // Remove null filters
 
+              // Apply global filters directly to lifecycle chart queries
+              Object.entries(effectiveSelectedFilterValues).forEach(
+                ([filterLabel, filterValue]) => {
+                  // Only apply filter if user has explicitly selected a value
+                  if (!filterValue || filterValue.toString().trim() === "") {
+                    return; // Skip this filter - no selection made
+                  }
+
+                  // First try to find in chart-specific filters
+                  let filterConfig = config.lifecycleConfig?.filters?.find(
+                    (f) => f.label === filterLabel
+                  );
+
+                  // If not found, try global filters
+                  if (!filterConfig) {
+                    filterConfig = globalFilterConfigs.find(
+                      (f) => f.label === filterLabel
+                    );
+                  }
+
+                  if (filterConfig?.data?.[0]?.cubeQuery?.dimensions) {
+                    // Get the dimension from the filter query
+                    const filterDimension =
+                      filterConfig.data[0].cubeQuery!.dimensions[0];
+
+                    // Extract the field name from the filter dimension (e.g., "unit_name" from "UNIT_CODES.unit_name")
+                    const fieldName = filterDimension.split(".")[1];
+
+                    // Get the cube name from the card's measures (never change the cube name)
+                    const cardCubeName =
+                      ds.cubeQuery!.measures[0].split(".")[0];
+
+                    // Always map to the card's cube name (e.g., "FILTERED_PRODUCTION.unit_name")
+                    const cardDimension = `${cardCubeName}.${fieldName}`;
+
+                    // Check if this filter already exists in processedFilters
+                    const existingFilter = processedFilters.find(
+                      (f: any) => f.member === cardDimension
+                    );
+
+                    if (!existingFilter) {
+                      // Add the global filter
+                      processedFilters.push({
+                        member: cardDimension,
+                        operator: "equals",
+                        values: Array.isArray(filterValue)
+                          ? filterValue
+                          : [filterValue],
+                      });
+                    } else {
+                      // Update existing filter value
+                      existingFilter.values = Array.isArray(filterValue)
+                        ? filterValue
+                        : [filterValue];
+                    }
+                  }
+                }
+              );
+
               const queryConfig = {
                 measures: ds.cubeQuery!.measures,
                 dimensions: ds.cubeQuery!.dimensions,
@@ -1323,8 +1530,14 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
     } else if (config.chartType === "data-table" && config.dataTableConfig) {
       // Handle data table cube queries - create a single consolidated query
       if (config.data && Array.isArray(config.data)) {
+        // Type assertion to help TypeScript understand config.data is an array
+        const dataSources = config.data as Array<{
+          source: "cube" | "api" | "static";
+          cubeQuery?: any;
+        }>;
+
         // Find the main data source for the table
-        const mainDataSource = config.data.find(
+        const mainDataSource = dataSources.find(
           (dataSource) => dataSource.source === "cube" && dataSource.cubeQuery
         );
 
@@ -1333,62 +1546,66 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
           const baseFilters = mainDataSource.cubeQuery!.filters || [];
           const appliedFilters = [...baseFilters];
 
-          // Add filter panel values as additional filters for data tables
-          if (config.filters) {
-            Object.entries(selectedFilterValues).forEach(
-              ([filterLabel, filterValue]) => {
-                // Only apply filter if user has explicitly selected a value
-                if (!filterValue || filterValue.toString().trim() === "") {
-                  return; // Skip this filter - no selection made
-                }
+          // Apply global filters and filter panel values as additional filters for data tables
+          Object.entries(effectiveSelectedFilterValues).forEach(
+            ([filterLabel, filterValue]) => {
+              // Only apply filter if user has explicitly selected a value
+              if (!filterValue || filterValue.toString().trim() === "") {
+                return; // Skip this filter - no selection made
+              }
 
-                // Find the corresponding filter configuration to get the dimension
-                const filterConfig = config.filters!.find(
+              // First try to find in chart-specific filters
+              let filterConfig = config.filters?.find(
+                (f) => f.label === filterLabel
+              );
+
+              // If not found, try global filters
+              if (!filterConfig) {
+                filterConfig = globalFilterConfigs.find(
                   (f) => f.label === filterLabel
                 );
+              }
 
-                if (filterConfig?.data?.[0]?.cubeQuery?.dimensions) {
-                  // Get the dimension from the filter query
-                  const filterDimension =
-                    filterConfig.data[0].cubeQuery!.dimensions[0];
+              if (filterConfig?.data?.[0]?.cubeQuery?.dimensions) {
+                // Get the dimension from the filter query
+                const filterDimension =
+                  filterConfig.data[0].cubeQuery!.dimensions[0];
 
-                  // Extract the field name without cube prefix (e.g., "farmer_name" from "FARMER_RANK.farmer_name")
-                  const fieldName = filterDimension.split(".")[1];
+                // Extract the field name from the filter dimension (e.g., "unit_name" from "UNIT_CODES.unit_name")
+                const fieldName = filterDimension.split(".")[1];
 
-                  // Get the cube name from the main query
-                  const firstDimension =
-                    mainDataSource.cubeQuery!.dimensions[0];
-                  const cubeName = firstDimension
-                    ? firstDimension.split(".")[0]
-                    : mainDataSource.cubeQuery!.measures[0]?.split(".")[0] ||
-                      "FARMER_RANK";
+                // Get the cube name from the main query (never change the cube name)
+                const firstDimension = mainDataSource.cubeQuery!.dimensions[0];
+                const cubeName = firstDimension
+                  ? firstDimension.split(".")[0]
+                  : mainDataSource.cubeQuery!.measures[0]?.split(".")[0] ||
+                    "FARMER_RANK";
 
-                  // Create the dimension key for the main table query
-                  const mainTableDimension = `${cubeName}.${fieldName}`;
+                // Always map to the main query's cube name (e.g., "PRODUCTION_UNITS.unit_name")
+                const mainTableDimension = `${cubeName}.${fieldName}`;
 
-                  // Add the filter if it's not already present
-                  const existingFilter = appliedFilters.find(
-                    (f) => f.member === mainTableDimension
-                  );
+                // Add the filter if it's not already present
+                const existingFilter = appliedFilters.find(
+                  (f) => f.member === mainTableDimension
+                );
 
-                  if (!existingFilter) {
-                    appliedFilters.push({
-                      member: mainTableDimension,
-                      operator: "equals",
-                      values: Array.isArray(filterValue)
-                        ? filterValue
-                        : [filterValue], // Handle both single values and arrays
-                    });
-                  } else {
-                    // Update existing filter value
-                    existingFilter.values = Array.isArray(filterValue)
+                if (!existingFilter) {
+                  appliedFilters.push({
+                    member: mainTableDimension,
+                    operator: "equals",
+                    values: Array.isArray(filterValue)
                       ? filterValue
-                      : [filterValue]; // Handle both single values and arrays
-                  }
+                      : [filterValue], // Handle both single values and arrays
+                  });
+                } else {
+                  // Update existing filter value
+                  existingFilter.values = Array.isArray(filterValue)
+                    ? filterValue
+                    : [filterValue]; // Handle both single values and arrays
                 }
               }
-            );
-          }
+            }
+          );
 
           // Add column filters as additional filters
           Object.entries(columnFilters).forEach(([columnKey, filterValue]) => {
@@ -1445,10 +1662,10 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                   // Update existing filter
                   if (Array.isArray(filterValue)) {
                     existingFilter.operator = "in";
-                    existingFilter.values = filterValue;
+                    existingFilter.values = filterValue.map((v) => String(v));
                   } else {
                     existingFilter.operator = "equals";
-                    existingFilter.values = [filterValue];
+                    existingFilter.values = [String(filterValue)];
                   }
                 } else {
                   // Add new filter
@@ -1456,13 +1673,13 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                     appliedFilters.push({
                       member: cubeDimension,
                       operator: "in",
-                      values: filterValue, // Don't wrap in array if it's already an array
+                      values: filterValue.map((v) => String(v)), // Convert to strings
                     });
                   } else {
                     appliedFilters.push({
                       member: cubeDimension,
                       operator: "equals",
-                      values: [filterValue], // Wrap single value in array
+                      values: [String(filterValue)], // Convert to string and wrap in array
                     });
                   }
                 }
@@ -1518,21 +1735,51 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
             // Add a unique identifier to force query re-execution when column filters change
             columnFiltersHash: JSON.stringify(columnFilters),
             // Add a unique identifier to force query re-execution when filter panel values change
-            filterPanelHash: JSON.stringify(selectedFilterValues),
+            filterPanelHash: JSON.stringify(effectiveSelectedFilterValues),
           };
           return [queryConfig];
         }
       }
     }
+
+    // Handle forecasting table case
+    if (
+      config.chartType === "forecasting-table" &&
+      config.forecastingTableConfig
+    ) {
+      // Check if the forecasting table has queries configuration
+      const forecastingConfig = config.forecastingTableConfig as any;
+
+      const cubeQueries = [];
+
+      if (forecastingConfig.queries?.mainDataQuery?.source === "cube") {
+        const mainDataQuery = forecastingConfig.queries.mainDataQuery;
+        if (mainDataQuery.cubeQuery) {
+          cubeQueries.push(mainDataQuery.cubeQuery);
+        }
+      }
+
+      // NOTE: Do NOT add expandedDataQuery to initial queries!
+      // The expanded data query should only be executed when a row is expanded,
+      // not on initial page load. It contains placeholders like {{itemNumber}}
+      // that need to be replaced with actual values from the clicked row.
+      // The expandedDataQuery will be executed in handleRowExpand
+
+      return cubeQueries;
+    }
+
     return [];
   }, [
     config.data,
     config.chartType,
     config.lifecycleConfig,
     config.dataTableConfig,
-    selectedFilterValues, // Use state instead of ref to trigger re-renders
+    config.forecastingTableConfig,
+    effectiveSelectedFilterValues, // Use merged values to trigger re-renders
     config.filters,
     columnFilters, // Add columnFilters dependency
+    globalFilterValues, // Include globalFilterValues explicitly to trigger re-queries
+    globalFilterConfigs, // Include globalFilterConfigs to trigger re-queries when configs change
   ]);
 
   // Helper function to determine if a cube query should be enabled
@@ -1609,7 +1856,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       };
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cubeQueryConfigs, shouldEnableCubeQuery, selectedFilterValues]);
+  }, [cubeQueryConfigs, shouldEnableCubeQuery, effectiveSelectedFilterValues]);
 
   const {
     results: cubeQueryResults,
@@ -1617,13 +1864,14 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
     allError: cubeQueriesError,
     allResponses: allResponses,
   } = useCubeQueries(cubeQueryConfigsWithEnable, config.chartType, [
-    selectedFilterValues,
+    effectiveSelectedFilterValues,
     filtersLoaded,
     columnFilters, // Add columnFilters dependency to trigger re-queries
+    globalFilterValues, // Include globalFilterValues explicitly to trigger re-queries
     // Add a more explicit dependency to ensure the hook detects changes
     JSON.stringify(columnFilters), // Stringify to ensure reference changes are detected
     // Add a more explicit dependency for filter panel values to ensure the hook detects changes
-    JSON.stringify(selectedFilterValues), // Stringify to ensure reference changes are detected
+    JSON.stringify(effectiveSelectedFilterValues), // Stringify to ensure reference changes are detected
     // Add a more explicit dependency for the cubeQueryConfigs to ensure the hook detects changes
     JSON.stringify(cubeQueryConfigs), // Stringify to ensure reference changes are detected
   ]);
@@ -1771,13 +2019,14 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
   }, [theme]);
 
   const renderChart = () => {
-    // If no responses available, show empty state (except for lifecycle charts, data tables, number charts, and po-assignment which handle their own data)
+    // If no responses available, show empty state (except for lifecycle charts, data tables, number charts, po-assignment, and forecasting-table which handle their own data)
     if (
       !primaryResponse &&
       config.chartType !== "lifecycle" &&
       config.chartType !== "data-table" &&
       config.chartType !== "number" &&
-      config.chartType !== "po-assignment"
+      config.chartType !== "po-assignment" &&
+      config.chartType !== "forecasting-table"
     ) {
       return (
         <div className="flex items-center justify-center w-full h-full min-h-[200px] text-gray-500 bg-background  rounded-lg border border-gray-200 dark:border-gray-700">
@@ -2131,6 +2380,8 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         filterLoadingStates: filterLoadingStates,
         // Pass drilldown configuration
         drilldownConfig: config.drilldownConfig,
+        // Pass tooltip configuration
+        tooltip: config.tooltip || config.numberConfig?.tooltip,
       };
 
       // Check if any card queries are loading
@@ -2397,7 +2648,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       };
 
       // Use static data if available, otherwise use Cube.js data
-      const tableConfig = {
+      const tableConfig: DataTableConfig = {
         ...config.dataTableConfig,
         columns: config.dataTableConfig.columns,
         data: filteredData,
@@ -2414,10 +2665,17 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
           // Update column filters state - this will trigger useCubeQueries to re-run
           setColumnFilters(filters);
         },
+        cubeQueryConfigs,
       };
 
       return (
-        <DataTable config={tableConfig} className={className} style={style} />
+        <DataTable
+          config={tableConfig}
+          className={className}
+          style={style}
+          dataSources={config.data || []}
+          cubeQueryConfigs={cubeQueryConfigs}
+        />
       );
     }
 
@@ -2439,6 +2697,654 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
           config={config.poAssignmentConfig}
           className={className}
           style={style}
+        />
+      );
+    }
+
+    // Handle Forecasting Table case
+    if (config.chartType === "forecasting-table") {
+      if (!config.forecastingTableConfig) {
+        console.warn(
+          "Forecasting table type specified but no forecastingTableConfig provided"
+        );
+        return (
+          <div className="flex items-center justify-center w-full h-full min-h-[200px] text-gray-500 bg-background rounded-lg border border-gray-200 dark:border-gray-700">
+            Missing Forecasting Table configuration
+          </div>
+        );
+      }
+
+      // Process cube query results for forecasting table
+      let processedData = config.forecastingTableConfig.data || [];
+      let expandedData: any[] = [];
+
+      // Process main data query (first result)
+      if (
+        cubeQueryResults.length > 0 &&
+        cubeQueryResults[0]?.data &&
+        cubeQueryResults[0].data.length > 0
+      ) {
+        // Transform Cube.js data to match expected column keys
+        const cubeData = cubeQueryResults[0].data;
+
+        // Check if we need to pivot the data (if week dimension is present)
+        const hasWeekDimension = cubeData.some(
+          (row: any) => row["WEEKWISE_CAL.wm_yr_wk_nbr"] || row["wm_yr_wk_nbr"]
+        );
+
+        if (hasWeekDimension) {
+          // PIVOT MODE: Group by main columns and spread weeks as columns
+          // Group data by the main column (e.g., item_type)
+          const groupedData = new Map<string, any[]>();
+
+          cubeData.forEach((row: any) => {
+            // Extract the grouping key (first main column value)
+            const firstMainColumn =
+              config.forecastingTableConfig!.mainColumns[0];
+            const groupKey = Object.keys(row).find(
+              (key) =>
+                key.endsWith(`.${firstMainColumn.key}`) ||
+                key === firstMainColumn.key
+            );
+            const groupValue = groupKey ? row[groupKey] : null;
+
+            if (groupValue) {
+              if (!groupedData.has(groupValue)) {
+                groupedData.set(groupValue, []);
+              }
+              groupedData.get(groupValue)!.push(row);
+            }
+          });
+
+          // Transform grouped data into rows
+          processedData = Array.from(groupedData.entries()).map(
+            ([groupValue, groupRows]) => {
+              const mainData: any = {};
+              const monthData: any = {};
+
+              // Set the main column value
+              config.forecastingTableConfig!.mainColumns.forEach(
+                (column, idx) => {
+                  if (idx === 0) {
+                    mainData[column.key] = groupValue;
+                  } else {
+                    // For other columns, try to get from first row in group
+                    const cubeKey = Object.keys(groupRows[0]).find(
+                      (key) =>
+                        key.endsWith(`.${column.key}`) || key === column.key
+                    );
+                    mainData[column.key] = cubeKey
+                      ? groupRows[0][cubeKey]
+                      : null;
+                  }
+                }
+              );
+
+              // Create expandedData with all week rows for this group
+              const expandedData = groupRows.map((weekRow: any) => {
+                const weekNumber =
+                  weekRow["WEEKWISE_CAL.wm_yr_wk_nbr"] ||
+                  weekRow["wm_yr_wk_nbr"];
+
+                // Check for different measure types
+                const weeklyReceiptsMeasure =
+                  weekRow[
+                    "WEEKWISE_CAL.total_container_weekly_receipts_measure"
+                  ];
+                const onWaterMeasure =
+                  weekRow[
+                    "WEEKWISE_CAL.total_container_on_water_receipts_measure"
+                  ];
+                const incomingRecommendationMeasure =
+                  weekRow[
+                    "WEEKWISE_CAL.total_container_incoming_recommendation_measure"
+                  ];
+
+                const result: any = {
+                  "WEEKWISE_CAL.wm_yr_wk_nbr": weekNumber,
+                };
+
+                // Add weekly receipts measure if present
+                if (weeklyReceiptsMeasure !== undefined) {
+                  result[
+                    "WEEKWISE_CAL.total_container_weekly_receipts_measure"
+                  ] = weeklyReceiptsMeasure;
+                  result["WEEKWISE_CAL.total_container_weekly_receipts"] =
+                    weeklyReceiptsMeasure;
+                }
+
+                // Add on-water measure if present
+                if (onWaterMeasure !== undefined) {
+                  result[
+                    "WEEKWISE_CAL.total_container_on_water_receipts_measure"
+                  ] = onWaterMeasure;
+                  result["WEEKWISE_CAL.total_container_on_water_receipts"] =
+                    onWaterMeasure;
+                }
+
+                // Add incoming recommendation measure if present
+                if (incomingRecommendationMeasure !== undefined) {
+                  result[
+                    "WEEKWISE_CAL.total_container_incoming_recommendation_measure"
+                  ] = incomingRecommendationMeasure;
+                  result[
+                    "WEEKWISE_CAL.total_container_incoming_recommendation"
+                  ] = incomingRecommendationMeasure;
+                }
+
+                return result;
+              });
+
+              const transformedRow = {
+                mainData,
+                monthData,
+                weekData: {}, // Empty for now
+                weekNumbers: [],
+                isExpanded: false,
+                expandedData, // Pre-populate with week data
+                isLoadingExpanded: false,
+                rowId: groupValue,
+                metadata: {},
+              };
+
+              return transformedRow;
+            }
+          );
+        } else {
+          // NORMAL MODE: Group by item number and collect suppliers
+          processedData = groupForecastingDataByItem(
+            cubeData,
+            config.forecastingTableConfig!.mainColumns
+          );
+        }
+      } else if (
+        config.forecastingTableConfig.data &&
+        config.forecastingTableConfig.data.length > 0
+      ) {
+        // Use fallback data if Cube.js query fails
+        processedData = config.forecastingTableConfig.data;
+      }
+
+      // Process expanded data query (second result if available)
+      if (
+        cubeQueryResults.length > 1 &&
+        cubeQueryResults[1]?.data &&
+        cubeQueryResults[1].data.length > 0
+      ) {
+        expandedData = cubeQueryResults[1].data;
+
+        // Extract unique week numbers for dynamic columns
+        const weekNumbers = [
+          ...new Set(
+            expandedData.map((row: any) => row["WEEKWISE_CAL.wm_yr_wk_nbr"])
+          ),
+        ].sort();
+
+        // Update the processed data with expanded data for each main row
+        processedData = processedData.map((row: any) => {
+          const itemNumber = row.mainData.customer_item_number;
+          const vendorId = row.mainData.vendor_id;
+
+          // Filter by both item number and vendor_id (if vendor_id is available)
+          const itemExpandedData = expandedData.filter((expRow: any) => {
+            const matchesItem =
+              expRow["WEEKWISE_CAL.wm_item_nbr"] === itemNumber;
+            const matchesVendor =
+              !vendorId || expRow["WEEKWISE_CAL.vendor_id"] === vendorId;
+            return matchesItem && matchesVendor;
+          });
+
+          // Create week data mapping
+          const weekData: any = {};
+          itemExpandedData.forEach((expRow: any) => {
+            const weekNumber = expRow["WEEKWISE_CAL.wm_yr_wk_nbr"];
+            weekData[weekNumber] = {
+              forecast: expRow["WEEKWISE_CAL.forecast"],
+              open_order_quantity: expRow["WEEKWISE_CAL.open_order_quantity"],
+              whi_quantity: expRow["WEEKWISE_CAL.whi_quantity"],
+              weekly_receipts: expRow["WEEKWISE_CAL.weekly_receipts"],
+              on_water_receipts: expRow["WEEKWISE_CAL.on_water_receipts"],
+              net_quantity: expRow["WEEKWISE_CAL.net_quantity"],
+              wos: expRow["WEEKWISE_CAL.wos"],
+              wos_status: expRow["WEEKWISE_CAL.wos_status"],
+              total_container_on_water_receipts:
+                expRow["WEEKWISE_CAL.total_container_on_water_receipts"],
+              total_container_weekly_receipts:
+                expRow["WEEKWISE_CAL.total_container_weekly_receipts"],
+              incoming_recommendation:
+                expRow["WEEKWISE_CAL.incoming_recommendation"],
+              total_container_incoming_recommendation:
+                expRow["WEEKWISE_CAL.total_container_incoming_recommendation"],
+            };
+          });
+
+          // Transform expanded data to match main column keys for display
+          const transformedExpandedData = itemExpandedData.map(
+            (expRow: any) => {
+              const transformedRow: any = {};
+
+              // Map Cube.js keys to main column keys
+              config.forecastingTableConfig!.mainColumns.forEach((column) => {
+                // Try to find the corresponding Cube.js key
+                const cubeKey = Object.keys(expRow).find(
+                  (key) => key.endsWith(`.${column.key}`) || key === column.key
+                );
+
+                if (cubeKey) {
+                  transformedRow[column.key] = expRow[cubeKey];
+                } else {
+                  // For week-specific data, use the week number as the value
+                  if (column.key === "wm_yr_wk_nbr") {
+                    transformedRow[column.key] =
+                      expRow["WEEKWISE_CAL.wm_yr_wk_nbr"];
+                  } else {
+                    transformedRow[column.key] = null;
+                  }
+                }
+              });
+
+              // Add week-specific data for the WeekDataCell component
+              transformedRow.forecast = expRow["WEEKWISE_CAL.forecast"];
+              transformedRow.open_order_quantity =
+                expRow["WEEKWISE_CAL.open_order_quantity"];
+              transformedRow.whi_quantity = expRow["WEEKWISE_CAL.whi_quantity"];
+              transformedRow.weekly_receipts =
+                expRow["WEEKWISE_CAL.weekly_receipts"];
+              transformedRow.on_water_receipts =
+                expRow["WEEKWISE_CAL.on_water_receipts"];
+              transformedRow.net_quantity = expRow["WEEKWISE_CAL.net_quantity"];
+              transformedRow.wos = expRow["WEEKWISE_CAL.wos"];
+              transformedRow.wos_status = expRow["WEEKWISE_CAL.wos_status"];
+              transformedRow.total_container_on_water_receipts =
+                expRow["WEEKWISE_CAL.total_container_on_water_receipts"];
+              transformedRow.total_container_weekly_receipts =
+                expRow["WEEKWISE_CAL.total_container_weekly_receipts"];
+              transformedRow.incoming_recommendation =
+                expRow["WEEKWISE_CAL.incoming_recommendation"];
+              transformedRow.total_container_incoming_recommendation =
+                expRow["WEEKWISE_CAL.total_container_incoming_recommendation"];
+
+              return transformedRow;
+            }
+          );
+
+          const updatedRow = {
+            ...row,
+            expandedData: transformedExpandedData,
+            weekData: weekData,
+            weekNumbers: weekNumbers,
+          };
+
+          return updatedRow;
+        });
+      }
+
+      // Extract item number from a row
+      const extractItemNumber = (row: any): number | null => {
+        const rawItemNumber =
+          row.mainData?.customer_item_number ||
+          row.mainData?.sku ||
+          row.mainData?.itemNumber ||
+          row.mainData?.wm_item_nbr ||
+          row.mainData?.item_nbr ||
+          row.itemNumber ||
+          row.wm_item_nbr;
+
+        if (!rawItemNumber) {
+          return null;
+        }
+
+        // Convert item number to integer as required by the API
+        let itemNumber: number;
+
+        if (typeof rawItemNumber === "number") {
+          itemNumber = Math.floor(rawItemNumber);
+        } else if (typeof rawItemNumber === "string") {
+          const cleanNumber = rawItemNumber.replace(/[^\d-]/g, "");
+          itemNumber = parseInt(cleanNumber, 10);
+        } else {
+          itemNumber = parseInt(String(rawItemNumber), 10);
+        }
+
+        if (isNaN(itemNumber) || itemNumber <= 0) {
+          return null;
+        }
+
+        return itemNumber;
+      };
+
+      // Execute expanded data query for a specific item number
+      const fetchExpandedDataForItem = async (
+        itemNumber: number,
+        vendorId?: string,
+        bypassCache: boolean = false
+      ) => {
+        const expandedDataQuery =
+          config.forecastingTableConfig?.queries?.expandedDataQuery;
+
+        if (!expandedDataQuery || expandedDataQuery.source !== "cube") {
+          return null;
+        }
+
+        try {
+          // Create a dynamic query by replacing the placeholder with the actual item number
+          const dynamicQuery = {
+            ...expandedDataQuery.cubeQuery,
+            filters:
+              expandedDataQuery.cubeQuery?.filters?.map((filter: any) => {
+                if (filter.member === "WEEKWISE_CAL.wm_item_nbr") {
+                  return {
+                    ...filter,
+                    values: [itemNumber],
+                  };
+                }
+                return filter;
+              }) || [],
+          };
+
+          // Build the final query object
+          const finalQuery: any = {
+            measures: dynamicQuery.measures || [],
+            dimensions: dynamicQuery.dimensions || [],
+            segments: [],
+            filters: dynamicQuery.filters || [],
+            timeDimensions: dynamicQuery.timeDimensions || [],
+            order: dynamicQuery.order || {},
+            limit: dynamicQuery.limit,
+          };
+
+          // Add vendor_id as context if provided
+          if (vendorId) {
+            finalQuery.context = {
+              vendor_id: vendorId,
+            };
+          }
+
+          // Execute the cube query with caching enabled (unless bypassing)
+          const queryResponse = await executeCubeQuery(
+            finalQuery,
+            "forecastingTable",
+            !bypassCache // Enable caching unless bypassing
+          );
+
+          // Process the response data
+          if (queryResponse.data && queryResponse.data.length > 0) {
+            const processedExpandedData = queryResponse.data.map(
+              (item: any) => {
+                const weekNumber = item["WEEKWISE_CAL.wm_yr_wk_nbr"];
+
+                return {
+                  // Keep WEEKWISE_CAL prefix for compatibility
+                  "WEEKWISE_CAL.wm_item_nbr": item["WEEKWISE_CAL.wm_item_nbr"],
+                  "WEEKWISE_CAL.wm_yr_wk_nbr": weekNumber,
+                  "WEEKWISE_CAL.forecast": item["WEEKWISE_CAL.forecast"],
+                  "WEEKWISE_CAL.open_order_quantity":
+                    item["WEEKWISE_CAL.open_order_quantity"],
+                  "WEEKWISE_CAL.whi_quantity":
+                    item["WEEKWISE_CAL.whi_quantity"],
+                  "WEEKWISE_CAL.weekly_receipts":
+                    item["WEEKWISE_CAL.weekly_receipts"],
+                  "WEEKWISE_CAL.on_water_receipts":
+                    item["WEEKWISE_CAL.on_water_receipts"],
+                  "WEEKWISE_CAL.vendor_id": item["WEEKWISE_CAL.vendor_id"],
+                  "WEEKWISE_CAL.total_container_on_water_receipts":
+                    item["WEEKWISE_CAL.total_container_on_water_receipts"],
+                  "WEEKWISE_CAL.total_container_weekly_receipts":
+                    item["WEEKWISE_CAL.total_container_weekly_receipts"],
+                  "WEEKWISE_CAL.incoming_recommendation":
+                    item["WEEKWISE_CAL.incoming_recommendation"],
+                  "WEEKWISE_CAL.total_container_incoming_recommendation":
+                    item[
+                      "WEEKWISE_CAL.total_container_incoming_recommendation"
+                    ],
+                  "WEEKWISE_CAL.net_quantity":
+                    item["WEEKWISE_CAL.net_quantity"],
+                  "WEEKWISE_CAL.wos": item["WEEKWISE_CAL.wos"],
+                  "WEEKWISE_CAL.wos_status": item["WEEKWISE_CAL.wos_status"],
+                  // Also add without prefix for backward compatibility
+                  wm_item_nbr: item["WEEKWISE_CAL.wm_item_nbr"],
+                  wm_yr_wk_nbr: weekNumber,
+                  forecast: item["WEEKWISE_CAL.forecast"],
+                  open_order_quantity: item["WEEKWISE_CAL.open_order_quantity"],
+                  whi_quantity: item["WEEKWISE_CAL.whi_quantity"],
+                  weekly_receipts: item["WEEKWISE_CAL.weekly_receipts"],
+                  on_water_receipts: item["WEEKWISE_CAL.on_water_receipts"],
+                  vendor_id: item["WEEKWISE_CAL.vendor_id"],
+                  total_container_on_water_receipts:
+                    item["WEEKWISE_CAL.total_container_on_water_receipts"],
+                  total_container_weekly_receipts:
+                    item["WEEKWISE_CAL.total_container_weekly_receipts"],
+                  incoming_recommendation:
+                    item["WEEKWISE_CAL.incoming_recommendation"],
+                  total_container_incoming_recommendation:
+                    item[
+                      "WEEKWISE_CAL.total_container_incoming_recommendation"
+                    ],
+                  net_quantity: item["WEEKWISE_CAL.net_quantity"],
+                  wos: item["WEEKWISE_CAL.wos"],
+                  wos_status: item["WEEKWISE_CAL.wos_status"],
+                };
+              }
+            );
+
+            return processedExpandedData;
+          }
+
+          return null;
+        } catch (error) {
+          console.error(
+            "Error fetching expanded data for item:",
+            itemNumber,
+            error
+          );
+          return null;
+        }
+      };
+
+      // Handle row expansion - execute dynamic query for the specific row
+      const handleRowExpand = async (row: any, index: number) => {
+        // If expanded data already exists, don't re-fetch
+        if (row.expandedData && row.expandedData.length > 0) {
+          return;
+        }
+
+        const itemNumber = extractItemNumber(row);
+        if (!itemNumber) {
+          console.error("No item number found for row:", row, index);
+          return;
+        }
+
+        // Get vendor_id from the row if available
+        const vendorId = row.mainData?.vendor_id;
+
+        // Create cache key for this item+vendor combination
+        const cacheKey = `${itemNumber}-${vendorId || "default"}`;
+
+        // Check local cache first
+        if (expandedDataCache.current.has(cacheKey)) {
+          const cachedData = expandedDataCache.current.get(cacheKey);
+          row.expandedData = cachedData;
+          return;
+        }
+
+        // Get the expanded data query configuration
+        const expandedDataQuery =
+          config.forecastingTableConfig?.queries?.expandedDataQuery;
+
+        if (!expandedDataQuery || expandedDataQuery.source !== "cube") {
+          console.error("No valid expanded data query configuration found");
+          return;
+        }
+
+        try {
+          const expandedData = await fetchExpandedDataForItem(
+            itemNumber,
+            vendorId
+          );
+
+          if (expandedData) {
+            // Cache the result
+            expandedDataCache.current.set(cacheKey, expandedData);
+
+            // Store the expanded data in the row object
+            row.expandedData = expandedData;
+
+            // The expanded data is now stored in row.expandedData
+            // The forecasting table will automatically re-render when it detects the new data
+          }
+        } catch (error) {
+          console.error("Error executing expanded data query:", error);
+        }
+      };
+
+      // Handle visible rows change - pre-fetch expanded data for current page
+      const handleVisibleRowsChange = async (visibleRows: any[]) => {
+        // Fetch expanded data for all visible rows in parallel
+        const fetchPromises = visibleRows.map(async (row: any) => {
+          // Skip if already has expanded data
+          if (row.expandedData && row.expandedData.length > 0) {
+            return null;
+          }
+
+          const itemNumber = extractItemNumber(row);
+          if (!itemNumber) {
+            return null;
+          }
+
+          // Set loading flag on row
+          row.isLoadingExpanded = true;
+
+          // Get vendor_id from the row if available
+          const vendorId = row.mainData?.vendor_id;
+
+          // Create cache key for this item+vendor combination
+          const cacheKey = `${itemNumber}-${vendorId || "default"}`;
+
+          // Check local cache first
+          if (expandedDataCache.current.has(cacheKey)) {
+            const cachedData = expandedDataCache.current.get(cacheKey);
+            row.expandedData = cachedData;
+            return { itemNumber, vendorId, data: cachedData };
+          }
+
+          // Set loading flag on row
+          row.isLoadingExpanded = true;
+
+          const expandedData = await fetchExpandedDataForItem(
+            itemNumber,
+            vendorId
+          );
+
+          if (expandedData) {
+            // Cache the result
+            expandedDataCache.current.set(cacheKey, expandedData);
+
+            // Update the row with expanded data
+            row.expandedData = expandedData;
+            row.isLoadingExpanded = false;
+            return { itemNumber, vendorId, data: expandedData };
+          }
+
+          row.isLoadingExpanded = false;
+          return null;
+        });
+
+        // Wait for all queries to complete
+        await Promise.all(fetchPromises);
+      };
+
+      // Week columns generation removed - weeks section is no longer displayed
+
+      // Handler for supplier change - re-fetch expanded data for the row
+      const handleSupplierChange = async (
+        row: any,
+        index: number,
+        supplier: { name: string; vendor_id: string; moq?: number }
+      ) => {
+        // Store the old vendor_id before updating
+        const oldVendorId = row.mainData?.vendor_id;
+
+        // Update the row data with new supplier info including MOQ
+        row.mainData.vendor = supplier.name;
+        row.mainData.vendor_id = supplier.vendor_id;
+        if (supplier.moq !== undefined) {
+          row.mainData.moq = supplier.moq;
+        }
+
+        // Get item number before clearing cache
+        const itemNumber = extractItemNumber(row);
+
+        // Clear cache entries for this item (both old and new vendor)
+        if (itemNumber) {
+          const oldCacheKey = `${itemNumber}-${oldVendorId || "default"}`;
+          const newCacheKey = `${itemNumber}-${supplier.vendor_id}`;
+
+          expandedDataCache.current.delete(oldCacheKey);
+          expandedDataCache.current.delete(newCacheKey);
+
+          // Also clear any cache entries that start with this item number to be extra sure
+          for (const key of expandedDataCache.current.keys()) {
+            if (key.startsWith(`${itemNumber}-`)) {
+              expandedDataCache.current.delete(key);
+            }
+          }
+        }
+
+        // Clear expanded data to force re-fetch (use undefined instead of empty array)
+        row.expandedData = undefined;
+
+        // Set loading flag
+        row.isLoadingExpanded = true;
+
+        // Directly fetch the expanded data with the new vendor_id
+        // Don't use handleRowExpand as it has its own cache check logic
+        if (itemNumber) {
+          const newVendorId = supplier.vendor_id;
+
+          const expandedData = await fetchExpandedDataForItem(
+            itemNumber,
+            newVendorId,
+            true // Bypass cache for supplier changes
+          );
+
+          if (expandedData) {
+            // Cache the new data with the new vendor context
+            const newCacheKey = `${itemNumber}-${newVendorId}`;
+            expandedDataCache.current.set(newCacheKey, expandedData);
+
+            // Update the row with new expanded data
+            row.expandedData = expandedData;
+          }
+        }
+
+        // Clear loading flag
+        row.isLoadingExpanded = false;
+      };
+
+      // Use the forecasting table config with processed data and default pagination
+      const processedConfig: ForecastingTableConfig = {
+        ...config.forecastingTableConfig,
+        data: processedData,
+        expandedData: expandedData, // Add expanded data to config
+        weekColumns: [], // No week columns - weeks section removed
+        loading: cubeQueriesLoading,
+        error: cubeQueriesError ? String(cubeQueriesError) : null,
+        onRowExpand: handleRowExpand, // Add the row expand handler
+        onVisibleRowsChange: handleVisibleRowsChange, // Pre-fetch data for visible rows
+        onSupplierChange: handleSupplierChange, // Add the supplier change handler
+        pagination: config.forecastingTableConfig?.pagination || {
+          enabled: true,
+          pageSize: 10,
+          pageSizeOptions: [10, 25, 50, 100, 500, 1000],
+        },
+      };
+
+      return (
+        <ForecastingTable
+          config={processedConfig}
+          className={className}
+          style={style}
+          onDrilldown={onDrilldown}
         />
       );
     }

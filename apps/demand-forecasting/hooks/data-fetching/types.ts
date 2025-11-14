@@ -1,6 +1,7 @@
 export interface MainResponse<Data> {
   message: string;
   status_code: number;
+  status?: number;
   code: number;
   data: Data;
   pagination?: {

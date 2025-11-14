@@ -1,11 +1,24 @@
-import React, { useState, useMemo } from "react";
-import { cn } from "@workspace/ui/lib/utils";
-import { isNumber } from "@workspace/ui/lib/string";
-import { ColumnFilter } from "./column-filter";
-import SuggestPODialog from "./suggest-po-dialog";
-import ExpandableCell from "./expandable-cell";
+import { Button } from "@workspace/ui/components/button";
+import {
+  executeCubeQuery,
+  type CubeQuery,
+} from "@workspace/ui/lib/api/cubeApi";
+import {
+  convertToCSV,
+  copyToClipboard,
+  downloadFile,
+} from "@workspace/ui/lib/csv-utils";
 import { getIconComponent } from "@workspace/ui/lib/icon-mapper";
+import { isNumber } from "@workspace/ui/lib/string";
+import { cn, formatDateTime, roundToTwo } from "@workspace/ui/lib/utils";
 import "@workspace/ui/styles/scrollbar.module.css";
+import { getDateRangeFromTimePeriod } from "@workspace/ui/utils/time-filter-utils";
+import { Check, Copy, Download, Loader2 } from "lucide-react";
+import React, { useMemo, useState } from "react";
+import { ColumnFilter } from "./column-filter";
+import ExpandableCell from "./expandable-cell";
+import SuggestPODialog from "./suggest-po-dialog";
+
 // Types for nested table support
 export interface NestedTableData {
   // Primary row data (spans across all sub-rows)
@@ -236,12 +249,365 @@ export interface DataTableConfig {
       borderColor?: string;
     };
   };
+  // Cube query configurations
+  cubeQueryConfigs?: CubeQuery[];
+  // Export and copy functionality configuration
+  exportConfig?: {
+    enabled: boolean;
+    buttonText?: string;
+    buttonIcon?: string;
+    apiEndpoint?: string;
+    method?: "GET" | "POST";
+    headers?: Record<string, string>;
+    requestBody?: Record<string, any>;
+    filename?: string;
+    fileFormat?: "csv" | "xlsx" | "pdf";
+  };
+  copyConfig?: {
+    enabled: boolean;
+    buttonText?: string;
+    buttonIcon?: string;
+    includeHeaders?: boolean;
+    format?: "csv" | "tsv";
+  };
+  pdfExportConfig?: {
+    enabled: boolean;
+    buttonText?: string;
+  };
+  globalTimePeriod?: string;
+  lifecycleFilters?: Record<string, string>;
 }
+
+// Export Button Component
+const ExportButton: React.FC<{
+  config: NonNullable<DataTableConfig["exportConfig"]>;
+  data: any[];
+  columns: DataTableColumn[];
+}> = ({ config, data, columns }) => {
+  const [isLoading, setIsLoading] = useState(false);
+
+  const handleExport = async () => {
+    if (!config.apiEndpoint) {
+      // Fallback to client-side export if no API endpoint
+      const csvContent = convertToCSV(data, columns, true);
+      const filename = `${config.filename || "export"}.${config.fileFormat || "csv"}`;
+      const contentType =
+        config.fileFormat === "csv" ? "text/csv" : "application/octet-stream";
+      downloadFile(csvContent, filename, contentType);
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      const requestOptions: RequestInit = {
+        method: config.method || "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...config.headers,
+        },
+      };
+
+      if (config.method === "POST" && config.requestBody) {
+        requestOptions.body = JSON.stringify(config.requestBody);
+      }
+
+      const response = await fetch(config.apiEndpoint, requestOptions);
+
+      if (!response.ok) {
+        throw new Error(`Export failed: ${response.statusText}`);
+      }
+
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${config.filename || "export"}.${config.fileFormat || "csv"}`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error("Export failed:", error);
+      // Fallback to client-side export
+      const csvContent = convertToCSV(data, columns, true);
+      const filename = `${config.filename || "export"}.${config.fileFormat || "csv"}`;
+      const contentType =
+        config.fileFormat === "csv" ? "text/csv" : "application/octet-stream";
+      downloadFile(csvContent, filename, contentType);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <button
+      onClick={handleExport}
+      disabled={isLoading}
+      className="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium text-muted-foreground bg-background border border-border rounded-md hover:bg-muted hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+    >
+      {isLoading ? (
+        <Loader2 className="w-4 h-4 animate-spin" />
+      ) : (
+        <Download className="w-4 h-4" />
+      )}
+      {config.buttonText || "Export"}
+    </button>
+  );
+};
+
+// PDF Export Button Component (Internal)
+const PDFExportButtonInternal: React.FC<{
+  config: NonNullable<DataTableConfig["pdfExportConfig"]>;
+  cubeQueryConfigs: CubeQuery[];
+  dataTableConfig: DataTableConfig;
+  data: any[];
+  title?: string;
+  globalTimePeriod?: string;
+  lifecycleFilters?: Record<string, string>;
+  isTableLoading?: boolean;
+  dataSources: any[];
+}> = ({
+  config,
+  cubeQueryConfigs,
+  dataTableConfig,
+  data,
+  title,
+  globalTimePeriod,
+  lifecycleFilters,
+  isTableLoading,
+  dataSources,
+}) => {
+  const [isLoading, setIsLoading] = useState(false);
+
+  const handleExport = async () => {
+    setIsLoading(true);
+    try {
+      await exportTableToPDF({
+        cubeQueryConfigs,
+        dataTableConfig,
+        data,
+        title,
+        globalTimePeriod,
+        lifecycleFilters,
+        dataSources,
+      });
+    } catch (error) {
+      console.error("PDF export failed:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <Button
+      onClick={handleExport}
+      disabled={isLoading || isTableLoading}
+      isLoading={isLoading}
+      variant={"outline"}
+    >
+      {isLoading ? (
+        <Loader2 className="w-4 h-4 animate-spin" />
+      ) : (
+        <Download className="w-4 h-4" />
+      )}
+      {config.buttonText || "Export PDF"}
+    </Button>
+  );
+};
+
+// PDF Export Utility Function
+export const exportTableToPDF = async (config: {
+  cubeQueryConfigs: CubeQuery[];
+  dataTableConfig: DataTableConfig;
+  dataSources: any[];
+  data: any[];
+  title?: string;
+  globalTimePeriod?: string;
+  lifecycleFilters?: Record<string, string>;
+}): Promise<void> => {
+  try {
+    const { cubeQueryConfigs, dataTableConfig, title, dataSources } = config;
+
+    if (!dataTableConfig || !Array.isArray(dataSources)) return;
+
+    // Helper function to format date values
+    const formatDateValue = (value: any): string => {
+      if (!value) return "";
+      // Check if value looks like a date (ISO string or timestamp)
+      if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}/.test(value)) {
+        try {
+          return formatDateTime(value);
+        } catch {
+          return String(value);
+        }
+      }
+      if (typeof value === "number" && value > 946684800000) {
+        // Check if it's a timestamp (after year 2000)
+        try {
+          return formatDateTime(value);
+        } catch {
+          return String(value);
+        }
+      }
+      return String(value);
+    };
+
+    // Build the cube query and paginate to fetch all rows
+    const pageSize = 5000;
+    let page = 0;
+    let allRows: any[] = [];
+    // Protect against exporting without any columns
+    if (
+      cubeQueryConfigs &&
+      cubeQueryConfigs.length > 0 &&
+      cubeQueryConfigs[0]?.dimensions.length === 0 &&
+      cubeQueryConfigs[0]?.measures.length === 0
+    )
+      return;
+
+    // Fetch in pages
+    const maxRows = 200000;
+    while (true) {
+      const query: CubeQuery = {
+        measures: cubeQueryConfigs[0]?.measures || [],
+        dimensions: cubeQueryConfigs[0]?.dimensions || [],
+        segments: [],
+        filters: cubeQueryConfigs[0]?.filters || [],
+        timeDimensions: cubeQueryConfigs[0]?.timeDimensions || [],
+        order: cubeQueryConfigs[0]?.order || {},
+        limit: pageSize,
+        offset: page * pageSize,
+      } as any;
+      console.log("final query", query, cubeQueryConfigs[0]);
+
+      const response = await executeCubeQuery(query);
+      const rows = response?.data || [];
+      allRows = allRows.concat(rows);
+      if (rows.length < pageSize || allRows.length >= maxRows) break;
+      page += 1;
+    }
+
+    // Transform rows to table rows using dataTableConfig.columns keys
+    const columns: any[] = dataTableConfig.columns || [];
+    const tableRows = allRows.map((row: any) => {
+      const out: Record<string, any> = {};
+      columns.forEach((col: any) => {
+        const key: string = col.key;
+        const cubeKey = Object.keys(row).find(
+          (k) => k.endsWith(`.${key}`) || k === key
+        );
+        const value = cubeKey ? row[cubeKey] : "";
+        out[key] = formatDateValue(value);
+      });
+      return out;
+    });
+
+    // Create printable HTML and invoke print dialog
+    const w = window.open("", "_blank");
+    if (!w) return;
+    const exportTitle = title || "Export";
+    const styles = `
+      <style>
+        body { font-family: Arial, sans-serif; padding: 24px; }
+        h1 { font-size: 18px; margin: 0 0 12px; }
+        .meta { color: #666; font-size: 12px; margin-bottom: 16px; }
+        table { width: 100%; border-collapse: collapse; font-size: 12px; }
+        th, td { border: 1px solid #ddd; padding: 6px 8px; text-align: left; }
+        th { background: #f5f5f5; }
+        @media print { @page { size: landscape; margin: 12mm; } }
+      </style>`;
+
+    const headerCells = columns
+      .map((c: any) => `<th>${(c.title || c.label || c.key) as string}</th>`)
+      .join("");
+    const bodyRows = tableRows
+      .map(
+        (r) =>
+          `<tr>${columns
+            .map((c: any) => `<td>${(r[c.key] ?? "").toString()}</td>`)
+            .join("")}</tr>`
+      )
+      .join("");
+
+    const now = new Date().toLocaleString();
+    const safeTitle = `${exportTitle}`
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+    const printScript = `
+      <script>
+        (function() {
+          function closeWindow() {
+            try { window.close(); } catch (e) {}
+          }
+          function initiatePrint() {
+            try { window.print(); } catch (e) {}
+          }
+          window.addEventListener('afterprint', closeWindow);
+          setTimeout(closeWindow, 4000);
+          setTimeout(initiatePrint, 300);
+        })();
+      </script>
+    `;
+    w.document.write(
+      `<!doctype html><html><head><meta charset=\"utf-8\"/><title>${safeTitle}</title>${styles}</head><body>`
+    );
+    w.document.write(`<h1>${safeTitle}</h1>`);
+    w.document.write(`<div class=\"meta\">Exported on ${now}</div>`);
+    w.document.write(
+      `<table><thead><tr>${headerCells}</tr></thead><tbody>${bodyRows}</tbody></table>`
+    );
+    w.document.write(printScript);
+    w.document.write(`</body></html>`);
+    w.document.close();
+    w.focus();
+  } catch (err) {
+    console.error("PDF export failed:", err);
+  }
+};
+
+// Copy Button Component
+const CopyButton: React.FC<{
+  config: NonNullable<DataTableConfig["copyConfig"]>;
+  data: any[];
+  columns: DataTableColumn[];
+}> = ({ config, data, columns }) => {
+  const [isCopied, setIsCopied] = useState(false);
+
+  const handleCopy = async () => {
+    const csvContent = convertToCSV(
+      data,
+      columns,
+      config.includeHeaders !== false
+    );
+    const success = await copyToClipboard(csvContent);
+
+    if (success) {
+      setIsCopied(true);
+      setTimeout(() => setIsCopied(false), 2000);
+    }
+  };
+
+  return (
+    <button
+      onClick={handleCopy}
+      className="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium text-muted-foreground bg-background border border-border rounded-md hover:bg-muted hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 transition-colors"
+    >
+      {isCopied ? (
+        <Check className="w-4 h-4 text-green-600" />
+      ) : (
+        <Copy className="w-4 h-4" />
+      )}
+      {isCopied ? "Copied!" : config.buttonText || "Copy"}
+    </button>
+  );
+};
 
 export interface DataTableProps {
   config: DataTableConfig;
+  cubeQueryConfigs: CubeQuery[];
   className?: string;
   style?: React.CSSProperties;
+  dataSources: any[];
 }
 
 // Status badge component
@@ -251,6 +617,20 @@ const StatusBadge: React.FC<{
   colorMapping?: DataTableColumn["colorMapping"];
 }> = ({ value, config, colorMapping }) => {
   const getBadgeColor = () => {
+    // Match forecasting-table status colors for specific status values
+    if (!isNumber(value)) {
+      const statusValue = String(value).toUpperCase();
+      if (statusValue === "RED") {
+        return "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200";
+      } else if (statusValue === "ORANGE") {
+        return "bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200";
+      } else if (statusValue === "BELOW CUSTOMER RECOMMENDATION") {
+        return "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200";
+      } else if (statusValue === "OKAY") {
+        return "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200";
+      }
+    }
+
     if (colorMapping && !isNumber(value)) {
       return colorMapping[value] || "bg-gray-100 text-text";
     }
@@ -310,6 +690,65 @@ const StatusBadge: React.FC<{
   return <span className={badgeClassName}>{formatValue()}</span>;
 };
 
+const SortableContent: React.FC<{
+  column: DataTableColumn;
+  currentSort?: { column: string; direction: "asc" | "desc" };
+  onSort?: (column: string, direction: "asc" | "desc") => void;
+}> = ({ column, currentSort, onSort }) => {
+  const isSorted = currentSort?.column === column.key;
+  const sortDirection = isSorted ? currentSort.direction : null;
+
+  const handleSort = () => {
+    if (!column.sortable || !onSort) return;
+
+    const newDirection = isSorted && sortDirection === "asc" ? "desc" : "asc";
+    onSort(column.key, newDirection);
+  };
+  return column.sortable ? (
+    <button
+      onClick={handleSort}
+      disabled={!column.sortable}
+      className={cn(
+        "flex items-center gap-1 text-xs font-medium text-text uppercase tracking-wider",
+        column.sortable && "hover:text-text cursor-pointer",
+        !column.sortable && "cursor-default"
+      )}
+    >
+      <div className="flex flex-col">
+        <svg
+          className={cn(
+            "w-3 h-3",
+            sortDirection === "asc" ? "text-blue-600" : "text-text"
+          )}
+          fill="currentColor"
+          viewBox="0 0 20 20"
+        >
+          <path
+            fillRule="evenodd"
+            d="M14.707 12.707a1 1 0 01-1.414 0L10 9.414l-3.293 3.293a1 1 0 01-1.414-1.414l4-4a1 1 0 011.414 0l4 4a1 1 0 010 1.414z"
+            clipRule="evenodd"
+          />
+        </svg>
+        <svg
+          className={cn(
+            "w-3 h-3 -mt-1",
+            sortDirection === "desc" ? "text-blue-600" : "text-text"
+          )}
+          fill="currentColor"
+          viewBox="0 0 20 20"
+        >
+          <path
+            fillRule="evenodd"
+            d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
+            clipRule="evenodd"
+          />
+        </svg>
+      </div>
+      Sort
+    </button>
+  ) : null;
+};
+
 // Sortable header component
 const SortableHeader: React.FC<{
   column: DataTableColumn;
@@ -331,11 +770,7 @@ const SortableHeader: React.FC<{
       onClick={handleSort}
       disabled={!column.sortable}
       className={cn(
-        "flex items-start gap-1 text-xs font-medium text-text uppercase tracking-wider w-full text-left",
-        column.align === "center" && "justify-center text-center",
-        column.align === "right" && "justify-end text-right",
-        column.align === "left" && "justify-start text-left",
-        !column.align && "justify-start text-left",
+        "flex items-center gap-1 text-xs font-medium text-text uppercase tracking-wider",
         column.sortable && "hover:text-text cursor-pointer",
         !column.sortable && "cursor-default"
       )}
@@ -373,6 +808,23 @@ const SortableHeader: React.FC<{
           </svg>
         </div>
       )}
+    </button>
+  );
+};
+
+// Mobile header component
+const MobileHeader: React.FC<{
+  column: DataTableColumn;
+  currentSort?: { column: string; direction: "asc" | "desc" };
+  onSort?: (column: string, direction: "asc" | "desc") => void;
+}> = ({ column }) => {
+  return (
+    <button
+      className={cn(
+        "flex items-center gap-1 text-xs font-medium text-text uppercase tracking-wider"
+      )}
+    >
+      {column.title}
     </button>
   );
 };
@@ -756,6 +1208,16 @@ const TableCell: React.FC<{
       return column.render(value, row, index);
     }
 
+    // Auto-format week numbers (e.g., "202541" -> "Wk 41")
+    if (column.key.includes("wm_yr_wk_nbr") && value) {
+      const weekStr = String(value);
+      // Check if it's a 6-digit week format (YYYYWW)
+      if (/^\d{6}$/.test(weekStr)) {
+        const weekNum = weekStr.slice(-2);
+        return <span className="text-sm text-text">Wk {weekNum}</span>;
+      }
+    }
+
     // Type-based rendering
     switch (column.type) {
       case "percentage":
@@ -770,7 +1232,9 @@ const TableCell: React.FC<{
                   : "text-text"
             )}
           >
-            {isNumber(value) ? `${value > 0 ? "+" : ""}${value}%` : value}
+            {isNumber(value)
+              ? `${value > 0 ? "+" : ""}${roundToTwo(Number(value))}%`
+              : value}
           </span>
         );
 
@@ -784,10 +1248,37 @@ const TableCell: React.FC<{
         );
 
       case "status":
+        // Match forecasting-table status styling
+        if (value === "RED") {
+          return (
+            <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200">
+              {value}
+            </span>
+          );
+        } else if (value === "ORANGE") {
+          return (
+            <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200">
+              {value}
+            </span>
+          );
+        } else if (value === "BELOW CUSTOMER RECOMMENDATION") {
+          return (
+            <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200">
+              {value}
+            </span>
+          );
+        } else if (value === "OKAY") {
+          return (
+            <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200">
+              {value}
+            </span>
+          );
+        }
+        // Fallback to colorMapping for other values
         return (
           <span
             className={cn(
-              "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium",
+              "inline-flex items-center px-2 py-1 rounded-full text-xs font-medium",
               column.colorMapping?.[value] || "bg-gray-100 text-gray-800"
             )}
           >
@@ -797,8 +1288,11 @@ const TableCell: React.FC<{
 
       case "number":
         return (
-          <span className="text-sm text-text">
-            {isNumberValue ? value.toLocaleString() : value}
+          <span
+            className="text-sm text-text truncate block"
+            title={String(value || "")}
+          >
+            {isNumberValue ? roundToTwo(Number(value)).toLocaleString() : value}
           </span>
         );
 
@@ -835,7 +1329,14 @@ const TableCell: React.FC<{
             />
           );
         }
-        return <span className="text-sm text-text">{value || "-"}</span>;
+        return (
+          <span
+            className="text-sm text-text truncate block"
+            title={String(value || "")}
+          >
+            {value || "-"}
+          </span>
+        );
     }
   };
 
@@ -867,11 +1368,13 @@ const TableCell: React.FC<{
         ...cellStyle,
         textAlign: column.align || "left",
         width: column.width || "auto",
+        maxWidth: column.width || "auto",
+        overflow: "hidden",
       }}
     >
       <div
         className={cn(
-          "flex items-center gap-2 w-full",
+          "flex items-center gap-2 w-full min-w-0",
           column.align === "right" && "justify-end",
           column.align === "center" && "justify-center",
           column.align === "left" && "justify-start",
@@ -894,7 +1397,7 @@ const TableCell: React.FC<{
             ) : null;
           })()}
 
-        {cellContent()}
+        <div className="min-w-0 flex-1">{cellContent()}</div>
 
         {/* Optional right icon */}
         {column.icon &&
@@ -918,6 +1421,8 @@ const TableCell: React.FC<{
 
 export const DataTable: React.FC<DataTableProps> = ({
   config,
+  cubeQueryConfigs,
+  dataSources,
   className,
   style,
 }) => {
@@ -951,7 +1456,7 @@ export const DataTable: React.FC<DataTableProps> = ({
     const newFilters = { ...columnFilters, [columnKey]: value };
     setLocalColumnFilters(newFilters);
     config.onColumnFilterChange?.(newFilters);
-   
+
     // Also provide the converted query format for date range filters
     const queryFilters = convertFiltersToQuery(newFilters);
     config.onQueryFilterChange?.(queryFilters);
@@ -1122,58 +1627,95 @@ export const DataTable: React.FC<DataTableProps> = ({
     >
       {/* Header */}
       {(config.title || config.subtitle) && (
-        <div className="px-4 py-3 rounded-t-2xl bg-background-second">
-          <div className="flex items-center gap-2">
-            {config.titleIcon ? (
-              (() => {
-                const IconComponent = getIconComponent(config.titleIcon.name);
-                return IconComponent ? (
-                  <IconComponent
-                    size={config.titleIcon.size || 20}
-                    color={config.titleIcon.color || "currentColor"}
-                    className="text-muted-foreground"
-                  />
-                ) : (
-                  <svg
-                    className="w-5 h-5 text-muted-foreground"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
+        <div className="flex items-center justify-between flex-wrap">
+          <div className="px-4 py-3 rounded-t-2xl bg-background-second">
+            <div className="flex items-center gap-2">
+              {config.titleIcon ? (
+                (() => {
+                  const IconComponent = getIconComponent(config.titleIcon.name);
+                  return IconComponent ? (
+                    <IconComponent
+                      size={config.titleIcon.size || 20}
+                      color={config.titleIcon.color || "currentColor"}
+                      className="text-muted-foreground"
                     />
-                  </svg>
-                );
-              })()
-            ) : (
-              <svg
-                className="w-5 h-5 text-muted-foreground"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
-                />
-              </svg>
-            )}
-            {config.title && (
-              <h3 className="text-lg font-semibold text-text">
-                {config.title}
-              </h3>
+                  ) : (
+                    <svg
+                      className="w-5 h-5 text-muted-foreground"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
+                      />
+                    </svg>
+                  );
+                })()
+              ) : (
+                <svg
+                  className="w-5 h-5 text-muted-foreground"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
+                  />
+                </svg>
+              )}
+              {config.title && (
+                <h3 className="text-lg font-semibold text-text">
+                  {config.title}
+                </h3>
+              )}
+            </div>
+            {config.subtitle && (
+              <p className="text-sm text-muted-foreground mt-1">
+                <span dangerouslySetInnerHTML={{ __html: config.subtitle }} />
+              </p>
             )}
           </div>
-          {config.subtitle && (
-            <p className="text-sm text-muted-foreground mt-1">
-              {config.subtitle}
-            </p>
+          <div className="px-4 py-3">
+            {config.pdfExportConfig?.enabled && dataSources && (
+              <PDFExportButtonInternal
+                cubeQueryConfigs={cubeQueryConfigs}
+                config={config.pdfExportConfig}
+                dataTableConfig={config}
+                data={paginatedData}
+                title={config.title}
+                globalTimePeriod={config.globalTimePeriod}
+                lifecycleFilters={config.lifecycleFilters}
+                isTableLoading={config.loading}
+                dataSources={dataSources}
+              />
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Export and Copy Buttons */}
+      {(config.exportConfig?.enabled || config.copyConfig?.enabled) && (
+        <div className="flex justify-end gap-2 my-2 mx-2">
+          {config.exportConfig?.enabled && (
+            <ExportButton
+              config={config.exportConfig}
+              data={paginatedData}
+              columns={config.columns}
+            />
+          )}
+          {config.copyConfig?.enabled && (
+            <CopyButton
+              config={config.copyConfig}
+              data={paginatedData}
+              columns={config.columns}
+            />
           )}
         </div>
       )}
@@ -1217,7 +1759,69 @@ export const DataTable: React.FC<DataTableProps> = ({
                         }}
                       >
                         {column.sortable ? (
-                          <div className="flex items-start gap-2">
+                          <div
+                            className={cn(
+                              "flex items-start gap-2 w-full",
+                              column.align === "center" && "justify-center",
+                              column.align === "right" && "justify-end",
+                              column.align === "left" && "justify-start",
+                              !column.align && "justify-start"
+                            )}
+                          >
+                            {column.filterable ? (
+                              <ColumnFilter
+                                column={{
+                                  key: column.key,
+                                  title: column.title,
+                                  type: column.type,
+                                  filterable: column.filterable,
+                                  multiSelect: column.multiSelect,
+                                  filterOptions: filterOptions[column.key],
+                                  filterQuery: column.filterQuery,
+                                }}
+                                currentValue={
+                                  columnFilters[column.key] || undefined
+                                }
+                                onFilterChange={handleColumnFilterChange}
+                                onLoadMoreFilterOptions={
+                                  handleLoadMoreFilterOptions
+                                }
+                                onFilterOptionsUpdate={
+                                  handleFilterOptionsUpdate
+                                }
+                                loading={config.loading}
+                                globalTimePeriod={config.globalTimePeriod}
+                                SortableContent={
+                                  <SortableContent
+                                    column={column}
+                                    currentSort={sortConfig || undefined}
+                                    onSort={handleSort}
+                                  />
+                                }
+                              />
+                            ) : (
+                              <div className="block md:hidden">
+                                <MobileHeader column={column} />
+                              </div>
+                            )}
+                            <div className="hidden md:block">
+                              <SortableHeader
+                                column={column}
+                                currentSort={sortConfig || undefined}
+                                onSort={handleSort}
+                              />
+                            </div>
+                          </div>
+                        ) : (
+                          <div
+                            className={cn(
+                              "flex items-start gap-2 w-full",
+                              column.align === "center" && "justify-center",
+                              column.align === "right" && "justify-end",
+                              column.align === "left" && "justify-start",
+                              !column.align && "justify-start"
+                            )}
+                          >
                             {column.filterable && (
                               <ColumnFilter
                                 column={{
@@ -1240,25 +1844,16 @@ export const DataTable: React.FC<DataTableProps> = ({
                                   handleFilterOptionsUpdate
                                 }
                                 loading={config.loading}
+                                globalTimePeriod={config.globalTimePeriod}
                               />
                             )}
-                            <SortableHeader
-                              column={column}
-                              currentSort={sortConfig || undefined}
-                              onSort={handleSort}
-                            />
-                          </div>
-                        ) : (
-                          <div
-                            className={cn(
-                              "text-xs font-medium text-text uppercase tracking-wider w-full",
-                              column.align === "center" && "text-center",
-                              column.align === "right" && "text-right",
-                              column.align === "left" && "text-left",
-                              !column.align && "text-left"
-                            )}
-                          >
-                            {column.title}
+                            <div
+                              className={cn(
+                                "text-xs font-medium text-text uppercase tracking-wider"
+                              )}
+                            >
+                              {column.title}
+                            </div>
                           </div>
                         )}
                       </th>

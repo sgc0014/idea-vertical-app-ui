@@ -59,6 +59,7 @@ export interface StageRecipients {
   yield_anomalies: string[];
   quality_issues: string[];
   process_delays: string[];
+  [key: string]: string[];
 }
 
 export interface AlertStages {
@@ -606,15 +607,18 @@ const mapProcessStageToStageTypes = (processStage: string): string[] => {
   return [processStage];
 };
 
-// Get all active alerts using useCubeQuery with dynamic filters
-export const useActiveAlerts = (filters?: {
+// Get active alerts using useCubeQuery with dynamic filters
+export const useActiveAlertsQuery = (filters?: {
   dateRange?: { from?: Date; to?: Date };
   alertStage?: string;
   alertSeverity?: string;
   processStage?: string;
-  selectedAlertStatusTab?: string;
   page?: number;
   pageSize?: number;
+  columnFilters?: Record<
+    string,
+    string | number | Array<string | number> | null
+  >;
 }) => {
   // Memoize filter values to ensure stable references and prevent unnecessary re-renders
   const alertStage = useMemo(
@@ -629,10 +633,7 @@ export const useActiveAlerts = (filters?: {
     () => filters?.processStage || "all",
     [filters?.processStage]
   );
-  const selectedAlertStatusTab = useMemo(
-    () => filters?.selectedAlertStatusTab || "active",
-    [filters?.selectedAlertStatusTab]
-  );
+
   // Memoize date range strings to prevent object reference changes
   const fromDateString = formatDate(
     filters?.dateRange?.from || new Date(),
@@ -652,9 +653,85 @@ export const useActiveAlerts = (filters?: {
     const toDate = toDateString || "2025-12-31";
     return [fromDate, toDate];
   }, [fromDateString, toDateString]);
-  // Memoize the complete query configuration
-  const queryConfig = useMemo(
-    () => ({
+
+  // Memoize column filters
+  const columnFilters = useMemo(
+    () => filters?.columnFilters || {},
+    [filters?.columnFilters]
+  );
+
+  // Memoize the complete query configuration for active alerts
+  const queryConfig = useMemo(() => {
+    // Build base filters for active alerts only
+    const baseFilters: Array<{
+      member: string;
+      operator: string;
+      values: string[];
+    }> = [
+      {
+        member: "ANOMALY_NUMBER.status",
+        operator: "equals",
+        values: ["ACTIVE"], // Only active alerts
+      },
+      {
+        member: "ANOMALY_NUMBER.anomaly_type",
+        operator: "equals",
+        values: mapAlertStageToAnomalyTypes(alertStage),
+      },
+      {
+        member: "ANOMALY_NUMBER.anomaly_severity",
+        operator: "equals",
+        values: mapAlertSeverityToSeverityTypes(alertSeverity),
+      },
+      {
+        member: "ANOMALY_NUMBER.process_stage",
+        operator: "equals",
+        values: mapProcessStageToStageTypes(processStage),
+      },
+      {
+        member: "ANOMALY_NUMBER.source_created_at",
+        operator: "inDateRange",
+        values: dateRangeValues,
+      },
+    ];
+
+    // Add column filters if they exist
+    const columnFilterArray: Array<{
+      member: string;
+      operator: string;
+      values: string[];
+    }> = [];
+
+    // Map column filter keys to Cube dimensions
+    const columnToDimensionMap: Record<string, string> = {
+      severity: "ANOMALY_NUMBER.anomaly_severity",
+      type: "ANOMALY_NUMBER.anomaly_type",
+      stage: "ANOMALY_NUMBER.process_stage",
+      lot: "ANOMALY_NUMBER.lot_number",
+      customer_po: "ANOMALY_NUMBER.customer_po",
+      product_sku: "ANOMALY_NUMBER.sku",
+    };
+
+    Object.entries(columnFilters).forEach(([key, value]) => {
+      const dimension = columnToDimensionMap[key];
+      if (dimension && value != null) {
+        if (Array.isArray(value) && value.length > 0) {
+          columnFilterArray.push({
+            member: dimension,
+            operator: "equals",
+            values: value.map(String),
+          });
+        } else if (!Array.isArray(value)) {
+          columnFilterArray.push({
+            member: dimension,
+            operator: "equals",
+            values: [String(value)],
+          });
+        }
+      }
+    });
+
+    return {
       measures: [],
       dimensions: [
         "ANOMALY_NUMBER.title",
@@ -670,124 +747,144 @@ export const useActiveAlerts = (filters?: {
         "ANOMALY_NUMBER.updated_at",
         "ANOMALY_NUMBER.id",
       ],
-      filters: [
-        {
-          member: "ANOMALY_NUMBER.status",
-          operator: "equals",
-          values: mapAlertStatusTabToStatus(selectedAlertStatusTab),
-        },
-        {
-          member: "ANOMALY_NUMBER.anomaly_type",
-          operator: "equals",
-          values: mapAlertStageToAnomalyTypes(alertStage),
-        },
-        {
-          member: "ANOMALY_NUMBER.anomaly_severity",
-          operator: "equals",
-          values: mapAlertSeverityToSeverityTypes(alertSeverity),
-        },
-        {
-          member: "ANOMALY_NUMBER.process_stage",
-          operator: "equals",
-          values: mapProcessStageToStageTypes(processStage),
-        },
-        {
-          member: "ANOMALY_NUMBER.source_created_at",
-          operator: "inDateRange",
-          values: dateRangeValues,
-        },
-      ],
+      filters: [...baseFilters, ...columnFilterArray],
       timeDimensions: [],
       order: {
         "ANOMALY_NUMBER.updated_at": "desc" as const,
       },
       limit: pageSize,
       offset: (page - 1) * pageSize,
-    }),
-    [
-      alertStage,
-      alertSeverity,
-      processStage,
-      selectedAlertStatusTab,
-      dateRangeValues,
-      page,
-      pageSize,
-    ]
-  );
+      renewQuery: true,
+    };
+  }, [
+    alertStage,
+    alertSeverity,
+    processStage,
+    dateRangeValues,
+    page,
+    pageSize,
+    columnFilters,
+  ]);
 
   // Use primitive values as dependencies instead of objects
+  const columnFiltersString = useMemo(
+    () => JSON.stringify(columnFilters),
+    [columnFilters]
+  );
+
   const { data, loading, error, refetch } = useCubeQuery(
     queryConfig,
-    "alerts", // Use a specific chartType for data query
+    "active-alerts", // Use a specific chartType for active alerts query
     filters?.dateRange?.from && filters?.dateRange?.to ? true : false,
     [
       alertStage,
       alertSeverity,
       processStage,
-      selectedAlertStatusTab,
       fromDateString,
       toDateString,
       page,
       pageSize,
+      columnFiltersString,
     ]
   );
 
   // Create a separate query to get total count for pagination
-  const countQueryConfig = useMemo(
-    () => ({
+  const countQueryConfig = useMemo(() => {
+    // Build base filters for count query
+    const baseFilters: Array<{
+      member: string;
+      operator: string;
+      values: string[];
+    }> = [
+      {
+        member: "ANOMALY_NUMBER.status",
+        operator: "equals",
+        values: ["ACTIVE"], // Only active alerts
+      },
+      {
+        member: "ANOMALY_NUMBER.anomaly_type",
+        operator: "equals",
+        values: mapAlertStageToAnomalyTypes(alertStage),
+      },
+      {
+        member: "ANOMALY_NUMBER.anomaly_severity",
+        operator: "equals",
+        values: mapAlertSeverityToSeverityTypes(alertSeverity),
+      },
+      {
+        member: "ANOMALY_NUMBER.process_stage",
+        operator: "equals",
+        values: mapProcessStageToStageTypes(processStage),
+      },
+      {
+        member: "ANOMALY_NUMBER.source_created_at",
+        operator: "inDateRange",
+        values: dateRangeValues,
+      },
+    ];
+
+    // Add column filters if they exist
+    const columnFilterArray: Array<{
+      member: string;
+      operator: string;
+      values: string[];
+    }> = [];
+
+    // Map column filter keys to Cube dimensions
+    const columnToDimensionMap: Record<string, string> = {
+      severity: "ANOMALY_NUMBER.anomaly_severity",
+      type: "ANOMALY_NUMBER.anomaly_type",
+      stage: "ANOMALY_NUMBER.process_stage",
+      lot: "ANOMALY_NUMBER.lot_number",
+      customer_po: "ANOMALY_NUMBER.customer_po",
+      product_sku: "ANOMALY_NUMBER.sku",
+    };
+
+    Object.entries(columnFilters).forEach(([key, value]) => {
+      const dimension = columnToDimensionMap[key];
+      if (dimension && value != null) {
+        if (Array.isArray(value) && value.length > 0) {
+          columnFilterArray.push({
+            member: dimension,
+            operator: "equals",
+            values: value.map(String),
+          });
+        } else if (!Array.isArray(value)) {
+          columnFilterArray.push({
+            member: dimension,
+            operator: "equals",
+            values: [String(value)],
+          });
+        }
+      }
+    });
+
+    return {
       measures: ["ANOMALY_NUMBER.total_records"],
       dimensions: [],
-      filters: [
-        {
-          member: "ANOMALY_NUMBER.status",
-          operator: "equals",
-          values: mapAlertStatusTabToStatus(selectedAlertStatusTab),
-        },
-        {
-          member: "ANOMALY_NUMBER.anomaly_type",
-          operator: "equals",
-          values: mapAlertStageToAnomalyTypes(alertStage),
-        },
-        {
-          member: "ANOMALY_NUMBER.anomaly_severity",
-          operator: "equals",
-          values: mapAlertSeverityToSeverityTypes(alertSeverity),
-        },
-        {
-          member: "ANOMALY_NUMBER.process_stage",
-          operator: "equals",
-          values: mapProcessStageToStageTypes(processStage),
-        },
-        {
-          member: "ANOMALY_NUMBER.source_created_at",
-          operator: "inDateRange",
-          values: dateRangeValues,
-        },
-      ],
+      filters: [...baseFilters, ...columnFilterArray],
       timeDimensions: [],
       order: {},
-    }),
-    [
-      alertStage,
-      alertSeverity,
-      processStage,
-      selectedAlertStatusTab,
-      dateRangeValues,
-    ]
-  );
+      renewQuery: true,
+    };
+  }, [alertStage, alertSeverity, processStage, dateRangeValues, columnFilters]);
 
   // Get total count for pagination - separate query with different dependencies
-  const { data: countData, loading: countLoading } = useCubeQuery(
+  const {
+    data: countData,
+    loading: countLoading,
+    refetch: refetchCountQuery,
+  } = useCubeQuery(
     countQueryConfig,
-    "count", // Use a different chartType to ensure separate query key
+    "active-alerts-count", // Use a different chartType to ensure separate query key
     filters?.dateRange?.from && filters?.dateRange?.to ? true : false,
     [
       alertStage,
       alertSeverity,
       processStage,
-      selectedAlertStatusTab,
       fromDateString,
       toDateString,
+      columnFiltersString,
       // Note: page and pageSize are not needed for count query as it doesn't use pagination
     ]
   );
@@ -817,7 +914,316 @@ export const useActiveAlerts = (filters?: {
     data: data as AlertData[],
     isLoading: loading || countLoading,
     error: error ? new Error(error) : null,
-    refetch,
+    refetch: (bypassCache: boolean = false) => {
+      refetch(bypassCache);
+      refetchCountQuery(bypassCache);
+    },
+    pagination: paginationMeta,
+  };
+};
+
+// Get acknowledged alerts using useCubeQuery with dynamic filters
+export const useAcknowledgedAlertsQuery = (filters?: {
+  dateRange?: { from?: Date; to?: Date };
+  alertStage?: string;
+  alertSeverity?: string;
+  processStage?: string;
+  page?: number;
+  pageSize?: number;
+  columnFilters?: Record<
+    string,
+    string | number | Array<string | number> | null
+  >;
+}) => {
+  // Memoize filter values to ensure stable references and prevent unnecessary re-renders
+  const alertStage = useMemo(
+    () => filters?.alertStage || "all",
+    [filters?.alertStage]
+  );
+  const alertSeverity = useMemo(
+    () => filters?.alertSeverity || "all",
+    [filters?.alertSeverity]
+  );
+  const processStage = useMemo(
+    () => filters?.processStage || "all",
+    [filters?.processStage]
+  );
+
+  // Memoize date range strings to prevent object reference changes
+  const fromDateString = formatDate(
+    filters?.dateRange?.from || new Date(),
+    "yyyy-MM-dd"
+  );
+  const toDateString = formatDate(
+    filters?.dateRange?.to || new Date(),
+    "yyyy-MM-dd"
+  );
+
+  // Memoize pagination values
+  const page = useMemo(() => filters?.page || 1, [filters?.page]);
+  const pageSize = useMemo(() => filters?.pageSize || 10, [filters?.pageSize]);
+
+  const dateRangeValues = useMemo(() => {
+    const fromDate = fromDateString || "2025-01-01";
+    const toDate = toDateString || "2025-12-31";
+    return [fromDate, toDate];
+  }, [fromDateString, toDateString]);
+
+  // Memoize column filters
+  const columnFilters = useMemo(
+    () => filters?.columnFilters || {},
+    [filters?.columnFilters]
+  );
+
+  // Memoize the complete query configuration for acknowledged alerts
+  const queryConfig = useMemo(() => {
+    // Build base filters for acknowledged alerts only
+    const baseFilters: Array<{
+      member: string;
+      operator: string;
+      values: string[];
+    }> = [
+      {
+        member: "ANOMALY_NUMBER.status",
+        operator: "equals",
+        values: ["ACKNOWLEDGED"], // Only acknowledged alerts
+      },
+      {
+        member: "ANOMALY_NUMBER.anomaly_type",
+        operator: "equals",
+        values: mapAlertStageToAnomalyTypes(alertStage),
+      },
+      {
+        member: "ANOMALY_NUMBER.anomaly_severity",
+        operator: "equals",
+        values: mapAlertSeverityToSeverityTypes(alertSeverity),
+      },
+      {
+        member: "ANOMALY_NUMBER.process_stage",
+        operator: "equals",
+        values: mapProcessStageToStageTypes(processStage),
+      },
+      {
+        member: "ANOMALY_NUMBER.source_created_at",
+        operator: "inDateRange",
+        values: dateRangeValues,
+      },
+    ];
+
+    // Add column filters if they exist
+    const columnFilterArray: Array<{
+      member: string;
+      operator: string;
+      values: string[];
+    }> = [];
+
+    // Map column filter keys to Cube dimensions
+    const columnToDimensionMap: Record<string, string> = {
+      severity: "ANOMALY_NUMBER.anomaly_severity",
+      type: "ANOMALY_NUMBER.anomaly_type",
+      stage: "ANOMALY_NUMBER.process_stage",
+      lot: "ANOMALY_NUMBER.lot_number",
+      customer_po: "ANOMALY_NUMBER.customer_po",
+      product_sku: "ANOMALY_NUMBER.sku",
+    };
+
+    Object.entries(columnFilters).forEach(([key, value]) => {
+      const dimension = columnToDimensionMap[key];
+      if (dimension && value != null) {
+        if (Array.isArray(value) && value.length > 0) {
+          columnFilterArray.push({
+            member: dimension,
+            operator: "equals",
+            values: value.map(String),
+          });
+        } else if (!Array.isArray(value)) {
+          columnFilterArray.push({
+            member: dimension,
+            operator: "equals",
+            values: [String(value)],
+          });
+        }
+      }
+    });
+
+    return {
+      measures: [],
+      dimensions: [
+        "ANOMALY_NUMBER.title",
+        "ANOMALY_NUMBER.status",
+        "ANOMALY_NUMBER.anomaly_type",
+        "ANOMALY_NUMBER.anomaly_root_cause",
+        "ANOMALY_NUMBER.lot_number",
+        "ANOMALY_NUMBER.customer_po",
+        "ANOMALY_NUMBER.anomaly_severity",
+        "ANOMALY_NUMBER.process_stage",
+        "ANOMALY_NUMBER.message",
+        "ANOMALY_NUMBER.sku",
+        "ANOMALY_NUMBER.updated_at",
+        "ANOMALY_NUMBER.id",
+      ],
+      filters: [...baseFilters, ...columnFilterArray],
+      timeDimensions: [],
+      order: {
+        "ANOMALY_NUMBER.updated_at": "desc" as const,
+      },
+      limit: pageSize,
+      offset: (page - 1) * pageSize,
+      renewQuery: true,
+    };
+  }, [
+    alertStage,
+    alertSeverity,
+    processStage,
+    dateRangeValues,
+    page,
+    pageSize,
+    columnFilters,
+  ]);
+
+  // Use primitive values as dependencies instead of objects
+  const columnFiltersString = useMemo(
+    () => JSON.stringify(columnFilters),
+    [columnFilters]
+  );
+
+  const { data, loading, error, refetch } = useCubeQuery(
+    queryConfig,
+    "acknowledged-alerts", // Use a specific chartType for acknowledged alerts query
+    filters?.dateRange?.from && filters?.dateRange?.to ? true : false,
+    [
+      alertStage,
+      alertSeverity,
+      processStage,
+      fromDateString,
+      toDateString,
+      page,
+      pageSize,
+      columnFiltersString,
+    ]
+  );
+
+  // Create a separate query to get total count for pagination
+  const countQueryConfig = useMemo(() => {
+    // Build base filters for count query
+    const baseFilters: Array<{
+      member: string;
+      operator: string;
+      values: string[];
+    }> = [
+      {
+        member: "ANOMALY_NUMBER.status",
+        operator: "equals",
+        values: ["ACKNOWLEDGED"], // Only acknowledged alerts
+      },
+      {
+        member: "ANOMALY_NUMBER.anomaly_type",
+        operator: "equals",
+        values: mapAlertStageToAnomalyTypes(alertStage),
+      },
+      {
+        member: "ANOMALY_NUMBER.anomaly_severity",
+        operator: "equals",
+        values: mapAlertSeverityToSeverityTypes(alertSeverity),
+      },
+      {
+        member: "ANOMALY_NUMBER.process_stage",
+        operator: "equals",
+        values: mapProcessStageToStageTypes(processStage),
+      },
+      {
+        member: "ANOMALY_NUMBER.source_created_at",
+        operator: "inDateRange",
+        values: dateRangeValues,
+      },
+    ];
+
+    // Add column filters if they exist
+    const columnFilterArray: Array<{
+      member: string;
+      operator: string;
+      values: string[];
+    }> = [];
+
+    // Map column filter keys to Cube dimensions
+    const columnToDimensionMap: Record<string, string> = {
+      severity: "ANOMALY_NUMBER.anomaly_severity",
+      type: "ANOMALY_NUMBER.anomaly_type",
+      stage: "ANOMALY_NUMBER.process_stage",
+      lot: "ANOMALY_NUMBER.lot_number",
+      customer_po: "ANOMALY_NUMBER.customer_po",
+      product_sku: "ANOMALY_NUMBER.sku",
+    };
+
+    Object.entries(columnFilters).forEach(([key, value]) => {
+      const dimension = columnToDimensionMap[key];
+      if (dimension && value != null) {
+        if (Array.isArray(value) && value.length > 0) {
+          columnFilterArray.push({
+            member: dimension,
+            operator: "equals",
+            values: value.map(String),
+          });
+        } else if (!Array.isArray(value)) {
+          columnFilterArray.push({
+            member: dimension,
+            operator: "equals",
+            values: [String(value)],
+          });
+        }
+      }
+    });
+
+    return {
+      measures: ["ANOMALY_NUMBER.total_records"],
+      dimensions: [],
+      filters: [...baseFilters, ...columnFilterArray],
+      timeDimensions: [],
+      order: {},
+      renewQuery: true,
+    };
+  }, [alertStage, alertSeverity, processStage, dateRangeValues, columnFilters]);
+
+  // Get total count for pagination - separate query with different dependencies
+  const {
+    data: countData,
+    loading: countLoading,
+    refetch: refetchCountQuery,
+  } = useCubeQuery(
+    countQueryConfig,
+    "acknowledged-alerts-count", // Use a different chartType to ensure separate query key
+    filters?.dateRange?.from && filters?.dateRange?.to ? true : false
+  );
+
+  // Extract total count from count query
+  const totalCount = useMemo(() => {
+    if (countData && Array.isArray(countData) && countData.length > 0) {
+      return parseInt(countData[0]["ANOMALY_NUMBER.total_records"] || "0");
+    }
+    return 0;
+  }, [countData]);
+
+  // Calculate pagination metadata
+  const paginationMeta = useMemo(() => {
+    const totalPages = Math.ceil(totalCount / pageSize);
+    return {
+      currentPage: page,
+      totalPages,
+      totalCount,
+      pageSize,
+      hasNextPage: page < totalPages,
+      hasPreviousPage: page > 1,
+    };
+  }, [totalCount, page, pageSize]);
+
+  return {
+    data: data as AlertData[],
+    isLoading: loading || countLoading,
+    error: error ? new Error(error) : null,
+    refetch: (bypassCache: boolean = false) => {
+      refetch(bypassCache);
+      refetchCountQuery(bypassCache);
+    },
     pagination: paginationMeta,
   };
 };

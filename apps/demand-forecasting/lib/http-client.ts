@@ -3,7 +3,8 @@ const BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL || "https://api.ideaboxai.com";
 const FORECAST_BASE_URL =
   process.env.NEXT_PUBLIC_FORECAST_API_BASE_URL ||
-  "https://api-forecast.ideaboxai.com/";
+  "https://api-demand-forecast.ideaboxai.com/";
+// "https://api-supply-chain.ideaboxai.com/";
 
 interface RequestOptions extends RequestInit {
   params?: Record<string, string>;
@@ -29,7 +30,7 @@ export async function httpClient<T>(
 
   // Add query parameters if they exist
   const url =
-    endpoint.includes("/forecasts/") ||
+    endpoint.includes("/alert/") ||
     endpoint.includes("/models/") ||
     endpoint.includes("/dashboard/")
       ? new URL(endpoint, FORECAST_BASE_URL)
@@ -76,8 +77,12 @@ export async function httpClient<T>(
     const error = await response.json().catch(() => ({}));
     if (response.status === 401 || response.status === 403) {
       if (typeof window !== "undefined" && !publicUrl) {
-        // Cookies.remove('auth_token');
-        window.location.href = `/auth/login`;
+        // Only redirect if not already on login page
+        const isOnLoginPage = window.location.pathname.includes('/auth/login');
+        if (!isOnLoginPage) {
+          // Cookies.remove('auth_token');
+          window.location.href = `/auth/login`;
+        }
       }
     }
     throw new Error(error.message || `HTTP error! status: ${response.status}`);

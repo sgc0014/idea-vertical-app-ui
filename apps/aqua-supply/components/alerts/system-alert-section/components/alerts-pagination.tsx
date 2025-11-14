@@ -87,7 +87,7 @@ export default function AlertsPagination({
   const endEntry = Math.min(currentPage * pageSize, totalCount);
 
   return (
-    <div className="flex items-center justify-between space-x-2 py-4 border-t border-border">
+    <div className="flex flex-wrap gap-2 items-center justify-between space-x-2 py-4 border-t border-border">
       {/* Results info and page size selector */}
       <div className="flex items-center space-x-4">
         <div className="flex items-center space-x-2">

@@ -1,11 +1,20 @@
 import React, { useState, useEffect, useRef } from "react";
-import { ChevronRight, ChevronDown, X } from "lucide-react";
+import { ChevronRight, ChevronDown, X, Filter } from "lucide-react";
+import { DateRangePicker } from "@workspace/ui/components/date-range-picker";
+import { Button } from "@workspace/ui/components/button";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@workspace/ui/components/popover";
+import { isValid } from "date-fns";
 
 // Filter configuration interface
 export interface FilterConfig {
   label: string;
   value: string;
   onChange?: (value: string) => void;
+  type?: string;
   options?: Array<{ label: string; value: string }>;
   // Filter dependency configuration
   dependsOn?: {
@@ -42,6 +51,8 @@ export interface FilterPanelProps {
   filterOptions?: Record<string, Array<{ label: string; value: string }>>;
   filterValues: Record<string, string>;
   onFilterChange: (filterLabel: string, newValue: string) => void;
+  // When true, render dropdown with fixed positioning to avoid parent overflow clipping
+  renderInPortal?: boolean;
   onLoadMoreFilterOptions?: (
     filterLabel: string,
     page: number,
@@ -79,17 +90,23 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
   filterOptions = {},
   filterValues,
   onFilterChange,
+  renderInPortal = false,
   onLoadMoreFilterOptions,
   onFilterOptionsUpdate,
   loading = false,
   filterLoadingStates = {},
-  maxFilters = 3,
+  maxFilters = 4,
   className = "",
   style,
 }) => {
   const [openDropdowns, setOpenDropdowns] = useState<Record<string, boolean>>(
     {}
   );
+  const [isPopoverOpen, setIsPopoverOpen] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
+  const [pendingFilterValues, setPendingFilterValues] = useState<
+    Record<string, string>
+  >(() => ({ ...filterValues }));
 
   // Lazy loading state for filter options
   const [filterPagination, setFilterPagination] = useState<
@@ -115,17 +132,120 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
   >({});
 
   const filterRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const [dropdownPositions, setDropdownPositions] = useState<
+    Record<string, { top: number; left: number; width: number }>
+  >({});
+
+  useEffect(() => {
+    if (typeof window === "undefined") {
+      return;
+    }
+
+    const handleResize = () => {
+      setIsMobile(window.innerWidth < 1150);
+    };
+
+    handleResize();
+    window.addEventListener("resize", handleResize);
+
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
+
+  useEffect(() => {
+    if (isMobile && isPopoverOpen) {
+      setPendingFilterValues({ ...filterValues });
+    } else if (!isPopoverOpen) {
+      setPendingFilterValues({ ...filterValues });
+    }
+  }, [filterValues, isMobile, isPopoverOpen]);
+
+  useEffect(() => {
+    if (!isPopoverOpen) {
+      setOpenDropdowns({});
+    }
+  }, [isPopoverOpen]);
+
+  const getFilterValue = (filterLabel: string) => {
+    const source =
+      isMobile && isPopoverOpen ? pendingFilterValues : filterValues;
+    return source[filterLabel];
+  };
+  console.log("source", pendingFilterValues, filterValues);
+
+  const applyFilterChange = (filterLabel: string, newValue: string) => {
+    const filter = filters.find((f) => f.label === filterLabel);
+    if (filter?.onChange) {
+      filter.onChange(newValue);
+    }
+
+    onFilterChange(filterLabel, newValue);
+  };
+
+  const handleFilterSelect = (filterLabel: string, newValue: string) => {
+    setPendingFilterValues((prev) => ({
+      ...prev,
+      [filterLabel]: newValue,
+    }));
+
+    if (!(isMobile && isPopoverOpen)) {
+      applyFilterChange(filterLabel, newValue);
+    }
+
+    setOpenDropdowns((prev) => ({
+      ...prev,
+      [filterLabel]: false,
+    }));
+  };
+
+  const handleConfirmFilters = () => {
+    filters.forEach((filter) => {
+      const pendingValue = pendingFilterValues[filter.label];
+      const currentValue = filterValues[filter.label];
+      const normalizedPending = pendingValue ?? "";
+      const normalizedCurrent = currentValue ?? "";
+
+      if (normalizedPending !== normalizedCurrent) {
+        applyFilterChange(filter.label, normalizedPending);
+      }
+    });
+
+    setIsPopoverOpen(false);
+    setOpenDropdowns({});
+  };
+
+  const handleCancelFilters = () => {
+    setIsPopoverOpen(false);
+    setPendingFilterValues({ ...filterValues });
+    setOpenDropdowns({});
+  };
 
   const toggleDropdown = (filterLabel: string) => {
     // Check if filter is disabled due to dependency
     const filter = filters.find((f) => f.label === filterLabel);
-    if (filter?.dependsOn && !filterValues[filter.dependsOn.filterLabel]) {
+    if (filter?.dependsOn && !getFilterValue(filter.dependsOn.filterLabel)) {
       return; // Don't allow opening disabled filters
     }
 
     const isOpening = !openDropdowns[filterLabel];
 
     if (isOpening) {
+      // Compute dropdown position when opening (for fixed positioning)
+      if (renderInPortal) {
+        const el = filterRefs.current[filterLabel];
+        if (el) {
+          const rect = el.getBoundingClientRect();
+          const scrollX = window.scrollX || window.pageXOffset;
+          const scrollY = window.scrollY || window.pageYOffset;
+          setDropdownPositions((prev) => ({
+            ...prev,
+            [filterLabel]: {
+              top: rect.top + rect.height + scrollY + 4,
+              left: rect.left + scrollX,
+              width: Math.max(250, rect.width),
+            },
+          }));
+        }
+      }
       // Initialize pagination when opening dropdown
       initializeFilterPagination(filterLabel);
 
@@ -152,23 +272,6 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
     setOpenDropdowns((prev) => ({
       ...prev,
       [filterLabel]: !prev[filterLabel],
-    }));
-  };
-
-  const handleFilterChange = (filterLabel: string, newValue: string) => {
-    // Call the onChange callback if provided
-    const filter = filters.find((f) => f.label === filterLabel);
-    if (filter?.onChange) {
-      filter.onChange(newValue);
-    }
-
-    // Call the onFilterChange callback from the parent
-    onFilterChange(filterLabel, newValue);
-
-    // Close dropdown after selection
-    setOpenDropdowns((prev) => ({
-      ...prev,
-      [filterLabel]: false,
     }));
   };
 
@@ -384,68 +487,147 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
     return null;
   }
 
-  return (
-    <div
-      className={`filter-panel flex items-center gap-4 max-w-full overflow-visible ${className}`}
-      style={style}
-    >
-      {loading
-        ? Array.from({
-            length: Math.min(maxFilters, filters.length),
-          }).map((_, i) => <FilterSkeleton key={i} />)
-        : filters.slice(0, maxFilters).map((filter, index) => {
-            // Check if this filter is loading
-            const isFilterLoading = filterLoadingStates[filter.label];
-            const isDisabled =
-              filter.dependsOn && !filterValues[filter.dependsOn.filterLabel];
+  const convertDateRangeToStringArray = (range: {
+    from: Date | undefined;
+    to: Date | undefined;
+  }): [string, string] => {
+    if (!range.from || !range.to) return ["", ""];
 
-            return (
-              <div
-                key={index}
-                className="flex items-center gap-2 min-w-0 flex-shrink-0"
-              >
+    // Format dates in local timezone to avoid timezone conversion issues
+    const formatDateForFilter = (date: Date) => {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+      return `${year}-${month}-${day}`;
+    };
+
+    return [formatDateForFilter(range.from), formatDateForFilter(range.to)] as [
+      string,
+      string,
+    ] as [string, string];
+  };
+
+  const currentFilterValues =
+    isMobile && isPopoverOpen ? pendingFilterValues : filterValues;
+
+  const renderedFilters = loading
+    ? Array.from({
+        length: Math.min(maxFilters, filters.length),
+      }).map((_, i) => <FilterSkeleton key={i} />)
+    : filters.slice(0, maxFilters).map((filter, index) => {
+        // Check if this filter is loading
+        const isFilterLoading = filterLoadingStates[filter.label];
+        const isDisabled =
+          filter.dependsOn &&
+          !currentFilterValues[filter.dependsOn.filterLabel];
+
+        return (
+          <div
+            key={index}
+            className={`flex  gap-2 min-w-0 flex-shrink-0 ${isMobile ? "flex-col items-start" : "items-center"}`}
+          >
+            {filter.type === "date" ? (
+              <>
+                {!isMobile ? null : (
+                  <span
+                    className={`text-sm flex-shrink-0 ${isDisabled ? "text-muted-foreground/60" : "text-text"}`}
+                  >
+                    {filter.label}:
+                  </span>
+                )}
+                <div
+                  onMouseDown={(e) => e.stopPropagation()}
+                  onClick={(e) => e.stopPropagation()}
+                  onMouseUp={(e) => e.stopPropagation()}
+                >
+                  <DateRangePicker
+                    className={isMobile ? "w-full" : "w-[440px]"}
+                    initialDateFrom={
+                      currentFilterValues[filter.label] &&
+                      currentFilterValues[filter.label].length > 0
+                        ? currentFilterValues[filter.label][0]
+                        : undefined
+                    }
+                    initialDateTo={
+                      currentFilterValues[filter.label] &&
+                      currentFilterValues[filter.label].length > 0
+                        ? currentFilterValues[filter.label][1]
+                        : undefined
+                    }
+                    showCompare={false}
+                    showDateInput={false}
+                    showPresets={false}
+                    requireBothDates={true}
+                    showClearButton={true}
+                    onUpdate={(values) => {
+                      //check if any value is  invalid date
+                      if (values.range.from && values.range.to) {
+                        if (
+                          isValid(values.range.from) &&
+                          isValid(values.range.to)
+                        ) {
+                          const stringArray = convertDateRangeToStringArray(
+                            values.range
+                          );
+                          if (stringArray) {
+                            handleFilterSelect(
+                              filter.label,
+                              stringArray.join(",") as string
+                            );
+                          }
+                        }
+                      }
+                    }}
+                  />
+                </div>
+              </>
+            ) : (
+              <>
                 <span
-                  className={`text-sm flex-shrink-0 ${isDisabled ? "text-muted-foreground/60" : "text-muted-foreground"}`}
+                  className={`text-sm flex-shrink-0 ${isDisabled ? "text-muted-foreground/60" : "text-text"}`}
                 >
                   {filter.label}:
                 </span>
                 <div
-                  className="relative overflow-visible min-w-0 flex-shrink-0"
+                  className="relative overflow-visible min-w-0 flex-shrink-0 w-full"
                   ref={(el) => {
                     filterRefs.current[filter.label] = el;
                   }}
                 >
                   {/* Show skeleton loader if filter is loading */}
                   {isFilterLoading ? (
-                    <div className="flex items-center gap-2 px-3 py-1.5 bg-muted rounded-lg min-w-[120px] max-w-[200px]">
+                    <div
+                      className={`flex items-center gap-2 px-3 py-1.5 bg-muted rounded-lg ${isMobile ? "min-w-full" : "min-w-[160px] max-w-[250px]"}`}
+                    >
                       <div className="h-4 w-20 bg-muted/60 rounded animate-pulse flex-shrink-0" />
                       <div className="w-4 h-4 bg-muted/60 rounded animate-pulse flex-shrink-0" />
                     </div>
                   ) : (
-                    <button
+                    <Button
+                      variant="outline"
                       onClick={() => toggleDropdown(filter.label)}
                       disabled={isDisabled}
-                      className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm min-w-[120px] max-w-[200px] justify-between transition-colors ${
+                      className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm ${isMobile ? "min-w-full" : "min-w-[160px] max-w-[250px]"} justify-between transition-colors ${
                         isDisabled
-                          ? "bg-muted/50 text-muted-foreground cursor-not-allowed"
-                          : "bg-muted text-text cursor-pointer hover:bg-muted/80"
+                          ? " bg-transparent text-muted-foreground cursor-not-allowed"
+                          : "bg-transparent text-text cursor-pointer hover:bg-muted/80"
                       }`}
                     >
                       <span className="truncate min-w-0 flex-1">
                         {isDisabled
                           ? "Select Customer PO first"
-                          : filterValues[filter.label] || filter.value}
+                          : currentFilterValues[filter.label] || filter.value}
                       </span>
                       <div className="flex items-center gap-1">
                         {/* Clear icon when there's a selected value */}
-                        {(filterValues[filter.label] || filter.value) &&
+                        {(currentFilterValues[filter.label] || filter.value) &&
                           !filter.dependsOn?.filterLabel && (
                             <button
                               onClick={(e) => {
                                 e.stopPropagation();
                                 // Clear this specific filter - this will trigger the same logic as onFilterChange
                                 // The empty string value will cause the component to re-run queries without this filter
-                                onFilterChange(filter.label, "");
+                                handleFilterSelect(filter.label, "");
                               }}
                               className="p-0.5 hover:bg-muted/60 rounded transition-colors"
                               title="Clear filter (will refresh data without this filter)"
@@ -454,15 +636,15 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                             </button>
                           )}
                         {/* Clear icon for dependent filters - only show when parent filter is selected */}
-                        {(filterValues[filter.label] || filter.value) &&
+                        {(currentFilterValues[filter.label] || filter.value) &&
                           filter.dependsOn?.filterLabel &&
-                          filterValues[filter.dependsOn.filterLabel] && (
+                          currentFilterValues[filter.dependsOn.filterLabel] && (
                             <button
                               onClick={(e) => {
                                 e.stopPropagation();
                                 // Clear this specific filter - this will trigger the same logic as onFilterChange
                                 // The empty string value will cause the component to re-run queries without this filter
-                                onFilterChange(filter.label, "");
+                                handleFilterSelect(filter.label, "");
                               }}
                               className="p-0.5 hover:bg-muted/60 rounded transition-colors"
                               title="Clear filter (will refresh data without this filter)"
@@ -476,19 +658,33 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                           <ChevronRight className="w-4 h-4 text-muted-foreground rotate-90 flex-shrink-0" />
                         )}
                       </div>
-                    </button>
+                    </Button>
                   )}
 
                   {/* Dropdown Menu */}
                   {openDropdowns[filter.label] && (
                     <div
-                      className="dropdown-menu absolute bg-background border border-border rounded-lg shadow-lg z-[9999] min-w-[200px] max-w-[300px] max-h-60 overflow-y-auto"
-                      style={{
-                        top: "100%",
-                        left: 0,
-                        marginTop: "4px",
-                        minWidth: "200px",
-                      }}
+                      className={
+                        renderInPortal
+                          ? `dropdown-menu fixed bg-background border border-border rounded-lg shadow-lg z-[9999] ${isMobile ? "max-h-[120px] overflow-y-auto" : "max-h-60"}  overflow-y-auto`
+                          : `dropdown-menu absolute bg-background border border-border rounded-lg shadow-lg z-[9999] min-w-[250px] max-w-[350px] ${isMobile ? "max-h-[120px]" : "max-h-[120px"} overflow-y-auto`
+                      }
+                      style={
+                        renderInPortal
+                          ? {
+                              top: dropdownPositions[filter.label]?.top,
+                              left: dropdownPositions[filter.label]?.left,
+                              minWidth:
+                                dropdownPositions[filter.label]?.width || 250,
+                              maxWidth: 350,
+                            }
+                          : {
+                              top: "100%",
+                              left: 0,
+                              marginTop: "4px",
+                              minWidth: "250px",
+                            }
+                      }
                       onScroll={(e) =>
                         handleFilterDropdownScroll(filter.label, e)
                       }
@@ -579,10 +775,10 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                               <button
                                 key={`${filter.label}-${option.value}-${filterSearchTerms[filter.label] || "default"}-${optionIndex}`}
                                 onClick={() =>
-                                  handleFilterChange(filter.label, option.value)
+                                  handleFilterSelect(filter.label, option.value)
                                 }
                                 className={`w-full text-left px-3 py-2 text-sm text-text hover:bg-muted transition-colors ${
-                                  (filterValues[filter.label] ||
+                                  (currentFilterValues[filter.label] ||
                                     filter.value) === option.value
                                     ? "bg-muted font-medium"
                                     : ""
@@ -630,9 +826,77 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                     </div>
                   )}
                 </div>
+              </>
+            )}
+          </div>
+        );
+      });
+
+  const baseFilterPanelClass = isMobile
+    ? "filter-panel flex flex-col gap-3 w-full"
+    : "filter-panel flex items-center gap-2 min-w-[600px] max-w-full overflow-visible";
+
+  if (isMobile) {
+    return (
+      <div className={className} style={style}>
+        <Popover open={isPopoverOpen} onOpenChange={setIsPopoverOpen}>
+          <PopoverTrigger asChild>
+            <Button
+              type="button"
+              variant="outline"
+              className="flex w-full items-center justify-between gap-2"
+            >
+              <Filter className="h-4 w-4" />
+              <span className="flex items-center gap-2">Filters</span>
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-[min(90vw,360px)] p-0">
+            <div className="flex max-h-[70vh] flex-col">
+              <div className="flex-1 overflow-y-auto p-4">
+                <div className="flex justify-between">
+                  <span className=" font-semibold mb-[18px] text-text">
+                    Filters
+                  </span>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setIsPopoverOpen(false)}
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                </div>
+                <div className={baseFilterPanelClass}>{renderedFilters}</div>
+                <div className="flex gap-2   mt-5">
+                  <Button
+                    type="button"
+                    className="w-full"
+                    onClick={handleConfirmFilters}
+                  >
+                    Show Results
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={handleCancelFilters}
+                    className="underline underline-offset-1"
+                  >
+                    Reset
+                  </Button>
+                </div>
               </div>
-            );
-          })}
+            </div>
+          </PopoverContent>
+        </Popover>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className={`${baseFilterPanelClass}${className ? ` ${className}` : ""}`}
+      style={style}
+    >
+      {renderedFilters}
     </div>
   );
 };

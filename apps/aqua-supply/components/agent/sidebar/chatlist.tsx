@@ -12,7 +12,12 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/router";
 
-const ListItem = ({ agent }: { agent: Agent }) => {
+interface ListItemProps {
+  agent: Agent;
+  onSelect?: () => void;
+}
+
+const ListItem = ({ agent, onSelect }: ListItemProps) => {
   const router = useRouter();
 
   const { agent: agentId } = router.query;
@@ -21,7 +26,11 @@ const ListItem = ({ agent }: { agent: Agent }) => {
     <Provider>
       <Root>
         <Trigger asChild>
-          <Link href={`/agents/${agent.id}`} className="min-w-xs px-2 block">
+          <Link
+            href={`/agents/${agent.id}`}
+            className="min-w-xs px-2 block"
+            onClick={onSelect}
+          >
             <div className="space-y-1">
               <div
                 className={cn(
@@ -63,7 +72,15 @@ const ListItem = ({ agent }: { agent: Agent }) => {
   );
 };
 
-export function ChatList({ isCollapsed = false }: { isCollapsed?: boolean }) {
+interface ChatListProps {
+  isCollapsed?: boolean;
+  onAgentSelect?: () => void;
+}
+
+export function ChatList({
+  isCollapsed = false,
+  onAgentSelect,
+}: ChatListProps) {
   const { data: agentResponse, isLoading } = useGetAgents({
     page: 1,
     pageSize: 20,
@@ -92,7 +109,7 @@ export function ChatList({ isCollapsed = false }: { isCollapsed?: boolean }) {
   return (
     <div className="space-y-2">
       {agents?.map((item) => (
-        <ListItem key={item.id} agent={item} />
+        <ListItem key={item.id} agent={item} onSelect={onAgentSelect} />
       ))}
     </div>
   );

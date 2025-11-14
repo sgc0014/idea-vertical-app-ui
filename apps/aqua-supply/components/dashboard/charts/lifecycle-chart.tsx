@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { cn } from "@workspace/ui/lib/utils";
+import { cn, roundToTwo } from "@workspace/ui/lib/utils";
 import {
   smartFormat,
   extractValueAndUnit,
@@ -33,9 +33,10 @@ import AnomaliesPagination from "@/components/ui/anomalies-pagination";
 
 // Generic card data structure that matches the data morphing layer output
 import { alertStageOptions } from "@/hooks/use-alert-management";
-import AlertCard from "@/components/alerts/system-alert-section/components/alert-card";
+import AlertsTable from "@/components/alerts/system-alert-section/components/alerts-table";
 import AcknowledgeButton from "@/components/alerts/system-alert-section/components/acknowledge-button";
 import { useAlert } from "@/contexts/alert-context";
+// Local-only filtering for lifecycle anomalies table
 
 export interface LifecycleCardData {
   id: string;
@@ -45,6 +46,41 @@ export interface LifecycleCardData {
   yieldDirection?: "up" | "down" | "neutral";
   status?: "completed" | "in-progress" | "warning" | "pending";
   anomalies?: string[];
+  drilldownConfig?: {
+    enabled: boolean;
+    title: string;
+    description?: string;
+    chartType:
+      | "number"
+      | "advanced-metrics"
+      | "data-table"
+      | "lifecycle"
+      | "echarts";
+    config: any;
+    size?: "sm" | "md" | "lg" | "xl";
+    data?: Array<{
+      source: "cube" | "api" | "static";
+      dateFilter?: string;
+      cubeQuery?: {
+        measures?: string[];
+        dimensions: string[];
+        filters?: Array<{
+          member: string;
+          operator: string;
+          values?: string[];
+        }>;
+        timeDimensions?: Array<{
+          dimension: string;
+          dateRange?: [string, string];
+          granularity?: string;
+        }>;
+        order?: Record<string, "asc" | "desc">;
+        limit?: number;
+      };
+      apiEndpoint?: string;
+      staticData?: any;
+    }>;
+  };
 }
 
 export interface LifecycleChartConfig {
@@ -83,6 +119,8 @@ export interface LifecycleChartConfig {
   ) => void;
   // Callback to refetch recommendations data
   onRefetchRecommendations?: () => void;
+  // Drilldown callback
+  onDrilldown?: (drilldownConfig: any, data?: any) => void;
   // Recommendations configuration
   recommendations?: {
     title?: string;
@@ -155,12 +193,16 @@ const LifecycleCard: React.FC<{
   // selectedLotNumber?: string;
   animationDelay?: number;
   stepNumber?: number;
+  onDrilldown?: (drilldownConfig: any, data?: any) => void;
+  filterValues?: Record<string, string>;
 }> = ({
   card,
   displayConfig,
   // selectedLotNumber,
   animationDelay,
   stepNumber,
+  onDrilldown,
+  filterValues,
 }) => {
   const getStatusIcon = () => {
     // Get status from card.status or from values.value4 (status value)
@@ -221,7 +263,10 @@ const LifecycleCard: React.FC<{
       unit.includes("°")
     ) {
       // For temperature, format the number with commas and use the configured unit
-      const numValue = typeof value === "number" ? value : parseFloat(value);
+      const numValue =
+        typeof value === "number"
+          ? roundToTwo(value)
+          : roundToTwo(parseFloat(value));
       const formattedValue = isNaN(numValue)
         ? String(value)
         : numValue.toLocaleString(undefined, {
@@ -234,7 +279,7 @@ const LifecycleCard: React.FC<{
     // For other values, use smart formatting for the value but keep the configured unit
     if (typeof value === "number" || typeof value === "string") {
       // Use smart formatting for consistent decimal handling
-      const formattedValue = smartFormat(value, key, unit);
+      const formattedValue = smartFormat(roundToTwo(Number(value)), key, unit);
       // Extract the formatted value but use our configured unit
       const { value: extractedValue } = extractValueAndUnit(formattedValue);
 
@@ -292,7 +337,10 @@ const LifecycleCard: React.FC<{
     }
 
     // Convert string values to numbers for comparison
-    const numericValue = typeof value === "string" ? parseFloat(value) : value;
+    const numericValue =
+      typeof value === "string"
+        ? roundToTwo(parseFloat(value))
+        : roundToTwo(value);
     const isNumericValue =
       typeof numericValue === "number" && !isNaN(numericValue);
 
@@ -308,14 +356,34 @@ const LifecycleCard: React.FC<{
     return false;
   };
 
+  // Check if drilldown is enabled
+  const hasDrilldown = card.drilldownConfig?.enabled && card.drilldownConfig;
+
+  // Handle card click for drilldown
+  const handleCardClick = () => {
+    if (hasDrilldown && card.drilldownConfig && onDrilldown) {
+      onDrilldown(card.drilldownConfig, {
+        card,
+        values: card.values,
+        // Pass filter values to drilldown (from parent lifecycle chart)
+        lifecycleFilters: filterValues,
+      });
+    }
+  };
+
   return (
     <div
-      className="rounded-2xl p-1 border border-border relative bg-background overflow-hidden"
+      className={cn(
+        "rounded-2xl p-1 border border-border relative bg-background overflow-hidden",
+        hasDrilldown &&
+          "cursor-pointer hover:shadow-lg transition-shadow duration-200"
+      )}
       style={{
         opacity: 0,
         transform: "translateY(20px)",
         animation: `fadeInUp 800ms ease-out ${animationDelay}ms forwards`,
       }}
+      onClick={handleCardClick}
     >
       {/* Header Section with Colored Background */}
       <div
@@ -347,7 +415,10 @@ const LifecycleCard: React.FC<{
                 displayConfig?.valueLabels?.[key] ||
                 card.metadata?.[`${key}_label`] ||
                 key;
-              const { value: formattedValue, unit } = formatValue(value, key);
+              const { value: formattedValue, unit } = formatValue(
+                roundToTwo(Number(value)),
+                key
+              );
               const isPercentage = isPercentageValue(key, value);
 
               return (
@@ -449,13 +520,95 @@ const LifecycleAnomalies: React.FC<{
 
   // Local state for anomalies with updated status
   const [localAnomalies, setLocalAnomalies] = useState<AnomalyData[]>([]);
-
+  const [columnFilters, setColumnFilters] = useState<
+    Record<string, string | number | Array<string | number> | null>
+  >({});
   const handleAccordionChange = (value: string) => {
     setLifecycleAnomaliesAccordionOpen(value === "item-1");
   };
 
-  // Calculate pagination values based on local anomalies
-  const totalCount = localAnomalies.length || 0;
+  // Apply column filters to local anomalies before pagination
+  const filteredAnomalies = useMemo(() => {
+    if (!localAnomalies || localAnomalies.length === 0) return [];
+
+    const satisfies = (alert: any) => {
+      if (columnFilters.severity && columnFilters.severity !== "all") {
+        if (Array.isArray(columnFilters.severity)) {
+          const severityLower = alert.severity?.toLowerCase();
+          const filterValuesLower = columnFilters.severity.map((v) =>
+            String(v).toLowerCase()
+          );
+          if (!filterValuesLower.includes(severityLower)) return false;
+        } else {
+          const severityLower = alert.severity?.toLowerCase();
+          const filterValueLower = String(columnFilters.severity).toLowerCase();
+          if (severityLower !== filterValueLower) return false;
+        }
+      }
+
+      if (columnFilters.type && columnFilters.type !== "all") {
+        if (Array.isArray(columnFilters.type)) {
+          const typeLower = alert.type?.toLowerCase();
+          const filterValuesLower = columnFilters.type.map((v) =>
+            String(v).toLowerCase()
+          );
+          if (!filterValuesLower.includes(typeLower)) return false;
+        } else {
+          const typeLower = alert.type?.toLowerCase();
+          const filterValueLower = String(columnFilters.type).toLowerCase();
+          if (typeLower !== filterValueLower) return false;
+        }
+      }
+
+      if (columnFilters.stage && columnFilters.stage !== "all") {
+        if (Array.isArray(columnFilters.stage)) {
+          if (!columnFilters.stage.includes(alert.stage)) return false;
+        } else {
+          if (alert.stage !== columnFilters.stage) return false;
+        }
+      }
+
+      if (columnFilters.lot && columnFilters.lot !== "all") {
+        if (Array.isArray(columnFilters.lot)) {
+          if (!alert.lot || !columnFilters.lot.includes(alert.lot))
+            return false;
+        } else {
+          if (alert.lot !== columnFilters.lot) return false;
+        }
+      }
+
+      if (columnFilters.customer_po && columnFilters.customer_po !== "all") {
+        if (Array.isArray(columnFilters.customer_po)) {
+          if (
+            !alert.customer_po ||
+            !columnFilters.customer_po.includes(alert.customer_po)
+          )
+            return false;
+        } else {
+          if (alert.customer_po !== columnFilters.customer_po) return false;
+        }
+      }
+
+      if (columnFilters.product_sku && columnFilters.product_sku !== "all") {
+        if (Array.isArray(columnFilters.product_sku)) {
+          if (
+            !alert.product_sku ||
+            !columnFilters.product_sku.includes(alert.product_sku)
+          )
+            return false;
+        } else {
+          if (alert.product_sku !== columnFilters.product_sku) return false;
+        }
+      }
+
+      return true;
+    };
+
+    return localAnomalies.filter((a) => satisfies(transformAnomalyToAlert(a)));
+  }, [localAnomalies, columnFilters]);
+
+  // Calculate pagination values based on filtered anomalies
+  const totalCount = filteredAnomalies.length || 0;
   const totalPages = Math.ceil(totalCount / pageSize);
   const hasNextPage = currentPage < totalPages;
   const hasPreviousPage = currentPage > 1;
@@ -467,14 +620,14 @@ const LifecycleAnomalies: React.FC<{
     }
   }, [data?.anomalies]);
 
-  // Get paginated anomalies from local state
+  // Get paginated anomalies from locally filtered state
   const paginatedAnomalies = useMemo(() => {
-    if (!localAnomalies || localAnomalies.length === 0) return [];
+    if (!filteredAnomalies || filteredAnomalies.length === 0) return [];
 
     const startIndex = (currentPage - 1) * pageSize;
     const endIndex = startIndex + pageSize;
-    return localAnomalies.slice(startIndex, endIndex);
-  }, [localAnomalies, currentPage, pageSize]);
+    return filteredAnomalies.slice(startIndex, endIndex);
+  }, [filteredAnomalies, currentPage, pageSize]);
 
   // Reset to first page when data changes (only when new data is loaded, not when status updates)
   useEffect(() => {
@@ -511,6 +664,70 @@ const LifecycleAnomalies: React.FC<{
     },
     [acknowledgeAlert]
   );
+
+  const handleColumnFilterQuery = useCallback(
+    async (
+      columnKey: string,
+      page: number,
+      limit: number,
+      searchTerm?: string
+    ): Promise<{
+      options: Array<{ label: string; value: string | number }>;
+      hasMore: boolean;
+      total?: number;
+    }> => {
+      // Build unique options from local anomalies
+      const alerts = localAnomalies.map((a) => transformAnomalyToAlert(a));
+
+      const valueExtractor: Record<
+        string,
+        (a: any) => string | number | undefined
+      > = {
+        severity: (a) => a.severity,
+        type: (a) => a.type,
+        stage: (a) => a.stage,
+        lot: (a) => a.lot,
+        customer_po: (a) => a.customer_po,
+        product_sku: (a) => a.product_sku,
+      };
+
+      const extract = valueExtractor[columnKey];
+      if (!extract) {
+        return { options: [], hasMore: false, total: 0 };
+      }
+
+      const uniqueValues = new Set<string | number>();
+      for (const alert of alerts) {
+        const val = extract(alert);
+        if (val !== undefined && val !== null && String(val).trim() !== "") {
+          uniqueValues.add(val);
+        }
+      }
+
+      let values = Array.from(uniqueValues).map((v) => ({
+        label: String(v),
+        value: v,
+      }));
+
+      if (searchTerm && searchTerm.trim() !== "") {
+        const term = searchTerm.toLowerCase();
+        values = values.filter((opt) => opt.label.toLowerCase().includes(term));
+      }
+
+      values.sort((a, b) =>
+        a.label < b.label ? -1 : a.label > b.label ? 1 : 0
+      );
+
+      const total = values.length;
+      const start = (page - 1) * limit;
+      const end = start + limit;
+      const pageOptions = values.slice(start, end);
+      const hasMore = end < total;
+
+      return { options: pageOptions, hasMore, total };
+    },
+    [localAnomalies]
+  );
   return (
     <div>
       <Accordion
@@ -533,7 +750,7 @@ const LifecycleAnomalies: React.FC<{
             </div>
           </AccordionTrigger>
           <AccordionContent className="p-0">
-            <div className="max-h-[400px] overflow-y-auto">
+            <div className="max-h-[383px] overflow-y-auto">
               <div className="p-4 space-y-4">
                 {loading ? (
                   <div className="flex items-center justify-center py-8">
@@ -543,25 +760,23 @@ const LifecycleAnomalies: React.FC<{
                     </span>
                   </div>
                 ) : paginatedAnomalies.length > 0 ? (
-                  paginatedAnomalies.map((anomaly, index) => (
-                    <AlertCard
-                      alertStageOptions={alertStageOptions}
-                      key={
-                        anomaly["ANOMALY_NUMBER.id"] +
-                        (currentPage - 1) * pageSize +
-                        index
-                      }
-                      alert={transformAnomalyToAlert(anomaly)}
-                      className="bg-background-second"
-                      actionButtons={
-                        <AcknowledgeButton
-                          alert={transformAnomalyToAlert(anomaly)}
-                          isUpdatingStatus={isUpdatingStatus}
-                          onAcknowledge={handleAcknowledge}
-                        />
-                      }
-                    />
-                  ))
+                  <AlertsTable
+                    alerts={paginatedAnomalies.map((a) =>
+                      transformAnomalyToAlert(a)
+                    )}
+                    alertStageOptions={alertStageOptions}
+                    maxHeight="400px"
+                    columnFilters={columnFilters}
+                    onColumnFilterChange={setColumnFilters}
+                    onLoadMoreFilterOptions={handleColumnFilterQuery}
+                    actionButtons={(alert) => (
+                      <AcknowledgeButton
+                        alert={alert}
+                        isUpdatingStatus={isUpdatingStatus}
+                        onAcknowledge={handleAcknowledge}
+                      />
+                    )}
+                  />
                 ) : (
                   <div className="flex items-center justify-center py-8">
                     <span className="text-sm text-muted-foreground">
@@ -778,7 +993,7 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
                 onFilterOptionsUpdate={config.onFilterOptionsUpdate}
                 loading={config.filtersLoading}
                 filterLoadingStates={config.filterLoadingStates}
-                maxFilters={3}
+                maxFilters={4}
               />
             </div>
           )}
@@ -812,6 +1027,8 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
                     // selectedLotNumber={filterValues["Lot Number"]}
                     animationDelay={index * 100}
                     stepNumber={index + 1} // Pass step number
+                    onDrilldown={config.onDrilldown}
+                    filterValues={filterValues}
                   />
                 </div>
               ))}

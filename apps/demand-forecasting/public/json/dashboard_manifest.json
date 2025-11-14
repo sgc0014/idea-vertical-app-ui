@@ -1,0 +1,4045 @@
+{
+  "id": 1,
+  "name": "Supply Chain Dashboard",
+  "items": [
+    {
+      "id": "chart-current-wos-alert",
+      "type": "number",
+      "title": "Current WOS Below Target",
+      "description": "Below Target",
+      "config": {
+        "hideTitle": false,
+        "appearance": {
+          "style": "seamless",
+          "borderStyle": "curved"
+        },
+        "numberConfig": {
+          "title": "Current WOS Below Target",
+          "subtitle": "Below Target",
+          "prefix": "",
+          "suffix": "",
+          "unit": " items",
+          "decimalPlaces": 0,
+          "showTrend": false,
+          "size": "md",
+          "alignment": "left",
+          "color": "#1984FF",
+          "backgroundColor": "#ffffff",
+          "borderColor": "hsl(var(--border))",
+          "borderRadius": 8,
+          "titleFontSize": "14px",
+          "valueFontSize": "28px",
+          "subtitleFontSize": "13px",
+          "fontWeight": "bold",
+          "icon": {
+            "name": "wos",
+            "position": "top-right",
+            "size": 28,
+            "color": "#1984FF"
+          },
+          "animateOnLoad": true,
+          "animationDuration": 800,
+          "padding": "1.25rem",
+          "margin": "0",
+          "width": "100%",
+          "height": "100%"
+        },
+        "data": [
+          {
+            "source": "cube",
+            "cubeQuery": {
+              "measures": [
+                "CURRENT_WEEKWISE_CAL_W0_FILTER.distinct_wm_item_nbr"
+              ],
+              "dimensions": [],
+              "filters": [
+                {
+                  "values": ["12"],
+                  "member": "CURRENT_WEEKWISE_CAL_W0_FILTER.wos",
+                  "operator": "lt"
+                }
+              ],
+              "timeDimensions": [],
+              "order": {},
+              "limit": 1000,
+              "dataElement": "CURRENT_WEEKWISE_CAL_W0_FILTER.distinct_wm_item_nbr"
+            }
+          }
+        ],
+        "drilldownConfig": {
+          "enabled": true,
+          "title": "Current WOS Below Target Details",
+          "description": "",
+          "chartType": "data-table",
+          "config": {
+            "dataTableConfig": {
+              "title": "Current WOS Below Target Details",
+              "subtitle": "<span style=\"display:inline-block;width:8px;height:8px;border-radius:50%;background-color:#EF4444;margin:0 4px\"></span>RED (Critical shortage) <span style=\"display:inline-block;width:8px;height:8px;border-radius:50%;background-color:#F97316;margin:0 4px\"></span>ORANGE (Warning level) <span style=\"display:inline-block;width:8px;height:8px;border-radius:50%;background-color:#EAB308;margin:0 4px\"></span>BELOW CUSTOMER RECOMMENDATION (Below recommended levels) <span style=\"display:inline-block;width:8px;height:8px;border-radius:50%;background-color:#22C55E;margin:0 4px\"></span>OKAY (Adequate stock)",
+              "columns": [
+                {
+                  "key": "wm_item_nbr",
+                  "title": "Wm Item Nbr",
+                  "type": "text",
+                  "sortable": true,
+                  "filterable": true,
+                  "multiSelect": true,
+                  "width": "200px",
+                  "expandable": true,
+                  "maxLength": 25,
+                  "expandButtonSize": "sm",
+                  "filterQuery": {
+                    "source": "cube",
+                    "cubeQuery": {
+                      "measures": [
+                        "CURRENT_WEEKWISE_CAL_W0_FILTER.total_records"
+                      ],
+                      "dimensions": [
+                        "CURRENT_WEEKWISE_CAL_W0_FILTER.wm_item_nbr"
+                      ],
+                      "filters": [],
+                      "timeDimensions": [],
+                      "order": {
+                        "CURRENT_WEEKWISE_CAL_W0_FILTER.wm_item_nbr": "asc"
+                      },
+                      "limit": 1000
+                    }
+                  }
+                },
+                {
+                  "key": "wos",
+                  "title": "Current WOS",
+                  "type": "number",
+                  "sortable": true,
+                  "filterable": true,
+                  "multiSelect": true,
+                  "width": "150px",
+                  "align": "right",
+                  "filterQuery": {
+                    "source": "cube",
+                    "cubeQuery": {
+                      "measures": [
+                        "CURRENT_WEEKWISE_CAL_W0_FILTER.total_records"
+                      ],
+                      "dimensions": ["CURRENT_WEEKWISE_CAL_W0_FILTER.wos"],
+                      "filters": [],
+                      "timeDimensions": [],
+                      "order": {
+                        "CURRENT_WEEKWISE_CAL_W0_FILTER.wos": "asc"
+                      },
+                      "limit": 1000
+                    }
+                  }
+                },
+                {
+                  "key": "target_wos",
+                  "title": "Target WOS",
+                  "type": "number",
+                  "sortable": true,
+                  "filterable": true,
+                  "multiSelect": true,
+                  "width": "150px",
+                  "align": "right",
+                  "filterQuery": {
+                    "source": "cube",
+                    "cubeQuery": {
+                      "measures": [
+                        "CURRENT_WEEKWISE_CAL_W0_FILTER.total_records"
+                      ],
+                      "dimensions": [
+                        "CURRENT_WEEKWISE_CAL_W0_FILTER.target_wos"
+                      ],
+                      "filters": [],
+                      "timeDimensions": [],
+                      "order": {
+                        "CURRENT_WEEKWISE_CAL_W0_FILTER.target_wos": "asc"
+                      },
+                      "limit": 1000
+                    }
+                  }
+                },
+                {
+                  "key": "vendor_name",
+                  "title": "Vendor Name",
+                  "type": "text",
+                  "sortable": true,
+                  "filterable": true,
+                  "multiSelect": true,
+                  "width": "200px",
+                  "expandable": true,
+                  "maxLength": 25,
+                  "expandButtonSize": "sm",
+                  "align": "right",
+                  "filterQuery": {
+                    "source": "cube",
+                    "cubeQuery": {
+                      "measures": [
+                        "CURRENT_WEEKWISE_CAL_W0_FILTER.total_records"
+                      ],
+                      "dimensions": [
+                        "CURRENT_WEEKWISE_CAL_W0_FILTER.vendor_name"
+                      ],
+                      "filters": [],
+                      "timeDimensions": [],
+                      "order": {
+                        "CURRENT_WEEKWISE_CAL_W0_FILTER.vendor_name": "asc"
+                      },
+                      "limit": 1000
+                    }
+                  }
+                },
+                {
+                  "key": "forecast",
+                  "title": "Forecast",
+                  "type": "number",
+                  "sortable": true,
+                  "filterable": true,
+                  "multiSelect": true,
+                  "width": "150px",
+                  "align": "right",
+                  "filterQuery": {
+                    "source": "cube",
+                    "cubeQuery": {
+                      "measures": [
+                        "CURRENT_WEEKWISE_CAL_W0_FILTER.total_records"
+                      ],
+                      "dimensions": ["CURRENT_WEEKWISE_CAL_W0_FILTER.forecast"],
+                      "filters": [],
+                      "timeDimensions": [],
+                      "order": {
+                        "CURRENT_WEEKWISE_CAL_W0_FILTER.forecast": "asc"
+                      },
+                      "limit": 1000
+                    }
+                  }
+                },
+                {
+                  "key": "whi_quantity",
+                  "title": "WHI Quantity",
+                  "type": "number",
+                  "sortable": true,
+                  "filterable": true,
+                  "multiSelect": true,
+                  "width": "170px",
+                  "align": "right",
+                  "filterQuery": {
+                    "source": "cube",
+                    "cubeQuery": {
+                      "measures": [
+                        "CURRENT_WEEKWISE_CAL_W0_FILTER.total_records"
+                      ],
+                      "dimensions": [
+                        "CURRENT_WEEKWISE_CAL_W0_FILTER.whi_quantity"
+                      ],
+                      "filters": [],
+                      "timeDimensions": [],
+                      "order": {
+                        "CURRENT_WEEKWISE_CAL_W0_FILTER.whi_quantity": "asc"
+                      },
+                      "limit": 1000
+                    }
+                  }
+                },
+                {
+                  "key": "weekly_receipts",
+                  "title": "Weekly Receipts",
+                  "type": "number",
+                  "sortable": true,
+                  "filterable": true,
+                  "multiSelect": true,
+                  "width": "170px",
+                  "align": "right",
+                  "filterQuery": {
+                    "source": "cube",
+                    "cubeQuery": {
+                      "measures": [
+                        "CURRENT_WEEKWISE_CAL_W0_FILTER.total_records"
+                      ],
+                      "dimensions": [
+                        "CURRENT_WEEKWISE_CAL_W0_FILTER.weekly_receipts"
+                      ],
+                      "filters": [],
+                      "timeDimensions": [],
+                      "order": {
+                        "CURRENT_WEEKWISE_CAL_W0_FILTER.weekly_receipts": "asc"
+                      },
+                      "limit": 1000
+                    }
+                  }
+                },
+                {
+                  "key": "wos_status",
+                  "title": "Status",
+                  "type": "badge",
+                  "sortable": true,
+                  "filterable": true,
+                  "multiSelect": true,
+                  "width": "150px",
+                  "align": "center",
+                  "badgeConfig": {
+                    "badgeStyle": "pill",
+                    "showPercentage": false
+                  },
+                  "conditionalStyle": {
+                    "conditions": [
+                      {
+                        "operator": "equals",
+                        "value": "Understock",
+                        "style": {
+                          "backgroundColor": "#fef2f2",
+                          "textColor": "#dc2626",
+                          "fontWeight": "semibold"
+                        }
+                      },
+                      {
+                        "operator": "equals",
+                        "value": "Overstock",
+                        "style": {
+                          "backgroundColor": "#f0fdf4",
+                          "textColor": "#16a34a",
+                          "fontWeight": "semibold"
+                        }
+                      },
+                      {
+                        "operator": "equals",
+                        "value": "Normal",
+                        "style": {
+                          "backgroundColor": "#eff6ff",
+                          "textColor": "#2563eb",
+                          "fontWeight": "semibold"
+                        }
+                      }
+                    ]
+                  },
+                  "filterQuery": {
+                    "source": "cube",
+                    "cubeQuery": {
+                      "measures": [
+                        "CURRENT_WEEKWISE_CAL_W0_FILTER.total_records"
+                      ],
+                      "dimensions": [
+                        "CURRENT_WEEKWISE_CAL_W0_FILTER.wos_status"
+                      ],
+                      "filters": [],
+                      "timeDimensions": [],
+                      "order": {
+                        "CURRENT_WEEKWISE_CAL_W0_FILTER.wos_status": "asc"
+                      },
+                      "limit": 1000
+                    }
+                  }
+                }
+              ],
+              "data": [],
+              "sortable": true,
+              "filterable": true,
+              "pagination": {
+                "enabled": true,
+                "pageSize": 10,
+                "pageSizeOptions": [5, 10, 25, 50]
+              },
+              "emptyMessage": "No WOS on forecast data found",
+              "tableStyle": {
+                "headerStyle": {
+                  "backgroundColor": "#f9fafb",
+                  "textColor": "#6b7280",
+                  "fontWeight": "medium",
+                  "fontSize": "12px"
+                },
+                "rowStyle": {
+                  "backgroundColor": "#ffffff",
+                  "hoverBackgroundColor": "#f9fafb",
+                  "borderColor": "hsl(var(--border))"
+                }
+              }
+            }
+          },
+          "size": "lg",
+          "data": [
+            {
+              "source": "cube",
+              "cubeQuery": {
+                "measures": [],
+                "dimensions": [
+                  "CURRENT_WEEKWISE_CAL_W0_FILTER.wm_item_nbr",
+                  "CURRENT_WEEKWISE_CAL_W0_FILTER.wos",
+                  "CURRENT_WEEKWISE_CAL_W0_FILTER.target_wos",
+                  "CURRENT_WEEKWISE_CAL_W0_FILTER.deviation",
+                  "CURRENT_WEEKWISE_CAL_W0_FILTER.vendor_name",
+                  "CURRENT_WEEKWISE_CAL_W0_FILTER.forecast",
+                  "CURRENT_WEEKWISE_CAL_W0_FILTER.whi_quantity",
+                  "CURRENT_WEEKWISE_CAL_W0_FILTER.weekly_receipts",
+                  "CURRENT_WEEKWISE_CAL_W0_FILTER.wos_status"
+                ],
+                "filters": [
+                  {
+                    "values": ["12"],
+                    "member": "CURRENT_WEEKWISE_CAL_W0_FILTER.wos",
+                    "operator": "lt"
+                  }
+                ],
+                "timeDimensions": [],
+                "order": {
+                  "CURRENT_WEEKWISE_CAL_W0_FILTER.wm_item_nbr": "asc"
+                },
+                "limit": 1000
+              }
+            }
+          ]
+        }
+      },
+      "position": {
+        "x": 0,
+        "y": 0,
+        "width": 2.4,
+        "height": 1.04
+      },
+      "isResizable": true,
+      "isDraggable": true,
+      "isEditable": true
+    },
+    {
+      "id": "chart-current-wos-sufficient",
+      "type": "number",
+      "title": "Current WOS Above Target",
+      "description": "Above Target",
+      "config": {
+        "hideTitle": false,
+        "appearance": {
+          "style": "seamless",
+          "borderStyle": "curved"
+        },
+        "numberConfig": {
+          "title": "Current WOS Above Target",
+          "subtitle": "Above Target",
+          "prefix": "",
+          "suffix": "",
+          "unit": " items",
+          "decimalPlaces": 0,
+          "showTrend": false,
+          "size": "md",
+          "alignment": "left",
+          "color": "#1984FF",
+          "backgroundColor": "#ffffff",
+          "borderColor": "hsl(var(--border))",
+          "borderRadius": 8,
+          "titleFontSize": "14px",
+          "valueFontSize": "28px",
+          "subtitleFontSize": "13px",
+          "fontWeight": "bold",
+          "icon": {
+            "name": "wos",
+            "position": "top-right",
+            "size": 28,
+            "color": "#1984FF"
+          },
+          "animateOnLoad": true,
+          "animationDuration": 800,
+          "padding": "1.25rem",
+          "margin": "0",
+          "width": "100%",
+          "height": "100%"
+        },
+        "data": [
+          {
+            "source": "cube",
+            "cubeQuery": {
+              "measures": [
+                "CURRENT_WEEKWISE_CAL_W0_FILTER.distinct_wm_item_nbr"
+              ],
+              "dimensions": [],
+              "filters": [
+                {
+                  "values": ["12"],
+                  "member": "CURRENT_WEEKWISE_CAL_W0_FILTER.wos",
+                  "operator": "gte"
+                }
+              ],
+              "timeDimensions": [],
+              "order": {},
+              "limit": 1000,
+              "dataElement": "CURRENT_WEEKWISE_CAL_W0_FILTER.distinct_wm_item_nbr"
+            }
+          }
+        ],
+        "drilldownConfig": {
+          "enabled": true,
+          "title": "Current WOS Above Target Details",
+          "description": "",
+          "chartType": "data-table",
+          "config": {
+            "dataTableConfig": {
+              "title": "Current WOS Above Target Details",
+              "subtitle": "<span style=\"display:inline-block;width:8px;height:8px;border-radius:50%;background-color:#EF4444;margin:0 4px\"></span>RED (Critical shortage) <span style=\"display:inline-block;width:8px;height:8px;border-radius:50%;background-color:#F97316;margin:0 4px\"></span>ORANGE (Warning level) <span style=\"display:inline-block;width:8px;height:8px;border-radius:50%;background-color:#EAB308;margin:0 4px\"></span>BELOW CUSTOMER RECOMMENDATION (Below recommended levels) <span style=\"display:inline-block;width:8px;height:8px;border-radius:50%;background-color:#22C55E;margin:0 4px\"></span>OKAY (Adequate stock)",
+              "columns": [
+                {
+                  "key": "wm_item_nbr",
+                  "title": "Wm Item Nbr",
+                  "type": "text",
+                  "sortable": true,
+                  "filterable": true,
+                  "multiSelect": true,
+                  "width": "200px",
+                  "expandable": true,
+                  "maxLength": 25,
+                  "expandButtonSize": "sm",
+                  "filterQuery": {
+                    "source": "cube",
+                    "cubeQuery": {
+                      "measures": [
+                        "CURRENT_WEEKWISE_CAL_W0_FILTER.total_records"
+                      ],
+                      "dimensions": [
+                        "CURRENT_WEEKWISE_CAL_W0_FILTER.wm_item_nbr"
+                      ],
+                      "filters": [],
+                      "timeDimensions": [],
+                      "order": {
+                        "CURRENT_WEEKWISE_CAL_W0_FILTER.wm_item_nbr": "asc"
+                      },
+                      "limit": 1000
+                    }
+                  }
+                },
+                {
+                  "key": "wos",
+                  "title": "Current WOS",
+                  "type": "number",
+                  "sortable": true,
+                  "filterable": true,
+                  "multiSelect": true,
+                  "width": "150px",
+                  "align": "right",
+                  "filterQuery": {
+                    "source": "cube",
+                    "cubeQuery": {
+                      "measures": [
+                        "CURRENT_WEEKWISE_CAL_W0_FILTER.total_records"
+                      ],
+                      "dimensions": ["CURRENT_WEEKWISE_CAL_W0_FILTER.wos"],
+                      "filters": [],
+                      "timeDimensions": [],
+                      "order": {
+                        "CURRENT_WEEKWISE_CAL_W0_FILTER.wos": "asc"
+                      },
+                      "limit": 1000
+                    }
+                  }
+                },
+                {
+                  "key": "target_wos",
+                  "title": "Target WOS",
+                  "type": "number",
+                  "sortable": true,
+                  "filterable": true,
+                  "multiSelect": true,
+                  "width": "150px",
+                  "align": "right",
+                  "filterQuery": {
+                    "source": "cube",
+                    "cubeQuery": {
+                      "measures": [
+                        "CURRENT_WEEKWISE_CAL_W0_FILTER.total_records"
+                      ],
+                      "dimensions": [
+                        "CURRENT_WEEKWISE_CAL_W0_FILTER.target_wos"
+                      ],
+                      "filters": [],
+                      "timeDimensions": [],
+                      "order": {
+                        "CURRENT_WEEKWISE_CAL_W0_FILTER.target_wos": "asc"
+                      },
+                      "limit": 1000
+                    }
+                  }
+                },
+                {
+                  "key": "vendor_name",
+                  "title": "Vendor Name",
+                  "type": "text",
+                  "sortable": true,
+                  "filterable": true,
+                  "multiSelect": true,
+                  "width": "200px",
+                  "expandable": true,
+                  "maxLength": 25,
+                  "expandButtonSize": "sm",
+                  "align": "right",
+                  "filterQuery": {
+                    "source": "cube",
+                    "cubeQuery": {
+                      "measures": [
+                        "CURRENT_WEEKWISE_CAL_W0_FILTER.total_records"
+                      ],
+                      "dimensions": [
+                        "CURRENT_WEEKWISE_CAL_W0_FILTER.vendor_name"
+                      ],
+                      "filters": [],
+                      "timeDimensions": [],
+                      "order": {
+                        "CURRENT_WEEKWISE_CAL_W0_FILTER.vendor_name": "asc"
+                      },
+                      "limit": 1000
+                    }
+                  }
+                },
+                {
+                  "key": "forecast",
+                  "title": "Forecast",
+                  "type": "number",
+                  "sortable": true,
+                  "filterable": true,
+                  "multiSelect": true,
+                  "width": "150px",
+                  "align": "right",
+                  "filterQuery": {
+                    "source": "cube",
+                    "cubeQuery": {
+                      "measures": [
+                        "CURRENT_WEEKWISE_CAL_W0_FILTER.total_records"
+                      ],
+                      "dimensions": ["CURRENT_WEEKWISE_CAL_W0_FILTER.forecast"],
+                      "filters": [],
+                      "timeDimensions": [],
+                      "order": {
+                        "CURRENT_WEEKWISE_CAL_W0_FILTER.forecast": "asc"
+                      },
+                      "limit": 1000
+                    }
+                  }
+                },
+                {
+                  "key": "whi_quantity",
+                  "title": "WHI Quantity",
+                  "type": "number",
+                  "sortable": true,
+                  "filterable": true,
+                  "multiSelect": true,
+                  "width": "170px",
+                  "align": "right",
+                  "filterQuery": {
+                    "source": "cube",
+                    "cubeQuery": {
+                      "measures": [
+                        "CURRENT_WEEKWISE_CAL_W0_FILTER.total_records"
+                      ],
+                      "dimensions": [
+                        "CURRENT_WEEKWISE_CAL_W0_FILTER.whi_quantity"
+                      ],
+                      "filters": [],
+                      "timeDimensions": [],
+                      "order": {
+                        "CURRENT_WEEKWISE_CAL_W0_FILTER.whi_quantity": "asc"
+                      },
+                      "limit": 1000
+                    }
+                  }
+                },
+                {
+                  "key": "weekly_receipts",
+                  "title": "Weekly Receipts",
+                  "type": "number",
+                  "sortable": true,
+                  "filterable": true,
+                  "multiSelect": true,
+                  "width": "170px",
+                  "align": "right",
+                  "filterQuery": {
+                    "source": "cube",
+                    "cubeQuery": {
+                      "measures": [
+                        "CURRENT_WEEKWISE_CAL_W0_FILTER.total_records"
+                      ],
+                      "dimensions": [
+                        "CURRENT_WEEKWISE_CAL_W0_FILTER.weekly_receipts"
+                      ],
+                      "filters": [],
+                      "timeDimensions": [],
+                      "order": {
+                        "CURRENT_WEEKWISE_CAL_W0_FILTER.weekly_receipts": "asc"
+                      },
+                      "limit": 1000
+                    }
+                  }
+                },
+                {
+                  "key": "wos_status",
+                  "title": "Status",
+                  "type": "badge",
+                  "sortable": true,
+                  "filterable": true,
+                  "multiSelect": true,
+                  "width": "150px",
+                  "align": "center",
+                  "badgeConfig": {
+                    "badgeStyle": "pill",
+                    "showPercentage": false
+                  },
+                  "conditionalStyle": {
+                    "conditions": [
+                      {
+                        "operator": "equals",
+                        "value": "Understock",
+                        "style": {
+                          "backgroundColor": "#fef2f2",
+                          "textColor": "#dc2626",
+                          "fontWeight": "semibold"
+                        }
+                      },
+                      {
+                        "operator": "equals",
+                        "value": "Overstock",
+                        "style": {
+                          "backgroundColor": "#f0fdf4",
+                          "textColor": "#16a34a",
+                          "fontWeight": "semibold"
+                        }
+                      },
+                      {
+                        "operator": "equals",
+                        "value": "Normal",
+                        "style": {
+                          "backgroundColor": "#eff6ff",
+                          "textColor": "#2563eb",
+                          "fontWeight": "semibold"
+                        }
+                      }
+                    ]
+                  },
+                  "filterQuery": {
+                    "source": "cube",
+                    "cubeQuery": {
+                      "measures": [
+                        "CURRENT_WEEKWISE_CAL_W0_FILTER.total_records"
+                      ],
+                      "dimensions": [
+                        "CURRENT_WEEKWISE_CAL_W0_FILTER.wos_status"
+                      ],
+                      "filters": [],
+                      "timeDimensions": [],
+                      "order": {
+                        "CURRENT_WEEKWISE_CAL_W0_FILTER.wos_status": "asc"
+                      },
+                      "limit": 1000
+                    }
+                  }
+                }
+              ],
+              "data": [],
+              "sortable": true,
+              "filterable": true,
+              "pagination": {
+                "enabled": true,
+                "pageSize": 10,
+                "pageSizeOptions": [5, 10, 25, 50]
+              },
+              "emptyMessage": "No WOS on forecast data found",
+              "tableStyle": {
+                "headerStyle": {
+                  "backgroundColor": "#f9fafb",
+                  "textColor": "#6b7280",
+                  "fontWeight": "medium",
+                  "fontSize": "12px"
+                },
+                "rowStyle": {
+                  "backgroundColor": "#ffffff",
+                  "hoverBackgroundColor": "#f9fafb",
+                  "borderColor": "hsl(var(--border))"
+                }
+              }
+            }
+          },
+          "size": "lg",
+          "data": [
+            {
+              "source": "cube",
+              "cubeQuery": {
+                "measures": [],
+                "dimensions": [
+                  "CURRENT_WEEKWISE_CAL_W0_FILTER.wm_item_nbr",
+                  "CURRENT_WEEKWISE_CAL_W0_FILTER.wos",
+                  "CURRENT_WEEKWISE_CAL_W0_FILTER.target_wos",
+                  "CURRENT_WEEKWISE_CAL_W0_FILTER.deviation",
+                  "CURRENT_WEEKWISE_CAL_W0_FILTER.vendor_name",
+                  "CURRENT_WEEKWISE_CAL_W0_FILTER.forecast",
+                  "CURRENT_WEEKWISE_CAL_W0_FILTER.whi_quantity",
+                  "CURRENT_WEEKWISE_CAL_W0_FILTER.weekly_receipts",
+                  "CURRENT_WEEKWISE_CAL_W0_FILTER.wos_status"
+                ],
+                "filters": [
+                  {
+                    "values": ["12"],
+                    "member": "CURRENT_WEEKWISE_CAL_W0_FILTER.wos",
+                    "operator": "gte"
+                  }
+                ],
+                "timeDimensions": [],
+                "order": {
+                  "CURRENT_WEEKWISE_CAL_W0_FILTER.wm_item_nbr": "asc"
+                },
+                "limit": 1000
+              }
+            }
+          ]
+        }
+      },
+      "position": {
+        "x": 2.4,
+        "y": 0,
+        "width": 2.4,
+        "height": 1.04
+      },
+      "isResizable": true,
+      "isDraggable": true,
+      "isEditable": true
+    },
+    {
+      "id": "chart-open-orders",
+      "type": "number",
+      "title": "Open Orders",
+      "description": "Committed demand pending supply",
+      "config": {
+        "hideTitle": false,
+        "appearance": {
+          "style": "seamless",
+          "borderStyle": "curved"
+        },
+        "numberConfig": {
+          "title": "Open Orders",
+          "subtitle": "Committed demand pending supply",
+          "prefix": "",
+          "suffix": "",
+          "unit": " items",
+          "decimalPlaces": 0,
+          "showTrend": false,
+          "size": "md",
+          "alignment": "left",
+          "color": "#1CDBC7",
+          "backgroundColor": "#ffffff",
+          "borderColor": "hsl(var(--border))",
+          "borderRadius": 8,
+          "titleFontSize": "14px",
+          "valueFontSize": "28px",
+          "subtitleFontSize": "13px",
+          "fontWeight": "bold",
+          "icon": {
+            "name": "walmart",
+            "position": "top-right",
+            "size": 28,
+            "color": "#1CDBC7"
+          },
+          "animateOnLoad": true,
+          "animationDuration": 800,
+          "padding": "1.25rem",
+          "margin": "0",
+          "width": "100%",
+          "height": "100%"
+        },
+        "data": [
+          {
+            "source": "cube",
+            "cubeQuery": {
+              "measures": ["OPEN_SALES_ORDERS.total_records"],
+              "dimensions": [],
+              "filters": [
+                {
+                  "values": ["Walmart"],
+                  "member": "OPEN_SALES_ORDERS.customer_name",
+                  "operator": "contains"
+                }
+              ],
+              "timeDimensions": [],
+              "order": {},
+              "limit": 1000,
+              "dataElement": "OPEN_SALES_ORDERS.total_records"
+            }
+          }
+        ],
+        "drilldownConfig": {
+          "enabled": true,
+          "title": "Open Orders Details",
+          "description": "",
+          "chartType": "data-table",
+          "config": {
+            "dataTableConfig": {
+              "title": "Open Orders Details",
+              "subtitle": "<span style=\"display:inline-block;width:8px;height:8px;border-radius:50%;background-color:#EF4444;margin:0 4px\"></span>RED (Critical shortage) <span style=\"display:inline-block;width:8px;height:8px;border-radius:50%;background-color:#F97316;margin:0 4px\"></span>ORANGE (Warning level) <span style=\"display:inline-block;width:8px;height:8px;border-radius:50%;background-color:#EAB308;margin:0 4px\"></span>BELOW CUSTOMER RECOMMENDATION (Below recommended levels) <span style=\"display:inline-block;width:8px;height:8px;border-radius:50%;background-color:#22C55E;margin:0 4px\"></span>OKAY (Adequate stock)",
+              "columns": [
+                {
+                  "key": "sales_order_item_id",
+                  "title": "Sales Order Item ID",
+                  "type": "text",
+                  "sortable": true,
+                  "filterable": true,
+                  "multiSelect": true,
+                  "width": "250px",
+                  "expandable": true,
+                  "maxLength": 30,
+                  "expandButtonSize": "sm",
+                  "filterQuery": {
+                    "source": "cube",
+                    "cubeQuery": {
+                      "measures": ["OPEN_SALES_ORDERS.total_records"],
+                      "dimensions": ["OPEN_SALES_ORDERS.sales_order_item_id"],
+                      "filters": [
+                        {
+                          "values": ["Walmart"],
+                          "member": "OPEN_SALES_ORDERS.customer_name",
+                          "operator": "contains"
+                        }
+                      ],
+                      "timeDimensions": [],
+                      "order": {
+                        "OPEN_SALES_ORDERS.sales_order_item_id": "asc"
+                      },
+                      "limit": 1000
+                    }
+                  }
+                },
+                {
+                  "key": "customer_item_number",
+                  "title": "Wm Item Number",
+                  "type": "text",
+                  "sortable": true,
+                  "filterable": true,
+                  "multiSelect": true,
+                  "width": "250px",
+                  "expandable": true,
+                  "maxLength": 30,
+                  "expandButtonSize": "sm",
+                  "filterQuery": {
+                    "source": "cube",
+                    "cubeQuery": {
+                      "measures": ["OPEN_SALES_ORDERS.total_records"],
+                      "dimensions": ["OPEN_SALES_ORDERS.customer_item_number"],
+                      "filters": [
+                        {
+                          "values": ["Walmart"],
+                          "member": "OPEN_SALES_ORDERS.customer_name",
+                          "operator": "contains"
+                        }
+                      ],
+                      "timeDimensions": [],
+                      "order": {
+                        "OPEN_SALES_ORDERS.customer_item_number": "asc"
+                      },
+                      "limit": 1000
+                    }
+                  }
+                },
+                {
+                  "key": "customer_name",
+                  "title": "Customer Name",
+                  "type": "text",
+                  "sortable": true,
+                  "filterable": true,
+                  "multiSelect": true,
+                  "width": "220px",
+                  "expandable": true,
+                  "maxLength": 28,
+                  "expandButtonSize": "sm",
+                  "filterQuery": {
+                    "source": "cube",
+                    "cubeQuery": {
+                      "measures": ["OPEN_SALES_ORDERS.total_records"],
+                      "dimensions": ["OPEN_SALES_ORDERS.customer_name"],
+                      "filters": [
+                        {
+                          "values": ["Walmart"],
+                          "member": "OPEN_SALES_ORDERS.customer_name",
+                          "operator": "contains"
+                        }
+                      ],
+                      "timeDimensions": [],
+                      "order": {
+                        "OPEN_SALES_ORDERS.customer_name": "asc"
+                      },
+                      "limit": 1000
+                    }
+                  }
+                },
+                {
+                  "key": "sku",
+                  "title": "SKU",
+                  "type": "text",
+                  "sortable": true,
+                  "filterable": true,
+                  "multiSelect": true,
+                  "width": "200px",
+                  "expandable": true,
+                  "maxLength": 25,
+                  "expandButtonSize": "sm",
+                  "filterQuery": {
+                    "source": "cube",
+                    "cubeQuery": {
+                      "measures": ["OPEN_SALES_ORDERS.total_records"],
+                      "dimensions": ["OPEN_SALES_ORDERS.sku"],
+                      "filters": [
+                        {
+                          "values": ["Walmart"],
+                          "member": "OPEN_SALES_ORDERS.customer_name",
+                          "operator": "contains"
+                        }
+                      ],
+                      "timeDimensions": [],
+                      "order": {
+                        "OPEN_SALES_ORDERS.sku": "asc"
+                      },
+                      "limit": 1000
+                    }
+                  }
+                },
+                {
+                  "key": "quantity",
+                  "title": "Quantity",
+                  "type": "number",
+                  "sortable": true,
+                  "filterable": true,
+                  "multiSelect": true,
+                  "width": "150px",
+                  "align": "right",
+                  "filterQuery": {
+                    "source": "cube",
+                    "cubeQuery": {
+                      "measures": ["OPEN_SALES_ORDERS.total_records"],
+                      "dimensions": ["OPEN_SALES_ORDERS.quantity"],
+                      "filters": [
+                        {
+                          "values": ["Walmart"],
+                          "member": "OPEN_SALES_ORDERS.customer_name",
+                          "operator": "contains"
+                        }
+                      ],
+                      "timeDimensions": [],
+                      "order": {
+                        "OPEN_SALES_ORDERS.quantity": "asc"
+                      },
+                      "limit": 1000
+                    }
+                  }
+                },
+                {
+                  "key": "order_date",
+                  "title": "Order Date",
+                  "type": "date",
+                  "sortable": true,
+                  "filterable": true,
+                  "multiSelect": true,
+                  "width": "150px",
+                  "align": "center",
+                  "filterQuery": {
+                    "source": "cube",
+                    "cubeQuery": {
+                      "measures": ["OPEN_SALES_ORDERS.total_records"],
+                      "dimensions": ["OPEN_SALES_ORDERS.order_date"],
+                      "filters": [
+                        {
+                          "values": ["Walmart"],
+                          "member": "OPEN_SALES_ORDERS.customer_name",
+                          "operator": "contains"
+                        }
+                      ],
+                      "timeDimensions": [],
+                      "order": {
+                        "OPEN_SALES_ORDERS.order_date": "desc"
+                      },
+                      "limit": 1000
+                    }
+                  }
+                },
+                {
+                  "key": "expected_shipment_date",
+                  "title": "Expected Shipment Date",
+                  "type": "date",
+                  "sortable": true,
+                  "filterable": true,
+                  "multiSelect": true,
+                  "width": "200px",
+                  "align": "center",
+                  "filterQuery": {
+                    "source": "cube",
+                    "cubeQuery": {
+                      "measures": ["OPEN_SALES_ORDERS.total_records"],
+                      "dimensions": [
+                        "OPEN_SALES_ORDERS.expected_shipment_date"
+                      ],
+                      "filters": [
+                        {
+                          "values": ["Walmart"],
+                          "member": "OPEN_SALES_ORDERS.customer_name",
+                          "operator": "contains"
+                        }
+                      ],
+                      "timeDimensions": [],
+                      "order": {
+                        "OPEN_SALES_ORDERS.expected_shipment_date": "asc"
+                      },
+                      "limit": 1000
+                    }
+                  }
+                },
+                {
+                  "key": "status",
+                  "title": "Status",
+                  "type": "badge",
+                  "sortable": true,
+                  "filterable": true,
+                  "multiSelect": true,
+                  "width": "150px",
+                  "align": "center",
+                  "badgeConfig": {
+                    "badgeStyle": "pill",
+                    "showPercentage": false
+                  },
+                  "conditionalStyle": {
+                    "conditions": [
+                      {
+                        "operator": "equals",
+                        "value": "Pending",
+                        "style": {
+                          "backgroundColor": "#fef3c7",
+                          "textColor": "#d97706",
+                          "fontWeight": "semibold"
+                        }
+                      },
+                      {
+                        "operator": "equals",
+                        "value": "Confirmed",
+                        "style": {
+                          "backgroundColor": "#d1fae5",
+                          "textColor": "#059669",
+                          "fontWeight": "semibold"
+                        }
+                      },
+                      {
+                        "operator": "equals",
+                        "value": "In Progress",
+                        "style": {
+                          "backgroundColor": "#dbeafe",
+                          "textColor": "#2563eb",
+                          "fontWeight": "semibold"
+                        }
+                      },
+                      {
+                        "operator": "equals",
+                        "value": "Cancelled",
+                        "style": {
+                          "backgroundColor": "#fee2e2",
+                          "textColor": "#dc2626",
+                          "fontWeight": "semibold"
+                        }
+                      }
+                    ]
+                  },
+                  "filterQuery": {
+                    "source": "cube",
+                    "cubeQuery": {
+                      "measures": ["OPEN_SALES_ORDERS.total_records"],
+                      "dimensions": ["OPEN_SALES_ORDERS.status"],
+                      "filters": [
+                        {
+                          "values": ["Walmart"],
+                          "member": "OPEN_SALES_ORDERS.customer_name",
+                          "operator": "contains"
+                        }
+                      ],
+                      "timeDimensions": [],
+                      "order": {
+                        "OPEN_SALES_ORDERS.status": "asc"
+                      },
+                      "limit": 1000
+                    }
+                  }
+                }
+              ],
+              "data": [],
+              "sortable": true,
+              "filterable": true,
+              "pagination": {
+                "enabled": true,
+                "pageSize": 10,
+                "pageSizeOptions": [5, 10, 25, 50]
+              },
+              "emptyMessage": "No open orders found",
+              "tableStyle": {
+                "headerStyle": {
+                  "backgroundColor": "#f9fafb",
+                  "textColor": "#6b7280",
+                  "fontWeight": "medium",
+                  "fontSize": "12px"
+                },
+                "rowStyle": {
+                  "backgroundColor": "#ffffff",
+                  "hoverBackgroundColor": "#f9fafb",
+                  "borderColor": "hsl(var(--border))"
+                }
+              }
+            }
+          },
+          "size": "lg",
+          "data": [
+            {
+              "source": "cube",
+              "cubeQuery": {
+                "measures": [],
+                "filters": [
+                  {
+                    "values": ["Walmart"],
+                    "member": "OPEN_SALES_ORDERS.customer_name",
+                    "operator": "contains"
+                  }
+                ],
+                "dimensions": [
+                  "OPEN_SALES_ORDERS.sales_order_item_id",
+                  "OPEN_SALES_ORDERS.customer_item_number",
+                  "OPEN_SALES_ORDERS.customer_name",
+                  "OPEN_SALES_ORDERS.sku",
+                  "OPEN_SALES_ORDERS.quantity",
+                  "OPEN_SALES_ORDERS.order_date",
+                  "OPEN_SALES_ORDERS.expected_shipment_date",
+                  "OPEN_SALES_ORDERS.status"
+                ],
+                "timeDimensions": [],
+                "order": {
+                  "OPEN_SALES_ORDERS.order_date": "desc"
+                },
+                "limit": 1000
+              }
+            }
+          ]
+        }
+      },
+      "position": {
+        "x": 4.8,
+        "y": 0,
+        "width": 2.4,
+        "height": 1.04
+      },
+      "isResizable": true,
+      "isDraggable": true,
+      "isEditable": true
+    },
+    {
+      "id": "chart-weekly-receipts",
+      "type": "number",
+      "title": "Weekly Receipts Expected",
+      "description": "ETA from suppliers this week",
+      "config": {
+        "hideTitle": false,
+        "appearance": {
+          "style": "seamless",
+          "borderStyle": "curved"
+        },
+        "numberConfig": {
+          "title": "Weekly Receipts Expected",
+          "subtitle": "ETA from suppliers this week",
+          "prefix": "",
+          "suffix": "",
+          "unit": " items",
+          "decimalPlaces": 0,
+          "showTrend": false,
+          "size": "md",
+          "alignment": "left",
+          "color": "#FF617D",
+          "backgroundColor": "#ffffff",
+          "borderColor": "hsl(var(--border))",
+          "borderRadius": 8,
+          "titleFontSize": "14px",
+          "valueFontSize": "28px",
+          "subtitleFontSize": "13px",
+          "fontWeight": "bold",
+          "icon": {
+            "name": "receipts",
+            "position": "top-right",
+            "size": 28,
+            "color": "#FF617D"
+          },
+          "animateOnLoad": true,
+          "animationDuration": 800,
+          "padding": "1.25rem",
+          "margin": "0",
+          "width": "100%",
+          "height": "100%"
+        },
+        "data": [
+          {
+            "source": "cube",
+            "cubeQuery": {
+              "measures": ["WEEKLY_RECEIPTS.total_records"],
+              "dimensions": [],
+              "filters": [
+                {
+                  "values": ["Walmart"],
+                  "member": "WEEKLY_RECEIPTS.customer_name",
+                  "operator": "contains"
+                },
+                {
+                  "member": "WEEKLY_RECEIPTS.bill_status",
+                  "operator": "equals",
+                  "values": ["Draft", "Open"]
+                }
+              ],
+              "timeDimensions": [],
+              "order": {},
+              "limit": 1000,
+              "dataElement": "WEEKLY_RECEIPTS.total_records"
+            }
+          }
+        ],
+        "drilldownConfig": {
+          "enabled": true,
+          "title": "Weekly Receipts Expected Details",
+          "description": "Detailed breakdown of expected weekly receipts from suppliers",
+          "chartType": "data-table",
+          "config": {
+            "dataTableConfig": {
+              "title": "Weekly Receipts Expected Details",
+              "subtitle": "ETA from suppliers this week",
+              "columns": [
+                {
+                  "key": "customer_item_number",
+                  "title": "Wm Item Number",
+                  "type": "text",
+                  "sortable": true,
+                  "filterable": true,
+                  "multiSelect": true,
+                  "width": "250px",
+                  "expandable": true,
+                  "maxLength": 30,
+                  "expandButtonSize": "sm",
+                  "filterQuery": {
+                    "source": "cube",
+                    "cubeQuery": {
+                      "measures": ["WEEKLY_RECEIPTS.total_records"],
+                      "dimensions": ["WEEKLY_RECEIPTS.customer_item_number"],
+                      "filters": [
+                        {
+                          "values": ["Walmart"],
+                          "member": "WEEKLY_RECEIPTS.customer_name",
+                          "operator": "contains"
+                        },
+                        {
+                          "member": "WEEKLY_RECEIPTS.bill_status",
+                          "operator": "equals",
+                          "values": ["Draft", "Open"]
+                        }
+                      ],
+                      "timeDimensions": [],
+                      "order": {
+                        "WEEKLY_RECEIPTS.customer_item_number": "asc"
+                      },
+                      "limit": 1000
+                    }
+                  }
+                },
+                {
+                  "key": "vendor_name",
+                  "title": "Vendor Name",
+                  "type": "text",
+                  "sortable": true,
+                  "filterable": true,
+                  "multiSelect": true,
+                  "width": "250px",
+                  "expandable": true,
+                  "maxLength": 30,
+                  "expandButtonSize": "sm",
+                  "filterQuery": {
+                    "source": "cube",
+                    "cubeQuery": {
+                      "measures": ["WEEKLY_RECEIPTS.total_records"],
+                      "dimensions": ["WEEKLY_RECEIPTS.vendor_name"],
+                      "filters": [
+                        {
+                          "values": ["Walmart"],
+                          "member": "WEEKLY_RECEIPTS.customer_name",
+                          "operator": "contains"
+                        },
+                        {
+                          "member": "WEEKLY_RECEIPTS.bill_status",
+                          "operator": "equals",
+                          "values": ["Draft", "Open"]
+                        }
+                      ],
+                      "timeDimensions": [],
+                      "order": {
+                        "WEEKLY_RECEIPTS.vendor_name": "asc"
+                      },
+                      "limit": 1000
+                    }
+                  }
+                },
+                {
+                  "key": "sku_name",
+                  "title": "SKU Name",
+                  "type": "text",
+                  "sortable": true,
+                  "filterable": true,
+                  "multiSelect": true,
+                  "width": "220px",
+                  "expandable": true,
+                  "maxLength": 28,
+                  "expandButtonSize": "sm",
+                  "filterQuery": {
+                    "source": "cube",
+                    "cubeQuery": {
+                      "measures": ["WEEKLY_RECEIPTS.total_records"],
+                      "dimensions": ["WEEKLY_RECEIPTS.sku_name"],
+                      "filters": [
+                        {
+                          "values": ["Walmart"],
+                          "member": "WEEKLY_RECEIPTS.customer_name",
+                          "operator": "contains"
+                        },
+                        {
+                          "member": "WEEKLY_RECEIPTS.bill_status",
+                          "operator": "equals",
+                          "values": ["Draft", "Open"]
+                        }
+                      ],
+                      "timeDimensions": [],
+                      "order": {
+                        "WEEKLY_RECEIPTS.sku_name": "asc"
+                      },
+                      "limit": 1000
+                    }
+                  }
+                },
+                {
+                  "key": "expected_quantity",
+                  "title": "Expected Quantity",
+                  "type": "number",
+                  "sortable": true,
+                  "filterable": true,
+                  "multiSelect": true,
+                  "width": "180px",
+                  "align": "right",
+                  "filterQuery": {
+                    "source": "cube",
+                    "cubeQuery": {
+                      "measures": ["WEEKLY_RECEIPTS.total_records"],
+                      "dimensions": ["WEEKLY_RECEIPTS.expected_quantity"],
+                      "filters": [
+                        {
+                          "values": ["Walmart"],
+                          "member": "WEEKLY_RECEIPTS.customer_name",
+                          "operator": "contains"
+                        },
+                        {
+                          "member": "WEEKLY_RECEIPTS.bill_status",
+                          "operator": "equals",
+                          "values": ["Draft", "Open"]
+                        }
+                      ],
+                      "timeDimensions": [],
+                      "order": {
+                        "WEEKLY_RECEIPTS.expected_quantity": "desc"
+                      },
+                      "limit": 1000
+                    }
+                  }
+                },
+                {
+                  "key": "eta",
+                  "title": "ETA",
+                  "type": "date",
+                  "sortable": true,
+                  "filterable": true,
+                  "multiSelect": true,
+                  "width": "150px",
+                  "align": "center",
+                  "filterQuery": {
+                    "source": "cube",
+                    "cubeQuery": {
+                      "measures": ["WEEKLY_RECEIPTS.total_records"],
+                      "dimensions": ["WEEKLY_RECEIPTS.eta"],
+                      "filters": [
+                        {
+                          "values": ["Walmart"],
+                          "member": "WEEKLY_RECEIPTS.customer_name",
+                          "operator": "contains"
+                        },
+                        {
+                          "member": "WEEKLY_RECEIPTS.bill_status",
+                          "operator": "equals",
+                          "values": ["Draft", "Open"]
+                        }
+                      ],
+                      "timeDimensions": [],
+                      "order": {
+                        "WEEKLY_RECEIPTS.eta": "asc"
+                      },
+                      "limit": 1000
+                    }
+                  }
+                },
+                {
+                  "key": "vessel",
+                  "title": "Vessel",
+                  "type": "text",
+                  "sortable": true,
+                  "filterable": true,
+                  "multiSelect": true,
+                  "width": "200px",
+                  "expandable": true,
+                  "maxLength": 25,
+                  "expandButtonSize": "sm",
+                  "filterQuery": {
+                    "source": "cube",
+                    "cubeQuery": {
+                      "measures": ["WEEKLY_RECEIPTS.total_records"],
+                      "dimensions": ["WEEKLY_RECEIPTS.vessel"],
+                      "filters": [
+                        {
+                          "values": ["Walmart"],
+                          "member": "WEEKLY_RECEIPTS.customer_name",
+                          "operator": "contains"
+                        },
+                        {
+                          "member": "WEEKLY_RECEIPTS.bill_status",
+                          "operator": "equals",
+                          "values": ["Draft", "Open"]
+                        }
+                      ],
+                      "timeDimensions": [],
+                      "order": {
+                        "WEEKLY_RECEIPTS.vessel": "asc"
+                      },
+                      "limit": 1000
+                    }
+                  }
+                },
+                {
+                  "key": "bill_status",
+                  "title": "Bill Status",
+                  "type": "badge",
+                  "sortable": true,
+                  "filterable": true,
+                  "multiSelect": true,
+                  "width": "150px",
+                  "align": "center",
+                  "badgeConfig": {
+                    "badgeStyle": "pill",
+                    "showPercentage": false
+                  },
+                  "conditionalStyle": {
+                    "conditions": [
+                      {
+                        "operator": "equals",
+                        "value": "Draft",
+                        "style": {
+                          "backgroundColor": "#fef3c7",
+                          "textColor": "#d97706",
+                          "fontWeight": "semibold"
+                        }
+                      },
+                      {
+                        "operator": "equals",
+                        "value": "Open",
+                        "style": {
+                          "backgroundColor": "#d1fae5",
+                          "textColor": "#059669",
+                          "fontWeight": "semibold"
+                        }
+                      },
+                      {
+                        "operator": "equals",
+                        "value": "Closed",
+                        "style": {
+                          "backgroundColor": "#e5e7eb",
+                          "textColor": "#6b7280",
+                          "fontWeight": "semibold"
+                        }
+                      }
+                    ]
+                  },
+                  "filterQuery": {
+                    "source": "cube",
+                    "cubeQuery": {
+                      "measures": ["WEEKLY_RECEIPTS.total_records"],
+                      "dimensions": ["WEEKLY_RECEIPTS.bill_status"],
+                      "filters": [
+                        {
+                          "values": ["Walmart"],
+                          "member": "WEEKLY_RECEIPTS.customer_name",
+                          "operator": "contains"
+                        },
+                        {
+                          "member": "WEEKLY_RECEIPTS.bill_status",
+                          "operator": "equals",
+                          "values": ["Draft", "Open"]
+                        }
+                      ],
+                      "timeDimensions": [],
+                      "order": {
+                        "WEEKLY_RECEIPTS.bill_status": "asc"
+                      },
+                      "limit": 1000
+                    }
+                  }
+                }
+              ],
+              "data": [],
+              "sortable": true,
+              "filterable": true,
+              "pagination": {
+                "enabled": true,
+                "pageSize": 10,
+                "pageSizeOptions": [5, 10, 25, 50]
+              },
+              "emptyMessage": "No weekly receipts foun",
+              "tableStyle": {
+                "headerStyle": {
+                  "backgroundColor": "#f9fafb",
+                  "textColor": "#6b7280",
+                  "fontWeight": "medium",
+                  "fontSize": "12px"
+                },
+                "rowStyle": {
+                  "backgroundColor": "#ffffff",
+                  "hoverBackgroundColor": "#f9fafb",
+                  "borderColor": "hsl(var(--border))"
+                }
+              }
+            }
+          },
+          "size": "lg",
+          "data": [
+            {
+              "source": "cube",
+              "cubeQuery": {
+                "measures": [],
+                "filters": [
+                  {
+                    "values": ["Walmart"],
+                    "member": "WEEKLY_RECEIPTS.customer_name",
+                    "operator": "contains"
+                  },
+                  {
+                    "member": "WEEKLY_RECEIPTS.bill_status",
+                    "operator": "equals",
+                    "values": ["Draft", "Open"]
+                  }
+                ],
+                "dimensions": [
+                  "WEEKLY_RECEIPTS.customer_item_number",
+                  "WEEKLY_RECEIPTS.vendor_name",
+                  "WEEKLY_RECEIPTS.sku_name",
+                  "WEEKLY_RECEIPTS.expected_quantity",
+                  "WEEKLY_RECEIPTS.eta",
+                  "WEEKLY_RECEIPTS.vessel",
+                  "WEEKLY_RECEIPTS.bill_status"
+                ],
+                "timeDimensions": [],
+                "order": {
+                  "WEEKLY_RECEIPTS.eta": "asc"
+                },
+                "limit": 1000
+              }
+            }
+          ]
+        }
+      },
+      "position": {
+        "x": 7.2,
+        "y": 0,
+        "width": 2.4,
+        "height": 1.04
+      },
+      "isResizable": true,
+      "isDraggable": true,
+      "isEditable": true
+    },
+    {
+      "id": "chart-on-water-inventory",
+      "type": "number",
+      "title": "On Water Inventory",
+      "description": "Goods shipped, not yet delivered",
+      "config": {
+        "hideTitle": false,
+        "appearance": {
+          "style": "seamless",
+          "borderStyle": "curved"
+        },
+        "numberConfig": {
+          "title": "On Water Inventory",
+          "subtitle": "Goods shipped, not yet delivered",
+          "prefix": "",
+          "suffix": "",
+          "unit": " items",
+          "decimalPlaces": 0,
+          "showTrend": false,
+          "size": "md",
+          "alignment": "left",
+          "color": "#8b5cf6",
+          "backgroundColor": "#ffffff",
+          "borderColor": "hsl(var(--border))",
+          "borderRadius": 8,
+          "titleFontSize": "14px",
+          "valueFontSize": "28px",
+          "subtitleFontSize": "13px",
+          "fontWeight": "bold",
+          "icon": {
+            "name": "water",
+            "position": "top-right",
+            "size": 28,
+            "color": "#8b5cf6"
+          },
+          "animateOnLoad": true,
+          "animationDuration": 800,
+          "padding": "1.25rem",
+          "margin": "0",
+          "width": "100%",
+          "height": "100%"
+        },
+        "data": [
+          {
+            "source": "cube",
+            "cubeQuery": {
+              "measures": ["WEEKLY_RECEIPTS.total_records"],
+              "dimensions": [],
+              "filters": [
+                {
+                  "values": ["Walmart"],
+                  "member": "WEEKLY_RECEIPTS.customer_name",
+                  "operator": "contains"
+                },
+                {
+                  "member": "WEEKLY_RECEIPTS.bill_status",
+                  "operator": "equals",
+                  "values": ["Draft"]
+                }
+              ],
+              "timeDimensions": [],
+              "order": {},
+              "limit": 1000,
+              "dataElement": "WEEKLY_RECEIPTS.total_records"
+            }
+          }
+        ],
+        "drilldownConfig": {
+          "enabled": true,
+          "title": "On Water Inventory Details",
+          "description": "Detailed breakdown of on water inventory goods shipped but not yet delivered",
+          "chartType": "data-table",
+          "config": {
+            "dataTableConfig": {
+              "title": "On Water Inventory Details",
+              "subtitle": "Goods shipped, not yet delivered",
+              "columns": [
+                {
+                  "key": "customer_item_number",
+                  "title": "Wm Item Number",
+                  "type": "text",
+                  "sortable": true,
+                  "filterable": true,
+                  "multiSelect": true,
+                  "width": "250px",
+                  "expandable": true,
+                  "maxLength": 30,
+                  "expandButtonSize": "sm",
+                  "filterQuery": {
+                    "source": "cube",
+                    "cubeQuery": {
+                      "measures": ["WEEKLY_RECEIPTS.total_records"],
+                      "dimensions": ["WEEKLY_RECEIPTS.customer_item_number"],
+                      "filters": [
+                        {
+                          "values": ["Walmart"],
+                          "member": "WEEKLY_RECEIPTS.customer_name",
+                          "operator": "contains"
+                        },
+                        {
+                          "member": "WEEKLY_RECEIPTS.bill_status",
+                          "operator": "equals",
+                          "values": ["Draft"]
+                        }
+                      ],
+                      "timeDimensions": [],
+                      "order": {
+                        "WEEKLY_RECEIPTS.customer_item_number": "asc"
+                      },
+                      "limit": 1000
+                    }
+                  }
+                },
+                {
+                  "key": "vendor_name",
+                  "title": "Vendor Name",
+                  "type": "text",
+                  "sortable": true,
+                  "filterable": true,
+                  "multiSelect": true,
+                  "width": "250px",
+                  "expandable": true,
+                  "maxLength": 30,
+                  "expandButtonSize": "sm",
+                  "filterQuery": {
+                    "source": "cube",
+                    "cubeQuery": {
+                      "measures": ["WEEKLY_RECEIPTS.total_records"],
+                      "dimensions": ["WEEKLY_RECEIPTS.vendor_name"],
+                      "filters": [
+                        {
+                          "values": ["Walmart"],
+                          "member": "WEEKLY_RECEIPTS.customer_name",
+                          "operator": "contains"
+                        },
+                        {
+                          "member": "WEEKLY_RECEIPTS.bill_status",
+                          "operator": "equals",
+                          "values": ["Draft"]
+                        }
+                      ],
+                      "timeDimensions": [],
+                      "order": {
+                        "WEEKLY_RECEIPTS.vendor_name": "asc"
+                      },
+                      "limit": 1000
+                    }
+                  }
+                },
+                {
+                  "key": "sku_name",
+                  "title": "SKU Name",
+                  "type": "text",
+                  "sortable": true,
+                  "filterable": true,
+                  "multiSelect": true,
+                  "width": "280px",
+                  "expandable": true,
+                  "maxLength": 28,
+                  "expandButtonSize": "sm",
+                  "filterQuery": {
+                    "source": "cube",
+                    "cubeQuery": {
+                      "measures": ["WEEKLY_RECEIPTS.total_records"],
+                      "dimensions": ["WEEKLY_RECEIPTS.sku_name"],
+                      "filters": [
+                        {
+                          "values": ["Walmart"],
+                          "member": "WEEKLY_RECEIPTS.customer_name",
+                          "operator": "contains"
+                        },
+                        {
+                          "member": "WEEKLY_RECEIPTS.bill_status",
+                          "operator": "equals",
+                          "values": ["Draft"]
+                        }
+                      ],
+                      "timeDimensions": [],
+                      "order": {
+                        "WEEKLY_RECEIPTS.sku_name": "asc"
+                      },
+                      "limit": 1000
+                    }
+                  }
+                },
+                {
+                  "key": "expected_quantity",
+                  "title": "Expected Quantity",
+                  "type": "number",
+                  "sortable": true,
+                  "filterable": true,
+                  "multiSelect": true,
+                  "width": "180px",
+                  "align": "right",
+                  "filterQuery": {
+                    "source": "cube",
+                    "cubeQuery": {
+                      "measures": ["WEEKLY_RECEIPTS.total_records"],
+                      "dimensions": ["WEEKLY_RECEIPTS.expected_quantity"],
+                      "filters": [
+                        {
+                          "values": ["Walmart"],
+                          "member": "WEEKLY_RECEIPTS.customer_name",
+                          "operator": "contains"
+                        },
+                        {
+                          "member": "WEEKLY_RECEIPTS.bill_status",
+                          "operator": "equals",
+                          "values": ["Draft"]
+                        }
+                      ],
+                      "timeDimensions": [],
+                      "order": {
+                        "WEEKLY_RECEIPTS.expected_quantity": "desc"
+                      },
+                      "limit": 1000
+                    }
+                  }
+                },
+                {
+                  "key": "eta",
+                  "title": "ETA",
+                  "type": "date",
+                  "sortable": true,
+                  "filterable": true,
+                  "multiSelect": true,
+                  "width": "150px",
+                  "align": "center",
+                  "filterQuery": {
+                    "source": "cube",
+                    "cubeQuery": {
+                      "measures": ["WEEKLY_RECEIPTS.total_records"],
+                      "dimensions": ["WEEKLY_RECEIPTS.eta"],
+                      "filters": [
+                        {
+                          "values": ["Walmart"],
+                          "member": "WEEKLY_RECEIPTS.customer_name",
+                          "operator": "contains"
+                        },
+                        {
+                          "member": "WEEKLY_RECEIPTS.bill_status",
+                          "operator": "equals",
+                          "values": ["Draft"]
+                        }
+                      ],
+                      "timeDimensions": [],
+                      "order": {
+                        "WEEKLY_RECEIPTS.eta": "asc"
+                      },
+                      "limit": 1000
+                    }
+                  }
+                },
+                {
+                  "key": "vessel",
+                  "title": "Vessel",
+                  "type": "text",
+                  "sortable": true,
+                  "filterable": true,
+                  "multiSelect": true,
+                  "width": "200px",
+                  "expandable": true,
+                  "maxLength": 25,
+                  "expandButtonSize": "sm",
+                  "filterQuery": {
+                    "source": "cube",
+                    "cubeQuery": {
+                      "measures": ["WEEKLY_RECEIPTS.total_records"],
+                      "dimensions": ["WEEKLY_RECEIPTS.vessel"],
+                      "filters": [
+                        {
+                          "values": ["Walmart"],
+                          "member": "WEEKLY_RECEIPTS.customer_name",
+                          "operator": "contains"
+                        },
+                        {
+                          "member": "WEEKLY_RECEIPTS.bill_status",
+                          "operator": "equals",
+                          "values": ["Draft"]
+                        }
+                      ],
+                      "timeDimensions": [],
+                      "order": {
+                        "WEEKLY_RECEIPTS.vessel": "asc"
+                      },
+                      "limit": 1000
+                    }
+                  }
+                },
+                {
+                  "key": "bill_status",
+                  "title": "Bill Status",
+                  "type": "badge",
+                  "sortable": true,
+                  "filterable": true,
+                  "multiSelect": true,
+                  "width": "150px",
+                  "align": "center",
+                  "badgeConfig": {
+                    "badgeStyle": "pill",
+                    "showPercentage": false
+                  },
+                  "conditionalStyle": {
+                    "conditions": [
+                      {
+                        "operator": "equals",
+                        "value": "Draft",
+                        "style": {
+                          "backgroundColor": "#fef3c7",
+                          "textColor": "#d97706",
+                          "fontWeight": "semibold"
+                        }
+                      },
+                      {
+                        "operator": "equals",
+                        "value": "Open",
+                        "style": {
+                          "backgroundColor": "#d1fae5",
+                          "textColor": "#059669",
+                          "fontWeight": "semibold"
+                        }
+                      },
+                      {
+                        "operator": "equals",
+                        "value": "Closed",
+                        "style": {
+                          "backgroundColor": "#e5e7eb",
+                          "textColor": "#6b7280",
+                          "fontWeight": "semibold"
+                        }
+                      }
+                    ]
+                  },
+                  "filterQuery": {
+                    "source": "cube",
+                    "cubeQuery": {
+                      "measures": ["WEEKLY_RECEIPTS.total_records"],
+                      "dimensions": ["WEEKLY_RECEIPTS.bill_status"],
+                      "filters": [
+                        {
+                          "values": ["Walmart"],
+                          "member": "WEEKLY_RECEIPTS.customer_name",
+                          "operator": "contains"
+                        },
+                        {
+                          "member": "WEEKLY_RECEIPTS.bill_status",
+                          "operator": "equals",
+                          "values": ["Draft"]
+                        }
+                      ],
+                      "timeDimensions": [],
+                      "order": {
+                        "WEEKLY_RECEIPTS.bill_status": "asc"
+                      },
+                      "limit": 1000
+                    }
+                  }
+                }
+              ],
+              "data": [],
+              "sortable": true,
+              "filterable": true,
+              "pagination": {
+                "enabled": true,
+                "pageSize": 10,
+                "pageSizeOptions": [5, 10, 25, 50]
+              },
+              "emptyMessage": "No on water inventory found",
+              "tableStyle": {
+                "headerStyle": {
+                  "backgroundColor": "#f9fafb",
+                  "textColor": "#6b7280",
+                  "fontWeight": "medium",
+                  "fontSize": "12px"
+                },
+                "rowStyle": {
+                  "backgroundColor": "#ffffff",
+                  "hoverBackgroundColor": "#f9fafb",
+                  "borderColor": "hsl(var(--border))"
+                }
+              }
+            }
+          },
+          "size": "lg",
+          "data": [
+            {
+              "source": "cube",
+              "cubeQuery": {
+                "measures": [],
+                "filters": [
+                  {
+                    "values": ["Walmart"],
+                    "member": "WEEKLY_RECEIPTS.customer_name",
+                    "operator": "contains"
+                  },
+                  {
+                    "member": "WEEKLY_RECEIPTS.bill_status",
+                    "operator": "equals",
+                    "values": ["Draft"]
+                  }
+                ],
+                "dimensions": [
+                  "WEEKLY_RECEIPTS.customer_item_number",
+                  "WEEKLY_RECEIPTS.vendor_name",
+                  "WEEKLY_RECEIPTS.sku_name",
+                  "WEEKLY_RECEIPTS.expected_quantity",
+                  "WEEKLY_RECEIPTS.eta",
+                  "WEEKLY_RECEIPTS.vessel",
+                  "WEEKLY_RECEIPTS.bill_status"
+                ],
+                "timeDimensions": [],
+                "order": {
+                  "WEEKLY_RECEIPTS.eta": "asc"
+                },
+                "limit": 1000
+              }
+            }
+          ]
+        }
+      },
+      "position": {
+        "x": 9.6,
+        "y": 0,
+        "width": 2.4,
+        "height": 1.04
+      },
+      "isResizable": true,
+      "isDraggable": true,
+      "isEditable": true
+    },
+    {
+      "id": "chart-stock-status-alert-2",
+      "type": "number",
+      "title": "Unshipped Quantity",
+      "description": "Unshipped Quantities requiring attention",
+      "config": {
+        "hideTitle": false,
+        "appearance": {
+          "style": "seamless",
+          "borderStyle": "curved"
+        },
+        "numberConfig": {
+          "title": "Unshipped Quantity",
+          "subtitle": "Unshipped Quantities requiring attention",
+          "prefix": "",
+          "suffix": "",
+          "unit": " items",
+          "decimalPlaces": 0,
+          "showTrend": false,
+          "size": "md",
+          "alignment": "left",
+          "color": "#ef4444",
+          "backgroundColor": "#ffffff",
+          "borderColor": "hsl(var(--border))",
+          "borderRadius": 8,
+          "titleFontSize": "14px",
+          "valueFontSize": "28px",
+          "subtitleFontSize": "13px",
+          "fontWeight": "bold",
+          "icon": {
+            "name": "error",
+            "position": "top-right",
+            "size": 28,
+            "color": "#ef4444"
+          },
+          "animateOnLoad": true,
+          "animationDuration": 800,
+          "padding": "1.25rem",
+          "margin": "0",
+          "width": "100%",
+          "height": "100%"
+        },
+        "data": [
+          {
+            "source": "cube",
+            "cubeQuery": {
+              "measures": ["UNSHIPPED.distinct_purchase_order_items"],
+              "dimensions": [],
+              "filters": [],
+              "timeDimensions": [],
+              "order": {},
+              "limit": 1000,
+              "dataElement": "UNSHIPPED.distinct_purchase_order_items"
+            }
+          }
+        ],
+        "drilldownConfig": {
+          "enabled": true,
+          "title": "Unshipped Quantities Details",
+          "description": "Detailed breakdown of Unshipped Quantities requiring attention",
+          "chartType": "data-table",
+          "config": {
+            "dataTableConfig": {
+              "title": "Unshipped Quantities Details",
+              "subtitle": "<span style=\"display:inline-block;width:8px;height:8px;border-radius:50%;background-color:#EF4444;margin:0 4px\"></span>RED (Critical shortage) <span style=\"display:inline-block;width:8px;height:8px;border-radius:50%;background-color:#F97316;margin:0 4px\"></span>ORANGE (Warning level) <span style=\"display:inline-block;width:8px;height:8px;border-radius:50%;background-color:#EAB308;margin:0 4px\"></span>BELOW CUSTOMER RECOMMENDATION (Below recommended levels) <span style=\"display:inline-block;width:8px;height:8px;border-radius:50%;background-color:#22C55E;margin:0 4px\"></span>OKAY (Adequate stock)",
+              "columns": [
+                {
+                  "key": "customer_item_number",
+                  "title": "Customer Item Number",
+                  "type": "text",
+                  "sortable": true,
+                  "filterable": true,
+                  "multiSelect": true,
+                  "width": "250px",
+                  "expandable": true,
+                  "maxLength": 30,
+                  "expandButtonSize": "sm",
+                  "filterQuery": {
+                    "source": "cube",
+                    "cubeQuery": {
+                      "measures": ["UNSHIPPED.total_records"],
+                      "dimensions": ["UNSHIPPED.customer_item_number"],
+                      "filters": [],
+                      "timeDimensions": [],
+                      "order": {
+                        "UNSHIPPED.customer_item_number": "asc"
+                      },
+                      "limit": 1000
+                    }
+                  }
+                },
+                {
+                  "key": "az_sku",
+                  "title": "AZ SKU",
+                  "type": "text",
+                  "sortable": true,
+                  "filterable": true,
+                  "multiSelect": true,
+                  "width": "200px",
+                  "expandable": true,
+                  "maxLength": 25,
+                  "expandButtonSize": "sm",
+                  "filterQuery": {
+                    "source": "cube",
+                    "cubeQuery": {
+                      "measures": ["UNSHIPPED.total_records"],
+                      "dimensions": ["UNSHIPPED.az_sku"],
+                      "filters": [],
+                      "timeDimensions": [],
+                      "order": {
+                        "UNSHIPPED.az_sku": "asc"
+                      },
+                      "limit": 1000
+                    }
+                  }
+                },
+                {
+                  "key": "customer_item_name",
+                  "title": "Customer Item Name",
+                  "type": "text",
+                  "sortable": true,
+                  "filterable": true,
+                  "multiSelect": true,
+                  "width": "350px",
+                  "expandable": true,
+                  "maxLength": 45,
+                  "expandButtonSize": "sm",
+                  "filterQuery": {
+                    "source": "cube",
+                    "cubeQuery": {
+                      "measures": ["UNSHIPPED.total_records"],
+                      "dimensions": ["UNSHIPPED.customer_item_name"],
+                      "filters": [],
+                      "timeDimensions": [],
+                      "order": {
+                        "UNSHIPPED.customer_item_name": "asc"
+                      },
+                      "limit": 1000
+                    }
+                  }
+                },
+                {
+                  "key": "item_type",
+                  "title": "Item Type",
+                  "type": "text",
+                  "sortable": true,
+                  "filterable": true,
+                  "multiSelect": true,
+                  "width": "200px",
+                  "expandable": true,
+                  "maxLength": 25,
+                  "expandButtonSize": "sm",
+                  "filterQuery": {
+                    "source": "cube",
+                    "cubeQuery": {
+                      "measures": ["UNSHIPPED.total_records"],
+                      "dimensions": ["UNSHIPPED.item_type"],
+                      "filters": [],
+                      "timeDimensions": [],
+                      "order": {
+                        "UNSHIPPED.item_type": "asc"
+                      },
+                      "limit": 1000
+                    }
+                  }
+                },
+                {
+                  "key": "purchase_order_id",
+                  "title": "Purchase Order Id",
+                  "type": "text",
+                  "sortable": true,
+                  "filterable": true,
+                  "multiSelect": true,
+                  "width": "250px",
+                  "expandable": true,
+                  "maxLength": 30,
+                  "expandButtonSize": "sm",
+                  "filterQuery": {
+                    "source": "cube",
+                    "cubeQuery": {
+                      "measures": ["UNSHIPPED.total_records"],
+                      "dimensions": ["UNSHIPPED.purchase_order_id"],
+                      "filters": [],
+                      "timeDimensions": [],
+                      "order": {
+                        "UNSHIPPED.purchase_order_id": "asc"
+                      },
+                      "limit": 1000
+                    }
+                  }
+                },
+                {
+                  "key": "purchase_order_item_id",
+                  "title": "Purchase Order Item Id",
+                  "type": "text",
+                  "sortable": true,
+                  "filterable": true,
+                  "multiSelect": true,
+                  "width": "270px",
+                  "expandable": true,
+                  "maxLength": 35,
+                  "expandButtonSize": "sm",
+                  "filterQuery": {
+                    "source": "cube",
+                    "cubeQuery": {
+                      "measures": ["UNSHIPPED.total_records"],
+                      "dimensions": ["UNSHIPPED.purchase_order_id"],
+                      "filters": [],
+                      "timeDimensions": [],
+                      "order": {
+                        "UNSHIPPED.purchase_order_id": "asc"
+                      },
+                      "limit": 1000
+                    }
+                  }
+                },
+                {
+                  "key": "sales_order_id",
+                  "title": "Sales Order Id",
+                  "type": "text",
+                  "sortable": true,
+                  "filterable": true,
+                  "multiSelect": true,
+                  "width": "250px",
+                  "expandable": true,
+                  "maxLength": 30,
+                  "expandButtonSize": "sm",
+                  "filterQuery": {
+                    "source": "cube",
+                    "cubeQuery": {
+                      "measures": ["UNSHIPPED.total_records"],
+                      "dimensions": ["UNSHIPPED.sales_order_id"],
+                      "filters": [],
+                      "timeDimensions": [],
+                      "order": {
+                        "UNSHIPPED.sales_order_id": "asc"
+                      },
+                      "limit": 1000
+                    }
+                  }
+                },
+                {
+                  "key": "vendor_name",
+                  "title": "Vendor Name",
+                  "type": "text",
+                  "sortable": true,
+                  "filterable": true,
+                  "multiSelect": true,
+                  "width": "250px",
+                  "expandable": true,
+                  "maxLength": 30,
+                  "expandButtonSize": "sm",
+                  "filterQuery": {
+                    "source": "cube",
+                    "cubeQuery": {
+                      "measures": ["UNSHIPPED.total_records"],
+                      "dimensions": ["UNSHIPPED.vendor_name"],
+                      "filters": [],
+                      "timeDimensions": [],
+                      "order": {
+                        "UNSHIPPED.vendor_name": "asc"
+                      },
+                      "limit": 1000
+                    }
+                  }
+                },
+                {
+                  "key": "created_at",
+                  "title": "Created At",
+                  "type": "date",
+                  "sortable": true,
+                  "filterable": true,
+                  "multiSelect": true,
+                  "width": "220px",
+                  "filterQuery": {
+                    "source": "cube",
+                    "cubeQuery": {
+                      "measures": ["UNSHIPPED.total_records"],
+                      "dimensions": ["UNSHIPPED.created_at"],
+                      "filters": [],
+                      "timeDimensions": [],
+                      "order": {
+                        "UNSHIPPED.created_at": "asc"
+                      },
+                      "limit": 1000
+                    }
+                  }
+                },
+                {
+                  "key": "quantity",
+                  "title": "Quantity",
+                  "type": "text",
+                  "sortable": true,
+                  "filterable": true,
+                  "multiSelect": true,
+                  "width": "170px",
+                  "filterQuery": {
+                    "source": "cube",
+                    "cubeQuery": {
+                      "measures": ["UNSHIPPED.total_records"],
+                      "dimensions": ["UNSHIPPED.quantity"],
+                      "filters": [],
+                      "timeDimensions": [],
+                      "order": {
+                        "UNSHIPPED.quantity": "asc"
+                      },
+                      "limit": 1000
+                    }
+                  }
+                }
+              ],
+              "data": [],
+              "sortable": true,
+              "filterable": true,
+              "pagination": {
+                "enabled": true,
+                "pageSize": 10,
+                "pageSizeOptions": [5, 10, 25, 50]
+              },
+              "emptyMessage": "No stock status alerts found",
+              "tableStyle": {
+                "headerStyle": {
+                  "backgroundColor": "#f9fafb",
+                  "textColor": "#6b7280",
+                  "fontWeight": "medium",
+                  "fontSize": "12px"
+                },
+                "rowStyle": {
+                  "backgroundColor": "#ffffff",
+                  "hoverBackgroundColor": "#f9fafb",
+                  "borderColor": "hsl(var(--border))"
+                }
+              }
+            }
+          },
+          "size": "lg",
+          "data": [
+            {
+              "source": "cube",
+              "cubeQuery": {
+                "measures": [],
+                "dimensions": [
+                  "UNSHIPPED.customer_item_number",
+                  "UNSHIPPED.az_sku",
+                  "UNSHIPPED.customer_item_name",
+                  "UNSHIPPED.item_type",
+                  "UNSHIPPED.purchase_order_id",
+                  "UNSHIPPED.purchase_order_item_id",
+                  "UNSHIPPED.sales_order_id",
+                  "UNSHIPPED.vendor_name",
+                  "UNSHIPPED.created_at",
+                  "UNSHIPPED.quantity"
+                ],
+                "filters": [],
+                "timeDimensions": [],
+                "order": {
+                  "STOCK_STATUS_ALERT.customer_item_number": "desc"
+                },
+                "limit": 1000
+              }
+            }
+          ]
+        }
+      },
+      "position": {
+        "x": 0,
+        "y": 0,
+        "width": 2.4,
+        "height": 1.04
+      },
+      "isResizable": true,
+      "isDraggable": true,
+      "isEditable": true
+    },
+    {
+      "id": "chart-weekly-shipment-matrix",
+      "type": "forecasting-table",
+      "title": "Weekly Shipment Matrix",
+      "description": "Total container shipments by item type and week",
+      "config": {
+        "hideTitle": false,
+        "appearance": {
+          "style": "seamless",
+          "borderStyle": "curved"
+        },
+        "forecastingTableConfig": {
+          "title": "Weekly Shipment Matrix",
+          "subtitle": "Total Container (Weekly Receipts)",
+          "titleIcon": {
+            "name": "package",
+            "color": "#6B7280",
+            "size": 20
+          },
+          "weekOffset": -5,
+          "data": [],
+          "mainColumns": [
+            {
+              "key": "item_type",
+              "title": "Item Type",
+              "type": "text",
+              "sortable": true,
+              "filterable": false,
+              "width": "200px",
+              "align": "left"
+            }
+          ],
+          "expandable": false,
+          "queries": {
+            "mainDataQuery": {
+              "id": "shipment-matrix-main",
+              "description": "Weekly shipment data by item type",
+              "source": "cube",
+              "cubeQuery": {
+                "dimensions": [
+                  "WEEKWISE_CAL.item_type",
+                  "WEEKWISE_CAL.wm_yr_wk_nbr"
+                ],
+                "measures": [
+                  "WEEKWISE_CAL.total_container_weekly_receipts_measure"
+                ],
+                "filters": [
+                  {
+                    "member": "WEEKWISE_CAL.customer_name",
+                    "operator": "equals",
+                    "values": ["Walmart Inc."]
+                  }
+                ],
+                "timeDimensions": [],
+                "order": {
+                  "WEEKWISE_CAL.item_type": "asc",
+                  "WEEKWISE_CAL.wm_yr_wk_nbr": "asc"
+                }
+              }
+            }
+          },
+          "exportConfig": {
+            "enabled": true,
+            "buttonText": "Export",
+            "buttonIcon": "download",
+            "filename": "weekly-shipment-matrix",
+            "fileFormat": "csv",
+            "exportQuery": {
+              "source": "cube",
+              "cubeQuery": {
+                "measures": [
+                  "WEEKWISE_CAL_W0_FILTER.total_container_weekly_receipts_measure"
+                ],
+                "dimensions": [
+                  "WEEKWISE_CAL_W0_FILTER.item_type",
+                  "WEEKWISE_CAL_W0_FILTER.wm_item_nbr",
+                  "WEEKWISE_CAL_W0_FILTER.sku",
+                  "WEEKWISE_CAL_W0_FILTER.item_name",
+                  "WEEKWISE_CAL_W0_FILTER.customer_name",
+                  "WEEKWISE_CAL_W0_FILTER.wm_yr_wk_nbr",
+                  "WEEKWISE_CAL_W0_FILTER.vendor_name",
+                  "WEEKWISE_CAL_W0_FILTER.moq",
+                  "WEEKWISE_CAL_W0_FILTER.weekly_receipts"
+                ],
+                "segments": [],
+                "filters": [
+                  {
+                    "member": "WEEKWISE_CAL_W0_FILTER.total_container_weekly_receipts_measure",
+                    "operator": "gt",
+                    "values": ["0"]
+                  }
+                ],
+                "order": {}
+              }
+            }
+          },
+          "copyConfig": {
+            "enabled": true,
+            "buttonText": "Copy",
+            "buttonIcon": "copy",
+            "includeHeaders": true,
+            "format": "csv"
+          },
+          "tableStyle": {
+            "headerStyle": {
+              "backgroundColor": "#f8fafc",
+              "textColor": "#374151",
+              "fontWeight": "semibold",
+              "fontSize": "14px"
+            },
+            "rowStyle": {
+              "backgroundColor": "#ffffff",
+              "hoverBackgroundColor": "#f9fafb",
+              "borderColor": "#e5e7eb"
+            }
+          },
+          "drilldownConfig": {
+            "enabled": true,
+            "title": "Weekly Shipment Details",
+            "description": "Detailed breakdown of weekly shipments",
+            "chartType": "data-table",
+            "config": {
+              "dataTableConfig": {
+                "title": "Weekly Shipment Details",
+                "subtitle": "Filtered by item type and week",
+                "columns": [
+                  {
+                    "key": "item_type",
+                    "title": "Item Type",
+                    "type": "text",
+                    "sortable": true,
+                    "filterable": true,
+                    "width": "200px",
+                    "expandable": true,
+                    "maxLength": 25,
+                    "expandButtonSize": "sm"
+                  },
+                  {
+                    "key": "wm_item_nbr",
+                    "title": "Item Number",
+                    "type": "text",
+                    "sortable": true,
+                    "filterable": true,
+                    "width": "200px",
+                    "expandable": true,
+                    "maxLength": 25,
+                    "expandButtonSize": "sm"
+                  },
+                  {
+                    "key": "sku",
+                    "title": "SKU",
+                    "type": "text",
+                    "sortable": true,
+                    "filterable": true,
+                    "width": "200px",
+                    "expandable": true,
+                    "maxLength": 25,
+                    "expandButtonSize": "sm"
+                  },
+                  {
+                    "key": "item_name",
+                    "title": "Item Name",
+                    "type": "text",
+                    "sortable": true,
+                    "filterable": true,
+                    "width": "300px",
+                    "expandable": true,
+                    "maxLength": 35,
+                    "expandButtonSize": "sm"
+                  },
+                  {
+                    "key": "customer_name",
+                    "title": "Customer Name",
+                    "type": "text",
+                    "sortable": true,
+                    "filterable": true,
+                    "width": "200px",
+                    "expandable": true,
+                    "maxLength": 25,
+                    "expandButtonSize": "sm"
+                  },
+                  {
+                    "key": "wm_yr_wk_nbr",
+                    "title": "Week",
+                    "type": "text",
+                    "sortable": true,
+                    "filterable": true,
+                    "width": "150px",
+                    "expandable": true,
+                    "maxLength": 15,
+                    "expandButtonSize": "sm"
+                  },
+                  {
+                    "key": "vendor_name",
+                    "title": "Vendor Name",
+                    "type": "text",
+                    "sortable": true,
+                    "filterable": true,
+                    "width": "250px",
+                    "expandable": true,
+                    "maxLength": 25,
+                    "expandButtonSize": "sm"
+                  },
+                  {
+                    "key": "weekly_receipts",
+                    "title": "Weekly Receipts",
+                    "type": "number",
+                    "sortable": true,
+                    "filterable": true,
+                    "width": "170px"
+                  },
+                  {
+                    "key": "moq",
+                    "title": "MOQ",
+                    "type": "number",
+                    "sortable": true,
+                    "filterable": true,
+                    "width": "150px"
+                  },
+                  {
+                    "key": "total_container_weekly_receipts_measure",
+                    "title": "Total Containers",
+                    "type": "number",
+                    "sortable": true,
+                    "filterable": true,
+                    "width": "180px",
+                    "align": "right"
+                  }
+                ],
+                "sortable": true,
+                "filterable": true,
+                "pagination": {
+                  "enabled": true,
+                  "pageSize": 10,
+                  "pageSizeOptions": [5, 10, 25, 50]
+                }
+              }
+            },
+            "query": {
+              "source": "cube",
+              "cubeQuery": {
+                "dimensions": [
+                  "WEEKWISE_CAL_W0_FILTER.item_type",
+                  "WEEKWISE_CAL_W0_FILTER.wm_item_nbr",
+                  "WEEKWISE_CAL_W0_FILTER.sku",
+                  "WEEKWISE_CAL_W0_FILTER.item_name",
+                  "WEEKWISE_CAL_W0_FILTER.customer_name",
+                  "WEEKWISE_CAL_W0_FILTER.wm_yr_wk_nbr",
+                  "WEEKWISE_CAL_W0_FILTER.vendor_name",
+                  "WEEKWISE_CAL_W0_FILTER.moq",
+                  "WEEKWISE_CAL_W0_FILTER.weekly_receipts"
+                ],
+                "measures": [
+                  "WEEKWISE_CAL_W0_FILTER.total_container_weekly_receipts_measure"
+                ],
+                "filters": []
+              }
+            }
+          }
+        }
+      },
+      "position": {
+        "x": 0,
+        "y": 1.2,
+        "width": 12,
+        "height": 3
+      },
+      "isResizable": true,
+      "isDraggable": true,
+      "isEditable": true
+    },
+    {
+      "id": "chart-on-water-matrix",
+      "type": "forecasting-table",
+      "title": "On Water Container Matrix",
+      "description": "Total container on water by item type and week",
+      "config": {
+        "hideTitle": false,
+        "appearance": {
+          "style": "seamless",
+          "borderStyle": "curved"
+        },
+        "forecastingTableConfig": {
+          "title": "On Water Container Matrix",
+          "subtitle": "Total Container (On Water)",
+          "titleIcon": {
+            "name": "package",
+            "color": "#6B7280",
+            "size": 20
+          },
+          "weekOffset": -5,
+          "data": [],
+          "mainColumns": [
+            {
+              "key": "item_type",
+              "title": "Item Type",
+              "type": "text",
+              "sortable": true,
+              "filterable": false,
+              "width": "200px",
+              "align": "left"
+            }
+          ],
+          "expandable": false,
+          "queries": {
+            "mainDataQuery": {
+              "id": "on-water-matrix-main",
+              "description": "Weekly on water data by item type",
+              "source": "cube",
+              "cubeQuery": {
+                "dimensions": [
+                  "WEEKWISE_CAL.item_type",
+                  "WEEKWISE_CAL.wm_yr_wk_nbr"
+                ],
+                "measures": [
+                  "WEEKWISE_CAL.total_container_on_water_receipts_measure"
+                ],
+                "filters": [
+                  {
+                    "member": "WEEKWISE_CAL.customer_name",
+                    "operator": "equals",
+                    "values": ["Walmart Inc."]
+                  }
+                ],
+                "timeDimensions": [],
+                "order": {
+                  "WEEKWISE_CAL.item_type": "asc",
+                  "WEEKWISE_CAL.wm_yr_wk_nbr": "asc"
+                }
+              }
+            }
+          },
+          "exportConfig": {
+            "enabled": true,
+            "buttonText": "Export",
+            "buttonIcon": "download",
+            "filename": "on-water-container-matrix",
+            "fileFormat": "csv",
+            "exportQuery": {
+              "source": "cube",
+              "cubeQuery": {
+                "measures": [
+                  "WEEKWISE_CAL_W0_FILTER.total_container_on_water_receipts_measure"
+                ],
+                "dimensions": [
+                  "WEEKWISE_CAL_W0_FILTER.item_type",
+                  "WEEKWISE_CAL_W0_FILTER.wm_item_nbr",
+                  "WEEKWISE_CAL_W0_FILTER.sku",
+                  "WEEKWISE_CAL_W0_FILTER.item_name",
+                  "WEEKWISE_CAL_W0_FILTER.customer_name",
+                  "WEEKWISE_CAL_W0_FILTER.wm_yr_wk_nbr",
+                  "WEEKWISE_CAL_W0_FILTER.vendor_name",
+                  "WEEKWISE_CAL_W0_FILTER.moq",
+                  "WEEKWISE_CAL_W0_FILTER.on_water_receipts"
+                ],
+                "segments": [],
+                "filters": [
+                  {
+                    "member": "WEEKWISE_CAL_W0_FILTER.total_container_on_water_receipts_measure",
+                    "operator": "gt",
+                    "values": ["0"]
+                  }
+                ],
+                "order": {}
+              }
+            }
+          },
+          "copyConfig": {
+            "enabled": true,
+            "buttonText": "Copy",
+            "buttonIcon": "copy",
+            "includeHeaders": true,
+            "format": "csv"
+          },
+          "tableStyle": {
+            "headerStyle": {
+              "backgroundColor": "#f8fafc",
+              "textColor": "#374151",
+              "fontWeight": "semibold",
+              "fontSize": "14px"
+            },
+            "rowStyle": {
+              "backgroundColor": "#ffffff",
+              "hoverBackgroundColor": "#f9fafb",
+              "borderColor": "#e5e7eb"
+            }
+          },
+          "drilldownConfig": {
+            "enabled": true,
+            "title": "On Water Container Details",
+            "description": "Detailed breakdown of on water containers",
+            "chartType": "data-table",
+            "config": {
+              "dataTableConfig": {
+                "title": "On Water Container Details",
+                "subtitle": "Filtered by item type and week",
+                "columns": [
+                  {
+                    "key": "item_type",
+                    "title": "Item Type",
+                    "type": "text",
+                    "sortable": true,
+                    "filterable": true,
+                    "width": "200px",
+                    "expandable": true,
+                    "maxLength": 25,
+                    "expandButtonSize": "sm"
+                  },
+                  {
+                    "key": "wm_item_nbr",
+                    "title": "Item Number",
+                    "type": "text",
+                    "sortable": true,
+                    "filterable": true,
+                    "width": "200px",
+                    "expandable": true,
+                    "maxLength": 25,
+                    "expandButtonSize": "sm"
+                  },
+                  {
+                    "key": "sku",
+                    "title": "SKU",
+                    "type": "text",
+                    "sortable": true,
+                    "filterable": true,
+                    "width": "200px",
+                    "expandable": true,
+                    "maxLength": 25,
+                    "expandButtonSize": "sm"
+                  },
+                  {
+                    "key": "item_name",
+                    "title": "Item Name",
+                    "type": "text",
+                    "sortable": true,
+                    "filterable": true,
+                    "width": "300px",
+                    "expandable": true,
+                    "maxLength": 35,
+                    "expandButtonSize": "sm"
+                  },
+                  {
+                    "key": "customer_name",
+                    "title": "Customer Name",
+                    "type": "text",
+                    "sortable": true,
+                    "filterable": true,
+                    "width": "200px",
+                    "expandable": true,
+                    "maxLength": 25,
+                    "expandButtonSize": "sm"
+                  },
+                  {
+                    "key": "wm_yr_wk_nbr",
+                    "title": "Week",
+                    "type": "text",
+                    "sortable": true,
+                    "filterable": true,
+                    "width": "150px",
+                    "expandable": true,
+                    "maxLength": 15,
+                    "expandButtonSize": "sm"
+                  },
+                  {
+                    "key": "vendor_name",
+                    "title": "Vendor Name",
+                    "type": "text",
+                    "sortable": true,
+                    "filterable": true,
+                    "width": "250px",
+                    "expandable": true,
+                    "maxLength": 25,
+                    "expandButtonSize": "sm"
+                  },
+                  {
+                    "key": "on_water_receipts",
+                    "title": "On Water Receipts",
+                    "type": "number",
+                    "sortable": true,
+                    "filterable": true,
+                    "width": "170px"
+                  },
+                  {
+                    "key": "moq",
+                    "title": "MOQ",
+                    "type": "number",
+                    "sortable": true,
+                    "filterable": true,
+                    "width": "150px"
+                  },
+                  {
+                    "key": "total_container_on_water_receipts_measure",
+                    "title": "Total Containers",
+                    "type": "number",
+                    "sortable": true,
+                    "filterable": true,
+                    "width": "180px",
+                    "align": "right"
+                  }
+                ],
+                "sortable": true,
+                "filterable": true,
+                "pagination": {
+                  "enabled": true,
+                  "pageSize": 10,
+                  "pageSizeOptions": [5, 10, 25, 50]
+                }
+              }
+            },
+            "query": {
+              "source": "cube",
+              "cubeQuery": {
+                "dimensions": [
+                  "WEEKWISE_CAL_W0_FILTER.item_type",
+                  "WEEKWISE_CAL_W0_FILTER.wm_item_nbr",
+                  "WEEKWISE_CAL_W0_FILTER.sku",
+                  "WEEKWISE_CAL_W0_FILTER.item_name",
+                  "WEEKWISE_CAL_W0_FILTER.customer_name",
+                  "WEEKWISE_CAL_W0_FILTER.wm_yr_wk_nbr",
+                  "WEEKWISE_CAL_W0_FILTER.vendor_name",
+                  "WEEKWISE_CAL_W0_FILTER.moq",
+                  "WEEKWISE_CAL_W0_FILTER.on_water_receipts"
+                ],
+                "measures": [
+                  "WEEKWISE_CAL_W0_FILTER.total_container_on_water_receipts_measure"
+                ],
+                "filters": []
+              }
+            }
+          }
+        },
+        "data": [
+          {
+            "source": "cube",
+            "cubeQuery": {
+              "dimensions": [
+                "WEEKWISE_CAL.item_type",
+                "WEEKWISE_CAL.wm_yr_wk_nbr"
+              ],
+              "measures": [
+                "WEEKWISE_CAL.total_container_on_water_receipts_measure"
+              ],
+              "filters": [
+                {
+                  "member": "WEEKWISE_CAL.customer_name",
+                  "operator": "equals",
+                  "values": ["Walmart Inc."]
+                }
+              ],
+              "timeDimensions": [],
+              "order": {
+                "WEEKWISE_CAL.item_type": "asc",
+                "WEEKWISE_CAL.wm_yr_wk_nbr": "asc"
+              }
+            }
+          }
+        ]
+      },
+      "position": {
+        "x": 0,
+        "y": 4.7,
+        "width": 12,
+        "height": 3
+      },
+      "isResizable": true,
+      "isDraggable": true,
+      "isEditable": true
+    },
+    {
+      "id": "chart-on-water-matrix-2",
+      "type": "forecasting-table",
+      "title": "Total Container (Recommendations)",
+      "description": "Total container recommendations by item type and week",
+      "config": {
+        "hideTitle": false,
+        "appearance": {
+          "style": "seamless",
+          "borderStyle": "curved"
+        },
+        "forecastingTableConfig": {
+          "title": "Total Container (Recommendations)",
+          "subtitle": "Total Container (Recommendations)",
+          "titleIcon": {
+            "name": "package",
+            "color": "#6B7280",
+            "size": 20
+          },
+          "weekOffset": -5,
+          "data": [],
+          "mainColumns": [
+            {
+              "key": "item_type",
+              "title": "Item Type",
+              "type": "text",
+              "sortable": true,
+              "filterable": false,
+              "width": "200px",
+              "align": "left"
+            }
+          ],
+          "expandable": false,
+          "queries": {
+            "mainDataQuery": {
+              "id": "on-water-matrix-main-2",
+              "description": "Weekly incoming recommendations data by item type",
+              "source": "cube",
+              "cubeQuery": {
+                "dimensions": [
+                  "WEEKWISE_CAL.item_type",
+                  "WEEKWISE_CAL.wm_yr_wk_nbr"
+                ],
+                "measures": [
+                  "WEEKWISE_CAL.total_container_incoming_recommendation_measure"
+                ],
+                "filters": [
+                  {
+                    "member": "WEEKWISE_CAL.customer_name",
+                    "operator": "equals",
+                    "values": ["Walmart Inc."]
+                  }
+                ],
+                "timeDimensions": [],
+                "order": {
+                  "WEEKWISE_CAL.item_type": "asc",
+                  "WEEKWISE_CAL.wm_yr_wk_nbr": "asc"
+                }
+              }
+            }
+          },
+          "exportConfig": {
+            "enabled": true,
+            "buttonText": "Export",
+            "buttonIcon": "download",
+            "filename": "container-recommendations-matrix",
+            "fileFormat": "csv",
+            "exportQuery": {
+              "source": "cube",
+              "cubeQuery": {
+                "measures": [
+                  "WEEKWISE_CAL_W0_FILTER.total_container_incoming_recommendation_measure"
+                ],
+                "dimensions": [
+                  "WEEKWISE_CAL_W0_FILTER.item_type",
+                  "WEEKWISE_CAL_W0_FILTER.wm_item_nbr",
+                  "WEEKWISE_CAL_W0_FILTER.sku",
+                  "WEEKWISE_CAL_W0_FILTER.item_name",
+                  "WEEKWISE_CAL_W0_FILTER.customer_name",
+                  "WEEKWISE_CAL_W0_FILTER.wm_yr_wk_nbr",
+                  "WEEKWISE_CAL_W0_FILTER.vendor_name",
+                  "WEEKWISE_CAL_W0_FILTER.moq",
+                  "WEEKWISE_CAL_W0_FILTER.incoming_recommendation"
+                ],
+                "segments": [],
+                "filters": [
+                  {
+                    "member": "WEEKWISE_CAL_W0_FILTER.total_container_incoming_recommendation_measure",
+                    "operator": "gt",
+                    "values": ["0"]
+                  }
+                ],
+                "order": {}
+              }
+            }
+          },
+          "copyConfig": {
+            "enabled": true,
+            "buttonText": "Copy",
+            "buttonIcon": "copy",
+            "includeHeaders": true,
+            "format": "csv"
+          },
+          "tableStyle": {
+            "headerStyle": {
+              "backgroundColor": "#f8fafc",
+              "textColor": "#374151",
+              "fontWeight": "semibold",
+              "fontSize": "14px"
+            },
+            "rowStyle": {
+              "backgroundColor": "#ffffff",
+              "hoverBackgroundColor": "#f9fafb",
+              "borderColor": "#e5e7eb"
+            }
+          },
+          "drilldownConfig": {
+            "enabled": true,
+            "title": "Container Recommendations Details",
+            "description": "Detailed breakdown of container recommendations",
+            "chartType": "data-table",
+            "config": {
+              "dataTableConfig": {
+                "title": "Container Recommendations Details",
+                "subtitle": "Filtered by item type and week",
+                "columns": [
+                  {
+                    "key": "item_type",
+                    "title": "Item Type",
+                    "type": "text",
+                    "sortable": true,
+                    "filterable": true,
+                    "width": "200px",
+                    "expandable": true,
+                    "maxLength": 25,
+                    "expandButtonSize": "sm"
+                  },
+                  {
+                    "key": "wm_item_nbr",
+                    "title": "Item Number",
+                    "type": "text",
+                    "sortable": true,
+                    "filterable": true,
+                    "width": "200px",
+                    "expandable": true,
+                    "maxLength": 25,
+                    "expandButtonSize": "sm"
+                  },
+                  {
+                    "key": "sku",
+                    "title": "SKU",
+                    "type": "text",
+                    "sortable": true,
+                    "filterable": true,
+                    "width": "200px",
+                    "expandable": true,
+                    "maxLength": 25,
+                    "expandButtonSize": "sm"
+                  },
+                  {
+                    "key": "item_name",
+                    "title": "Item Name",
+                    "type": "text",
+                    "sortable": true,
+                    "filterable": true,
+                    "width": "300px",
+                    "expandable": true,
+                    "maxLength": 35,
+                    "expandButtonSize": "sm"
+                  },
+                  {
+                    "key": "customer_name",
+                    "title": "Customer Name",
+                    "type": "text",
+                    "sortable": true,
+                    "filterable": true,
+                    "width": "200px",
+                    "expandable": true,
+                    "maxLength": 25,
+                    "expandButtonSize": "sm"
+                  },
+                  {
+                    "key": "wm_yr_wk_nbr",
+                    "title": "Week",
+                    "type": "text",
+                    "sortable": true,
+                    "filterable": true,
+                    "width": "150px",
+                    "expandable": true,
+                    "maxLength": 15,
+                    "expandButtonSize": "sm"
+                  },
+                  {
+                    "key": "vendor_name",
+                    "title": "Vendor Name",
+                    "type": "text",
+                    "sortable": true,
+                    "filterable": true,
+                    "width": "250px",
+                    "expandable": true,
+                    "maxLength": 25,
+                    "expandButtonSize": "sm"
+                  },
+                  {
+                    "key": "incoming_recommendation",
+                    "title": "Incoming Rec.",
+                    "type": "number",
+                    "sortable": true,
+                    "filterable": true,
+                    "width": "170px"
+                  },
+                  {
+                    "key": "moq",
+                    "title": "MOQ",
+                    "type": "number",
+                    "sortable": true,
+                    "filterable": true,
+                    "width": "150px"
+                  },
+                  {
+                    "key": "total_container_incoming_recommendation_measure",
+                    "title": "Total Containers",
+                    "type": "number",
+                    "sortable": true,
+                    "filterable": true,
+                    "width": "180px",
+                    "align": "right"
+                  }
+                ],
+                "sortable": true,
+                "filterable": true,
+                "pagination": {
+                  "enabled": true,
+                  "pageSize": 10,
+                  "pageSizeOptions": [5, 10, 25, 50]
+                }
+              }
+            },
+            "query": {
+              "source": "cube",
+              "cubeQuery": {
+                "dimensions": [
+                  "WEEKWISE_CAL_W0_FILTER.item_type",
+                  "WEEKWISE_CAL_W0_FILTER.wm_item_nbr",
+                  "WEEKWISE_CAL_W0_FILTER.sku",
+                  "WEEKWISE_CAL_W0_FILTER.item_name",
+                  "WEEKWISE_CAL_W0_FILTER.customer_name",
+                  "WEEKWISE_CAL_W0_FILTER.wm_yr_wk_nbr",
+                  "WEEKWISE_CAL_W0_FILTER.vendor_name",
+                  "WEEKWISE_CAL_W0_FILTER.moq",
+                  "WEEKWISE_CAL_W0_FILTER.incoming_recommendation"
+                ],
+                "measures": [
+                  "WEEKWISE_CAL_W0_FILTER.total_container_incoming_recommendation_measure"
+                ],
+                "filters": []
+              }
+            }
+          }
+        },
+        "data": [
+          {
+            "source": "cube",
+            "cubeQuery": {
+              "dimensions": [
+                "WEEKWISE_CAL.item_type",
+                "WEEKWISE_CAL.wm_yr_wk_nbr"
+              ],
+              "measures": [
+                "WEEKWISE_CAL.total_container_incoming_recommendation_measure"
+              ],
+              "filters": [
+                {
+                  "member": "WEEKWISE_CAL.customer_name",
+                  "operator": "equals",
+                  "values": ["Walmart Inc."]
+                }
+              ],
+              "timeDimensions": [],
+              "order": {
+                "WEEKWISE_CAL.item_type": "asc",
+                "WEEKWISE_CAL.wm_yr_wk_nbr": "asc"
+              }
+            }
+          }
+        ]
+      },
+      "position": {
+        "x": 0,
+        "y": 7.7,
+        "width": 12,
+        "height": 3
+      },
+      "isResizable": true,
+      "isDraggable": true,
+      "isEditable": true
+    },
+    {
+      "id": "chart-enhanced-forecasting-table",
+      "type": "forecasting-table",
+      "title": "Enhanced Forecasting Table",
+      "description": "Expandable forecasting table with sticky left columns and scrollable month columns",
+      "config": {
+        "hideTitle": false,
+        "appearance": {
+          "style": "seamless",
+          "borderStyle": "curved"
+        },
+        "forecastingTableConfig": {
+          "title": "Weekly Planning Matrix",
+          "subtitle": "Stock status by SKU and week.<br><span style=\"display:inline-block;width:8px;height:8px;border-radius:50%;background-color:#EF4444;margin:0 4px\"></span>RED (Critical shortage) <span style=\"display:inline-block;width:8px;height:8px;border-radius:50%;background-color:#F97316;margin:0 4px\"></span>ORANGE (Warning level) <span style=\"display:inline-block;width:8px;height:8px;border-radius:50%;background-color:#EAB308;margin:0 4px\"></span>BELOW CUSTOMER RECOMMENDATION (Below recommended levels) <span style=\"display:inline-block;width:8px;height:8px;border-radius:50%;background-color:#22C55E;margin:0 4px\"></span>OKAY (Adequate stock)",
+          "titleIcon": {
+            "name": "package",
+            "color": "#6B7280",
+            "size": 20
+          },
+          "weekOffset": -5,
+          "filterPastWeeks": true,
+          "queries": {
+            "mainDataQuery": {
+              "id": "forecasting-main-data",
+              "description": "Main forecasting data for left columns",
+              "source": "cube",
+              "cubeQuery": {
+                "measures": [],
+                "dimensions": [
+                  "ITEM_VENDOR_SUMMARY.customer_item_number",
+                  "ITEM_VENDOR_SUMMARY.sku",
+                  "ITEM_VENDOR_SUMMARY.item_name",
+                  "ITEM_VENDOR_SUMMARY.item_type",
+                  "ITEM_VENDOR_SUMMARY.vendor",
+                  "ITEM_VENDOR_SUMMARY.vendor_id",
+                  "ITEM_VENDOR_SUMMARY.moq"
+                ],
+                "filters": [
+                  {
+                    "member": "ITEM_VENDOR_SUMMARY.customer_name",
+                    "operator": "equals",
+                    "values": ["Walmart Inc."]
+                  }
+                ],
+                "timeDimensions": [],
+                "order": {}
+              },
+              "context": {
+                "vendor_id": "1410873000000201701"
+              },
+              "cache": {
+                "enabled": true,
+                "ttl": 300
+              }
+            },
+            "monthDataQuery": {
+              "id": "forecasting-month-data",
+              "description": "Monthly forecasting data for right columns",
+              "source": "static",
+              "staticData": [
+                {
+                  "itemNumber": "658806980",
+                  "jan_forecast": 3412,
+                  "jan_orders": 584,
+                  "jan_inventory": 720,
+                  "feb_forecast": 2683,
+                  "feb_orders": 772,
+                  "feb_inventory": 683,
+                  "mar_forecast": 2891,
+                  "mar_orders": 650,
+                  "mar_inventory": 750,
+                  "apr_forecast": 3156,
+                  "apr_orders": 890,
+                  "apr_inventory": 680
+                },
+                {
+                  "itemNumber": "659265414",
+                  "jan_forecast": 3888,
+                  "jan_orders": 2121,
+                  "jan_inventory": 62,
+                  "feb_forecast": 3030,
+                  "feb_orders": 920,
+                  "feb_inventory": 812,
+                  "mar_forecast": 3250,
+                  "mar_orders": 1100,
+                  "mar_inventory": 750,
+                  "apr_forecast": 3450,
+                  "apr_orders": 1200,
+                  "apr_inventory": 680
+                },
+                {
+                  "itemNumber": "658912345",
+                  "jan_forecast": 2100,
+                  "jan_orders": 500,
+                  "jan_inventory": 2800,
+                  "feb_forecast": 1950,
+                  "feb_orders": 450,
+                  "feb_inventory": 2650,
+                  "mar_forecast": 2200,
+                  "mar_orders": 520,
+                  "mar_inventory": 2900,
+                  "apr_forecast": 2050,
+                  "apr_orders": 480,
+                  "apr_inventory": 2750
+                },
+                {
+                  "itemNumber": "659123456",
+                  "jan_forecast": 1800,
+                  "jan_orders": 300,
+                  "jan_inventory": 8500,
+                  "feb_forecast": 1650,
+                  "feb_orders": 280,
+                  "feb_inventory": 8200,
+                  "mar_forecast": 1750,
+                  "mar_orders": 290,
+                  "mar_inventory": 8300,
+                  "apr_forecast": 1700,
+                  "apr_orders": 285,
+                  "apr_inventory": 8250
+                },
+                {
+                  "itemNumber": "658789012",
+                  "jan_forecast": 1200,
+                  "jan_orders": 200,
+                  "jan_inventory": 1500,
+                  "feb_forecast": 1100,
+                  "feb_orders": 180,
+                  "feb_inventory": 1400,
+                  "mar_forecast": 1250,
+                  "mar_orders": 210,
+                  "mar_inventory": 1550,
+                  "apr_forecast": 1150,
+                  "apr_orders": 190,
+                  "apr_inventory": 1450
+                }
+              ],
+              "monthRange": {
+                "startMonth": "January",
+                "endMonth": "April",
+                "year": 2025
+              },
+              "columnMapping": {
+                "jan_forecast": "jan_forecast",
+                "jan_orders": "jan_orders",
+                "jan_inventory": "jan_inventory",
+                "feb_forecast": "feb_forecast",
+                "feb_orders": "feb_orders",
+                "feb_inventory": "feb_inventory",
+                "mar_forecast": "mar_forecast",
+                "mar_orders": "mar_orders",
+                "mar_inventory": "mar_inventory",
+                "apr_forecast": "apr_forecast",
+                "apr_orders": "apr_orders",
+                "apr_inventory": "apr_inventory"
+              },
+              "context": {
+                "vendor_id": "1410873000000201701"
+              },
+              "cache": {
+                "enabled": true,
+                "ttl": 600
+              }
+            },
+            "expandedDataQuery": {
+              "id": "forecasting-expanded-data",
+              "description": "Week-wise data for expanded table rows",
+              "source": "cube",
+              "parentRowKey": "wm_item_nbr",
+              "cubeQuery": {
+                "measures": [],
+                "dimensions": [
+                  "WEEKWISE_CAL.wm_item_nbr",
+                  "WEEKWISE_CAL.wm_yr_wk_nbr",
+                  "WEEKWISE_CAL.forecast",
+                  "WEEKWISE_CAL.open_order_quantity",
+                  "WEEKWISE_CAL.whi_quantity",
+                  "WEEKWISE_CAL.weekly_receipts",
+                  "WEEKWISE_CAL.on_water_receipts",
+                  "WEEKWISE_CAL.vendor_id",
+                  "WEEKWISE_CAL.total_container_on_water_receipts",
+                  "WEEKWISE_CAL.total_container_weekly_receipts",
+                  "WEEKWISE_CAL.incoming_recommendation",
+                  "WEEKWISE_CAL.total_container_incoming_recommendation",
+                  "WEEKWISE_CAL.net_quantity",
+                  "WEEKWISE_CAL.wos",
+                  "WEEKWISE_CAL.wos_status"
+                ],
+                "filters": [
+                  {
+                    "member": "WEEKWISE_CAL.wm_item_nbr",
+                    "operator": "equals",
+                    "values": ["{{itemNumber}}"]
+                  }
+                ],
+                "timeDimensions": [],
+                "order": {}
+              },
+              "context": {
+                "vendor_id": "1410873000000201701"
+              },
+              "cache": {
+                "enabled": true,
+                "ttl": 300
+              }
+            },
+            "globalFilters": [
+              {
+                "member": "status",
+                "operator": "equals",
+                "values": ["active"]
+              }
+            ],
+            "executionStrategy": "parallel",
+            "autoRefresh": true,
+            "refreshInterval": 300000
+          },
+          "mainColumns": [
+            {
+              "key": "customer_item_number",
+              "title": "Item #",
+              "type": "text",
+              "sortable": true,
+              "filterable": true,
+              "width": "140px",
+              "align": "left"
+            },
+            {
+              "key": "item_name",
+              "title": "Item Name",
+              "type": "text",
+              "sortable": true,
+              "filterable": true,
+              "expandable": true,
+              "width": "280px",
+              "align": "left"
+            },
+            {
+              "key": "item_type",
+              "title": "Type",
+              "type": "text",
+              "sortable": true,
+              "filterable": true,
+              "expandable": true,
+              "width": "120px",
+              "align": "left"
+            },
+            {
+              "key": "moq",
+              "title": "MOQ",
+              "type": "number",
+              "sortable": true,
+              "filterable": true,
+              "width": "120px",
+              "align": "right"
+            },
+            {
+              "key": "vendor",
+              "title": "Supplier Name",
+              "type": "text",
+              "sortable": true,
+              "filterable": true,
+              "width": "220px",
+              "align": "left"
+            }
+          ],
+          "data": [
+            {
+              "mainData": {
+                "itemNumber": "658806980",
+                "itemName": "FZ GV FLNDR FIL 2LB",
+                "type": "Fish",
+                "targetWos": 12,
+                "supplierName": "Dalian Haiqing"
+              },
+              "monthData": {
+                "jan_forecast": 3412,
+                "jan_orders": 584,
+                "jan_inventory": 720,
+                "feb_forecast": 2683,
+                "feb_orders": 772,
+                "feb_inventory": 683,
+                "mar_forecast": 2891,
+                "mar_orders": 650,
+                "mar_inventory": 750,
+                "apr_forecast": 3156,
+                "apr_orders": 890,
+                "apr_inventory": 680
+              },
+              "isExpanded": false,
+              "expandedData": [
+                {
+                  "week": "2025-W01",
+                  "forecast": 850,
+                  "orders": 146,
+                  "inventory": 180,
+                  "trend": "stable",
+                  "variance": 2.3,
+                  "jan_forecast": 1200,
+                  "jan_orders": 800,
+                  "jan_inventory": 1500,
+                  "feb_forecast": 1300,
+                  "feb_orders": 1000,
+                  "feb_inventory": 1700,
+                  "mar_forecast": 1100,
+                  "mar_orders": 900,
+                  "mar_inventory": 1600,
+                  "apr_forecast": 1400,
+                  "apr_orders": 1100,
+                  "apr_inventory": 1800
+                },
+                {
+                  "week": "2025-W02",
+                  "forecast": 820,
+                  "orders": 142,
+                  "inventory": 175,
+                  "trend": "declining",
+                  "variance": -1.8,
+                  "jan_forecast": 1300,
+                  "jan_orders": 1000,
+                  "jan_inventory": 1600,
+                  "feb_forecast": 1400,
+                  "feb_orders": 1100,
+                  "feb_inventory": 1800,
+                  "mar_forecast": 1200,
+                  "mar_orders": 1000,
+                  "mar_inventory": 1700,
+                  "apr_forecast": 1500,
+                  "apr_orders": 1200,
+                  "apr_inventory": 1900
+                },
+                {
+                  "week": "2025-W03",
+                  "forecast": 890,
+                  "orders": 155,
+                  "inventory": 190,
+                  "trend": "rising",
+                  "variance": 4.2,
+                  "jan_forecast": 1100,
+                  "jan_orders": 1200,
+                  "jan_inventory": 1400,
+                  "feb_forecast": 1200,
+                  "feb_orders": 1300,
+                  "feb_inventory": 1500,
+                  "mar_forecast": 1000,
+                  "mar_orders": 1100,
+                  "mar_inventory": 1300,
+                  "apr_forecast": 1300,
+                  "apr_orders": 1400,
+                  "apr_inventory": 1600
+                },
+                {
+                  "week": "2025-W04",
+                  "forecast": 852,
+                  "orders": 141,
+                  "inventory": 175,
+                  "trend": "stable",
+                  "variance": 0.5,
+                  "jan_forecast": 1500,
+                  "jan_orders": 1000,
+                  "jan_inventory": 1800,
+                  "feb_forecast": 1600,
+                  "feb_orders": 1100,
+                  "feb_inventory": 1900,
+                  "mar_forecast": 1400,
+                  "mar_orders": 900,
+                  "mar_inventory": 1700,
+                  "apr_forecast": 1700,
+                  "apr_orders": 1200,
+                  "apr_inventory": 2000
+                }
+              ],
+              "rowId": "658806980",
+              "metadata": {
+                "lastUpdated": "2025-01-15T10:30:00Z",
+                "status": "active",
+                "priority": "high"
+              }
+            },
+            {
+              "mainData": {
+                "itemNumber": "659265414",
+                "itemName": "FZ 31/40 RAW PD SHMP",
+                "type": "Raw Shrimp",
+                "targetWos": 12,
+                "supplierName": "Sandhya Aqua Exports"
+              },
+              "monthData": {
+                "jan_forecast": 3888,
+                "jan_orders": 2121,
+                "jan_inventory": 62,
+                "feb_forecast": 3030,
+                "feb_orders": 920,
+                "feb_inventory": 812,
+                "mar_forecast": 3250,
+                "mar_orders": 1100,
+                "mar_inventory": 750,
+                "apr_forecast": 3450,
+                "apr_orders": 1200,
+                "apr_inventory": 680
+              },
+              "isExpanded": false,
+              "expandedData": [
+                {
+                  "week": "2025-W01",
+                  "forecast": 972,
+                  "orders": 530,
+                  "inventory": 15,
+                  "trend": "rising",
+                  "variance": 8.5
+                },
+                {
+                  "week": "2025-W02",
+                  "forecast": 950,
+                  "orders": 520,
+                  "inventory": 18,
+                  "trend": "stable",
+                  "variance": 1.2
+                },
+                {
+                  "week": "2025-W03",
+                  "forecast": 980,
+                  "orders": 540,
+                  "inventory": 20,
+                  "trend": "rising",
+                  "variance": 3.8
+                },
+                {
+                  "week": "2025-W04",
+                  "forecast": 986,
+                  "orders": 531,
+                  "inventory": 9,
+                  "trend": "declining",
+                  "variance": -2.1
+                }
+              ],
+              "rowId": "659265414",
+              "metadata": {
+                "lastUpdated": "2025-01-15T11:15:00Z",
+                "status": "active",
+                "priority": "medium"
+              }
+            },
+            {
+              "mainData": {
+                "itemNumber": "658912345",
+                "itemName": "FZ SC AHI TUNA STK",
+                "type": "Tuna",
+                "targetWos": 10,
+                "supplierName": "Pacific Seafood Co."
+              },
+              "monthData": {
+                "jan_forecast": 2100,
+                "jan_orders": 500,
+                "jan_inventory": 2800,
+                "feb_forecast": 1950,
+                "feb_orders": 450,
+                "feb_inventory": 2650,
+                "mar_forecast": 2200,
+                "mar_orders": 520,
+                "mar_inventory": 2900,
+                "apr_forecast": 2050,
+                "apr_orders": 480,
+                "apr_inventory": 2750
+              },
+              "isExpanded": false,
+              "expandedData": [
+                {
+                  "week": "2025-W01",
+                  "forecast": 525,
+                  "orders": 125,
+                  "inventory": 700,
+                  "trend": "stable",
+                  "variance": 0.8
+                },
+                {
+                  "week": "2025-W02",
+                  "forecast": 510,
+                  "orders": 120,
+                  "inventory": 680,
+                  "trend": "declining",
+                  "variance": -1.5
+                },
+                {
+                  "week": "2025-W03",
+                  "forecast": 540,
+                  "orders": 130,
+                  "inventory": 720,
+                  "trend": "rising",
+                  "variance": 3.2
+                },
+                {
+                  "week": "2025-W04",
+                  "forecast": 515,
+                  "orders": 122,
+                  "inventory": 690,
+                  "trend": "stable",
+                  "variance": 0.3
+                }
+              ],
+              "rowId": "658912345",
+              "metadata": {
+                "lastUpdated": "2025-01-15T09:45:00Z",
+                "status": "active",
+                "priority": "low"
+              }
+            },
+            {
+              "mainData": {
+                "itemNumber": "659123456",
+                "itemName": "FZ 21/25 RW SHRP VB",
+                "type": "Shrimp",
+                "targetWos": 15,
+                "supplierName": "Gulf Coast Seafood"
+              },
+              "monthData": {
+                "jan_forecast": 1800,
+                "jan_orders": 300,
+                "jan_inventory": 8500,
+                "feb_forecast": 1650,
+                "feb_orders": 280,
+                "feb_inventory": 8200,
+                "mar_forecast": 1750,
+                "mar_orders": 290,
+                "mar_inventory": 8300,
+                "apr_forecast": 1700,
+                "apr_orders": 285,
+                "apr_inventory": 8250
+              },
+              "isExpanded": false,
+              "expandedData": [
+                {
+                  "week": "2025-W01",
+                  "forecast": 450,
+                  "orders": 75,
+                  "inventory": 2125,
+                  "trend": "stable",
+                  "variance": 1.1
+                },
+                {
+                  "week": "2025-W02",
+                  "forecast": 440,
+                  "orders": 73,
+                  "inventory": 2080,
+                  "trend": "declining",
+                  "variance": -0.8
+                },
+                {
+                  "week": "2025-W03",
+                  "forecast": 460,
+                  "orders": 77,
+                  "inventory": 2160,
+                  "trend": "rising",
+                  "variance": 2.4
+                },
+                {
+                  "week": "2025-W04",
+                  "forecast": 445,
+                  "orders": 74,
+                  "inventory": 2095,
+                  "trend": "stable",
+                  "variance": 0.6
+                }
+              ],
+              "rowId": "659123456",
+              "metadata": {
+                "lastUpdated": "2025-01-15T14:20:00Z",
+                "status": "active",
+                "priority": "high"
+              }
+            },
+            {
+              "mainData": {
+                "itemNumber": "658789012",
+                "itemName": "FZ GV COD LOIN 3LB",
+                "type": "Fish",
+                "targetWos": 8,
+                "supplierName": "Atlantic Fisheries"
+              },
+              "monthData": {
+                "jan_forecast": 1200,
+                "jan_orders": 200,
+                "jan_inventory": 1500,
+                "feb_forecast": 1100,
+                "feb_orders": 180,
+                "feb_inventory": 1400,
+                "mar_forecast": 1250,
+                "mar_orders": 210,
+                "mar_inventory": 1550,
+                "apr_forecast": 1150,
+                "apr_orders": 190,
+                "apr_inventory": 1450
+              },
+              "isExpanded": false,
+              "expandedData": [
+                {
+                  "week": "2025-W01",
+                  "forecast": 300,
+                  "orders": 50,
+                  "inventory": 375,
+                  "trend": "rising",
+                  "variance": 4.2
+                },
+                {
+                  "week": "2025-W02",
+                  "forecast": 290,
+                  "orders": 48,
+                  "inventory": 360,
+                  "trend": "stable",
+                  "variance": 0.9
+                },
+                {
+                  "week": "2025-W03",
+                  "forecast": 310,
+                  "orders": 52,
+                  "inventory": 385,
+                  "trend": "rising",
+                  "variance": 3.1
+                },
+                {
+                  "week": "2025-W04",
+                  "forecast": 295,
+                  "orders": 49,
+                  "inventory": 365,
+                  "trend": "declining",
+                  "variance": -1.2
+                }
+              ],
+              "rowId": "658789012",
+              "metadata": {
+                "lastUpdated": "2025-01-15T13:10:00Z",
+                "status": "active",
+                "priority": "medium"
+              }
+            }
+          ],
+          "expandable": true,
+          "sortable": true,
+          "filterable": true,
+          "emptyMessage": "No forecasting data available",
+          "sidePanel": {
+            "enabled": true,
+            "title": "Item Details",
+            "panelDataQuery": {
+              "id": "forecasting-panel-data",
+              "description": "Detailed panel data for selected item",
+              "source": "cube",
+              "cubeQuery": {
+                "measures": [],
+                "dimensions": [
+                  "SIDE_PANEL.wm_item_nbr",
+                  "SIDE_PANEL.item_name",
+                  "SIDE_PANEL.customer_name",
+                  "SIDE_PANEL.item_type",
+                  "SIDE_PANEL.vendor_id",
+                  "SIDE_PANEL.moq",
+                  "SIDE_PANEL.wos_status",
+                  "SIDE_PANEL.forecast",
+                  "SIDE_PANEL.on_water_receipts",
+                  "SIDE_PANEL.weekly_receipts",
+                  "SIDE_PANEL.open_order_quantity",
+                  "SIDE_PANEL.net_quantity",
+                  "SIDE_PANEL.total_container_on_water_receipts",
+                  "SIDE_PANEL.total_container_weekly_receipts"
+                ],
+                "filters": [],
+                "timeDimensions": [],
+                "order": {}
+              }
+            }
+          },
+          "exportConfig": {
+            "enabled": true,
+            "buttonText": "Export",
+            "buttonIcon": "download",
+            "apiEndpoint": "/api/export/enhanced-forecasting",
+            "method": "POST",
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "requestBody": {
+              "format": "csv",
+              "includeExpandedData": true
+            },
+            "filename": "enhanced-forecasting",
+            "fileFormat": "csv"
+          },
+          "copyConfig": {
+            "enabled": true,
+            "buttonText": "Copy",
+            "buttonIcon": "copy",
+            "includeHeaders": true,
+            "format": "csv"
+          },
+          "tableStyle": {
+            "headerStyle": {
+              "backgroundColor": "#f8fafc",
+              "textColor": "#374151",
+              "fontWeight": "semibold",
+              "fontSize": "14px"
+            },
+            "rowStyle": {
+              "backgroundColor": "#ffffff",
+              "hoverBackgroundColor": "#f9fafb",
+              "borderColor": "#e5e7eb"
+            }
+          }
+        }
+      },
+      "position": {
+        "x": 0,
+        "y": 10.7,
+        "width": 12,
+        "height": 6
+      },
+      "isResizable": true,
+      "isDraggable": true,
+      "isEditable": true
+    }
+  ],
+  "published": 1,
+  "status": 1,
+  "createdBy": 1,
+  "modifiedBy": null,
+  "CreatedOn": "2025-01-15T10:00:00.000Z",
+  "ModifiedOn": "2025-01-15T10:00:00.000Z"
+}

@@ -1,13 +1,20 @@
-import { del, get, post, put } from '@/lib/http-client';
-import queryClient from '@/lib/query-client';
-import { useMutation, useQuery } from '@tanstack/react-query';
-import { MainResponse } from './types';
-import { useInfiniteSelect, InfiniteSelectConfig } from '@/hooks/use-infinite-select';
+import { del, get, post, put } from "@/lib/http-client";
+import queryClient from "@/lib/query-client";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { MainResponse } from "./types";
+import {
+  useInfiniteSelect,
+  InfiniteSelectConfig,
+} from "@/hooks/use-infinite-select";
 
 export interface Role {
   id: string;
   name: string;
   description: string;
+  access_config?: Array<{
+    name: string;
+    values: string[];
+  }>;
   users: {
     id: string;
     name: string;
@@ -38,7 +45,7 @@ export const useRoles = (options?: {
   pageSize?: number;
   search?: string;
   sort_by?: string;
-  sort_order?: 'asc' | 'desc';
+  sort_order?: "asc" | "desc";
   users?: string[];
   policies?: string[];
   groups?: string[];
@@ -47,9 +54,9 @@ export const useRoles = (options?: {
   const {
     page,
     pageSize,
-    search = '',
-    sort_by = '',
-    sort_order = 'asc',
+    search = "",
+    sort_by = "",
+    sort_order = "asc",
     users = [],
     policies = [],
     groups = [],
@@ -60,20 +67,34 @@ export const useRoles = (options?: {
   const shouldFetchAll = page === undefined && pageSize === undefined;
 
   return useQuery<MainResponse<Role[]>, Error>({
-    queryKey: ['roles', page, pageSize, search, sort_by, sort_order, users, policies, groups],
+    queryKey: [
+      "roles",
+      page,
+      pageSize,
+      search,
+      sort_by,
+      sort_order,
+      users,
+      policies,
+      groups,
+    ],
     queryFn: async () => {
       if (shouldFetchAll) {
         // Fetch all roles without pagination params
-        const response = await get<any>('/roles/fetch');
+        const response = await get<any>("/roles/fetch");
         const roles = (response.data?.data || []).map((role: any) => ({
           id: role.id,
           name: role.name,
           description: role.description,
+          access_config: role.access_config || [],
           users: role.users || [],
           policies: role.policies || [],
           groups: role.groups || [],
           last_modified:
-            role.last_modified_at || role.updated_on || role.created_at || new Date().toISOString(),
+            role.last_modified_at ||
+            role.updated_on ||
+            role.created_at ||
+            new Date().toISOString(),
         }));
         return {
           ...response,
@@ -100,34 +121,38 @@ export const useRoles = (options?: {
 
         // Add filter params if provided
         if (users.length > 0) {
-          users.forEach(userId => {
+          users.forEach((userId) => {
             params.users = params.users || [];
             params.users.push(userId);
           });
         }
         if (policies.length > 0) {
-          policies.forEach(policyId => {
+          policies.forEach((policyId) => {
             params.policies = params.policies || [];
             params.policies.push(policyId);
           });
         }
         if (groups.length > 0) {
-          groups.forEach(groupId => {
+          groups.forEach((groupId) => {
             params.groups = params.groups || [];
             params.groups.push(groupId);
           });
         }
 
-        const response = await get<any>('/roles/fetch', { params });
+        const response = await get<any>("/roles/fetch", { params });
         const roles = (response.data?.data || []).map((role: any) => ({
           id: role.id,
           name: role.name,
           description: role.description,
+          access_config: role.access_config || [],
           users: role.users || [],
           policies: role.policies || [],
           groups: role.groups || [],
           last_modified:
-            role.last_modified_at || role.updated_on || role.created_at || new Date().toISOString(),
+            role.last_modified_at ||
+            role.updated_on ||
+            role.created_at ||
+            new Date().toISOString(),
         }));
         return {
           ...response,
@@ -151,12 +176,12 @@ export const useRoles = (options?: {
 // Add new role
 export const useAddRole = () => {
   return useMutation<MainResponse<Role>, Error, AddRoleData>({
-    mutationFn: async data => {
-      const response = await post('/roles/create', data);
+    mutationFn: async (data) => {
+      const response = await post("/roles/create", data);
       return response as MainResponse<Role>;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['roles'] });
+      queryClient.invalidateQueries({ queryKey: ["roles"] });
     },
   });
 };
@@ -176,7 +201,7 @@ export const useUpdateRole = () => {
       return response as MainResponse<Role>;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['roles'] });
+      queryClient.invalidateQueries({ queryKey: ["roles"] });
     },
   });
 };
@@ -184,12 +209,12 @@ export const useUpdateRole = () => {
 // Delete role
 export const useDeleteRole = () => {
   return useMutation<MainResponse<void>, Error, string>({
-    mutationFn: async id => {
+    mutationFn: async (id) => {
       const response = await del(`/roles/${id}/delete`);
       return response as MainResponse<void>;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['roles'] });
+      queryClient.invalidateQueries({ queryKey: ["roles"] });
     },
   });
 };
@@ -198,10 +223,10 @@ export const useDeleteRole = () => {
 export const useBulkDeleteRoles = () => {
   return useMutation<MainResponse<void>, Error, { role_ids: string[] }>({
     mutationFn: async ({ role_ids }) => {
-      return await del('/roles/bulk_delete', { role_ids });
+      return await del("/roles/bulk_delete", { role_ids });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['roles'] });
+      queryClient.invalidateQueries({ queryKey: ["roles"] });
     },
   });
 };
@@ -215,7 +240,7 @@ export const useInfiniteRoles = () => {
           data: Array<{ id: string; name: string }>;
           pagination?: { totalCount: number };
         };
-      }>('/roles/fetch', {
+      }>("/roles/fetch", {
         params: {
           page: String(page),
           page_size: String(page_size),
@@ -226,7 +251,7 @@ export const useInfiniteRoles = () => {
       const hasMore = response.data.data.length === page_size;
 
       return {
-        data: response.data.data.map(role => ({
+        data: response.data.data.map((role) => ({
           label: role.name,
           value: role.id,
         })),

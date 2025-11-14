@@ -1,12 +1,20 @@
 import React, { useState } from "react";
-import { Search, Package } from "lucide-react";
+import { Search, Package, Weight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useSuggestPO } from "@workspace/ui/hooks/data-fetching/useSuggestPO";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@workspace/ui/components/popover";
+import { Button } from "@workspace/ui/components/button";
 
 export interface POAssignmentConfig {
   title?: string;
   placeholder?: string;
   searchResults?: Array<{
+    po_end_date: string;
+    po_start_date: string;
     lot_number: string;
     variant_code: string;
     total_weight: number;
@@ -15,6 +23,7 @@ export interface POAssignmentConfig {
     ready_date: string;
     status: string;
     species: string;
+    lot_wise_weight?: Record<string, number>;
   }>;
   onSearch?: (query: string) => void;
   loading?: boolean;
@@ -148,7 +157,7 @@ export const POAssignment: React.FC<POAssignmentProps> = ({
       {/* Header */}
       <div className="flex items-center gap-2 mb-4">
         <Package className="w-5 h-5 text-muted-foreground" />
-        <h3 className="text-lg font-semibold text-foreground">
+        <h3 className="text-lg font-semibold text-text">
           {config.title || "Customer PO Assignment"}
         </h3>
       </div>
@@ -249,8 +258,95 @@ export const POAssignment: React.FC<POAssignmentProps> = ({
                           {result.variant_code}
                         </span>
                       </div>
+                      <div>
+                        <span className="text-muted-foreground">
+                          PO Start Date:
+                        </span>
+                        <span className="ml-2 font-medium text-foreground">
+                          {result?.po_start_date}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-muted-foreground">
+                          PO End Date:
+                        </span>
+                        <span className="ml-2 font-medium text-foreground">
+                          {result?.po_end_date}
+                        </span>
+                      </div>
                     </div>
                   </div>
+                  {result.lot_wise_weight &&
+                    Object.keys(result.lot_wise_weight).length > 0 && (
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <Button
+                            variant="secondary"
+                            className="bg-primary/10 text-primary hover:bg-primary/20 "
+                            size="sm"
+                          >
+                            <Weight className="w-4 h-4" />
+                            Lot Weights
+                          </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-96 max-h-96 overflow-y-auto">
+                          <div className="space-y-2">
+                            <h4 className="font-semibold text-sm text-foreground mb-3">
+                              Lot-wise Weight Distribution
+                            </h4>
+                            <div className="border border-border rounded-md overflow-hidden">
+                              <table className="w-full text-sm">
+                                <thead className="bg-muted/50">
+                                  <tr>
+                                    <th className="text-left px-3 py-2 font-medium text-foreground">
+                                      Lot Number
+                                    </th>
+                                    <th className="text-right px-3 py-2 font-medium text-foreground">
+                                      Weight (kg)
+                                    </th>
+                                  </tr>
+                                </thead>
+                                <tbody className="divide-y divide-border">
+                                  {Object.entries(result.lot_wise_weight).map(
+                                    ([lot, weight], index) => (
+                                      <tr
+                                        key={`${lot}-${index}`}
+                                        className="hover:bg-muted/30 transition-colors"
+                                      >
+                                        <td className="px-3 py-2 text-foreground">
+                                          {lot}
+                                        </td>
+                                        <td className="px-3 py-2 text-right font-medium text-foreground">
+                                          {weight.toLocaleString(undefined, {
+                                            minimumFractionDigits: 2,
+                                            maximumFractionDigits: 2,
+                                          })}
+                                        </td>
+                                      </tr>
+                                    )
+                                  )}
+                                </tbody>
+                                <tfoot className="bg-muted/50 border-t-2 border-border">
+                                  <tr>
+                                    <td className="px-3 py-2 font-semibold text-foreground">
+                                      Total
+                                    </td>
+                                    <td className="px-3 py-2 text-right font-semibold text-foreground">
+                                      {Object.values(result.lot_wise_weight)
+                                        .reduce((sum, w) => sum + w, 0)
+                                        .toLocaleString(undefined, {
+                                          minimumFractionDigits: 2,
+                                          maximumFractionDigits: 2,
+                                        })}
+                                    </td>
+                                  </tr>
+                                </tfoot>
+                              </table>
+                            </div>
+                          </div>
+                        </PopoverContent>
+                      </Popover>
+                    )}
                 </div>
               </div>
             ))}

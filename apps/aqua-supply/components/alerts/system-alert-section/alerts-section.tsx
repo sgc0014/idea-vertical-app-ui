@@ -1,177 +1,163 @@
 import { Alert, useAlertManagement } from "@/hooks/use-alert-management";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@workspace/ui/components/select/select";
-import { Tabs, TabsList, TabsTrigger } from "@workspace/ui/components/tabs";
-import {
-  AlertCircle,
-  AlertOctagon,
-  Bell,
-  Loader2,
-  Network,
-} from "lucide-react";
 import { DateRangePicker } from "@workspace/ui/components/date-range-picker";
-import AlertsPagination from "./components/alerts-pagination";
-import AlertCard from "./components/alert-card";
+import { Tabs, TabsList, TabsTrigger } from "@workspace/ui/components/tabs";
+import { CubeQuery, executeCubeQuery } from "@workspace/ui/lib/api/cubeApi";
+import { AlertCircle, Loader2 } from "lucide-react";
+import { useCallback } from "react";
 import AcknowledgeButton from "./components/acknowledge-button";
-import BugSvg from "@/public/images/bug";
+import AlertsPagination from "./components/alerts-pagination";
+import AlertsTable from "./components/alerts-table";
 
 export default function AlertSection() {
   const {
     acknowledgeAlert,
-    alerts,
+    activeAlerts,
+    acknowledgedAlerts,
     isLoading,
     error,
-    alertStage,
-    setAlertStage,
     alertStageOptions,
-    alertSeverity,
-    setAlertSeverity,
-    alertSeverityOptions,
-    processStage,
-    setProcessStage,
-    processStageOptions,
     selectedAlertStatusTab,
     setSelectedAlertStatusTab,
     tabOptions,
     setDateRange,
     dateRange,
+    columnFilters,
+    setColumnFilters,
     isUpdatingStatus,
     pagination,
     handlePageChange,
     handlePageSizeChange,
   } = useAlertManagement();
+
+  // Handle column filter queries
+  const handleColumnFilterQuery = useCallback(
+    async (
+      columnKey: string,
+      page: number,
+      limit: number,
+      searchTerm?: string
+    ): Promise<{
+      options: Array<{ label: string; value: string | number }>;
+      hasMore: boolean;
+      total?: number;
+    }> => {
+      try {
+        // Map column keys to Cube dimensions
+        const cubeDimensionMap: Record<string, string> = {
+          severity: "ANOMALY_NUMBER.anomaly_severity",
+          type: "ANOMALY_NUMBER.anomaly_type",
+          stage: "ANOMALY_NUMBER.process_stage",
+          lot: "ANOMALY_NUMBER.lot_number",
+          customer_po: "ANOMALY_NUMBER.customer_po",
+          product_sku: "ANOMALY_NUMBER.sku",
+        };
+
+        const dimension = cubeDimensionMap[columnKey];
+        if (!dimension) {
+          return { options: [], hasMore: false, total: 0 };
+        }
+
+        // Build search filters
+        const searchFilters: Array<{
+          member: string;
+          operator: string;
+          values?: string[];
+        }> = [];
+
+        if (searchTerm && searchTerm.trim() !== "") {
+          searchFilters.push({
+            member: dimension,
+            operator: "contains",
+            values: [searchTerm],
+          });
+        }
+
+        const query: CubeQuery = {
+          measures: [],
+          dimensions: [dimension],
+          segments: [],
+          filters: searchFilters,
+          timeDimensions: [],
+          order: { [dimension]: "asc" },
+          limit: limit,
+          offset: (page - 1) * limit,
+        };
+
+        const result = await executeCubeQuery(query);
+
+        if (result.data && result.data.length > 0) {
+          const options = result.data.map((row: any) => {
+            const value = row[dimension];
+            return {
+              label: String(value),
+              value: value,
+            };
+          });
+
+          const hasMore = result.data.length === limit;
+          const total =
+            result.total ||
+            (hasMore
+              ? page * limit + 1
+              : (page - 1) * limit + result.data.length);
+
+          return {
+            options: options,
+            hasMore,
+            total: total,
+          };
+        }
+
+        return { options: [], hasMore: false, total: 0 };
+      } catch (error) {
+        console.error(
+          `Failed to execute column filter query for ${columnKey}:`,
+          error
+        );
+        return { options: [], hasMore: false, total: 0 };
+      }
+    },
+    []
+  );
   return (
-    <div className="rounded-lg p-6   bg-white dark:bg-background space-y-4 overflow-y-hidden">
-      <div className="flex items-center justify-between ">
-        <h2 className="text-xl font-semibold text-foreground dark:text-text">
-          System Alerts
-        </h2>
-        <Tabs
-          value={selectedAlertStatusTab}
-          onValueChange={setSelectedAlertStatusTab}
-          className=""
+    <div className="" style={{ overflowX: "hidden" }}>
+      <div className="flex items-center justify-between flex-wrap ">
+        <div
+          className={`overflow-hidden transition-all duration-300 ease-in-out
+max-h-96 opacity-100`}
         >
-          <TabsList className="h-[36px] w-auto bg-graySecondary p-1 gap-1 rounded-sm justify-start dark:bg-gray-50">
-            {tabOptions.map((tab) => (
-              <TabsTrigger
-                value={tab.value}
-                key={tab.value}
-                className="h-7 w-28 text-sm rounded-sm data-[state=active]:bg-white dark:data-[state=active]:bg-gray-100 data-[state=active]:text-text   data-[state=inactive]:text-text/40 after:content-none"
-              >
-                {tab.label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
-      </div>
-
-      <div className="flex items-center justify-between ">
-        <div className="flex items-center gap-2">
-          <DateRangePicker
-            initialDateFrom={dateRange.from}
-            initialDateTo={dateRange.to}
-            showCompare={false}
-            showDateInput={false}
-            showPresets={false}
-            onUpdate={(dateRange) => setDateRange(dateRange.range)}
-            className="w-[490px]"
-          />
-          {/* Alerts stages dropdown */}
-          <div className="min-w-[157px]">
-            <Select value={alertStage} onValueChange={setAlertStage}>
-              <SelectTrigger
-                className="justify-between font-medium"
-                iconClassName="w-4 h-4"
-              >
-                <div className="flex items-center gap-3">
-                  <BugSvg width={16} height={16} />
-                  <SelectValue
-                    placeholder="Select Alert Stage"
-                    className="text-gray-500 font-medium text-sm placeholder:text-gray-500"
-                  />
-                </div>
-              </SelectTrigger>
-              <SelectContent>
-                {alertStageOptions.map((stage) => (
-                  <SelectItem
-                    icon={stage.icon}
-                    key={stage.value}
-                    value={stage.value}
-                    className="font-medium"
-                    iconClassName="w-4 h-4 text-gray-900"
-                  >
-                    {stage.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          <div className="flex items-center justify-between bg-background-second p-4 rounded-lg">
+            <div className="flex items-center gap-2 flex-wrap [&_[data-radix-popper-content-wrapper]]:z-[100000]">
+              <DateRangePicker
+                initialDateFrom={dateRange.from}
+                initialDateTo={dateRange.to}
+                showCompare={false}
+                showDateInput={false}
+                showPresets={false}
+                onUpdate={(dateRange) => setDateRange(dateRange.range)}
+                className="w-[490px]"
+              />
+            </div>
           </div>
-          {/* Alerts severity dropdown */}
-          <div className="min-w-[150px]">
-            <Select value={alertSeverity} onValueChange={setAlertSeverity}>
-              <SelectTrigger
-                className="justify-between font-medium"
-                iconClassName="w-4 h-4"
-              >
-                <div className="flex items-center gap-3">
-                  <AlertOctagon size={"16px"} />
-                  <SelectValue
-                    placeholder="Select Alert Severity"
-                    className="text-gray-500 font-medium text-sm placeholder:text-gray-500"
-                  />
-                </div>
-              </SelectTrigger>
-              <SelectContent>
-                {alertSeverityOptions.map((severity) => (
-                  <SelectItem
-                    icon={severity?.icon}
-                    key={severity.value}
-                    value={severity.value}
-                    className="font-medium"
-                    iconClassName="w-4 h-4 text-gray-900"
-                  >
-                    {severity.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          {/* Process stage dropdown */}
-          <div className="min-w-[150px]">
-            <Select value={processStage} onValueChange={setProcessStage}>
-              <SelectTrigger
-                className="justify-between font-medium"
-                iconClassName="w-4 h-4"
-              >
-                <div className="flex items-center gap-3">
-                  <Network size={"16px"} />
-
-                  <SelectValue
-                    placeholder="Select Process Stage"
-                    className="text-gray-500 font-medium text-sm placeholder:text-gray-500"
-                  />
-                </div>
-              </SelectTrigger>
-              <SelectContent>
-                {processStageOptions.map((stage) => (
-                  <SelectItem
-                    icon={stage?.icon}
-                    key={stage.value}
-                    value={stage.value}
-                    className="font-medium"
-                    iconClassName="w-4 h-4 text-gray-900"
-                  >
-                    {stage.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+        </div>
+        <div className="flex items-center gap-3">
+          <Tabs
+            value={selectedAlertStatusTab}
+            onValueChange={setSelectedAlertStatusTab}
+            className=""
+          >
+            <TabsList className="h-[36px] w-auto bg-graySecondary p-1 gap-1 rounded-sm justify-start dark:bg-gray-50">
+              {tabOptions.map((tab) => (
+                <TabsTrigger
+                  value={tab.value}
+                  key={tab.value}
+                  className="h-7 w-28 text-sm rounded-sm data-[state=active]:bg-white dark:data-[state=active]:bg-gray-100 data-[state=active]:text-text   data-[state=inactive]:text-text/40 after:content-none"
+                >
+                  {tab.label}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
         </div>
       </div>
 
@@ -191,37 +177,29 @@ export default function AlertSection() {
             <span className="ml-2 text-destructive">Failed to load alerts</span>
           </div>
         </div>
-      ) : alerts.length === 0 ? (
-        <div className="text-center py-8 text-muted-foreground">
-          <Bell className="h-12 w-12 mx-auto mb-3 opacity-50" />
-          <p className="text-sm">{"No alerts found"}</p>
-        </div>
       ) : (
-        <div className="space-y-4">
-          <div className="space-y-4 overflow-y-auto max-h-[calc(100vh-400px)]">
-            {alerts
-              .filter(
-                (alert) =>
-                  alert?.status?.toLowerCase() ===
-                  selectedAlertStatusTab.toLowerCase()
-              )
-              .map((alert: Alert) => (
-                <AlertCard
-                  key={alert.id}
-                  alert={alert}
-                  alertStageOptions={alertStageOptions}
-                  allowAnalysisToExpand={true}
-                  className="bg-sidebar dark:bg-gray-50 rounded-lg "
-                  actionButtons={
-                    <AcknowledgeButton
-                      alert={alert}
-                      isUpdatingStatus={isUpdatingStatus}
-                      onAcknowledge={acknowledgeAlert}
-                    />
-                  }
-                />
-              ))}
-          </div>
+        <div className="space-y-4 w-full min-w-0 mt-2 sm:mt-0">
+          <AlertsTable
+            alerts={
+              selectedAlertStatusTab === "active"
+                ? activeAlerts
+                : acknowledgedAlerts
+            }
+            alertStageOptions={alertStageOptions}
+            allowAnalysisToExpand={true}
+            actionButtons={(alert: Alert, isCollapsed?: boolean) => (
+              <AcknowledgeButton
+                alert={alert}
+                isUpdatingStatus={isUpdatingStatus}
+                onAcknowledge={acknowledgeAlert}
+                isCollapsed={isCollapsed}
+              />
+            )}
+            columnFilters={columnFilters}
+            onColumnFilterChange={setColumnFilters}
+            onLoadMoreFilterOptions={handleColumnFilterQuery}
+            maxHeight={"calc(100vh - 420px)"}
+          />
 
           {/* Pagination */}
           {pagination && pagination.totalCount > 0 && (

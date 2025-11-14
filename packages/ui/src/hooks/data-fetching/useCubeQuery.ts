@@ -28,7 +28,9 @@ export interface CubeQueryConfig {
   order?: Record<string, "asc" | "desc">;
   limit?: number;
   offset?: number;
+  context?: Record<string, any>;
   _paginationKey?: string; // Internal key for forcing re-execution
+  renewQuery?: boolean;
 }
 
 export interface UseCubeQueryReturn {
@@ -36,7 +38,7 @@ export interface UseCubeQueryReturn {
   previousPeriodData?: any[];
   loading: boolean;
   error: string | null;
-  refetch: () => void;
+  refetch: (bypassCache?: boolean) => void;
   response?: any; // Full response including annotation
   resetQueryKey: () => void; // Add method to reset query key
   retryCount: number; // Current retry attempt
@@ -74,16 +76,23 @@ export const useCubeQuery = (
   const [isRetrying, setIsRetrying] = useState(false);
   const queryKeyRef = useRef<string>("");
   const retryTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const retryCountRef = useRef<number>(0); // Use ref to avoid closure issues
+  const isRetryingRef = useRef<boolean>(false); // Use ref to avoid closure issues
 
   // Helper function to calculate retry delay with exponential backoff
-  const calculateRetryDelay = (attempt: number): number => {
-    const delay =
-      retryConfig.baseDelay * Math.pow(retryConfig.backoffMultiplier, attempt);
-    return Math.min(delay, retryConfig.maxDelay);
-  };
+  const calculateRetryDelay = useCallback(
+    (attempt: number): number => {
+      const delay =
+        retryConfig.baseDelay *
+        Math.pow(retryConfig.backoffMultiplier, attempt);
+      return Math.min(delay, retryConfig.maxDelay);
+    },
+    [retryConfig]
+  );
 
   // Helper function to check if response indicates "Continue wait"
   const shouldRetryForContinueWait = (response: any): boolean => {
+    console.log("response check continu wait", response);
     return (
       response?.message === "Continue wait" ||
       response?.data?.message === "Continue wait" ||
@@ -99,17 +108,12 @@ export const useCubeQuery = (
 
   // Helper function to check if error should trigger retry
   const shouldRetryForError = (error: any): boolean => {
-    // Retry for network errors, timeouts, and 5xx server errors
+    // Only retry when the error is "continue wait"
     if (
-      error?.message?.toLowerCase().includes("network") ||
-      error?.message?.toLowerCase().includes("timeout") ||
-      error?.message?.toLowerCase().includes("fetch")
+      error?.message?.toLowerCase().includes("continue wait") ||
+      error?.data?.message?.toLowerCase().includes("continue wait") ||
+      error?.error?.toLowerCase().includes("continue wait")
     ) {
-      return true;
-    }
-
-    // Retry for 5xx server errors
-    if (error?.status >= 500 && error?.status < 600) {
       return true;
     }
 
@@ -139,6 +143,7 @@ export const useCubeQuery = (
         order: queryConfig.order,
         limit: queryConfig.limit,
         offset: queryConfig.offset,
+        renewQuery: queryConfig?.renewQuery,
         chartType,
         dependencies, // Include dependencies in the query key
       });
@@ -154,11 +159,15 @@ export const useCubeQuery = (
         setLoading(true);
         setError(null);
         if (isRetry) {
+          isRetryingRef.current = true;
           setIsRetrying(true);
+          console.log(
+            `[useCubeQuery] Executing retry attempt ${retryCountRef.current} (bypassing cache)`
+          );
         }
 
         // Build the cube query from the config
-        const cubeQuery: CubeQuery = {
+        const cubeQuery: CubeQuery & { context?: Record<string, any> } = {
           measures: queryConfig.measures,
           dimensions: queryConfig.dimensions,
           segments: [],
@@ -167,21 +176,28 @@ export const useCubeQuery = (
           order: queryConfig.order || {},
           limit: queryConfig.limit,
           offset: queryConfig.offset,
+          context: queryConfig.context,
+          renewQuery: queryConfig?.renewQuery,
         };
 
-        // Execute the query
-        const response = await executeCubeQuery(cubeQuery, chartType);
+        // Execute the query - bypass cache on retry to force fresh API call
+        const response = await executeCubeQuery(
+          cubeQuery,
+          chartType,
+          !isRetry // useCache: false when retrying
+        );
 
         // Check if response indicates "Continue wait"
         if (shouldRetryForContinueWait(response)) {
-          if (retryCount < retryConfig.maxRetries) {
-            const nextRetryCount = retryCount + 1;
+          if (retryCountRef.current < retryConfig.maxRetries) {
+            const nextRetryCount = retryCountRef.current + 1;
             const delay = calculateRetryDelay(nextRetryCount - 1);
 
             console.log(
               `Cube query returned "Continue wait", retrying in ${delay}ms (attempt ${nextRetryCount}/${retryConfig.maxRetries})`
             );
 
+            retryCountRef.current = nextRetryCount;
             setRetryCount(nextRetryCount);
 
             retryTimeoutRef.current = setTimeout(() => {
@@ -198,12 +214,18 @@ export const useCubeQuery = (
             );
             setData([]);
             setPreviousPeriodData([]);
+            retryCountRef.current = 0;
+            setRetryCount(0);
+            isRetryingRef.current = false;
+            setIsRetrying(false);
             return;
           }
         }
 
         // Success - reset retry state
+        retryCountRef.current = 0;
         setRetryCount(0);
+        isRetryingRef.current = false;
         setIsRetrying(false);
         clearRetryTimeout();
 
@@ -222,15 +244,20 @@ export const useCubeQuery = (
         console.error("Cube query failed:", err);
 
         // Check if we should retry this error
-        if (shouldRetryForError(err) && retryCount < retryConfig.maxRetries) {
-          const nextRetryCount = retryCount + 1;
+        if (
+          shouldRetryForError(err) &&
+          retryCountRef.current < retryConfig.maxRetries
+        ) {
+          const nextRetryCount = retryCountRef.current + 1;
           const delay = calculateRetryDelay(nextRetryCount - 1);
 
           console.log(
             `Cube query failed, retrying in ${delay}ms (attempt ${nextRetryCount}/${retryConfig.maxRetries})`
           );
 
+          retryCountRef.current = nextRetryCount;
           setRetryCount(nextRetryCount);
+          isRetryingRef.current = true;
           setIsRetrying(true);
 
           retryTimeoutRef.current = setTimeout(() => {
@@ -245,12 +272,14 @@ export const useCubeQuery = (
           );
           setData([]);
           setPreviousPeriodData([]);
+          retryCountRef.current = 0;
           setRetryCount(0);
+          isRetryingRef.current = false;
           setIsRetrying(false);
           clearRetryTimeout();
         }
       } finally {
-        if (!isRetrying) {
+        if (!isRetryingRef.current) {
           setLoading(false);
         }
       }
@@ -260,11 +289,10 @@ export const useCubeQuery = (
       chartType,
       enabled,
       dependencies,
-      retryCount,
       retryConfig,
-      isRetrying,
+      calculateRetryDelay,
     ]
-  ); // Include retry state in dependencies
+  ); // retryCount and isRetrying removed from dependencies as we use refs
 
   useEffect(() => {
     if (queryConfig && enabled) {
@@ -272,22 +300,26 @@ export const useCubeQuery = (
     }
   }, [queryConfig, chartType, enabled, executeQuery, dependencies]); // Include dependencies in useEffect
 
-  const refetch = () => {
+  const refetch = (bypassCache: boolean = false) => {
     // Clear any pending retries
     clearRetryTimeout();
     // Reset retry state
+    retryCountRef.current = 0;
     setRetryCount(0);
+    isRetryingRef.current = false;
     setIsRetrying(false);
     // Reset the query key to force re-execution
     queryKeyRef.current = "";
-    executeQuery();
+    executeQuery(bypassCache);
   };
 
   const resetQueryKey = () => {
     // Clear any pending retries
     clearRetryTimeout();
     // Reset retry state
+    retryCountRef.current = 0;
     setRetryCount(0);
+    isRetryingRef.current = false;
     setIsRetrying(false);
     // Reset the query key to force re-execution on next render
     queryKeyRef.current = "";

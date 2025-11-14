@@ -7,6 +7,7 @@ interface AccountData {
   full_name: string;
   profile_image_url: string | null;
   roles?: string[];
+  username?: string;
 
   // Add other account fields as needed
 }

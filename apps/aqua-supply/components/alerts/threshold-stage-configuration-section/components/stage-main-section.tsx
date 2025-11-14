@@ -27,14 +27,12 @@ const StageMainSection = memo(({ stage }: StageMainSectionProps) => {
         {stage.description}
       </p>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 sm:grid-cols-1 gap-4 mb-6">
         {stage.fields.map((field) => {
-          console.log("field", field);
-
           return (
             <div
               key={field.id}
-              className={`${field.id.includes("sku") || field.id.includes("species") ? "col-span-2" : "col-span-1"}`}
+              className={`${field.id.includes("sku") || field.id.includes("species") ? "col-span-1 md:col-span-2" : "col-span-1"}`}
             >
               <FieldRenderer
                 field={field}

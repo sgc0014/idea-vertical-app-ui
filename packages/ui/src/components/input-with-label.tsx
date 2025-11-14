@@ -105,7 +105,7 @@ const InputWithLabel = ({
         return (
           <NumberInput
             placeholder={placeholder}
-            className={className}
+            className={className + " bg-background-second"}
             required={isRequired}
             value={value}
             onChange={onChange}

@@ -19,14 +19,18 @@ const NumberInput = ({
   required,
   value = 0,
   step = 1,
-  min = -Infinity,
+  min = 0,
   max = Infinity,
   onChange,
 }: NumberInputProps) => {
-  const clamp = (val: number) => Math.min(Math.max(val, min), max);
+  const effectiveMin = Math.max(0, min);
+  const effectiveStep = Math.max(1, Math.floor(step));
+  const clamp = (val: number) =>
+    Math.min(Math.max(Math.floor(val), effectiveMin), max);
+  const normalizedValue = clamp(value);
   const handleValueChange = (newValue: number) => {
     if (typeof newValue === "number" && !isNaN(newValue)) {
-      onChange?.(clamp(Number(newValue.toFixed(2))));
+      onChange?.(clamp(newValue));
     }
   };
 
@@ -41,10 +45,8 @@ const NumberInput = ({
               .nextElementSibling as HTMLInputElement;
             if (input) {
               const currentValue = parseFloat(input.value) || 0;
-              const rounded =
-                Math.round((currentValue + Number.EPSILON) * 100) / 100;
-              const newValue = clamp(rounded - step);
-              input.value = newValue.toFixed(2).toString();
+              const newValue = clamp(currentValue - effectiveStep);
+              input.value = newValue.toString();
               input.dispatchEvent(new Event("change", { bubbles: true }));
               handleValueChange(newValue);
             }
@@ -60,11 +62,14 @@ const NumberInput = ({
             className || ""
           }`}
           required={required}
-          value={value}
+          value={normalizedValue}
           min={min}
           max={max}
-          step={step}
-          onChange={(e) => handleValueChange(parseFloat(e.target.value) || 0)}
+          step={effectiveStep}
+          onChange={(e) => {
+            const parsed = Number.parseInt(e.target.value, 10);
+            handleValueChange(Number.isNaN(parsed) ? effectiveMin : parsed);
+          }}
         />
         <button
           type="button"
@@ -74,10 +79,8 @@ const NumberInput = ({
               .previousElementSibling as HTMLInputElement;
             if (input) {
               const currentValue = parseFloat(input.value) || 0;
-              const rounded =
-                Math.round((currentValue + Number.EPSILON) * 100) / 100;
-              const newValue = clamp(rounded + step);
-              input.value = newValue.toFixed(2).toString();
+              const newValue = clamp(currentValue + effectiveStep);
+              input.value = newValue.toString();
               input.dispatchEvent(new Event("change", { bubbles: true }));
               handleValueChange(newValue);
             }

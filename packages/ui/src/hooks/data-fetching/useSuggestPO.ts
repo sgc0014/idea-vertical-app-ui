@@ -45,6 +45,8 @@ export interface SearchPOResponse {
       ready_date: string;
       status: string;
       species: string;
+      po_start_date: string;
+      po_end_date: string;
     }>;
   };
   error?: string;

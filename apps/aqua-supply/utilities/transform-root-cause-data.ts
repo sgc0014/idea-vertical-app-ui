@@ -1,5 +1,5 @@
 import { Alert } from "@/contexts/alert-context";
-import { formatDateTime } from "@/lib/utils";
+import { format } from "date-fns";
 
 export interface AnomalyData {
   "ANOMALY_NUMBER.id": string;
@@ -36,8 +36,11 @@ export function transformAnomalyToAlert(anomalyData: AnomalyData): Alert {
   const acknowledged = anomalyData["ANOMALY_NUMBER.status"] === "ACKNOWLEDGED";
 
   // Use "Recent" as time (matching the working pattern)
-  const time =
-    formatDateTime(anomalyData["ANOMALY_NUMBER.updated_at"]) ?? "Recent";
+  const utcDate = new Date(anomalyData["ANOMALY_NUMBER.updated_at"] + "Z");
+
+  const formatted = format(utcDate, "MMM d, yyyy, h:mm a");
+
+  const time = formatted;
 
   return {
     id,

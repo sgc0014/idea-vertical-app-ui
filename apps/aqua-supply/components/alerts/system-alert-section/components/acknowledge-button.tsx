@@ -8,6 +8,7 @@ interface AcknowledgeButtonProps {
   isUpdatingStatus: boolean;
   onAcknowledge: (alert: Alert, status: AlertStatusFilter) => void;
   className?: string;
+  isCollapsed?: boolean;
 }
 
 export default function AcknowledgeButton({
@@ -15,6 +16,7 @@ export default function AcknowledgeButton({
   isUpdatingStatus,
   onAcknowledge,
   className = "",
+  isCollapsed = false,
 }: AcknowledgeButtonProps) {
   const isAcknowledged = alert?.status?.toLowerCase() === "acknowledged";
   if (isAcknowledged) {
@@ -24,11 +26,11 @@ export default function AcknowledgeButton({
           size="sm"
           disabled={isUpdatingStatus}
           onClick={() => onAcknowledge(alert, "active" as AlertStatusFilter)}
-          className={`h-8 px-3 ${className}`}
+          className={` px-3 text-xs ${className}`}
           variant="outline"
         >
           <UserCheck className="h-3 w-3 mr-1" />
-          Acknowledged
+          {isCollapsed ? '' :'Acknowledged'}
         </Button>
       </Tooltip>
     );
@@ -42,10 +44,10 @@ export default function AcknowledgeButton({
         onClick={() =>
           onAcknowledge(alert, "acknowledged" as AlertStatusFilter)
         }
-        className={`h-8 px-3 bg-primary hover:bg-primary-lighter text-white ${className}`}
+        className={` px-3 text-xs bg-primary hover:bg-primary-lighter text-white ${className}`}
       >
         <User className="h-3 w-3 mr-1" />
-        Acknowledge
+        {isCollapsed ? '' :'Acknowledge'}
       </Button>
     </Tooltip>
   );

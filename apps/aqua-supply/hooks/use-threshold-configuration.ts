@@ -1,10 +1,17 @@
-import { RowOp, useAlert } from "@/contexts/alert-context";
+import {
+  RowOp,
+  useAlert,
+  GradingStage,
+  CookingStage,
+  PackingStage,
+  SoakingStage,
+} from "@/contexts/alert-context";
 import {
   Stage,
   useValidateThresholdEntry,
 } from "@/hooks/data-fetching/useAlerts";
 import { validateField } from "@/utilities/alert-utils";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState, useEffect, useRef } from "react";
 import { toast } from "@/hooks/use-toast";
 
 export const useThresholdConfiguration = () => {
@@ -34,7 +41,8 @@ export const useThresholdConfiguration = () => {
     stageThresholdConfig?.stages.forEach((stage) => {
       initial[stage.id] = {};
       stage.fields.forEach((f) => {
-        initial[stage.id][f.id] = f.default ?? "";
+        initial[stage.id][f.id] =
+          f.default ?? (f.inputType === "number" ? 0 : "");
       });
     });
     return initial;
@@ -47,7 +55,7 @@ export const useThresholdConfiguration = () => {
     Record<string, Record<string, string>>
   >({});
 
-  // Get list for specific stage
+  // Get list for specific stage (must be defined before useEffects that use it)
   const listForStage = useCallback(
     (stageId: string) => {
       switch (stageId) {
@@ -69,6 +77,140 @@ export const useThresholdConfiguration = () => {
       thresholdPackingStage,
       thresholdSoakingStage,
     ]
+  );
+
+  // Track original state for change detection
+  const originalStageMainRef = useRef<Record<string, Record<string, any>>>({});
+  const originalEntriesRef = useRef<
+    Record<
+      string,
+      Array<GradingStage | CookingStage | PackingStage | SoakingStage>
+    >
+  >({});
+
+  // Initialize original state when data is first loaded
+  useEffect(() => {
+    if (stageThresholdConfig?.stages) {
+      // Store original stageMain state
+      const initial: Record<string, Record<string, any>> = {};
+      stageThresholdConfig.stages.forEach((stage) => {
+        initial[stage.id] = {};
+        stage.fields.forEach((f) => {
+          initial[stage.id][f.id] = f.default ?? "";
+        });
+      });
+      originalStageMainRef.current = JSON.parse(JSON.stringify(initial));
+    }
+  }, [stageThresholdConfig?.stages]);
+
+  // Track original entries when they're loaded (initialize once when data arrives)
+  useEffect(() => {
+    if (stageThresholdConfig?.stages) {
+      stageThresholdConfig.stages.forEach((stage) => {
+        const entries = listForStage(stage.id);
+        // Only initialize original state if we haven't set it yet
+        if (!originalEntriesRef.current[stage.id] && entries) {
+          // Deep clone to avoid reference issues, filter out entries with operations
+          const cleanEntries = entries.filter(
+            (e: any) => !e.operation && !e.id?.toString().includes("temp_id")
+          );
+          // Store original state (even if empty)
+          originalEntriesRef.current[stage.id] = JSON.parse(
+            JSON.stringify(cleanEntries)
+          );
+        }
+      });
+    }
+  }, [
+    thresholdGradingStage,
+    thresholdCookingStage,
+    thresholdPackingStage,
+    thresholdSoakingStage,
+    stageThresholdConfig?.stages,
+    listForStage,
+  ]);
+
+  // Check if there are changes for a specific stage
+  const hasChanges = useCallback(
+    (stageId: string): boolean => {
+      // Check if stageMain has changed
+      const originalMain = originalStageMainRef.current[stageId] || {};
+      const currentMain = stageMain[stageId] || {};
+
+      // Compare stageMain fields
+      const mainChanged =
+        Object.keys(currentMain).some(
+          (key) => originalMain[key] !== currentMain[key]
+        ) ||
+        Object.keys(originalMain).some(
+          (key) => originalMain[key] !== currentMain[key]
+        );
+
+      if (mainChanged) return true;
+
+      // Check if entries have changed
+      const originalEntries =
+        originalEntriesRef.current[stageId]?.map((e) => {
+          const { operation, ...rest } = e as any;
+          return rest;
+        }) || [];
+      const currentEntries = listForStage(stageId) || [];
+
+      // Check for new entries (temp_id entries)
+      const hasNewEntries = currentEntries.some((e: any) =>
+        e.id?.toString().includes("temp_id")
+      );
+      if (hasNewEntries) return true;
+
+      // Check for deleted entries
+      const hasDeletedEntries = currentEntries.some(
+        (e: any) => e.operation === RowOp.Delete
+      );
+      if (hasDeletedEntries) return true;
+
+      // Check for updated entries
+      const hasUpdatedEntries = currentEntries.some((current: any) => {
+        if (current.id?.toString().includes("temp_id")) return false;
+        if (current.operation === RowOp.Delete) return false;
+
+        const original = originalEntries.find((o: any) => o.id === current.id);
+        if (!original) return false;
+
+        // Compare all fields except operation
+        const { operation: _, ...currentWithoutOp } = current;
+        const originalWithoutOp = original;
+
+        return (
+          JSON.stringify(currentWithoutOp) !== JSON.stringify(originalWithoutOp)
+        );
+      });
+
+      return hasUpdatedEntries;
+    },
+    [stageMain, listForStage]
+  );
+
+  // Reset original state after save (to be called after successful save)
+  const resetOriginalState = useCallback(
+    (stageId: string) => {
+      // Reset stageMain to current values
+      originalStageMainRef.current[stageId] = JSON.parse(
+        JSON.stringify(stageMain[stageId] || {})
+      );
+
+      // Reset entries to current values (excluding temp entries and deleted entries)
+      const currentEntries = listForStage(stageId) || [];
+      originalEntriesRef.current[stageId] = JSON.parse(
+        JSON.stringify(
+          currentEntries.filter(
+            (e: any) =>
+              !e.id?.toString().includes("temp_id") &&
+              e.operation !== RowOp.Delete
+          )
+        )
+      );
+    },
+    [stageMain, listForStage]
   );
 
   // Handle field changes - optimized to prevent unnecessary state updates
@@ -271,6 +413,28 @@ export const useThresholdConfiguration = () => {
             variant: "default",
           });
         } else {
+          // STATIC LOGIC: Prevent duplicate temp entries with same values for grading
+          const hasDuplicateTempEntry = entries.find((entry: any) => {
+            if (
+              stageId.includes("grading") &&
+              entry?.grading_count === itemToValidate?.grading_count &&
+              entry?.species_name === itemToValidate?.species_name
+            ) {
+              return true;
+            }
+            return false;
+          });
+
+          if (hasDuplicateTempEntry) {
+            toast({
+              title: "Duplicate Entry",
+              description:
+                "A temporary entry with the same values already exists.",
+              variant: "destructive",
+            });
+            return;
+          }
+
           // Add new entry with temp_id if not found
           const genericNewItemWithId: any = {
             ...itemToValidate,
@@ -354,5 +518,7 @@ export const useThresholdConfiguration = () => {
     removeDynamicEntry,
     listForStage,
     isValidationLoading: validateThresholdEntry.isPending,
+    hasChanges,
+    resetOriginalState,
   };
 };

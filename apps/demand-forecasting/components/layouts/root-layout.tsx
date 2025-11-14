@@ -1,21 +1,21 @@
+"use client";
+
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/toaster";
-import { Inter } from "next/font/google";
 import { AuthProvider } from "@/contexts/oauth-context";
 import { ForecastProvider } from "@/contexts/forecast-context";
-import { usePathname } from "next/navigation";
-
-const inter = Inter({ subsets: ["latin", "latin-ext"] });
+import { useRouter } from "next/router";
+import { AlertProvider } from "@/contexts/alert-context";
 
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const pathname = usePathname();
-  const isAuth = pathname?.startsWith("/auth");
+  const router = useRouter();
+  const isAuth = router.pathname?.startsWith("/auth");
   return (
-    <div className={`${inter.className} antialiased`}>
+    <div className="antialiased">
       <ThemeProvider
         attribute="class"
         defaultTheme="light"
@@ -29,7 +29,9 @@ export default function RootLayout({
           </>
         ) : (
           <AuthProvider>
-            <ForecastProvider>{children}</ForecastProvider>
+            <AlertProvider>
+              <ForecastProvider>{children}</ForecastProvider>
+            </AlertProvider>
             <Toaster />
           </AuthProvider>
         )}

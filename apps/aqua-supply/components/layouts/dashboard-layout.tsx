@@ -17,7 +17,7 @@ export default function DashboardLayout({
         <div className="sticky top-0 z-50 bg-background border-b border-border">
           <DashboardHeader />
         </div>
-        <div className="bg-background p-8 min-h-0">
+        <div className="bg-background md:p-8 p-4 min-h-0">
           <div
             className={cn(
               "h-full flex w-full",

@@ -1,4 +1,5 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useState, useRef } from "react";
+import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils";
 import {
   FilterPanel,
@@ -7,6 +8,7 @@ import {
 import { getIconComponent, IconConfig } from "@workspace/ui/lib/icon-mapper";
 
 export interface NumberChartConfig {
+  description?: string;
   // Display configuration
   title?: string;
   subtitle?: string;
@@ -111,7 +113,97 @@ export interface NumberChartConfig {
       staticData?: any;
     }>;
   };
+
+  // Tooltip configuration
+  tooltip?: {
+    enabled?: boolean;
+    message: string;
+    side?: "top" | "right" | "bottom" | "left";
+  };
 }
+
+// Custom tooltip component that positions below the card with slight overlap
+const CardTooltip: React.FC<{
+  children: React.ReactNode;
+  message?: string;
+  show?: boolean;
+}> = ({ children, message, show = false }) => {
+  const [isHovered, setIsHovered] = useState(false);
+  const shouldShow = show && message && isHovered;
+
+  return (
+    <div className="relative">
+      <div
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={() => setIsHovered(false)}
+      >
+        {children}
+      </div>
+      {shouldShow && (
+        <div className="absolute top-full -mt-2 left-0 right-0 z-50 flex justify-center">
+          <div className="bg-gray-300 text-black text-xs px-3 py-2 rounded-md shadow-lg whitespace-nowrap max-w-xs text-center">
+            {message}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// Tooltip specifically for the icon hover to show subtitle (uses portal to avoid clipping)
+const IconHoverTooltip: React.FC<
+  { message?: string } & {
+    children: React.ReactNode;
+  }
+> = ({ message, children }) => {
+  const [visible, setVisible] = useState(false);
+  const [position, setPosition] = useState<{ top: number; left: number }>({
+    top: 0,
+    left: 0,
+  });
+  const triggerRef = useRef<HTMLDivElement>(null);
+
+  if (!message) return <>{children}</>;
+
+  const handleEnter = () => {
+    if (!triggerRef.current) return;
+    const rect = triggerRef.current.getBoundingClientRect();
+    setPosition({ top: rect.bottom + 8, left: rect.left + rect.width / 2 });
+    setVisible(true);
+  };
+
+  const handleLeave = () => setVisible(false);
+
+  return (
+    <>
+      <div
+        ref={triggerRef}
+        onMouseEnter={handleEnter}
+        onMouseLeave={handleLeave}
+        className="relative inline-flex items-center"
+      >
+        {children}
+      </div>
+      {visible &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            className="fixed z-[9999] pointer-events-none"
+            style={{
+              top: position.top,
+              left: position.left,
+              transform: "translateX(-50%)",
+            }}
+          >
+            <div className="bg-gray-800 text-white text-xs px-2 py-1 rounded shadow-md whitespace-nowrap max-w-xs">
+              {message}
+            </div>
+          </div>,
+          document.body
+        )}
+    </>
+  );
+};
 
 export interface DynamicNumberChartProps {
   data: number;
@@ -157,6 +249,8 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
   onDrilldown,
 }) => {
   // Check if drilldown is enabled and has actual configuration
+  const description =
+    (config.tooltip?.enabled !== false && config.tooltip?.message) || "";
   const hasDrilldown =
     config.drilldownConfig?.enabled && config.drilldownConfig;
   // Only show cursor pointer when there's an actual drilldown configuration
@@ -321,7 +415,10 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
     <>
       {config.filters && config.filters.length > 0 ? (
         // With filters - use container structure like lifecycle chart
-        <div className={cn("w-full overflow-visible", className)} style={style}>
+        <div
+          className={cn("w-full  overflow-visible", className)}
+          style={style}
+        >
           {/* Container with background */}
           <div
             className="bg-background rounded-lg p-4 relative overflow-visible border"
@@ -357,270 +454,250 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
             </div>
 
             {/* Number card container */}
-            <div
-              className={cn(
-                "relative rounded-lg border transition-all duration-200 hover:shadow-custom overflow-hidden w-full p-4",
-                sizeClasses[finalConfig.size || "md"].container,
-                alignmentClasses[finalConfig.alignment || "center"],
-                fontWeightClasses[finalConfig.fontWeight || "semibold"],
-                isClickable && "cursor-pointer"
-              )}
-              style={{
-                backgroundColor: finalConfig.backgroundColor || undefined,
-                borderColor: finalConfig.borderColor || "hsl(var(--border))",
-                borderWidth: "1px",
-                borderRadius: `${finalConfig.borderRadius || 8}px`,
-                padding: finalConfig.padding,
-                margin: finalConfig.margin,
-                width: finalConfig.width,
-                height: finalConfig.height,
-                color: finalConfig.color || undefined,
-                ...animationStyles,
-              }}
-              onClick={handleChartClick}
-              title={
-                hasDrilldown ? "Click to view drilled down view" : undefined
+            <CardTooltip
+              message={
+                description ||
+                (hasDrilldown ? "Click to view drilled down view" : undefined)
               }
+              show={!!(description || hasDrilldown)}
             >
-              {/* Main container with flex column to enable bottom positioning */}
-              <div className="flex flex-col h-full">
-                {/* Main Value and Icon Row - Top */}
-                <div className="flex items-center justify-between mb-3">
-                  <div
-                    className={cn(
-                      "leading-tight text-gray-900 dark:text-gray-100 font-bold",
-                      !finalConfig.valueFontSize &&
-                        sizeClasses[finalConfig.size || "md"].value,
-                      onValueClick && "cursor-pointer hover:opacity-80"
-                    )}
-                    style={{
-                      fontSize: finalConfig.valueFontSize || undefined,
-                    }}
-                  >
-                    {loading ? (
-                      <div className="flex items-center justify-center">
-                        <div className="animate-pulse bg-muted rounded h-16 w-32"></div>
-                      </div>
-                    ) : (
-                      <>
-                        {formattedValue.value}
-                        {formattedValue.unit && (
-                          <span className="text-gray-600 ml-1">
-                            {formattedValue.unit}
-                          </span>
-                        )}
-                      </>
-                    )}
-                  </div>
-
-                  {/* Icon aligned with main value */}
-                  {finalConfig.icon && finalConfig.icon.name && (
-                    <div className="flex-shrink-0">
-                      {(() => {
-                        const IconComponent = getIconComponent(
-                          finalConfig.icon.name
-                        );
-                        if (!IconComponent) return null;
-
-                        return (
-                          <IconComponent
-                            size={finalConfig.icon.size || 20}
-                            className={cn(
-                              "text-gray-400 dark:text-gray-500",
-                              finalConfig.icon.color &&
-                                `text-[${finalConfig.icon.color}]`
-                            )}
-                          />
-                        );
-                      })()}
-                    </div>
-                  )}
-                </div>
-
-                {/* Spacer to push title and subtitle to bottom */}
-                <div className="flex-1" />
-
-                {/* Title and Subtitle - Bottom */}
-                <div className="mt-auto">
-                  {/* Title */}
-                  {finalConfig.title && (
+              <div
+                className={cn(
+                  "relative z-10 hover:z-50 rounded-lg border transition-all duration-200 hover:shadow-custom overflow-visible w-full p-4",
+                  sizeClasses[finalConfig.size || "md"].container,
+                  alignmentClasses[finalConfig.alignment || "center"],
+                  fontWeightClasses[finalConfig.fontWeight || "semibold"],
+                  isClickable && "cursor-pointer"
+                )}
+                style={{
+                  backgroundColor: finalConfig.backgroundColor || undefined,
+                  borderColor: finalConfig.borderColor || "hsl(var(--border))",
+                  borderWidth: "1px",
+                  borderRadius: `${finalConfig.borderRadius || 8}px`,
+                  padding: finalConfig.padding,
+                  margin: finalConfig.margin,
+                  width: finalConfig.width,
+                  height: finalConfig.height,
+                  color: finalConfig.color || undefined,
+                  ...animationStyles,
+                }}
+                onClick={handleChartClick}
+              >
+                {/* Main container with flex column to enable bottom positioning */}
+                <div className="flex flex-col h-full">
+                  {/* Main Value and Icon Row - Top */}
+                  <div className="flex items-center justify-between mb-2">
                     <div
                       className={cn(
-                        "text-gray-900 dark:text-gray-100 mb-2",
-                        !finalConfig.titleFontSize &&
-                          sizeClasses[finalConfig.size || "md"].title
+                        "leading-tight text-gray-900 dark:text-gray-100 font-bold",
+                        !finalConfig.valueFontSize &&
+                          sizeClasses[finalConfig.size || "md"].value,
+                        onValueClick && "cursor-pointer hover:opacity-80"
                       )}
                       style={{
-                        fontSize: finalConfig.titleFontSize || undefined,
-                      }}
-                    >
-                      {finalConfig.title}
-                    </div>
-                  )}
-
-                  {/* Subtitle */}
-                  {finalConfig.subtitle && (
-                    <div
-                      className={cn(
-                        "text-gray-600 dark:text-gray-400 font-normal",
-                        !finalConfig.subtitleFontSize &&
-                          sizeClasses[finalConfig.size || "md"].subtitle
-                      )}
-                      style={{
-                        fontSize: finalConfig.subtitleFontSize || undefined,
+                        fontSize: finalConfig.valueFontSize || undefined,
                       }}
                     >
                       {loading ? (
-                        <div className="animate-pulse bg-muted rounded h-3 w-24"></div>
+                        <div className="flex items-center justify-center">
+                          <div className="animate-pulse bg-muted rounded h-16 w-32"></div>
+                        </div>
                       ) : (
-                        finalConfig.subtitle
+                        <>
+                          {formattedValue.value}
+                          {formattedValue.unit && (
+                            <span className="text-gray-600 ml-1">
+                              {formattedValue.unit}
+                            </span>
+                          )}
+                        </>
                       )}
                     </div>
-                  )}
 
-                  {/* Trend Indicator */}
-                  {finalConfig.showTrend &&
-                    finalConfig.trendValue !== undefined && (
-                      <div className="mt-2">
-                        <TrendIndicator />
+                    {/* Icon aligned with main value */}
+                    {finalConfig.icon && finalConfig.icon.name && (
+                      <div className="flex-shrink-0">
+                        {(() => {
+                          const IconComponent = getIconComponent(
+                            finalConfig.icon.name
+                          );
+                          if (!IconComponent) return null;
+
+                          return (
+                            <IconHoverTooltip message={finalConfig.subtitle}>
+                              <IconComponent
+                                size={finalConfig.icon.size || 20}
+                                className={cn(
+                                  "text-gray-400 dark:text-gray-500",
+                                  finalConfig.icon.color &&
+                                    `text-[${finalConfig.icon.color}]`
+                                )}
+                              />
+                            </IconHoverTooltip>
+                          );
+                        })()}
                       </div>
                     )}
+                  </div>
+
+                  {/* Spacer to push title and subtitle to bottom */}
+                  <div className="flex-1" />
+
+                  {/* Title and Subtitle - Bottom */}
+                  <div className="mt-auto">
+                    {/* Title */}
+                    {finalConfig.title && (
+                      <div
+                        className={cn(
+                          "text-gray-900 dark:text-gray-100 mb-2",
+                          !finalConfig.titleFontSize &&
+                            sizeClasses[finalConfig.size || "md"].title
+                        )}
+                        style={{
+                          fontSize: finalConfig.titleFontSize || undefined,
+                        }}
+                      >
+                        {finalConfig.title}
+                      </div>
+                    )}
+
+                    {/* Subtitle hidden from card; shown on icon hover */}
+
+                    {/* Trend Indicator */}
+                    {finalConfig.showTrend &&
+                      finalConfig.trendValue !== undefined && (
+                        <div className="mt-2">
+                          <TrendIndicator />
+                        </div>
+                      )}
+                  </div>
                 </div>
               </div>
-            </div>
+            </CardTooltip>
           </div>
         </div>
       ) : (
         // Without filters - render number card directly
-        <div
-          className={cn(
-            "relative rounded-lg border bg-background-second transition-all duration-200 hover:shadow-custom overflow-hidden w-full p-4",
-            sizeClasses[finalConfig.size || "md"].container,
-            alignmentClasses[finalConfig.alignment || "center"],
-            fontWeightClasses[finalConfig.fontWeight || "semibold"],
-            isClickable && "cursor-pointer",
-            className
-          )}
-          style={{
-            borderColor: finalConfig.borderColor || "hsl(var(--border))",
-            borderWidth: "1px",
-            borderRadius: `${finalConfig.borderRadius || 8}px`,
-            padding: finalConfig.padding,
-            margin: finalConfig.margin,
-            width: finalConfig.width,
-            height: finalConfig.height,
-            color: finalConfig.color || undefined,
-            ...animationStyles,
-            ...style,
-          }}
-          onClick={handleChartClick}
-          title={hasDrilldown ? "Click to view drilled down view" : undefined}
+        <CardTooltip
+          message={
+            description ||
+            (hasDrilldown ? "Click to view drilled down view" : undefined)
+          }
+          show={!!(description || hasDrilldown)}
         >
-          {/* Main container with flex column to enable bottom positioning */}
-          <div className="flex flex-col h-full">
-            {/* Main Value and Icon Row - Top */}
-            <div className="flex items-center justify-between mb-3">
-              <div
-                className={cn(
-                  "leading-tight text-text font-bold",
-                  !finalConfig.valueFontSize &&
-                    sizeClasses[finalConfig.size || "md"].value,
-                  onValueClick && "cursor-pointer hover:opacity-80"
-                )}
-                style={{
-                  fontSize: finalConfig.valueFontSize || undefined,
-                }}
-              >
-                {loading ? (
-                  <div className="flex items-center justify-center">
-                    <div className="animate-pulse bg-muted rounded h-16 w-32"></div>
-                  </div>
-                ) : (
-                  <>
-                    {formattedValue.value}
-                    {formattedValue.unit && (
-                      <span className="text-gray-600 dark:text-gray-500 ml-1">
-                        {formattedValue.unit}
-                      </span>
-                    )}
-                  </>
-                )}
-              </div>
-
-              {/* Icon aligned with main value */}
-              {finalConfig.icon && finalConfig.icon.name && (
-                <div className="flex-shrink-0">
-                  {(() => {
-                    const IconComponent = getIconComponent(
-                      finalConfig.icon.name
-                    );
-                    if (!IconComponent) return null;
-
-                    return (
-                      <IconComponent
-                        size={finalConfig.icon.size || 20}
-                        className={cn(
-                          finalConfig.icon.color &&
-                            `text-[${finalConfig.icon.color}]`
-                        )}
-                      />
-                    );
-                  })()}
-                </div>
-              )}
-            </div>
-
-            {/* Spacer to push title and subtitle to bottom */}
-            <div className="flex-1" />
-
-            {/* Title and Subtitle - Bottom */}
-            <div className="mt-auto">
-              {/* Title */}
-              {finalConfig.title && (
+          <div
+            className={cn(
+              "relative min-h-[157px] z-10 hover:z-50 rounded-lg border bg-background-second transition-all duration-200 hover:shadow-custom overflow-visible w-full p-4",
+              sizeClasses[finalConfig.size || "md"].container,
+              alignmentClasses[finalConfig.alignment || "center"],
+              fontWeightClasses[finalConfig.fontWeight || "semibold"],
+              isClickable && "cursor-pointer",
+              className
+            )}
+            style={{
+              borderColor: finalConfig.borderColor || "hsl(var(--border))",
+              borderWidth: "1px",
+              borderRadius: `${finalConfig.borderRadius || 8}px`,
+              padding: finalConfig.padding,
+              margin: finalConfig.margin,
+              width: finalConfig.width,
+              height: finalConfig.height,
+              color: finalConfig.color || undefined,
+              ...animationStyles,
+              ...style,
+            }}
+            onClick={handleChartClick}
+          >
+            {/* Main container with flex column to enable bottom positioning */}
+            <div className="flex flex-col h-full">
+              {/* Main Value and Icon Row - Top */}
+              <div className="flex items-center justify-between mb-2">
                 <div
                   className={cn(
-                    "text-text mb-2",
-                    !finalConfig.titleFontSize &&
-                      sizeClasses[finalConfig.size || "md"].title
+                    "leading-tight text-text font-bold",
+                    !finalConfig.valueFontSize &&
+                      sizeClasses[finalConfig.size || "md"].value,
+                    onValueClick && "cursor-pointer hover:opacity-80"
                   )}
                   style={{
-                    fontSize: finalConfig.titleFontSize || undefined,
-                  }}
-                >
-                  {finalConfig.title}
-                </div>
-              )}
-
-              {/* Subtitle */}
-              {finalConfig.subtitle && (
-                <div
-                  className={cn(
-                    "text-gray-600 dark:text-gray-400 font-normal",
-                    !finalConfig.subtitleFontSize &&
-                      sizeClasses[finalConfig.size || "md"].subtitle
-                  )}
-                  style={{
-                    fontSize: finalConfig.subtitleFontSize || undefined,
+                    fontSize: finalConfig.valueFontSize || undefined,
                   }}
                 >
                   {loading ? (
-                    <div className="animate-pulse bg-muted rounded h-3 w-24"></div>
+                    <div className="flex items-center justify-center">
+                      <div className="animate-pulse bg-muted rounded h-16 w-32"></div>
+                    </div>
                   ) : (
-                    finalConfig.subtitle
+                    <>
+                      {formattedValue.value}
+                      {formattedValue.unit && (
+                        <span className="text-gray-600 dark:text-gray-500 ml-1">
+                          {formattedValue.unit}
+                        </span>
+                      )}
+                    </>
                   )}
                 </div>
-              )}
 
-              {/* Trend Indicator */}
-              {finalConfig.showTrend &&
-                finalConfig.trendValue !== undefined && (
-                  <div className="mt-2">
-                    <TrendIndicator />
+                {/* Icon aligned with main value */}
+                {finalConfig.icon && finalConfig.icon.name && (
+                  <div className="flex-shrink-0">
+                    {(() => {
+                      const IconComponent = getIconComponent(
+                        finalConfig.icon.name
+                      );
+                      if (!IconComponent) return null;
+
+                      return (
+                        <IconHoverTooltip message={finalConfig.subtitle}>
+                          <IconComponent
+                            size={finalConfig.icon.size || 20}
+                            className={cn(
+                              finalConfig.icon.color &&
+                                `text-[${finalConfig.icon.color}]`
+                            )}
+                          />
+                        </IconHoverTooltip>
+                      );
+                    })()}
                   </div>
                 )}
+              </div>
+
+              {/* Spacer to push title and subtitle to bottom */}
+              <div className="flex-1" />
+
+              {/* Title and Subtitle - Bottom */}
+              <div className="mt-auto max-h-[77px] overflow-auto">
+                {/* Title */}
+                {finalConfig.title && (
+                  <div
+                    className={cn(
+                      "text-text mb-2",
+                      !finalConfig.titleFontSize &&
+                        sizeClasses[finalConfig.size || "md"].title
+                    )}
+                    style={{
+                      fontSize: finalConfig.titleFontSize || undefined,
+                    }}
+                  >
+                    {finalConfig.title}
+                  </div>
+                )}
+
+                {/* Subtitle hidden from card; shown on icon hover */}
+
+                {/* Trend Indicator */}
+                {finalConfig.showTrend &&
+                  finalConfig.trendValue !== undefined && (
+                    <div className="mt-2">
+                      <TrendIndicator />
+                    </div>
+                  )}
+              </div>
             </div>
           </div>
-        </div>
+        </CardTooltip>
       )}
 
       {/* Animation keyframes */}

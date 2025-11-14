@@ -9,6 +9,7 @@ import {
   Moon,
   Settings,
   Sun,
+  Ticket,
 } from "lucide-react";
 import { useTheme } from "next-themes";
 import Link from "next/link";
@@ -24,6 +25,27 @@ import {
   DropdownMenuTrigger,
 } from "../ui/dropdown-menu";
 import { Tooltip } from "../ui/tooltip";
+import { format } from "date-fns";
+
+const buildSupportEmailTemplate = (
+  applicationName: string,
+  username: string,
+  requestedDate: string
+) =>
+  `mailto:support@ideaboxai.com?subject=${encodeURIComponent(
+    `Support Request - ${applicationName} | [Issue Summary]`
+  )}&body=${encodeURIComponent(
+    [
+      "Issue Summary:",
+      "\t[Please Enter a Short summary of the issue]",
+      "",
+      "Description / Details:",
+      "\t[Please Enter a Detailed description of the issue - e.g., steps to reproduce, expected vs actual behavior, screenshots, etc.]",
+      "",
+      `Username - ${username}`,
+      `Requested Date - ${requestedDate}`,
+    ].join("\n")
+  )}`;
 
 // Types
 interface NavigationItem {
@@ -112,6 +134,29 @@ const UserDropdown: React.FC = () => {
     setUserDetails(user);
   }, []);
 
+  const requestedDate = React.useMemo(
+    () => format(new Date(), "dd MMM yyyy HH:mm"),
+    []
+  );
+
+  const applicationName = React.useMemo(() => {
+    if (
+      typeof window !== "undefined" &&
+      window?.location?.hostname?.includes("demand")
+    ) {
+      return "Demand Forecasting";
+    }
+    return "Aqua Supply Chain";
+  }, []);
+
+  const username =
+    accountData?.data?.username || accountData?.data?.email || "";
+
+  const supportEmailTemplate = React.useMemo(
+    () => buildSupportEmailTemplate(applicationName, username, requestedDate),
+    [applicationName, username, requestedDate]
+  );
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -185,7 +230,14 @@ const UserDropdown: React.FC = () => {
             Settings
           </div>
         </DropdownMenuItem>
-
+        <DropdownMenuItem className="flex justify-between w-56">
+          <a href={supportEmailTemplate}>
+            <div className="flex items-center gap-2">
+              <Ticket width={16} height={16} />
+              Help
+            </div>
+          </a>
+        </DropdownMenuItem>
         <DropdownMenuItem
           onClick={() => {
             document.cookie =

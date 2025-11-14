@@ -1,11 +1,13 @@
-import React, { ReactElement } from "react";
+import React, { ReactElement, useState } from "react";
 import { DashboardGrid } from "@/components/dashboard/dashboard-grid";
 import { useDashboards } from "@/hooks/data-fetching/useDashboards";
 import DashboardLayout from "@/components/layouts/dashboard-layout";
 import { DashboardSkeleton } from "@workspace/ui/components/dashboard-skeleton";
+import { GlobalFiltersPanel } from "@/components/dashboard/global-filters-panel";
 
 export default function DashboardsPage() {
   const { manifests, loading } = useDashboards();
+  const [globalTimePeriod, setGlobalTimePeriod] = useState("last_7_days");
 
   if (loading) {
     return <DashboardSkeleton />;
@@ -34,12 +36,21 @@ export default function DashboardsPage() {
 
   return (
     <div className="w-full">
+      {/* Global Filters (collapsible) */}
+      {dashboard.globalFilters && dashboard.globalFilters.length > 0 && (
+        <GlobalFiltersPanel
+          filters={dashboard.globalFilters}
+          roleBasedFilteringEnabled={dashboard.roleBasedFilteringEnabled}
+        />
+      )}
       {/* Dashboard Grid */}
-      <div className="w-full pb-12 pb-6">
+      <div className="w-full pb-6">
         <DashboardGrid
           widgets={dashboard.items}
           isEditable={false}
           className="w-full"
+          globalTimePeriod={globalTimePeriod}
+          setGlobalTimePeriod={setGlobalTimePeriod}
         />
       </div>
     </div>

@@ -1,15 +1,24 @@
-import React, { useState, useCallback, useMemo, useEffect } from "react";
-import { Responsive, WidthProvider } from "react-grid-layout";
 import { cn } from "@workspace/ui/lib/utils";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import type { Layout, Layouts } from "react-grid-layout";
+import { Responsive, WidthProvider } from "react-grid-layout";
+import DrilldownDialog from "./charts/drilldown-dialog";
 import {
   DynamicChartRenderer,
   type DynamicChartConfig,
 } from "./dynamic-chart-renderer";
-import DrilldownDialog from "./charts/drilldown-dialog";
 
 // Import CSS for react-grid-layout
-import "react-grid-layout/css/styles.css";
+import { Button } from "@workspace/ui/components/button";
 import { useDashboardStore } from "@workspace/ui/context/dashboard-context";
+import { ChevronDown } from "lucide-react";
+import "react-grid-layout/css/styles.css";
 // Import custom dashboard grid styles
 
 const ResponsiveGridLayout = WidthProvider(Responsive);
@@ -20,7 +29,8 @@ export type ChartType =
   | "data-table"
   | "echarts"
   | "lifecycle"
-  | "po-assignment";
+  | "po-assignment"
+  | "forecasting-table";
 
 export interface DashboardWidget {
   id: string;
@@ -45,6 +55,8 @@ export interface DashboardGridProps {
   className?: string;
   onWidgetDelete?: (widgetId: string) => void;
   isEditable?: boolean;
+  globalTimePeriod?: string;
+  setGlobalTimePeriod?: (period: string) => void;
 }
 
 export const DashboardGrid: React.FC<DashboardGridProps> = ({
@@ -52,14 +64,53 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
   className,
   onWidgetDelete,
   isEditable = false,
+  globalTimePeriod,
+  setGlobalTimePeriod,
 }) => {
   const [selectedWidget, setSelectedWidget] = useState<string | null>(null);
   const [drilldownConfig, setDrilldownConfig] = useState<any>(null);
+  const [drilldownData, setDrilldownData] = useState<any>(null);
   const [isDrilldownOpen, setIsDrilldownOpen] = useState(false);
+  const [showAllNumberWidgets, setShowAllNumberWidgets] = useState(false);
+  const [isTabletOrBelow, setIsTabletOrBelow] = useState(false);
+  const [isTimeFilterOpen, setIsTimeFilterOpen] = useState(false);
+  const timeFilterRef = useRef<HTMLDivElement>(null);
   const {
     lifecycleAnomaliesAccordionOpen,
     setLifecycleAnomaliesAccordionOpen,
   } = useDashboardStore();
+
+  // Time period options
+  const timePeriodOptions = [
+    { label: "Today", value: "today" },
+    { label: "Yesterday", value: "yesterday" },
+    { label: "Last 7 Days", value: "last_7_days" },
+    { label: "Last 30 Days", value: "last_30_days" },
+    { label: "Last 90 Days", value: "last_90_days" },
+    { label: "This Month", value: "this_month" },
+    { label: "Last Month", value: "last_month" },
+    { label: "This Year", value: "this_year" },
+    { label: "All Time", value: "all_time" },
+  ];
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        timeFilterRef.current &&
+        !timeFilterRef.current.contains(event.target as Node)
+      ) {
+        setIsTimeFilterOpen(false);
+      }
+    };
+
+    if (isTimeFilterOpen) {
+      document.addEventListener("mousedown", handleClickOutside);
+      return () => {
+        document.removeEventListener("mousedown", handleClickOutside);
+      };
+    }
+  }, [isTimeFilterOpen]);
 
   const handleWidgetClick = useCallback(
     (widgetId: string) => {
@@ -70,14 +121,16 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
     [isEditable]
   );
 
-  const handleDrilldown = useCallback((config: any) => {
+  const handleDrilldown = useCallback((config: any, data?: any) => {
     setDrilldownConfig(config);
+    setDrilldownData(data); // Store the data which contains lifecycleFilters
     setIsDrilldownOpen(true);
   }, []);
 
   const handleDrilldownClose = useCallback(() => {
     setIsDrilldownOpen(false);
     setDrilldownConfig(null);
+    setDrilldownData(null); // Clear the data
   }, []);
 
   const handleWidgetDelete = useCallback(
@@ -92,27 +145,152 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
     return () => setLifecycleAnomaliesAccordionOpen(false);
   }, [setLifecycleAnomaliesAccordionOpen]);
 
-  // Convert widgets to react-grid-layout format
-  const layout = useMemo(() => {
-    // Ensure widgets is an array and has content
-    if (!Array.isArray(widgets) || widgets.length === 0) {
+  useEffect(() => {
+    if (typeof window === "undefined") {
+      return;
+    }
+
+    const tabletBreakpoint = 1150;
+    const updateViewportState = () => {
+      setIsTabletOrBelow(window.innerWidth <= tabletBreakpoint);
+    };
+
+    updateViewportState();
+
+    window.addEventListener("resize", updateViewportState);
+    return () => {
+      window.removeEventListener("resize", updateViewportState);
+    };
+  }, []);
+
+  // Separate number widgets from other widgets
+  const allNumberWidgets = widgets.filter((widget) => widget.type === "number");
+  const defaultNumberWidgetLimit = isTabletOrBelow ? 6 : 5;
+  const numberWidgets = showAllNumberWidgets
+    ? allNumberWidgets
+    : allNumberWidgets.slice(0, defaultNumberWidgetLimit);
+  const otherWidgets = widgets.filter((widget) => widget.type !== "number");
+
+  // Create layout for number widgets (they will be in a bordered section)
+  const numberWidgetEntries = useMemo(() => {
+    if (!Array.isArray(numberWidgets) || numberWidgets.length === 0) {
+      return [];
+    }
+
+    const idCounts = new Map<string, number>();
+
+    return numberWidgets.map((widget, index) => {
+      const baseId = widget?.id ?? `number-widget-${index}`;
+      const count = (idCounts.get(baseId) ?? 0) + 1;
+      idCounts.set(baseId, count);
+
+      if (!widget?.id) {
+        console.warn(
+          `Number widget at index ${index} is missing an id. Using fallback id "${baseId}".`
+        );
+      } else if (count > 1) {
+        console.warn(
+          `Duplicate number widget ID found: "${widget.id}". Using unique key "${baseId}-${count}".`
+        );
+      }
+
+      const uniqueId = count === 1 ? baseId : `${baseId}-${count}`;
+
+      const height = Math.max(1, Math.round(widget?.position?.height || 1));
+
+      return {
+        widget,
+        uniqueId,
+        height,
+        index,
+      };
+    });
+  }, [numberWidgets]);
+
+  const numberLayouts = useMemo(() => {
+    const layouts: Layouts = {
+      lg: [],
+      md: [],
+      sm: [],
+      xs: [],
+      xxs: [],
+    };
+
+    if (numberWidgetEntries.length === 0) {
+      return layouts;
+    }
+
+    const breakpointColumns: Array<[keyof Layouts, number]> = [
+      ["lg", 5],
+      ["md", 4],
+      ["sm", 3],
+      ["xs", 2],
+      ["xxs", 2],
+    ];
+
+    const buildLayout = (columns: number): Layout[] => {
+      const layout: Layout[] = [];
+      let cumulativeY = 0;
+
+      for (
+        let rowStart = 0;
+        rowStart < numberWidgetEntries.length;
+        rowStart += columns
+      ) {
+        const rowEntries = numberWidgetEntries.slice(
+          rowStart,
+          rowStart + columns
+        );
+        const rowHeight = rowEntries.reduce(
+          (maxHeight, entry) => Math.max(maxHeight, entry.height),
+          1
+        );
+
+        rowEntries.forEach((entry, columnIndex) => {
+          layout.push({
+            i: entry.uniqueId,
+            x: columnIndex,
+            y: cumulativeY,
+            w: 1,
+            h: entry.height + 0.2,
+            static: false,
+            isDraggable: false,
+            isResizable: false,
+          });
+        });
+
+        cumulativeY += rowHeight;
+      }
+
+      return layout;
+    };
+
+    breakpointColumns.forEach(([breakpoint, columns]) => {
+      layouts[breakpoint] = buildLayout(columns);
+    });
+
+    return layouts;
+  }, [numberWidgetEntries]);
+
+  // Create layout for other widgets
+  const otherLayout = useMemo(() => {
+    if (!Array.isArray(otherWidgets) || otherWidgets.length === 0) {
       return [];
     }
 
     try {
-      // Create a Set to track processed IDs and prevent duplicates
       const processedIds = new Set();
+      return otherWidgets.map((widget, index) => {
+        const { id, position, type, config } = widget;
 
-      return widgets.map((widget, index) => {
-        // Only extract the necessary position data to avoid circular references
-        const { id, position, type } = widget;
-
-        // Validate that we have the required data
         if (!id || !position) {
-          console.warn(`Widget at index ${index} is missing required data:`, {
-            id,
-            position,
-          });
+          console.warn(
+            `Other widget at index ${index} is missing required data:`,
+            {
+              id,
+              position,
+            }
+          );
           return {
             i: `fallback-${index}`,
             x: 0,
@@ -125,9 +303,8 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
           };
         }
 
-        // Check for duplicate IDs
         if (processedIds.has(id)) {
-          console.warn(`Duplicate widget ID found: ${id}`);
+          console.warn(`Duplicate other widget ID found: ${id}`);
           return {
             i: `${id}-${index}`,
             x: Math.max(0, position?.x || 0),
@@ -146,29 +323,37 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
         let adjustedHeight = Math.max(1, position?.height || 1);
 
         if (type === "lifecycle" && lifecycleAnomaliesAccordionOpen) {
-          adjustedHeight = 5.3; // Set height to 5 when accordion is open
+          adjustedHeight = 5.3;
+        } else if (type === "data-table") {
+          const hasExportCopyButtons =
+            config?.dataTableConfig?.exportConfig?.enabled ||
+            config?.dataTableConfig?.copyConfig?.enabled;
+
+          if (hasExportCopyButtons) {
+            adjustedHeight = Math.max(1, position?.height || 1) + 0.5;
+          } else {
+            adjustedHeight = Math.max(1, position?.height || 1);
+          }
         } else {
           adjustedHeight = Math.max(1, position?.height || 1);
         }
 
         return {
           i: id,
-          x: Math.max(0, position?.x || 0), // Ensure x is not negative
-          y: Math.max(0, position?.y || 0), // Ensure y is not negative
-          w: Math.max(1, Math.min(12, position?.width || 1)), // Ensure width is between 1 and 12
-          h: adjustedHeight, // Use adjusted height
-          // Disable dragging and resizing as requested
+          x: Math.max(0, position?.x || 0),
+          y: Math.max(0, position?.y || 0),
+          w: Math.max(1, Math.min(12, position?.width || 1)),
+          h: adjustedHeight,
           isDraggable: false,
           isResizable: false,
-          // Add static flag to prevent any movement
           static: false,
         };
       });
     } catch (error) {
-      console.error("Error processing widgets layout:", error);
+      console.error("Error processing other widgets layout:", error);
       return [];
     }
-  }, [widgets, lifecycleAnomaliesAccordionOpen]);
+  }, [otherWidgets, lifecycleAnomaliesAccordionOpen]);
 
   // Early return if no widgets
   if (!Array.isArray(widgets) || widgets.length === 0) {
@@ -231,20 +416,26 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
     );
   }
 
-  const renderWidget = (widget: DashboardWidget) => {
+  const renderWidget = (
+    widget: DashboardWidget,
+    index: number,
+    overrideId?: string
+  ) => {
     // Safety check to prevent rendering issues
-    if (!widget || !widget.id) {
+    if (!widget) {
       console.warn("Invalid widget data:", widget);
       return null;
     }
 
-    const { id, type, config } = widget;
+    const widgetId = overrideId ?? widget.id ?? `widget-${index}`;
+    const widgetDataId = widget.id ?? widgetId;
+    const { type, config } = widget;
 
     const widgetClasses = cn(
       "relative rounded-lg overflow-visible bg-background",
       "transition-all duration-200",
       isEditable && "hover:shadow-md cursor-pointer",
-      selectedWidget === id && "ring-2 ring-primary ring-opacity-50"
+      selectedWidget === widgetId && "ring-2 ring-primary ring-opacity-50"
     );
 
     const renderChart = () => {
@@ -259,23 +450,29 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
           }}
           onDrilldown={handleDrilldown}
           style={{ width: "100%" }}
+          globalTimePeriod={globalTimePeriod}
         />
       );
     };
 
     return (
       <div
-        key={id}
+        key={widgetId}
         className={widgetClasses}
-        onClick={() => handleWidgetClick(id)}
-        data-grid-id={id}
+        onClick={() => handleWidgetClick(widgetId)}
+        data-grid-id={widgetId}
         style={{
           // Ensure proper stacking context for dropdowns
           isolation: "isolate",
+          ...(type === "number"
+            ? {
+                margin: "0 auto",
+              }
+            : {}),
         }}
       >
         {/* Widget Actions */}
-        {isEditable && selectedWidget === id && (
+        {isEditable && selectedWidget === widgetId && (
           <div className="absolute top-2 right-2 flex items-center gap-2 z-10">
             <button
               onClick={(e) => {
@@ -301,7 +498,7 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
             <button
               onClick={(e) => {
                 e.stopPropagation();
-                handleWidgetDelete(id);
+                handleWidgetDelete(widgetDataId);
               }}
               className="p-1 text-red-400 hover:text-red-600 bg-background rounded shadow-sm"
             >
@@ -360,52 +557,138 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
         </div>
       )}
 
-      {/* Dashboard Grid with Scroll Container */}
-      <div className="w-full relative">
-        <ResponsiveGridLayout
-          className="layout"
-          layouts={{ lg: layout }}
-          breakpoints={{ lg: 1200, md: 996, sm: 768, xs: 480, xxs: 0 }}
-          cols={{ lg: 12, md: 10, sm: 6, xs: 4, xxs: 2 }}
-          // Disable dragging and resizing as requested
-          isDraggable={false}
-          isResizable={false}
-          // Allow layout changes from user interaction
-          preventCollision={true}
-          // Enable vertical compacting to eliminate unwanted spaces
-          // compactType="vertical"
-          // Ensure widgets don't overlap
-          margin={[16, 16]}
-          // Additional styling props
-          containerPadding={[0, 0]}
-          useCSSTransforms={true}
-          // Additional configuration for better performance
-          transformScale={1}
-          // Ensure proper widget positioning
-          autoSize={true}
-          // Handle responsive behavior
-          measureBeforeMount={false}
-          // Prevent any automatic layout changes
-          isBounded={true}
-          // Additional props for dropdown compatibility
-          isDroppable={false}
-          // Ensure proper stacking context
-          style={{ position: "relative", zIndex: 1 }}
-        >
-          {Array.isArray(widgets)
-            ? widgets.map(renderWidget).filter(Boolean)
-            : []}
-        </ResponsiveGridLayout>
+      {/* Number Widgets Section with Border */}
+      {allNumberWidgets.length > 0 && (
+        <div className="w-full mb-8">
+          <div className="border border-border rounded-lg md:p-6 p-2 bg-card shadow-sm">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-semibold text-foreground">
+                Key Metrics
+              </h2>
 
-        {/* Portal container for dropdowns to ensure proper z-index */}
-        <div id="dashboard-dropdown-portal" className="relative z-[9999]" />
-      </div>
+              {/* Global Time Filter */}
+              {setGlobalTimePeriod && (
+                <div className="flex items-center gap-3">
+                  <span className="text-sm text-muted-foreground font-medium hidden md:block lg:block">
+                    Time Period:
+                  </span>
+                  <div className="relative" ref={timeFilterRef}>
+                    <button
+                      onClick={() => setIsTimeFilterOpen(!isTimeFilterOpen)}
+                      className="flex items-center gap-2 px-4 py-2 bg-background border border-border rounded-lg text-sm hover:bg-muted transition-colors md:min-w-[180px] min-w-[140px] justify-between"
+                    >
+                      <span>
+                        {timePeriodOptions.find(
+                          (opt) => opt.value === globalTimePeriod
+                        )?.label || "Select period"}
+                      </span>
+                      <ChevronDown className="w-4 h-4 text-muted-foreground" />
+                    </button>
+
+                    {isTimeFilterOpen && (
+                      <div className="absolute top-full left-0 mt-1 bg-background border border-border rounded-lg shadow-lg z-50 min-w-[180px]">
+                        {timePeriodOptions.map((option) => (
+                          <button
+                            key={option.value}
+                            onClick={() => {
+                              setGlobalTimePeriod(option.value);
+                              setIsTimeFilterOpen(false);
+                            }}
+                            className={`w-full text-left px-4 py-2 text-sm hover:bg-muted transition-colors ${
+                              globalTimePeriod === option.value
+                                ? "bg-muted font-medium"
+                                : ""
+                            }`}
+                          >
+                            {option.label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+            <div className="w-full relative">
+              <ResponsiveGridLayout
+                className="layout"
+                layouts={numberLayouts}
+                breakpoints={{ lg: 1200, md: 992, sm: 768, xs: 576, xxs: 0 }}
+                cols={{ lg: 5, md: 4, sm: 3, xs: 2, xxs: 2 }}
+                isDraggable={false}
+                isResizable={false}
+                preventCollision={true}
+                margin={[16, 16]}
+                containerPadding={[0, 0]}
+                useCSSTransforms={true}
+                transformScale={1}
+                autoSize={true}
+                measureBeforeMount={false}
+                isBounded={true}
+                isDroppable={false}
+                style={{ position: "relative", zIndex: 1 }}
+              >
+                {numberWidgetEntries
+                  .map(({ widget, index, uniqueId }) =>
+                    renderWidget(widget, index, uniqueId)
+                  )
+                  .filter(Boolean)}
+              </ResponsiveGridLayout>
+            </div>
+            {/* Expand/Collapse Button */}
+            {allNumberWidgets.length > defaultNumberWidgetLimit && (
+              <div className="flex justify-center mt-7">
+                <Button
+                  variant={"outline"}
+                  className="rounded-full bg-white dark:bg-background-second"
+                  onClick={() => setShowAllNumberWidgets(!showAllNumberWidgets)}
+                >
+                  {showAllNumberWidgets ? <>Show Less</> : <>Show More</>}
+                </Button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Other Widgets Section */}
+      {otherWidgets.length > 0 && (
+        <div className="w-full relative">
+          <ResponsiveGridLayout
+            className="layout"
+            layouts={{ lg: otherLayout }}
+            breakpoints={{ lg: 1200, md: 996, sm: 768, xs: 480, xxs: 0 }}
+            cols={{ lg: 12, md: 10, sm: 6, xs: 4, xxs: 2 }}
+            isDraggable={false}
+            isResizable={false}
+            preventCollision={true}
+            margin={[16, 16]}
+            containerPadding={[0, 0]}
+            useCSSTransforms={true}
+            transformScale={1}
+            autoSize={true}
+            measureBeforeMount={false}
+            isBounded={true}
+            isDroppable={false}
+            style={{ position: "relative", zIndex: 1 }}
+          >
+            {otherWidgets
+              .map((widget, index) => renderWidget(widget, index))
+              .filter(Boolean)}
+          </ResponsiveGridLayout>
+        </div>
+      )}
+
+      {/* Portal container for dropdowns to ensure proper z-index */}
+      <div id="dashboard-dropdown-portal" className="relative z-[9999]" />
 
       {/* Drilldown Dialog */}
       <DrilldownDialog
         isOpen={isDrilldownOpen}
         onClose={handleDrilldownClose}
         drilldownConfig={drilldownConfig}
+        globalTimePeriod={globalTimePeriod}
+        lifecycleFilters={drilldownData?.lifecycleFilters}
       />
     </div>
   );

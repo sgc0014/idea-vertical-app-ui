@@ -1,9 +1,9 @@
-import { Button } from '@/components/button';
-import { cn } from '@/lib/utils';
-import { X } from 'lucide-react';
-import { useEffect } from 'react';
+import { Button } from "./button";
+import { cn } from "../lib/utils";
+import { X } from "lucide-react";
+import { useEffect } from "react";
 
-type Position = 'left' | 'right' | 'top' | 'bottom';
+type Position = "left" | "right" | "top" | "bottom";
 
 interface SidePanelProps {
   isOpen: boolean;
@@ -26,9 +26,9 @@ interface SidePanelProps {
 export function SidePanel({
   isOpen,
   onClose,
-  position = 'right',
-  width = '400px',
-  height = '100vh',
+  position = "right",
+  width = "400px",
+  height = "100vh",
   showBackdrop = true,
   title,
   headerContent,
@@ -42,25 +42,25 @@ export function SidePanel({
 }: SidePanelProps) {
   useEffect(() => {
     if (isOpen) {
-      document.body.style.overflow = 'hidden';
+      document.body.style.overflow = "hidden";
     } else {
-      document.body.style.overflow = 'unset';
+      document.body.style.overflow = "unset";
     }
     return () => {
-      document.body.style.overflow = 'unset';
+      document.body.style.overflow = "unset";
     };
   }, [isOpen]);
 
   const getTransformStyle = (pos: Position) => {
     switch (pos) {
-      case 'left':
-        return isOpen ? 'translate-x-0' : '-translate-x-full';
-      case 'right':
-        return isOpen ? 'translate-x-0' : 'translate-x-full';
-      case 'top':
-        return isOpen ? 'translate-y-0' : '-translate-y-full';
-      case 'bottom':
-        return isOpen ? 'translate-y-0' : 'translate-y-full';
+      case "left":
+        return isOpen ? "translate-x-0" : "-translate-x-full";
+      case "right":
+        return isOpen ? "translate-x-0" : "translate-x-full";
+      case "top":
+        return isOpen ? "translate-y-0" : "-translate-y-full";
+      case "bottom":
+        return isOpen ? "translate-y-0" : "translate-y-full";
     }
   };
 
@@ -69,7 +69,10 @@ export function SidePanel({
       {/* Backdrop Layer - Always present but opacity changes based on showBackdrop */}
       {isOpen && (
         <div
-          className={cn('fixed inset-0 z-40', showBackdrop ? 'bg-black/20' : 'bg-transparent')}
+          className={cn(
+            "fixed inset-0 z-40",
+            showBackdrop ? "bg-black/20" : "bg-transparent"
+          )}
           onClick={onClose}
           data-testid="side-panel-backdrop"
         />
@@ -78,34 +81,36 @@ export function SidePanel({
       {/* Panel Layer */}
       <div
         className={cn(
-          'fixed z-50',
-          position === 'left' && 'left-0 top-0 bottom-0',
-          position === 'right' && 'right-0 top-0 bottom-0',
-          position === 'top' && 'top-0 left-0 right-0',
-          position === 'bottom' && 'bottom-0 left-0 right-0',
-          !isOpen && 'pointer-events-none'
+          "fixed z-50",
+          position === "left" && "left-0 top-0 bottom-0",
+          position === "right" && "right-0 top-0 bottom-0",
+          position === "top" && "top-0 left-0 right-0",
+          position === "bottom" && "bottom-0 left-0 right-0",
+          !isOpen && "pointer-events-none"
         )}
       >
         <div
           style={{
-            width: position === 'top' || position === 'bottom' ? '100%' : width,
-            height: position === 'left' || position === 'right' ? height : height,
-            boxShadow: position === 'right' ? '-4px 0px 4px 0px #0000001A' : undefined,
+            width: position === "top" || position === "bottom" ? "100%" : width,
+            height:
+              position === "left" || position === "right" ? height : height,
+            boxShadow:
+              position === "right" ? "-4px 0px 4px 0px #0000001A" : undefined,
           }}
           className={cn(
-            'bg-background-first',
-            'transition-transform duration-300',
-            'border',
-            position === 'right' && 'border-l',
-            position === 'left' && 'border-r',
-            position === 'top' && 'border-b',
-            position === 'bottom' && 'border-t',
+            "bg-background-first",
+            "transition-transform duration-300",
+            "border",
+            position === "right" && "border-l",
+            position === "left" && "border-r",
+            position === "top" && "border-b",
+            position === "bottom" && "border-t",
             roundedBorders && [
-              'shadow-lg',
-              position === 'right' && 'rounded-l-lg',
-              position === 'left' && 'rounded-r-lg',
-              position === 'top' && 'rounded-b-lg',
-              position === 'bottom' && 'rounded-t-lg',
+              "shadow-lg",
+              position === "right" && "rounded-l-lg",
+              position === "left" && "rounded-r-lg",
+              position === "top" && "rounded-b-lg",
+              position === "bottom" && "rounded-t-lg",
             ],
             getTransformStyle(position),
             className
@@ -113,7 +118,11 @@ export function SidePanel({
         >
           {(title || headerContent) && (
             <div className="flex items-center w-full justify-between p-4">
-              {title && <h2 className={cn('text-lg font-semibold', titleClassName)}>{title}</h2>}
+              {title && (
+                <h2 className={cn("text-lg font-semibold", titleClassName)}>
+                  {title}
+                </h2>
+              )}
               {headerContent}
               {!hideCloseButton && (
                 <Button

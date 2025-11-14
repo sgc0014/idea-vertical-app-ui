@@ -1,9 +1,17 @@
 import React, { useState, useEffect, useRef } from "react";
-import { ChevronDown, Filter, X } from "lucide-react";
+import { Filter, Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { DateRangePicker } from "@workspace/ui/components/date-range-picker";
 import { formatDate } from "date-fns";
 import { Button } from "../../button";
+import { Checkbox } from "../../checkbox";
+import { getDateRangeFromTimePeriod } from "@workspace/ui/utils/time-filter-utils";
+import { Input } from "../../input";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from "../../input-group";
 
 export interface ColumnFilterConfig {
   key: string;
@@ -67,6 +75,8 @@ export interface ColumnFilterProps {
   ) => void;
   loading?: boolean;
   className?: string;
+  globalTimePeriod?: string;
+  SortableContent?: React.ReactNode;
 }
 
 export const ColumnFilter: React.FC<ColumnFilterProps> = ({
@@ -75,7 +85,9 @@ export const ColumnFilter: React.FC<ColumnFilterProps> = ({
   onFilterChange,
   onLoadMoreFilterOptions,
   onFilterOptionsUpdate,
+  globalTimePeriod,
   className,
+  SortableContent,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [filterOptions, setFilterOptions] = useState<
@@ -97,7 +109,16 @@ export const ColumnFilter: React.FC<ColumnFilterProps> = ({
 
   // State for date range temporary values
   const [tempDateRange, setTempDateRange] = useState<[string, string] | null>(
-    null
+    () => {
+      // Default to last 7 days
+      const today = new Date();
+      const sevenDaysAgo = new Date();
+      sevenDaysAgo.setDate(today.getDate() - 7);
+      return [
+        formatDate(sevenDaysAgo, "yyyy-MM-dd"),
+        formatDate(today, "yyyy-MM-dd"),
+      ] as [string, string];
+    }
   );
 
   // State to track if date picker is being used
@@ -156,14 +177,22 @@ export const ColumnFilter: React.FC<ColumnFilterProps> = ({
 
   // Initialize tempDateRange when dropdown opens for date columns
   useEffect(() => {
-    if (isOpen && isDateColumn) {
+    if (isDateColumn) {
       if (Array.isArray(currentValue) && currentValue.length === 2) {
         setTempDateRange([String(currentValue[0]), String(currentValue[1])]);
+      } else if (globalTimePeriod && globalTimePeriod !== "all_time") {
+        // Initialize with global time period if no current value
+        const dateRange = getDateRangeFromTimePeriod(globalTimePeriod);
+        if (dateRange) {
+          setTempDateRange(dateRange);
+        } else {
+          setTempDateRange(null);
+        }
       } else {
         setTempDateRange(null);
       }
     }
-  }, [isOpen, isDateColumn, currentValue]);
+  }, [isDateColumn, currentValue, globalTimePeriod]);
 
   // Calculate dropdown position when opening
   useEffect(() => {
@@ -217,7 +246,6 @@ export const ColumnFilter: React.FC<ColumnFilterProps> = ({
           target.closest("[data-year]") ||
           target.closest(".date-picker") ||
           target.closest(".date-range-picker");
-
         if (!isCalendarElement && !isDatePickerActive) {
           setIsOpen(false);
         }
@@ -405,7 +433,7 @@ export const ColumnFilter: React.FC<ColumnFilterProps> = ({
   }
 
   const convertDateRangeToStringArray = (range: {
-    from: Date;
+    from: Date | undefined;
     to: Date | undefined;
   }): [string, string] | null => {
     if (!range.from || !range.to) return null;
@@ -416,9 +444,10 @@ export const ColumnFilter: React.FC<ColumnFilterProps> = ({
   };
 
   const hasActiveFilter = isDateColumn
-    ? tempDateRange !== null
+    ? currentValue !== null && currentValue !== undefined
     : column.multiSelect
-      ? tempSelectedValues.length > 0
+      ? Array.isArray(normalizedCurrentValue) &&
+        normalizedCurrentValue.length > 0
       : normalizedCurrentValue !== undefined &&
         normalizedCurrentValue !== null &&
         normalizedCurrentValue !== "";
@@ -449,17 +478,22 @@ export const ColumnFilter: React.FC<ColumnFilterProps> = ({
             {isDateColumn
               ? ""
               : column.multiSelect
-                ? tempSelectedValues.length
+                ? Array.isArray(normalizedCurrentValue)
+                  ? normalizedCurrentValue.length
+                  : ""
                 : 1}
           </span>
         )}
+        <span className="block md:hidden text-xs font-medium text-text uppercase tracking-wider">
+          {column?.title}
+        </span>
       </button>
 
       {/* Filter Dropdown */}
       {isOpen && (
         <div
           className={cn(
-            "absolute top-full mt-1 z-[99999] bg-background border border-border rounded-lg shadow-lg min-w-[200px] max-w-[300px] max-h-72 overflow-hidden",
+            "absolute top-full mt-1 z-[99999] bg-background border border-border rounded-lg shadow-lg min-w-[300px] max-w-[400px] max-h-72 overflow-hidden",
             dropdownPosition === "right" ? "right-0" : "left-0"
           )}
         >
@@ -492,22 +526,20 @@ export const ColumnFilter: React.FC<ColumnFilterProps> = ({
 
           {/* Header - only show for non-date columns */}
           {!isDateColumn && (
-            <div className="p-3 border-b border-border bg-muted/30">
-              <div className="flex items-center justify-between mb-2">
-                <h4 className="text-sm font-medium text-text truncate">
-                  Filter {column.title}
-                </h4>
-              </div>
-
+            <div className="p-3 bg-muted/30">
               {/* Search Input */}
-              <div className="relative">
-                <input
-                  type="text"
-                  placeholder={`Search ${column.title.toLowerCase()}...`}
-                  value={searchTerm}
-                  onChange={(e) => handleSearch(e.target.value)}
-                  className="w-full px-2 py-1 text-xs border border-border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500"
-                />
+              <div className="relative flex items-center gap-2">
+                <InputGroup className="rounded-full ">
+                  <InputGroupInput
+                    className="focus-visible:border-none"
+                    value={searchTerm}
+                    onChange={(e) => handleSearch(e.target.value)}
+                  />
+                  <InputGroupAddon>
+                    <Search />
+                  </InputGroupAddon>
+                </InputGroup>
+
                 {searchTerm && (
                   <button
                     onClick={() => handleSearch("")}
@@ -516,6 +548,7 @@ export const ColumnFilter: React.FC<ColumnFilterProps> = ({
                     <X className="w-3 h-3" />
                   </button>
                 )}
+                {SortableContent}
               </div>
             </div>
           )}
@@ -532,20 +565,24 @@ export const ColumnFilter: React.FC<ColumnFilterProps> = ({
                 <>
                   {/* Multi-select controls */}
                   {column.multiSelect && filterOptions.length > 1 && (
-                    <div className="px-3 py-2 border-b border-border bg-muted/20">
+                    <div className=" ">
                       <div className="flex items-center justify-between">
-                        <button
+                        <Button
+                          variant="ghost"
+                          size="sm"
                           onClick={handleSelectAll}
-                          className="text-xs text-blue-600 hover:text-blue-700 hover:bg-blue-50 px-2 py-1 rounded transition-colors"
+                          className="text-primary lg:text-xs md:text-sm"
                         >
                           Select All
-                        </button>
-                        <button
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
                           onClick={handleClearAll}
-                          className="text-xs text-gray-600 hover:text-gray-700 hover:bg-gray-50 px-2 py-1 rounded transition-colors"
+                          className="underline lg:text-xs md:text-sm"
                         >
                           Clear All
-                        </button>
+                        </Button>
                       </div>
                     </div>
                   )}
@@ -554,12 +591,14 @@ export const ColumnFilter: React.FC<ColumnFilterProps> = ({
                   {!column.multiSelect && hasActiveFilter && (
                     <div className="px-3 py-2 border-b border-border bg-muted/20">
                       <div className="flex items-center justify-end">
-                        <button
+                        <Button
+                          variant="ghost"
+                          size="sm"
                           onClick={handleClearAll}
-                          className="text-xs text-gray-600 hover:text-gray-700 hover:bg-gray-50 px-2 py-1 rounded transition-colors"
+                          className="underline lg:text-xs md:text-sm"
                         >
                           Clear All
-                        </button>
+                        </Button>
                       </div>
                     </div>
                   )}
@@ -570,39 +609,23 @@ export const ColumnFilter: React.FC<ColumnFilterProps> = ({
                       : normalizedCurrentValue === option.value;
 
                     return (
-                      <button
+                      <div
                         key={`${column.key}-${option.value}-${index}`}
-                        onClick={() => handleFilterSelect(option.value)}
                         className={cn(
-                          "w-full text-left px-3 py-2 text-xs hover:bg-muted transition-colors flex items-center gap-2",
+                          "w-full text-left px-3 py-2 lg:text-xs md:text-sm hover:bg-muted transition-colors flex items-center gap-2 cursor-pointer",
                           isSelected &&
                             "bg-background text-blue-700 font-medium"
                         )}
+                        onClick={() => handleFilterSelect(option.value)}
                       >
-                        <div
-                          className={cn(
-                            "w-3 h-3 border rounded flex-shrink-0",
-                            isSelected
-                              ? "bg-blue-600 border-blue-600"
-                              : "border-gray-300"
-                          )}
-                        >
-                          {isSelected && (
-                            <svg
-                              className="w-3 h-3 text-white"
-                              fill="currentColor"
-                              viewBox="0 0 20 20"
-                            >
-                              <path
-                                fillRule="evenodd"
-                                d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                                clipRule="evenodd"
-                              />
-                            </svg>
-                          )}
-                        </div>
+                        <Checkbox
+                          checked={isSelected}
+                          onCheckedChange={() =>
+                            handleFilterSelect(option.value)
+                          }
+                        />
                         {option.label}
-                      </button>
+                      </div>
                     );
                   })}
 
@@ -625,27 +648,20 @@ export const ColumnFilter: React.FC<ColumnFilterProps> = ({
           {/* Footer - Always visible for multi-select */}
           {(column.multiSelect || isDateColumn) && (
             <div className="px-3 py-2 text-xs text-muted-foreground border-t border-border bg-muted/20">
-              <div className="flex items-center justify-between">
-                {!isDateColumn && (
-                  <span>
-                    {pagination.total && pagination.total > 0
-                      ? `Showing ${filterOptions.length} of ${pagination.total} options`
-                      : `${filterOptions.length} options available`}
-                  </span>
-                )}
+              <div className="flex items-center  gap-2">
                 <Button
                   onClick={handleApplyFilter}
                   variant="default"
                   size="sm"
-                  className="text-xs px-3 py-1 h-6"
+                  className="lg:text-xs md:text-sm px-3 py-1 w-full"
                 >
-                  Apply
+                  Show Results
                 </Button>
                 <Button
                   onClick={handleResetDateFilter}
                   variant="outline"
                   size="sm"
-                  className="text-xs px-3 py-1 h-6"
+                  className="lg:text-xs md:text-sm px-3 py-1 "
                 >
                   Reset
                 </Button>

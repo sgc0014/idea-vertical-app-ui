@@ -76,8 +76,12 @@ export async function httpClient<T>(
     const error = await response.json().catch(() => ({}));
     if (response.status === 401 || response.status === 403) {
       if (typeof window !== "undefined" && !publicUrl) {
-        // Cookies.remove('auth_token');
-        window.location.href = `/auth/login`;
+        // Only redirect if not already on login page
+        const isOnLoginPage = window.location.pathname.includes("/auth/login");
+        if (!isOnLoginPage) {
+          // Cookies.remove('auth_token');
+          window.location.href = `/auth/login`;
+        }
       }
     }
     throw new Error(error.message || `HTTP error! status: ${response.status}`);
