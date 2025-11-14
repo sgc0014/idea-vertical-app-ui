@@ -2,6 +2,8 @@
   "id": 19,
   "name": "Production Dashboard",
   "roleBasedFilteringEnabled": true,
+  "enableAutoRefresh": true,
+  "refreshInterval": 300000,
   "globalFilters": [
     {
       "label": "Unit",

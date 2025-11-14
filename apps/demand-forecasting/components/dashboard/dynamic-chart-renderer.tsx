@@ -307,7 +307,19 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
 
   // Merge global filter values with local chart filter values
   // Skip global filters if globalFilterInsensitive is true
-  const { globalFilterValues, globalFilterConfigs } = useDashboardStore();
+  const {
+    globalFilterValues,
+    globalFilterConfigs,
+    refreshTrigger,
+    isRefreshing,
+  } = useDashboardStore();
+
+  // Debug log to track refreshTrigger changes
+  React.useEffect(() => {
+    console.log(
+      `[DynamicChartRenderer ${config.chartType}] refreshTrigger changed to: ${refreshTrigger}, isRefreshing: ${isRefreshing}`
+    );
+  }, [refreshTrigger, isRefreshing, config.chartType]);
   const effectiveSelectedFilterValues = React.useMemo(
     () =>
       config.globalFilterInsensitive
@@ -1842,12 +1854,22 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
     filterQueryConfigsWithLabels,
     config.chartType,
     filterQueryConfigsWithLabels.length > 0,
-    [config.chartType, config.lifecycleConfig?.filters, config.filters]
+    [
+      config.chartType,
+      config.lifecycleConfig?.filters,
+      config.filters,
+      refreshTrigger,
+    ],
+    undefined, // Use default retry config
+    isRefreshing
   );
 
   // Execute main chart Cube.js queries only after filters are loaded
   // Use the new useCubeQueries hook for dynamic cube queries
   const cubeQueryConfigsWithEnable = React.useMemo(() => {
+    console.log(
+      `[DynamicChartRenderer ${config.chartType}] Recalculating cubeQueryConfigsWithEnable due to refreshTrigger: ${refreshTrigger}`
+    );
     return cubeQueryConfigs.map((config) => {
       const shouldEnable = shouldEnableCubeQuery(config);
       return {
@@ -1856,25 +1878,37 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       };
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cubeQueryConfigs, shouldEnableCubeQuery, effectiveSelectedFilterValues]);
+  }, [
+    cubeQueryConfigs,
+    shouldEnableCubeQuery,
+    effectiveSelectedFilterValues,
+    refreshTrigger,
+  ]);
 
   const {
     results: cubeQueryResults,
     allLoading: cubeQueriesLoading,
     allError: cubeQueriesError,
     allResponses: allResponses,
-  } = useCubeQueries(cubeQueryConfigsWithEnable, config.chartType, [
-    effectiveSelectedFilterValues,
-    filtersLoaded,
-    columnFilters, // Add columnFilters dependency to trigger re-queries
-    globalFilterValues, // Include globalFilterValues explicitly to trigger re-queries
-    // Add a more explicit dependency to ensure the hook detects changes
-    JSON.stringify(columnFilters), // Stringify to ensure reference changes are detected
-    // Add a more explicit dependency for filter panel values to ensure the hook detects changes
-    JSON.stringify(effectiveSelectedFilterValues), // Stringify to ensure reference changes are detected
-    // Add a more explicit dependency for the cubeQueryConfigs to ensure the hook detects changes
-    JSON.stringify(cubeQueryConfigs), // Stringify to ensure reference changes are detected
-  ]);
+  } = useCubeQueries(
+    cubeQueryConfigsWithEnable,
+    config.chartType,
+    [
+      effectiveSelectedFilterValues,
+      filtersLoaded,
+      columnFilters, // Add columnFilters dependency to trigger re-queries
+      globalFilterValues, // Include globalFilterValues explicitly to trigger re-queries
+      // Add a more explicit dependency to ensure the hook detects changes
+      JSON.stringify(columnFilters), // Stringify to ensure reference changes are detected
+      // Add a more explicit dependency for filter panel values to ensure the hook detects changes
+      JSON.stringify(effectiveSelectedFilterValues), // Stringify to ensure reference changes are detected
+      // Add a more explicit dependency for the cubeQueryConfigs to ensure the hook detects changes
+      JSON.stringify(cubeQueryConfigs), // Stringify to ensure reference changes are detected
+      refreshTrigger, // Add refreshTrigger to trigger silent refresh
+    ],
+    undefined, // Use default retry config
+    isRefreshing
+  );
 
   // Debug logging for hook dependencies
 

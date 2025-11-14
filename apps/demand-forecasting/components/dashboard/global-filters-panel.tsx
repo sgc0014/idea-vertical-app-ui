@@ -119,7 +119,7 @@ export const GlobalFiltersPanel: React.FC<GlobalFiltersPanelProps> = ({
   };
 
   return (
-    <div className="w-full px-12 pt-2 pb-2">
+    <div className="w-full px-12 pt-2 pb-2 overflow-visible">
       {/* Top-right filter toggle button (non-overlapping) */}
       <div className="w-full flex items-center justify-end mb-3">
         <button
@@ -138,12 +138,13 @@ export const GlobalFiltersPanel: React.FC<GlobalFiltersPanelProps> = ({
         collapsible
         value={open ? "filters" : undefined}
         onValueChange={(v) => setOpen(!!v)}
+        className="overflow-visible"
       >
-        <AccordionItem value="filters" className="border-b-0">
+        <AccordionItem value="filters" className="border-b-0 overflow-visible">
           {/* Hidden trigger since we toggle via icon button */}
           <AccordionTrigger className="hidden" />
-          <AccordionContent className="pt-1 pb-3">
-            <div className="flex items-center justify-between">
+          <AccordionContent className="pt-1 pb-3 overflow-visible">
+            <div className="flex items-center justify-between overflow-visible">
               <FilterPanel
                 filters={filters}
                 filterOptions={filterOptions}

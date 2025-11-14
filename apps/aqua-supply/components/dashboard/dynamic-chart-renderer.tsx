@@ -348,7 +348,13 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
 
   // Merge global filter values with local chart filter values
   // Skip global filters if globalFilterInsensitive is true
-  const { globalFilterValues, globalFilterConfigs } = useDashboardStore();
+  const {
+    globalFilterValues,
+    globalFilterConfigs,
+    refreshTrigger,
+    isRefreshing,
+  } = useDashboardStore();
+
   const effectiveSelectedFilterValues = React.useMemo(
     () =>
       config.globalFilterInsensitive
@@ -2215,7 +2221,14 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
     filterQueryConfigsWithLabels,
     config.chartType,
     filterQueryConfigsWithLabels.length > 0,
-    [config.chartType, config.lifecycleConfig?.filters, config.filters]
+    [
+      config.chartType,
+      config.lifecycleConfig?.filters,
+      config.filters,
+      refreshTrigger,
+    ],
+    undefined, // Use default retry config
+    isRefreshing
   );
 
   // Execute main chart Cube.js queries only after filters are loaded
@@ -2229,7 +2242,12 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       };
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cubeQueryConfigs, shouldEnableCubeQuery, effectiveSelectedFilterValues]);
+  }, [
+    cubeQueryConfigs,
+    shouldEnableCubeQuery,
+    effectiveSelectedFilterValues,
+    refreshTrigger,
+  ]);
 
   // Memoize the dependencies to prevent unnecessary re-renders
   const cubeQueryDependencies = React.useMemo(
@@ -2239,6 +2257,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       columnFilters,
       cubeQueryConfigs,
       globalFilterValues, // Include globalFilterValues explicitly to trigger re-queries
+      refreshTrigger, // Add refreshTrigger to trigger silent refresh
     ],
     [
       effectiveSelectedFilterValues,
@@ -2246,6 +2265,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       columnFilters,
       cubeQueryConfigs,
       globalFilterValues,
+      refreshTrigger,
     ]
   );
 
@@ -2257,7 +2277,9 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
   } = useCubeQueries(
     cubeQueryConfigsWithEnable,
     config.chartType,
-    cubeQueryDependencies
+    cubeQueryDependencies,
+    undefined, // Use default retry config
+    isRefreshing
   );
 
   // Debug logging for hook dependencies

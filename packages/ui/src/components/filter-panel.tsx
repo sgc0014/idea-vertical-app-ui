@@ -170,7 +170,6 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
       isMobile && isPopoverOpen ? pendingFilterValues : filterValues;
     return source[filterLabel];
   };
-  console.log("source", pendingFilterValues, filterValues);
 
   const applyFilterChange = (filterLabel: string, newValue: string) => {
     const filter = filters.find((f) => f.label === filterLabel);
@@ -666,8 +665,8 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                     <div
                       className={
                         renderInPortal
-                          ? `dropdown-menu fixed bg-background border border-border rounded-lg shadow-lg z-[9999] ${isMobile ? "max-h-[120px] overflow-y-auto" : "max-h-60"}  overflow-y-auto`
-                          : `dropdown-menu absolute bg-background border border-border rounded-lg shadow-lg z-[9999] min-w-[250px] max-w-[350px] ${isMobile ? "max-h-[120px]" : "max-h-[120px"} overflow-y-auto`
+                          ? `dropdown-menu fixed bg-background border border-border rounded-lg shadow-lg z-[99999] ${isMobile ? "max-h-[120px] overflow-y-auto" : "max-h-60"}  overflow-y-auto`
+                          : `dropdown-menu absolute bg-background border border-border rounded-lg shadow-lg z-[99999] min-w-[250px] max-w-[350px] ${isMobile ? "max-h-[120px]" : "max-h-[120px"} overflow-y-auto`
                       }
                       style={
                         renderInPortal

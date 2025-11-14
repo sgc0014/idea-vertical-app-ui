@@ -13,6 +13,15 @@ interface DashboardStore {
   setGlobalFilterValue: (label: string, value: string) => void;
   clearGlobalFilters: () => void;
   setGlobalFilterConfigs: (configs: FilterConfig[]) => void;
+  // Silent refresh state
+  refreshTrigger: number;
+  isRefreshing: boolean;
+  refreshInterval: number | null; // in milliseconds
+  lastUpdated: Date | null;
+  triggerRefresh: () => void;
+  setRefreshInterval: (interval: number | null) => void;
+  startRefreshing: () => void;
+  stopRefreshing: () => void;
 }
 
 export const useDashboardStore = create<DashboardStore>((set) => ({
@@ -42,4 +51,23 @@ export const useDashboardStore = create<DashboardStore>((set) => ({
       }
       return { globalFilterConfigs: configs };
     }),
+  // Silent refresh state
+  refreshTrigger: 0,
+  isRefreshing: false,
+  refreshInterval: null,
+  lastUpdated: null,
+  triggerRefresh: () =>
+    set((state) => {
+      const newTrigger = state.refreshTrigger + 1;
+      return { refreshTrigger: newTrigger };
+    }),
+  setRefreshInterval: (interval: number | null) =>
+    set({ refreshInterval: interval }),
+  startRefreshing: () => {
+    return set({ isRefreshing: true });
+  },
+  stopRefreshing: () => {
+    const now = new Date();
+    return set({ isRefreshing: false, lastUpdated: now });
+  },
 }));

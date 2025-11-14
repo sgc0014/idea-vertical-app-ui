@@ -1022,6 +1022,10 @@ export interface Dashboard {
   name: string;
   // Global filters configuration for the entire dashboard
   globalFilters?: FilterConfig[];
+  // Master switch to enable/disable auto-refresh (defaults to false)
+  enableAutoRefresh?: boolean;
+  // Refresh interval in milliseconds (only used if enableAutoRefresh is true)
+  refreshInterval?: number | null;
   items: DashboardItem[];
   published: number;
   status: number;

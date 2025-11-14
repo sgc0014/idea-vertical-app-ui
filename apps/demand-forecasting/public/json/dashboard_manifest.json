@@ -1,6 +1,8 @@
 {
   "id": 1,
   "name": "Supply Chain Dashboard",
+  "enableAutoRefresh": true,
+  "refreshInterval": 300000,
   "items": [
     {
       "id": "chart-current-wos-alert",

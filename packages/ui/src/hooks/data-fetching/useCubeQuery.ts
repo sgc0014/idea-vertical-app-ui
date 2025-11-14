@@ -65,7 +65,8 @@ export const useCubeQuery = (
   chartType?: string,
   enabled: boolean = true,
   dependencies?: any[], // Add dependencies array to force re-execution
-  retryConfig: RetryConfig = DEFAULT_RETRY_CONFIG
+  retryConfig: RetryConfig = DEFAULT_RETRY_CONFIG,
+  isRefreshing: boolean = false // Add isRefreshing flag for silent refresh
 ): UseCubeQueryReturn => {
   const [data, setData] = useState<any[]>([]);
   const [previousPeriodData, setPreviousPeriodData] = useState<any[]>([]);
@@ -78,6 +79,7 @@ export const useCubeQuery = (
   const retryTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const retryCountRef = useRef<number>(0); // Use ref to avoid closure issues
   const isRetryingRef = useRef<boolean>(false); // Use ref to avoid closure issues
+  const hasDataRef = useRef<boolean>(false); // Track if we have loaded data before
 
   // Helper function to calculate retry delay with exponential backoff
   const calculateRetryDelay = useCallback(
@@ -148,15 +150,21 @@ export const useCubeQuery = (
         dependencies, // Include dependencies in the query key
       });
 
-      // If this is the same query and not a retry, don't execute again
-      if (queryKeyRef.current === queryKey && !isRetry) {
+      // If this is the same query and not a retry or refresh, don't execute again
+      // During refresh (isRefreshing = true), we bypass the deduplication check
+      if (queryKeyRef.current === queryKey && !isRetry && !isRefreshing) {
         return;
       }
 
       queryKeyRef.current = queryKey;
 
       try {
-        setLoading(true);
+        // Only set loading to true if:
+        // 1. It's not a silent refresh (isRefreshing = false), OR
+        // 2. We don't have any data yet (first load)
+        if (!isRefreshing || !hasDataRef.current) {
+          setLoading(true);
+        }
         setError(null);
         if (isRetry) {
           isRetryingRef.current = true;
@@ -180,11 +188,12 @@ export const useCubeQuery = (
           renewQuery: queryConfig?.renewQuery,
         };
 
-        // Execute the query - bypass cache on retry to force fresh API call
+        // Execute the query
+        // Bypass cache on retry OR refresh to force fresh API call
         const response = await executeCubeQuery(
           cubeQuery,
           chartType,
-          !isRetry // useCache: false when retrying
+          !isRetry && !isRefreshing // useCache: false when retrying or refreshing
         );
 
         // Check if response indicates "Continue wait"
@@ -192,10 +201,6 @@ export const useCubeQuery = (
           if (retryCountRef.current < retryConfig.maxRetries) {
             const nextRetryCount = retryCountRef.current + 1;
             const delay = calculateRetryDelay(nextRetryCount - 1);
-
-            console.log(
-              `Cube query returned "Continue wait", retrying in ${delay}ms (attempt ${nextRetryCount}/${retryConfig.maxRetries})`
-            );
 
             retryCountRef.current = nextRetryCount;
             setRetryCount(nextRetryCount);
@@ -206,9 +211,6 @@ export const useCubeQuery = (
 
             return; // Don't process the response, wait for retry
           } else {
-            console.error(
-              "Cube query failed after max retries due to 'Continue wait'"
-            );
             setError(
               "Query is taking too long to process. Please try again later."
             );
@@ -231,6 +233,7 @@ export const useCubeQuery = (
 
         setData(response.data || []);
         setResponse(response); // Store the full response
+        hasDataRef.current = true; // Mark that we have data
 
         // Handle previous period data for trend calculations
         if (response.previousPeriodData) {
@@ -241,8 +244,6 @@ export const useCubeQuery = (
 
         setError(null);
       } catch (err) {
-        console.error("Cube query failed:", err);
-
         // Check if we should retry this error
         if (
           shouldRetryForError(err) &&
@@ -250,10 +251,6 @@ export const useCubeQuery = (
         ) {
           const nextRetryCount = retryCountRef.current + 1;
           const delay = calculateRetryDelay(nextRetryCount - 1);
-
-          console.log(
-            `Cube query failed, retrying in ${delay}ms (attempt ${nextRetryCount}/${retryConfig.maxRetries})`
-          );
 
           retryCountRef.current = nextRetryCount;
           setRetryCount(nextRetryCount);
@@ -288,9 +285,10 @@ export const useCubeQuery = (
       queryConfig,
       chartType,
       enabled,
-      dependencies,
+      JSON.stringify(dependencies), // Stringify to detect value changes in array
       retryConfig,
       calculateRetryDelay,
+      isRefreshing,
     ]
   ); // retryCount and isRetrying removed from dependencies as we use refs
 
@@ -298,7 +296,13 @@ export const useCubeQuery = (
     if (queryConfig && enabled) {
       executeQuery();
     }
-  }, [queryConfig, chartType, enabled, executeQuery, dependencies]); // Include dependencies in useEffect
+  }, [
+    queryConfig,
+    chartType,
+    enabled,
+    executeQuery,
+    JSON.stringify(dependencies),
+  ]); // Stringify dependencies to detect value changes
 
   const refetch = (bypassCache: boolean = false) => {
     // Clear any pending retries
@@ -414,7 +418,8 @@ export const useFilterQueries = (
   chartType?: string,
   enabled: boolean = true,
   dependencies?: any[],
-  retryConfig: RetryConfig = DEFAULT_RETRY_CONFIG
+  retryConfig: RetryConfig = DEFAULT_RETRY_CONFIG,
+  isRefreshing: boolean = false
 ): {
   results: Array<
     UseCubeQueryReturn & {
@@ -432,7 +437,8 @@ export const useFilterQueries = (
       chartType,
       enabled,
       dependencies,
-      retryConfig
+      retryConfig,
+      isRefreshing
     );
     return {
       ...result,
@@ -462,7 +468,8 @@ export const useCubeQueries = (
   }>,
   chartType?: string,
   dependencies?: any[],
-  retryConfig: RetryConfig = DEFAULT_RETRY_CONFIG
+  retryConfig: RetryConfig = DEFAULT_RETRY_CONFIG,
+  isRefreshing: boolean = false
 ): {
   results: Array<
     UseCubeQueryReturn & {
@@ -482,7 +489,8 @@ export const useCubeQueries = (
       chartType,
       shouldEnable,
       dependencies,
-      retryConfig
+      retryConfig,
+      isRefreshing
     );
     return {
       ...result,

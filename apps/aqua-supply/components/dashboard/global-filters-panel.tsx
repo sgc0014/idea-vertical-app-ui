@@ -216,11 +216,13 @@ export const GlobalFiltersPanel: React.FC<GlobalFiltersPanelProps> = ({
   };
 
   return (
-    <div className="w-full  pt-2 pb-2">
-      <div className="hidden sm:flex  lg:hidden">{RenderFilterSection()}</div>
+    <div className="w-full pt-2 pb-2 overflow-visible">
+      <div className="hidden sm:flex lg:hidden overflow-visible">
+        {RenderFilterSection()}
+      </div>
 
       {/* Top-right filter toggle button (non-overlapping) */}
-      <div className="sm:hidden lg:flex  w-full flex items-center justify-end mb-3">
+      <div className="sm:hidden lg:flex w-full flex items-center justify-end mb-3">
         <button
           type="button"
           aria-label="Filters"
@@ -237,12 +239,15 @@ export const GlobalFiltersPanel: React.FC<GlobalFiltersPanelProps> = ({
         collapsible
         value={open ? "filters" : undefined}
         onValueChange={(v) => setOpen(!!v)}
-        className="sm:hidden lg:flex flex w-full"
+        className="sm:hidden lg:flex flex w-full overflow-visible"
       >
-        <AccordionItem value="filters" className="border-b-0 w-full">
+        <AccordionItem
+          value="filters"
+          className="border-b-0 w-full overflow-visible"
+        >
           {/* Hidden trigger since we toggle via icon button */}
           <AccordionTrigger className="hidden" />
-          <AccordionContent className="pt-1 pb-3 w-full">
+          <AccordionContent className="pt-1 pb-3 w-full overflow-visible">
             {RenderFilterSection()}
           </AccordionContent>
         </AccordionItem>
