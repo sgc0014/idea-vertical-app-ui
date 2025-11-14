@@ -187,7 +187,17 @@ const UserDropdown: React.FC = () => {
         </DropdownMenuItem>
 
         <DropdownMenuItem
-          onClick={() => {
+          onClick={async () => {
+            // Clear all caches before logout
+            const { clearCubeCache } = await import("@workspace/ui/lib/api/cubeApi");
+            const { useDashboardStore } = await import("@workspace/ui/context/dashboard-context");
+            const queryClient = (await import("@/lib/query-client")).default;
+            
+            clearCubeCache();
+            useDashboardStore.getState().resetDashboardStore();
+            queryClient.clear(); // Clear React Query cache
+            
+            // Clear auth and redirect
             document.cookie =
               "auth_token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
             localStorage.removeItem("selected_project_id");

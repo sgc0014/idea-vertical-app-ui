@@ -10,9 +10,13 @@ interface DashboardStore {
   // Global dashboard filters state
   globalFilterValues: Record<string, string>;
   globalFilterConfigs: FilterConfig[];
+  globalFilterOptions: Record<string, Array<{ label: string; value: string }>>;
+  globalFiltersLoading: boolean;
   setGlobalFilterValue: (label: string, value: string) => void;
   clearGlobalFilters: () => void;
   setGlobalFilterConfigs: (configs: FilterConfig[]) => void;
+  setGlobalFilterOptions: (options: Record<string, Array<{ label: string; value: string }>>) => void;
+  setGlobalFiltersLoading: (loading: boolean) => void;
   // Silent refresh state
   refreshTrigger: number;
   isRefreshing: boolean;
@@ -22,6 +26,7 @@ interface DashboardStore {
   setRefreshInterval: (interval: number | null) => void;
   startRefreshing: () => void;
   stopRefreshing: () => void;
+  resetDashboardStore: () => void;
 }
 
 export const useDashboardStore = create<DashboardStore>((set) => ({
@@ -36,6 +41,8 @@ export const useDashboardStore = create<DashboardStore>((set) => ({
   setDoesAnomalyExist: (doesAnomalyExist: boolean) => set({ doesAnomalyExist }),
   globalFilterValues: {},
   globalFilterConfigs: [],
+  globalFilterOptions: {},
+  globalFiltersLoading: false,
   setGlobalFilterValue: (label: string, value: string) =>
     set((state) => ({
       globalFilterValues: { ...state.globalFilterValues, [label]: value },
@@ -51,6 +58,17 @@ export const useDashboardStore = create<DashboardStore>((set) => ({
       }
       return { globalFilterConfigs: configs };
     }),
+  setGlobalFilterOptions: (options: Record<string, Array<{ label: string; value: string }>>) =>
+    set((state) => {
+      // Only update if options have actually changed (deep comparison via JSON)
+      const currentOptionsJson = JSON.stringify(state.globalFilterOptions);
+      const newOptionsJson = JSON.stringify(options);
+      if (currentOptionsJson === newOptionsJson) {
+        return state; // No change, return current state to prevent re-render
+      }
+      return { globalFilterOptions: options };
+    }),
+  setGlobalFiltersLoading: (loading: boolean) => set({ globalFiltersLoading: loading }),
   // Silent refresh state
   refreshTrigger: 0,
   isRefreshing: false,
@@ -69,5 +87,19 @@ export const useDashboardStore = create<DashboardStore>((set) => ({
   stopRefreshing: () => {
     const now = new Date();
     return set({ isRefreshing: false, lastUpdated: now });
+  },
+  resetDashboardStore: () => {
+    return set({
+      lifecycleAnomaliesAccordionOpen: false,
+      doesAnomalyExist: false,
+      globalFilterValues: {},
+      globalFilterConfigs: [],
+      globalFilterOptions: {},
+      globalFiltersLoading: false,
+      refreshTrigger: 0,
+      isRefreshing: false,
+      refreshInterval: null,
+      lastUpdated: null,
+    });
   },
 }));

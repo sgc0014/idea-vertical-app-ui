@@ -351,6 +351,8 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
   const {
     globalFilterValues,
     globalFilterConfigs,
+    globalFilterOptions,
+    globalFiltersLoading,
     refreshTrigger,
     isRefreshing,
   } = useDashboardStore();
@@ -1022,9 +1024,25 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
           // Apply global filters and filter panel values as additional filters for data tables
           Object.entries(effectiveSelectedFilterValues).forEach(
             ([filterLabel, filterValue]) => {
-              // Only apply filter if user has explicitly selected a value
-              if (!filterValue || filterValue.toString().trim() === "") {
-                return; // Skip this filter - no selection made
+              // Get available options for this filter
+              const availableOptions = globalFilterOptions[filterLabel] || [];
+
+              // If filter value is empty or "All", use all available options
+              // This ensures "All" means applying all available options, not leaving filters empty
+              let filterValuesToApply: string[] = [];
+              if (!filterValue || filterValue.toString().trim() === "" || filterValue.toLowerCase() === "all") {
+                // When "All" is selected or filter is empty, apply all available options
+                if (availableOptions.length > 0) {
+                  filterValuesToApply = availableOptions.map(opt => opt.value);
+                } else {
+                  // If no options available, skip this filter
+                  return;
+                }
+              } else {
+                // Use the selected specific value
+                filterValuesToApply = Array.isArray(filterValue)
+                  ? filterValue
+                  : [filterValue];
               }
 
               // First try to find in chart-specific filters
@@ -1066,15 +1084,11 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                   appliedFilters.push({
                     member: mainTableDimension,
                     operator: "equals",
-                    values: Array.isArray(filterValue)
-                      ? filterValue
-                      : [filterValue], // Handle both single values and arrays
+                    values: filterValuesToApply,
                   });
                 } else {
                   // Update existing filter value
-                  existingFilter.values = Array.isArray(filterValue)
-                    ? filterValue
-                    : [filterValue]; // Handle both single values and arrays
+                  existingFilter.values = filterValuesToApply;
                 }
               }
             }
@@ -1370,28 +1384,57 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
             appliedFilters.length = 0;
             appliedFilters.push(...filteredAppliedFilters);
 
-            // Now apply only the filters that have actual values
-            Object.entries(effectiveSelectedFilterValues).forEach(
-              ([filterLabel, filterValue]) => {
-                // Only apply filter if user has explicitly selected a value
-                if (!filterValue || filterValue.toString().trim() === "") {
-                  return; // Skip this filter - no selection made
-                }
+            // Now apply filters - if empty or "all", apply all available options
+            // Iterate over all global filters to ensure we apply filters even when they're not explicitly set
+            const filtersToProcess = new Set<string>();
+            
+            // Add all global filter labels
+            globalFilterConfigs.forEach((filterConfig) => {
+              filtersToProcess.add(filterConfig.label);
+            });
+            
+            // Add all filters from effectiveSelectedFilterValues
+            Object.keys(effectiveSelectedFilterValues).forEach((filterLabel) => {
+              filtersToProcess.add(filterLabel);
+            });
 
-                // First try to find in chart-specific filters
-                let filterConfig = config.filters?.find(
+            filtersToProcess.forEach((filterLabel) => {
+              // Get the filter value, defaulting to empty if not set
+              const filterValue = effectiveSelectedFilterValues[filterLabel] || "";
+              
+              // Get available options for this filter (already filtered by role)
+              const availableOptions = globalFilterOptions[filterLabel] || [];
+              
+              // If filter value is empty or "All", use all available options (role-filtered)
+              // This ensures "All" means applying all role-filtered options, not leaving filters empty
+              let filterValuesToApply: string[] = [];
+              if (!filterValue || filterValue.toString().trim() === "" || filterValue.toLowerCase() === "all") {
+                // When "All" is selected or filter is empty, apply all available role-filtered options
+                if (availableOptions.length > 0) {
+                  filterValuesToApply = availableOptions.map(opt => opt.value);
+                } else {
+                  // If no options available, skip this filter (no role-filtered options to apply)
+                  return;
+                }
+              } else {
+                // Use the selected specific value
+                filterValuesToApply = [filterValue];
+              }
+
+              // First try to find in chart-specific filters
+              let filterConfig = config.filters?.find(
+                (f) => f.label === filterLabel
+              );
+
+              // If not found, try global filters
+              if (!filterConfig) {
+                filterConfig = globalFilterConfigs.find(
                   (f) => f.label === filterLabel
                 );
+              }
 
-                // If not found, try global filters
-                if (!filterConfig) {
-                  filterConfig = globalFilterConfigs.find(
-                    (f) => f.label === filterLabel
-                  );
-                }
-
-                // Handle date filters
-                if (filterConfig?.type === "date") {
+              // Handle date filters
+              if (filterConfig?.type === "date") {
                   if (filterValue && typeof filterValue === "string") {
                     // Parse the date range string (format: "ISO_DATE_1,ISO_DATE_2")
                     const dateRange = filterValue.split(",");
@@ -1446,10 +1489,10 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                       }
                     }
                   }
-                  return; // Skip dimension-based processing for date filters
-                }
+                return; // Skip dimension-based processing for date filters
+              }
 
-                if (filterConfig?.data?.[0]?.cubeQuery?.dimensions) {
+              if (filterConfig?.data?.[0]?.cubeQuery?.dimensions) {
                   // Get the dimension from the filter query
                   const filterDimension =
                     filterConfig.data[0].cubeQuery!.dimensions[0];
@@ -1473,19 +1516,14 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                     appliedFilters.push({
                       member: cardDimension,
                       operator: "equals",
-                      values: Array.isArray(filterValue)
-                        ? filterValue
-                        : [filterValue], // Handle both single values and arrays
+                      values: filterValuesToApply,
                     });
                   } else {
-                    // Update existing filter value
-                    existingFilter.values = Array.isArray(filterValue)
-                      ? filterValue
-                      : [filterValue]; // Handle both single values and arrays
-                  }
-                }
+                // Update existing filter value
+                existingFilter.values = filterValuesToApply;
               }
-            );
+            }
+            });
 
             // Replace placeholders in filters with actual filter values
             const processedFilters = appliedFilters
@@ -1712,9 +1750,21 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
               // Apply global filters directly to lifecycle chart queries
               Object.entries(effectiveSelectedFilterValues).forEach(
                 ([filterLabel, filterValue]) => {
-                  // Only apply filter if user has explicitly selected a value
-                  if (!filterValue || filterValue.toString().trim() === "") {
-                    return; // Skip this filter - no selection made
+                  // Get available options for this filter
+                  const availableOptions = globalFilterOptions[filterLabel] || [];
+                  
+                  // If filter value is empty or "All", use all available options
+                  let filterValuesToApply: string[] = [];
+                  if (!filterValue || filterValue.toString().trim() === "" || filterValue.toLowerCase() === "all") {
+                    // Apply all available options when empty or "All"
+                    if (availableOptions.length > 0) {
+                      filterValuesToApply = availableOptions.map(opt => opt.value);
+                    } else {
+                      return; // Skip if no options available
+                    }
+                  } else {
+                    // Use the selected value
+                    filterValuesToApply = [filterValue];
                   }
 
                   // First try to find in chart-specific filters
@@ -1749,10 +1799,15 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                       (f: any) => f.member === cardDimension
                     );
                     if (existingFilter) {
-                      // Update existing filter value
-                      existingFilter.values = Array.isArray(filterValue)
-                        ? filterValue
-                        : [filterValue];
+                      // Update existing filter value with all options
+                      existingFilter.values = filterValuesToApply;
+                    } else if (filterValuesToApply.length > 0) {
+                      // Add new filter if it doesn't exist
+                      processedFilters.push({
+                        member: cardDimension,
+                        operator: "equals",
+                        values: filterValuesToApply,
+                      });
                     }
                   }
                 }
@@ -1867,9 +1922,25 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
           // Apply global filters and filter panel values as additional filters for data tables
           Object.entries(effectiveSelectedFilterValues).forEach(
             ([filterLabel, filterValue]) => {
-              // Only apply filter if user has explicitly selected a value
-              if (!filterValue || filterValue.toString().trim() === "") {
-                return; // Skip this filter - no selection made
+              // Get available options for this filter
+              const availableOptions = globalFilterOptions[filterLabel] || [];
+
+              // If filter value is empty or "All", use all available options
+              // This ensures "All" means applying all available options, not leaving filters empty
+              let filterValuesToApply: string[] = [];
+              if (!filterValue || filterValue.toString().trim() === "" || filterValue.toLowerCase() === "all") {
+                // When "All" is selected or filter is empty, apply all available options
+                if (availableOptions.length > 0) {
+                  filterValuesToApply = availableOptions.map(opt => opt.value);
+                } else {
+                  // If no options available, skip this filter
+                  return;
+                }
+              } else {
+                // Use the selected specific value
+                filterValuesToApply = Array.isArray(filterValue)
+                  ? filterValue
+                  : [filterValue];
               }
 
               // First try to find in chart-specific filters
@@ -1911,15 +1982,11 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                   appliedFilters.push({
                     member: mainTableDimension,
                     operator: "equals",
-                    values: Array.isArray(filterValue)
-                      ? filterValue
-                      : [filterValue], // Handle both single values and arrays
+                    values: filterValuesToApply,
                   });
                 } else {
                   // Update existing filter value
-                  existingFilter.values = Array.isArray(filterValue)
-                    ? filterValue
-                    : [filterValue]; // Handle both single values and arrays
+                  existingFilter.values = filterValuesToApply;
                 }
               }
             }
@@ -2164,6 +2231,12 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
   // Helper function to determine if a cube query should be enabled
   const shouldEnableCubeQuery = React.useCallback(
     (queryConfig: any) => {
+      // Wait for global filters to complete before enabling queries
+      // Skip this check if chart is globalFilterInsensitive
+      if (!config.globalFilterInsensitive && globalFiltersLoading) {
+        return false;
+      }
+
       if (
         (config.chartType === "lifecycle" && config.lifecycleConfig?.filters) ||
         (config.chartType === "number" && config.filters)
@@ -2205,7 +2278,9 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       config.chartType,
       config.lifecycleConfig?.filters,
       config.filters,
+      config.globalFilterInsensitive,
       filterOptions,
+      globalFiltersLoading,
     ]
   );
 
@@ -2257,6 +2332,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       columnFilters,
       cubeQueryConfigs,
       globalFilterValues, // Include globalFilterValues explicitly to trigger re-queries
+      globalFiltersLoading, // Include globalFiltersLoading to retrigger when filters complete
       refreshTrigger, // Add refreshTrigger to trigger silent refresh
     ],
     [
@@ -2265,6 +2341,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       columnFilters,
       cubeQueryConfigs,
       globalFilterValues,
+      globalFiltersLoading,
       refreshTrigger,
     ]
   );
@@ -2434,7 +2511,8 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
   ]);
 
   // Results are now combined from the hooks above
-  const isLoading = cubeQueriesLoading;
+  // Include global filters loading state - don't show data until global filters are ready
+  const isLoading = cubeQueriesLoading || (!config.globalFilterInsensitive && globalFiltersLoading);
   const hasError = cubeQueriesError;
 
   // Use the first response for morphing (or combine them if needed)
@@ -3240,6 +3318,28 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
 
     // Once we have filter options, don't show main skeleton
     // Let the chart handle individual filter loading states
+  }
+
+  // Show skeleton loader if global filters are loading (unless chart is globalFilterInsensitive)
+  // This prevents showing unfiltered data before filters are applied
+  if (!config.globalFilterInsensitive && globalFiltersLoading) {
+    return (
+      <div
+        ref={containerRef}
+        className="w-full h-full flex-1 flex flex-col rounded-2xl"
+      >
+        <div className="w-full h-full min-h-[180px] bg-background rounded-lg">
+          <div className="p-4">
+            <div className="h-6 bg-muted rounded w-1/3 mb-4" />
+            <div className="space-y-3">
+              <div className="h-4 bg-muted rounded w-full" />
+              <div className="h-4 bg-muted rounded w-5/6" />
+              <div className="h-4 bg-muted rounded w-2/3" />
+            </div>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   // Show main skeleton while any queries are loading

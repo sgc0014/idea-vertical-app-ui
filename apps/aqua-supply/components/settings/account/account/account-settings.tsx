@@ -306,6 +306,16 @@ export default function AccountSettings() {
 
     try {
       await deleteAccount();
+      
+      // Clear all caches before logout
+      const { clearCubeCache } = await import("@workspace/ui/lib/api/cubeApi");
+      const { useDashboardStore } = await import("@workspace/ui/context/dashboard-context");
+      const queryClient = (await import("@/lib/query-client")).default;
+      
+      clearCubeCache();
+      useDashboardStore.getState().resetDashboardStore();
+      queryClient.clear(); // Clear React Query cache
+      
       toast({
         title: "Success",
         description: "Account deleted successfully",

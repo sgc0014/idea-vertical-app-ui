@@ -25,6 +25,7 @@ export const GlobalFiltersPanel: React.FC<GlobalFiltersPanelProps> = ({
     setGlobalFilterValue,
     clearGlobalFilters,
     setGlobalFilterConfigs,
+    setGlobalFiltersLoading,
   } = useDashboardStore();
   const [open, setOpen] = React.useState(false);
 
@@ -59,6 +60,11 @@ export const GlobalFiltersPanel: React.FC<GlobalFiltersPanelProps> = ({
     filterQueryConfigsWithLabels.length > 0,
     [filters]
   );
+
+  // Update global filters loading state in the store
+  React.useEffect(() => {
+    setGlobalFiltersLoading(allLoading);
+  }, [allLoading, setGlobalFiltersLoading]);
 
   const [filterOptions, setFilterOptions] = React.useState<
     Record<string, Array<{ label: string; value: string }>>
@@ -111,8 +117,21 @@ export const GlobalFiltersPanel: React.FC<GlobalFiltersPanelProps> = ({
     const newOptionsJson = JSON.stringify(processedFilterOptions);
     if (currentOptionsJson !== newOptionsJson) {
       setFilterOptions(processedFilterOptions);
+
+      // Apply default filter values when options are loaded for filters that don't have values
+      Object.entries(processedFilterOptions).forEach(([filterLabel, options]) => {
+        // Only set default if filter doesn't have a value yet and options are available
+        if (
+          !globalFilterValues[filterLabel] &&
+          options &&
+          options.length > 0
+        ) {
+          // Set "All" as the default value to apply all available options
+          setGlobalFilterValue(filterLabel, "All");
+        }
+      });
     }
-  }, [processedFilterOptions, filterOptions]);
+  }, [processedFilterOptions, filterOptions, globalFilterValues, setGlobalFilterValue]);
 
   const handleFilterChange = (filterLabel: string, newValue: string) => {
     setGlobalFilterValue(filterLabel, newValue);
