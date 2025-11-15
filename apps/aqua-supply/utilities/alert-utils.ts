@@ -22,6 +22,20 @@ export const getIconComponent = (iconUrl?: string) => {
   return AlertTriangle;
 };
 
+// Normalize unit ID to handle inconsistencies (Unit 1, Unit-2, unit_1, etc.)
+export const normalizeUnitId = (unitId: string): string => {
+  if (!unitId) return unitId;
+  return (
+    unitId
+      .toLowerCase()
+      .trim()
+      // Replace spaces, dashes, and multiple underscores with single underscore
+      .replace(/[\s\-_]+/g, "_")
+      // Remove leading/trailing underscores
+      .replace(/^_+|_+$/g, "")
+  );
+};
+
 // Alert ID parsing utilities
 export const splitAlertId = (alertId: string): [StageKey, string] => {
   const [stage, ...rest] = alertId.split("_");
@@ -48,7 +62,11 @@ export const getBucket = (
   alertType: string
 ) => {
   const entries = recipients?.[stage]?.recipients ?? [];
-  const entry = entries.find((r: RecipientEntry) => r.alert_type === alertType);
+  // Normalize alertType for comparison to handle unit ID inconsistencies
+  const normalizedAlertType = normalizeUnitId(alertType);
+  const entry = entries.find(
+    (r: RecipientEntry) => normalizeUnitId(r.alert_type) === normalizedAlertType
+  );
   return entry?.value ?? { add: [], remove: [] };
 };
 

@@ -17,7 +17,7 @@ import { useDynamicToggles } from "@/hooks/use-dynamic-toggles";
 import { DynamicUnitsSection } from "./dynamic-units-section";
 import { toast } from "@/hooks/use-toast";
 import { cn } from "@workspace/ui/lib/utils";
-import { displayRecipients, splitAlertId } from "@/utilities/alert-utils";
+import { displayRecipients, splitAlertId, normalizeUnitId } from "@/utilities/alert-utils";
 import { PanelRightOpen, Plus, Settings, X } from "lucide-react";
 import { useMemo, useState } from "react";
 
@@ -112,11 +112,13 @@ export default function AlertSettings({
         originalStageRecipients: any[],
         alertType: string
       ) => {
+        // Normalize alertType for comparison to handle unit ID inconsistencies
+        const normalizedAlertType = normalizeUnitId(alertType);
         const currentRecipient = currentRecipients.find(
-          (r) => r.alert_type.toLowerCase() === alertType.toLowerCase()
+          (r) => normalizeUnitId(r.alert_type) === normalizedAlertType
         );
         const originalRecipient = originalStageRecipients.find(
-          (r) => r.alert_type.toLowerCase() === alertType.toLowerCase()
+          (r) => normalizeUnitId(r.alert_type) === normalizedAlertType
         );
 
         if (!currentRecipient) return null;
@@ -188,13 +190,14 @@ export default function AlertSettings({
         > = {};
 
         // Collect all alert types (static + dynamic) present in either current or original
+        // Normalize all alert types to handle unit ID inconsistencies
         const allAlertTypes = Array.from(
           new Set([
             ...(config.recipients || []).map(
-              (r: any) => r.alert_type?.toLowerCase?.() ?? r.alert_type
+              (r: any) => normalizeUnitId(r.alert_type ?? "")
             ),
             ...(config.originalRecipients || []).map(
-              (r: any) => r.alert_type.toLowerCase?.() ?? r.alert_type
+              (r: any) => normalizeUnitId(r.alert_type ?? "")
             ),
           ])
         ).filter(Boolean);
@@ -214,16 +217,14 @@ export default function AlertSettings({
             }
           } else {
             // Treat as dynamic unit id and build unit_recipients delta
+            // Normalize alertType for comparison to handle unit ID inconsistencies
+            const normalizedAlertType = normalizeUnitId(alertType as string);
             const currentRecipient = (config.recipients || []).find(
-              (r: any) =>
-                r.alert_type?.toLowerCase?.() ===
-                (alertType as string).toLowerCase()
+              (r: any) => normalizeUnitId(r.alert_type ?? "") === normalizedAlertType
             );
 
             const originalRecipient = (config.originalRecipients || []).find(
-              (r: any) =>
-                r.alert_type?.toLowerCase?.() ===
-                (alertType as string).toLowerCase()
+              (r: any) => normalizeUnitId(r.alert_type ?? "") === normalizedAlertType
             );
             const originalUnitAdd: string[] =
               originalRecipient?.value?.add || [];
@@ -241,12 +242,9 @@ export default function AlertSettings({
 
             if (newlyAdded.length > 0 || newlyRemoved.length > 0) {
               //UNIT KEY FORMATTING FOR SAVING TO API
-              const unitKey = (alertType as string)
-                .toLowerCase()
-                .startsWith("unit")
-                ? (alertType as string).toLowerCase().replace(/[\s-]+/g, "_")
-                : (alertType as string);
-              unitRecipients[unitKey.toUpperCase()] = {
+              // Use normalized alertType and ensure it's uppercase for API
+              const unitKey = normalizedAlertType.toUpperCase();
+              unitRecipients[unitKey] = {
                 add: newlyAdded,
                 remove: newlyRemoved,
               };
