@@ -103,12 +103,13 @@ export interface AlertData {
 }
 
 // Get alert settings
-export const useAlertSettings = () => {
+export const useAlertSettings = (options?: { enabled?: boolean }) => {
   return useQuery<MainResponse<AlertSettingsResponse>, Error>({
     queryKey: ["alert-config"],
     queryFn: async () => {
       return await get("/alerts/config");
     },
+    enabled: options?.enabled !== false,
   });
 };
 
@@ -121,7 +122,10 @@ export interface StageConfigParams {
 }
 
 // Individual stage config hooks
-export const useGradingConfig = (params?: StageConfigParams) => {
+export const useGradingConfig = (
+  params?: StageConfigParams,
+  enabled: boolean = true
+) => {
   return useQuery<
     {
       threshold: GradingThreshold[];
@@ -149,10 +153,14 @@ export const useGradingConfig = (params?: StageConfigParams) => {
       });
       return response?.data?.grading;
     },
+    enabled: enabled !== false,
   });
 };
 
-export const useCookingConfig = (params?: StageConfigParams) => {
+export const useCookingConfig = (
+  params?: StageConfigParams,
+  enabled: boolean = true
+) => {
   return useQuery<
     {
       threshold: CookingThreshold[];
@@ -181,10 +189,14 @@ export const useCookingConfig = (params?: StageConfigParams) => {
       });
       return response?.data?.cooking;
     },
+    enabled: enabled !== false,
   });
 };
 
-export const usePackingConfig = (params?: StageConfigParams) => {
+export const usePackingConfig = (
+  params?: StageConfigParams,
+  enabled: boolean = true
+) => {
   return useQuery<
     {
       threshold: PackingThreshold[];
@@ -213,10 +225,14 @@ export const usePackingConfig = (params?: StageConfigParams) => {
       });
       return response?.data?.packing;
     },
+    enabled: enabled !== false,
   });
 };
 
-export const useSoakingConfig = (params?: StageConfigParams) => {
+export const useSoakingConfig = (
+  params?: StageConfigParams,
+  enabled: boolean = true
+) => {
   return useQuery<
     {
       threshold: SoakingThreshold[];
@@ -252,6 +268,7 @@ export const useSoakingConfig = (params?: StageConfigParams) => {
       });
       return response?.data?.soaking;
     },
+    enabled: enabled !== false,
   });
 };
 
@@ -527,12 +544,13 @@ export interface AlertManifest {
 }
 
 //Get alert manifest
-export const useAlertManifest = () => {
+export const useAlertManifest = (options?: { enabled?: boolean }) => {
   return useQuery<MainResponse<AlertManifest>, Error>({
     queryKey: ["alert-manifest"],
     queryFn: async () => {
       return await get("/alerts/manifest");
     },
+    enabled: options?.enabled !== false,
   });
 };
 

@@ -4,6 +4,7 @@ import {
   validatePhoneNumber,
   splitAlertId,
   displayRecipients,
+  normalizeUnitId,
 } from "@/utilities/alert-utils";
 
 export const useAlertSettings = () => {
@@ -208,11 +209,13 @@ export const useAlertSettings = () => {
       originalStageRecipients: any[],
       alertType: string
     ) => {
+      // Normalize alertType for comparison to handle unit ID inconsistencies
+      const normalizedAlertType = normalizeUnitId(alertType);
       const currentRecipient = currentRecipients.find(
-        (r) => r.alert_type.toLowerCase() === alertType.toLowerCase()
+        (r) => normalizeUnitId(r.alert_type) === normalizedAlertType
       );
       const originalRecipient = originalStageRecipients.find(
-        (r) => r.alert_type.toLowerCase() === alertType.toLowerCase()
+        (r) => normalizeUnitId(r.alert_type) === normalizedAlertType
       );
 
       if (!currentRecipient) return false;
