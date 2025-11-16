@@ -29,6 +29,7 @@ import {
   useMemo,
   useState,
 } from "react";
+import { useRouter } from "next/router";
 
 // Alert interface for the management system
 export interface AlertStageOptionsType {
@@ -479,29 +480,45 @@ export function AlertProvider({ children }: { children: ReactNode }) {
     soaking: { page: 1, page_size: 10, total_count: 1, search: "" },
   });
 
-  // Fetch alert settings
-  const { data: settingsData, isLoading } = useAlertSettings();
+  // Check if we're on an alert-related page
+  const router = useRouter();
+  const isAlertPage = useMemo(() => {
+    const pathname = router.pathname || router.asPath;
+    return pathname?.includes("/alerts") || pathname?.includes("/alert");
+  }, [router.pathname, router.asPath]);
 
-  // Fetch alert manifest
+  // Fetch alert settings - only on alert pages
+  const { data: settingsData, isLoading } = useAlertSettings({
+    enabled: isAlertPage,
+  });
+
+  // Fetch alert manifest - only on alert pages
   const { data: manifestData, isLoading: isManifestLoading } =
-    useAlertManifest();
+    useAlertManifest({
+      enabled: isAlertPage,
+    });
 
   // Alert management hooks - separate queries for active and acknowledged alerts
+  // Only fetch on alert pages
   const {
     data: activeAlertsData,
     isLoading: isLoadingActiveAlerts,
     error: activeAlertsError,
     refetch: refetchActiveAlerts,
     pagination: activeAlertsPagination,
-  } = useActiveAlertsQuery({
-    dateRange,
-    alertStage,
-    alertSeverity,
-    processStage,
-    page: currentPage,
-    pageSize,
-    columnFilters,
-  });
+  } = useActiveAlertsQuery(
+    isAlertPage
+      ? {
+          dateRange,
+          alertStage,
+          alertSeverity,
+          processStage,
+          page: currentPage,
+          pageSize,
+          columnFilters,
+        }
+      : undefined
+  );
 
   const {
     data: acknowledgedAlertsData,
@@ -509,15 +526,19 @@ export function AlertProvider({ children }: { children: ReactNode }) {
     error: acknowledgedAlertsError,
     refetch: refetchAcknowledgedAlerts,
     pagination: acknowledgedAlertsPagination,
-  } = useAcknowledgedAlertsQuery({
-    dateRange,
-    alertStage,
-    alertSeverity,
-    processStage,
-    page: currentPage,
-    pageSize,
-    columnFilters,
-  });
+  } = useAcknowledgedAlertsQuery(
+    isAlertPage
+      ? {
+          dateRange,
+          alertStage,
+          alertSeverity,
+          processStage,
+          page: currentPage,
+          pageSize,
+          columnFilters,
+        }
+      : undefined
+  );
 
   const updateAlertStatusMutation = useUpdateAlertStatus();
 
@@ -578,16 +599,20 @@ export function AlertProvider({ children }: { children: ReactNode }) {
 
   // Stage-specific data fetching
   const { data: gradingData, isLoading: gradingLoading } = useGradingConfig(
-    stageParams.grading
+    stageParams.grading,
+    isAlertPage
   );
   const { data: cookingData, isLoading: cookingLoading } = useCookingConfig(
-    stageParams.cooking
+    stageParams.cooking,
+    isAlertPage
   );
   const { data: packingData, isLoading: packingLoading } = usePackingConfig(
-    stageParams.packing
+    stageParams.packing,
+    isAlertPage
   );
   const { data: soakingData, isLoading: soakingLoading } = useSoakingConfig(
-    stageParams.soaking
+    stageParams.soaking,
+    isAlertPage
   );
 
   // Stage-specific save mutations
