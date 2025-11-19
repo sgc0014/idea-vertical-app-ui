@@ -775,7 +775,7 @@ export default function AlertsTable({
                           />
                         </TableCell>
                         <TableCell className="py-0.5 px-1.5 text-xs font-normal text-gray-700 dark:text-white">
-                          {alert.stage}
+                          {alert.stage.replace("_", " ")}
                         </TableCell>
                         <TableCell className="py-0.5 px-1.5">
                           <div className="font-semibold text-sm text-gray-700 dark:text-white">

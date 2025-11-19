@@ -27,6 +27,9 @@ interface DashboardStore {
   startRefreshing: () => void;
   stopRefreshing: () => void;
   resetDashboardStore: () => void;
+  // Dialog state to prevent refresh when dialogs are open
+  hasDialogOpen: boolean;
+  setHasDialogOpen: (isOpen: boolean) => void;
 }
 
 export const useDashboardStore = create<DashboardStore>((set) => ({
@@ -100,6 +103,10 @@ export const useDashboardStore = create<DashboardStore>((set) => ({
       isRefreshing: false,
       refreshInterval: null,
       lastUpdated: null,
+      hasDialogOpen: false,
     });
   },
+  // Dialog state to prevent refresh when dialogs are open
+  hasDialogOpen: false,
+  setHasDialogOpen: (isOpen: boolean) => set({ hasDialogOpen: isOpen }),
 }));

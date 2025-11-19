@@ -17,7 +17,11 @@ import { useDynamicToggles } from "@/hooks/use-dynamic-toggles";
 import { DynamicUnitsSection } from "./dynamic-units-section";
 import { toast } from "@/hooks/use-toast";
 import { cn } from "@workspace/ui/lib/utils";
-import { displayRecipients, splitAlertId, normalizeUnitId } from "@/utilities/alert-utils";
+import {
+  displayRecipients,
+  splitAlertId,
+  normalizeUnitId,
+} from "@/utilities/alert-utils";
 import { PanelRightOpen, Plus, Settings, X } from "lucide-react";
 import { useMemo, useState } from "react";
 
@@ -193,11 +197,11 @@ export default function AlertSettings({
         // Normalize all alert types to handle unit ID inconsistencies
         const allAlertTypes = Array.from(
           new Set([
-            ...(config.recipients || []).map(
-              (r: any) => normalizeUnitId(r.alert_type ?? "")
+            ...(config.recipients || []).map((r: any) =>
+              normalizeUnitId(r.alert_type ?? "")
             ),
-            ...(config.originalRecipients || []).map(
-              (r: any) => normalizeUnitId(r.alert_type ?? "")
+            ...(config.originalRecipients || []).map((r: any) =>
+              normalizeUnitId(r.alert_type ?? "")
             ),
           ])
         ).filter(Boolean);
@@ -220,11 +224,13 @@ export default function AlertSettings({
             // Normalize alertType for comparison to handle unit ID inconsistencies
             const normalizedAlertType = normalizeUnitId(alertType as string);
             const currentRecipient = (config.recipients || []).find(
-              (r: any) => normalizeUnitId(r.alert_type ?? "") === normalizedAlertType
+              (r: any) =>
+                normalizeUnitId(r.alert_type ?? "") === normalizedAlertType
             );
 
             const originalRecipient = (config.originalRecipients || []).find(
-              (r: any) => normalizeUnitId(r.alert_type ?? "") === normalizedAlertType
+              (r: any) =>
+                normalizeUnitId(r.alert_type ?? "") === normalizedAlertType
             );
             const originalUnitAdd: string[] =
               originalRecipient?.value?.add || [];
@@ -734,7 +740,7 @@ function MixedToggleSection({
                 </div>
               </div>
             ) : (
-              <div className="grid grid-cols-1 gap-5">
+              <div className="grid grid-cols-1 gap-5 mt-4">
                 {toggleItems.map((alertType: any) => {
                   const idLower = alertType.id.toLowerCase();
 

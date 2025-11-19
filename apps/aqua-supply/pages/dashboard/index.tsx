@@ -25,7 +25,6 @@ export default function DashboardsPage() {
   useDashboardRefresh({
     interval: enableAutoRefresh ? refreshInterval : null, // Only set interval if enabled
     autoStart: enableAutoRefresh, // Only auto-start if enabled
-    refreshOnFocus: enableAutoRefresh, // Only refresh on focus if enabled
   });
 
   // Format the last updated time

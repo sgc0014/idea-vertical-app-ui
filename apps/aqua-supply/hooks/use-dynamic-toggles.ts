@@ -74,6 +74,7 @@ export const useDynamicToggles = (config: DynamicToggleConfig | null) => {
       }
     },
     enabled: !!cubeQueryConfig,
+    retry: 8,
   });
 
   const toggleItems: ToggleItem[] = useMemo(() => {

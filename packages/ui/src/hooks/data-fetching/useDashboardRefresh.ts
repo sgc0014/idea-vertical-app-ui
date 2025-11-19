@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useCallback } from "react";
 import { useDashboardStore } from "../../context/dashboard-context";
 
 export interface UseDashboardRefreshOptions {
@@ -14,12 +14,6 @@ export interface UseDashboardRefreshOptions {
    * @default true
    */
   autoStart?: boolean;
-  
-  /**
-   * Whether to refresh on window focus
-   * @default false
-   */
-  refreshOnFocus?: boolean;
 }
 
 /**
@@ -36,8 +30,7 @@ export interface UseDashboardRefreshOptions {
  * // In your dashboard page/layout
  * useDashboardRefresh({
  *   interval: 30000, // Refresh every 30 seconds
- *   autoStart: true,
- *   refreshOnFocus: true
+ *   autoStart: true
  * });
  * ```
  */
@@ -45,7 +38,6 @@ export const useDashboardRefresh = (options: UseDashboardRefreshOptions = {}) =>
   const {
     interval = null,
     autoStart = true,
-    refreshOnFocus = false,
   } = options;
 
   const {
@@ -63,8 +55,27 @@ export const useDashboardRefresh = (options: UseDashboardRefreshOptions = {}) =>
     setRefreshInterval(interval);
   }, [interval, setRefreshInterval]);
 
+  // Helper function to check if any dialog is open in the DOM
+  // This is a fallback check in case the store state is not yet updated
+  const isDialogOpenInDOM = useCallback((): boolean => {
+    if (typeof document === "undefined") return false;
+    // Check for Radix UI dialog overlay (has data-state="open")
+    const dialogOverlay = document.querySelector('[data-radix-dialog-overlay][data-state="open"]');
+    // Also check for any element with data-state="open" that looks like a dialog
+    const openDialog = document.querySelector('[data-state="open"][role="dialog"]');
+    return !!(dialogOverlay || openDialog);
+  }, []);
+
   // Function to perform a refresh
-  const performRefresh = () => {
+  // Read hasDialogOpen directly from store to avoid stale closure issues
+  const performRefresh = useCallback(() => {
+    // Get the latest dialog state from the store to avoid stale closures
+    const store = useDashboardStore.getState();
+    // Don't refresh if a dialog is open (check both store and DOM as fallback)
+    if (store.hasDialogOpen || isDialogOpenInDOM()) {
+      return;
+    }
+    
     startRefreshing();
     triggerRefresh();
     
@@ -73,10 +84,10 @@ export const useDashboardRefresh = (options: UseDashboardRefreshOptions = {}) =>
     setTimeout(() => {
       stopRefreshing();
     }, 500); // Increased from 100ms to 500ms
-  };
+  }, [startRefreshing, triggerRefresh, stopRefreshing, isDialogOpenInDOM]);
 
   // Function to start the refresh timer
-  const startTimer = () => {
+  const startTimer = useCallback(() => {
     if (!interval || interval <= 0) return;
     
     // Clear any existing timer
@@ -92,38 +103,28 @@ export const useDashboardRefresh = (options: UseDashboardRefreshOptions = {}) =>
         performRefresh();
       }
     }, interval);
-  };
+  }, [interval, performRefresh]);
 
   // Function to stop the refresh timer
-  const stopTimer = () => {
+  const stopTimer = useCallback(() => {
     isActiveRef.current = false;
     
     if (intervalIdRef.current) {
       clearInterval(intervalIdRef.current);
       intervalIdRef.current = null;
     }
-  };
+  }, []);
 
-  // Handle window focus events
-  useEffect(() => {
-    if (!refreshOnFocus) return;
-
-    const handleFocus = () => {
-      performRefresh();
-    };
-
-    window.addEventListener("focus", handleFocus);
-
-    return () => {
-      window.removeEventListener("focus", handleFocus);
-    };
-  }, [refreshOnFocus]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Set up the refresh timer
   useEffect(() => {
     if (autoStart && interval && interval > 0) {
       // Set initial timestamp when auto-refresh starts
-      triggerRefresh();
+      // Use performRefresh to check dialog state, but only if no dialog is open
+      const store = useDashboardStore.getState();
+      if (!store.hasDialogOpen && !isDialogOpenInDOM()) {
+        triggerRefresh();
+      }
       startTimer();
     }
 
@@ -132,7 +133,7 @@ export const useDashboardRefresh = (options: UseDashboardRefreshOptions = {}) =>
       stopTimer();
       stopRefreshing();
     };
-  }, [interval, autoStart]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [interval, autoStart, startTimer, stopTimer, stopRefreshing, triggerRefresh, isDialogOpenInDOM]);
 
   // Return control functions for manual refresh management
   return {

@@ -356,6 +356,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
     refreshTrigger,
     isRefreshing,
   } = useDashboardStore();
+  console.log("globalFilterValues", globalFilterValues, globalFilterOptions);
 
   const effectiveSelectedFilterValues = React.useMemo(
     () =>
@@ -1030,10 +1031,16 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
               // If filter value is empty or "All", use all available options
               // This ensures "All" means applying all available options, not leaving filters empty
               let filterValuesToApply: string[] = [];
-              if (!filterValue || filterValue.toString().trim() === "" || filterValue.toLowerCase() === "all") {
+              if (
+                !filterValue ||
+                filterValue.toString().trim() === "" ||
+                filterValue.toLowerCase() === "all"
+              ) {
                 // When "All" is selected or filter is empty, apply all available options
                 if (availableOptions.length > 0) {
-                  filterValuesToApply = availableOptions.map(opt => opt.value);
+                  filterValuesToApply = availableOptions.map(
+                    (opt) => opt.value
+                  );
                 } else {
                   // If no options available, skip this filter
                   return;
@@ -1387,31 +1394,40 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
             // Now apply filters - if empty or "all", apply all available options
             // Iterate over all global filters to ensure we apply filters even when they're not explicitly set
             const filtersToProcess = new Set<string>();
-            
+
             // Add all global filter labels
             globalFilterConfigs.forEach((filterConfig) => {
               filtersToProcess.add(filterConfig.label);
             });
-            
+
             // Add all filters from effectiveSelectedFilterValues
-            Object.keys(effectiveSelectedFilterValues).forEach((filterLabel) => {
-              filtersToProcess.add(filterLabel);
-            });
+            Object.keys(effectiveSelectedFilterValues).forEach(
+              (filterLabel) => {
+                filtersToProcess.add(filterLabel);
+              }
+            );
 
             filtersToProcess.forEach((filterLabel) => {
               // Get the filter value, defaulting to empty if not set
-              const filterValue = effectiveSelectedFilterValues[filterLabel] || "";
-              
+              const filterValue =
+                effectiveSelectedFilterValues[filterLabel] || "";
+
               // Get available options for this filter (already filtered by role)
               const availableOptions = globalFilterOptions[filterLabel] || [];
-              
+
               // If filter value is empty or "All", use all available options (role-filtered)
               // This ensures "All" means applying all role-filtered options, not leaving filters empty
               let filterValuesToApply: string[] = [];
-              if (!filterValue || filterValue.toString().trim() === "" || filterValue.toLowerCase() === "all") {
+              if (
+                !filterValue ||
+                filterValue.toString().trim() === "" ||
+                filterValue.toLowerCase() === "all"
+              ) {
                 // When "All" is selected or filter is empty, apply all available role-filtered options
                 if (availableOptions.length > 0) {
-                  filterValuesToApply = availableOptions.map(opt => opt.value);
+                  filterValuesToApply = availableOptions.map(
+                    (opt) => opt.value
+                  );
                 } else {
                   // If no options available, skip this filter (no role-filtered options to apply)
                   return;
@@ -1435,94 +1451,90 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
 
               // Handle date filters
               if (filterConfig?.type === "date") {
-                  if (filterValue && typeof filterValue === "string") {
-                    // Parse the date range string (format: "ISO_DATE_1,ISO_DATE_2")
-                    const dateRange = filterValue.split(",");
+                if (filterValue && typeof filterValue === "string") {
+                  // Parse the date range string (format: "ISO_DATE_1,ISO_DATE_2")
+                  const dateRange = filterValue.split(",");
 
-                    if (
-                      dateRange.length === 2 &&
-                      dateRange[0] &&
-                      dateRange[1]
-                    ) {
-                      // Get the member from the date filter configuration in the manifest
-                      // If no data is configured, fall back to using the time dimension from the data source
-                      const dateFilterMember =
-                        filterConfig.data?.[0]?.staticData?.[0]?.value ||
-                        dataSource.cubeQuery!.timeDimensions?.[0]?.dimension;
+                  if (dateRange.length === 2 && dateRange[0] && dateRange[1]) {
+                    // Get the member from the date filter configuration in the manifest
+                    // If no data is configured, fall back to using the time dimension from the data source
+                    const dateFilterMember =
+                      filterConfig.data?.[0]?.staticData?.[0]?.value ||
+                      dataSource.cubeQuery!.timeDimensions?.[0]?.dimension;
 
-                      if (dateFilterMember) {
-                        // Convert ISO dates to YYYY-MM-DD format for Cube API
-                        const formatDateForCube = (isoDate: string) => {
-                          if (
-                            !isoDate ||
-                            typeof isoDate !== "string" ||
-                            isoDate.trim() === ""
-                          ) {
-                            return new Date().toISOString().split("T")[0];
-                          }
+                    if (dateFilterMember) {
+                      // Convert ISO dates to YYYY-MM-DD format for Cube API
+                      const formatDateForCube = (isoDate: string) => {
+                        if (
+                          !isoDate ||
+                          typeof isoDate !== "string" ||
+                          isoDate.trim() === ""
+                        ) {
+                          return new Date().toISOString().split("T")[0];
+                        }
 
-                          const date = new Date(isoDate.trim());
+                        const date = new Date(isoDate.trim());
 
-                          if (isNaN(date.getTime())) {
-                            return new Date().toISOString().split("T")[0];
-                          }
+                        if (isNaN(date.getTime())) {
+                          return new Date().toISOString().split("T")[0];
+                        }
 
-                          const year = date.getFullYear();
-                          const month = String(date.getMonth() + 1).padStart(
-                            2,
-                            "0"
-                          );
-                          const day = String(date.getDate()).padStart(2, "0");
+                        const year = date.getFullYear();
+                        const month = String(date.getMonth() + 1).padStart(
+                          2,
+                          "0"
+                        );
+                        const day = String(date.getDate()).padStart(2, "0");
 
-                          return `${year}-${month}-${day}`;
-                        };
+                        return `${year}-${month}-${day}`;
+                      };
 
-                        // Add date filter
-                        appliedFilters.push({
-                          member: dateFilterMember,
-                          operator: "inDateRange",
-                          values: [
-                            formatDateForCube(dateRange[0]),
-                            formatDateForCube(dateRange[1]),
-                          ],
-                        });
-                      }
+                      // Add date filter
+                      appliedFilters.push({
+                        member: dateFilterMember,
+                        operator: "inDateRange",
+                        values: [
+                          formatDateForCube(dateRange[0]),
+                          formatDateForCube(dateRange[1]),
+                        ],
+                      });
                     }
                   }
+                }
                 return; // Skip dimension-based processing for date filters
               }
 
               if (filterConfig?.data?.[0]?.cubeQuery?.dimensions) {
-                  // Get the dimension from the filter query
-                  const filterDimension =
-                    filterConfig.data[0].cubeQuery!.dimensions[0];
+                // Get the dimension from the filter query
+                const filterDimension =
+                  filterConfig.data[0].cubeQuery!.dimensions[0];
 
-                  // Extract the field name from the filter dimension (e.g., "unit_name" from "UNIT_CODES.unit_name")
-                  const fieldName = filterDimension.split(".")[1];
+                // Extract the field name from the filter dimension (e.g., "unit_name" from "UNIT_CODES.unit_name")
+                const fieldName = filterDimension.split(".")[1];
 
-                  // Get the cube name from the card's measures (never change the cube name)
-                  const cardCubeName =
-                    dataSource.cubeQuery!.measures[0].split(".")[0];
+                // Get the cube name from the card's measures (never change the cube name)
+                const cardCubeName =
+                  dataSource.cubeQuery!.measures[0].split(".")[0];
 
-                  // Always map to the card's cube name (e.g., "FILTERED_PRODUCTION.unit_name")
-                  const cardDimension = `${cardCubeName}.${fieldName}`;
+                // Always map to the card's cube name (e.g., "FILTERED_PRODUCTION.unit_name")
+                const cardDimension = `${cardCubeName}.${fieldName}`;
 
-                  // Add the filter if it's not already present
-                  const existingFilter = appliedFilters.find(
-                    (f) => f.member === cardDimension
-                  );
+                // Add the filter if it's not already present
+                const existingFilter = appliedFilters.find(
+                  (f) => f.member === cardDimension
+                );
 
-                  if (!existingFilter) {
-                    appliedFilters.push({
-                      member: cardDimension,
-                      operator: "equals",
-                      values: filterValuesToApply,
-                    });
-                  } else {
-                // Update existing filter value
-                existingFilter.values = filterValuesToApply;
+                if (!existingFilter) {
+                  appliedFilters.push({
+                    member: cardDimension,
+                    operator: "equals",
+                    values: filterValuesToApply,
+                  });
+                } else {
+                  // Update existing filter value
+                  existingFilter.values = filterValuesToApply;
+                }
               }
-            }
             });
 
             // Replace placeholders in filters with actual filter values
@@ -1751,14 +1763,21 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
               Object.entries(effectiveSelectedFilterValues).forEach(
                 ([filterLabel, filterValue]) => {
                   // Get available options for this filter
-                  const availableOptions = globalFilterOptions[filterLabel] || [];
-                  
+                  const availableOptions =
+                    globalFilterOptions[filterLabel] || [];
+
                   // If filter value is empty or "All", use all available options
                   let filterValuesToApply: string[] = [];
-                  if (!filterValue || filterValue.toString().trim() === "" || filterValue.toLowerCase() === "all") {
+                  if (
+                    !filterValue ||
+                    filterValue.toString().trim() === "" ||
+                    filterValue.toLowerCase() === "all"
+                  ) {
                     // Apply all available options when empty or "All"
                     if (availableOptions.length > 0) {
-                      filterValuesToApply = availableOptions.map(opt => opt.value);
+                      filterValuesToApply = availableOptions.map(
+                        (opt) => opt.value
+                      );
                     } else {
                       return; // Skip if no options available
                     }
@@ -1928,10 +1947,16 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
               // If filter value is empty or "All", use all available options
               // This ensures "All" means applying all available options, not leaving filters empty
               let filterValuesToApply: string[] = [];
-              if (!filterValue || filterValue.toString().trim() === "" || filterValue.toLowerCase() === "all") {
+              if (
+                !filterValue ||
+                filterValue.toString().trim() === "" ||
+                filterValue.toLowerCase() === "all"
+              ) {
                 // When "All" is selected or filter is empty, apply all available options
                 if (availableOptions.length > 0) {
-                  filterValuesToApply = availableOptions.map(opt => opt.value);
+                  filterValuesToApply = availableOptions.map(
+                    (opt) => opt.value
+                  );
                 } else {
                   // If no options available, skip this filter
                   return;
@@ -2231,9 +2256,26 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
   // Helper function to determine if a cube query should be enabled
   const shouldEnableCubeQuery = React.useCallback(
     (queryConfig: any) => {
+      console.log(
+        "shouldEnableCubeQuery",
+        queryConfig,
+        config,
+        config?.dataTableConfig?.title,
+        globalFiltersLoading,
+        !config.globalFilterInsensitive &&
+          !(globalFilterOptions?.Unit?.length > 0),
+        globalFilterOptions?.Unit?.length,
+        globalFilterOptions?.Unit?.length > 0
+      );
       // Wait for global filters to complete before enabling queries
       // Skip this check if chart is globalFilterInsensitive
       if (!config.globalFilterInsensitive && globalFiltersLoading) {
+        return false;
+      }
+      if (
+        !config.globalFilterInsensitive &&
+        !(globalFilterOptions?.Unit?.length > 0)
+      ) {
         return false;
       }
 
@@ -2281,6 +2323,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       config.globalFilterInsensitive,
       filterOptions,
       globalFiltersLoading,
+      globalFilterOptions?.Unit?.length,
     ]
   );
 
@@ -2512,7 +2555,9 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
 
   // Results are now combined from the hooks above
   // Include global filters loading state - don't show data until global filters are ready
-  const isLoading = cubeQueriesLoading || (!config.globalFilterInsensitive && globalFiltersLoading);
+  const isLoading =
+    cubeQueriesLoading ||
+    (!config.globalFilterInsensitive && globalFiltersLoading);
   const hasError = cubeQueriesError;
 
   // Use the first response for morphing (or combine them if needed)
