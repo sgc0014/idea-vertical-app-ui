@@ -24,6 +24,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@workspace/ui/components/accordion";
+import { InfoIcon } from "@workspace/ui/components/dashboard/info-icon";
 // import AlertCard from "@workspace/ui/components/alerts/system-alert-section/components/alert-card";
 // import {
 //   AnomalyData,
@@ -48,6 +49,7 @@ export interface LifecycleChartConfig {
   title?: string;
   titleIcon?: string; // Icon name to display beside the title
   subtitle?: string;
+  infoTag?: string; // ID to scroll to in documentation panel
   cards: LifecycleCardData[];
   className?: string;
   style?: React.CSSProperties;
@@ -638,7 +640,7 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
         <div className="mb-4 flex items-center justify-between">
           <div className="min-w-0 flex-1 overflow-hidden">
             {config.title && (
-              <h2 className="text-lg font-semibold text-text flex items-center overflow-hidden">
+              <h2 className="text-lg font-semibold text-text flex items-center gap-2 overflow-hidden">
                 {(() => {
                   const icon = getTitleIcon(config.titleIcon);
                   return icon;
@@ -646,6 +648,7 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
                 <span className="truncate block overflow-hidden text-ellipsis whitespace-nowrap">
                   {config.title}
                 </span>
+                <InfoIcon infoTag={config.infoTag} />
               </h2>
             )}
             {config.subtitle && (

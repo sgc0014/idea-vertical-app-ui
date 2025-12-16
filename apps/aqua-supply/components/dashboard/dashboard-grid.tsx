@@ -37,6 +37,7 @@ export interface DashboardWidget {
   type: ChartType;
   title: string;
   description?: string;
+  infoTag?: string;
   config: DynamicChartConfig | any;
   data?: any;
   position: {
@@ -444,6 +445,7 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
           config={{
             chartType: type as any,
             ...config,
+            infoTag: widget.infoTag,
             onNumberChartClick: () => {},
             onAdvancedMetricsClick: () => {},
             onDataTableRowClick: () => {},

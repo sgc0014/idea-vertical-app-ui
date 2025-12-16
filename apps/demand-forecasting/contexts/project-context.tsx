@@ -7,6 +7,7 @@ import React, {
   useMemo,
 } from "react";
 import { useProjects, Project } from "@/hooks/data-fetching/useProjects";
+import { useRouter } from "next/router";
 
 interface ProjectContextType {
   currentProjectId: string | null;
@@ -21,11 +22,19 @@ const ProjectContext = createContext<ProjectContextType | undefined>(undefined);
 const LOCAL_STORAGE_KEY = "selected_project_id";
 
 export const ProjectProvider = ({ children }: { children: ReactNode }) => {
+  const router = useRouter();
   const [currentProjectId, setCurrentProjectIdState] = useState<string | null>(
     null
   );
+
+  // Check if we're on an alert-related page
+  const isAgentPage = useMemo(() => {
+    const pathname = router.pathname || router.asPath;
+    return pathname?.includes("/agents") || pathname?.includes("/chat");
+  }, [router.pathname, router.asPath]);
   const { data: projectsData, isLoading } = useProjects({
     currentId: currentProjectId ?? "",
+    disabled: !isAgentPage,
   });
   const projects = useMemo(
     () => projectsData?.data || [],

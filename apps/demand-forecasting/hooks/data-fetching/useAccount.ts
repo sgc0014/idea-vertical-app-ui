@@ -1,5 +1,5 @@
-import { useQuery } from "@tanstack/react-query";
-import { get } from "@/lib/http-client";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { get, post } from "@/lib/http-client";
 
 interface AccountData {
   id: string;
@@ -16,6 +16,33 @@ interface AccountResponse {
   data: AccountData;
   success: boolean;
   message?: string;
+}
+
+export interface SupportRequestAttachmentPayload {
+  name: string;
+  type: string;
+  size: number;
+  dataUrl: string;
+}
+
+export interface SupportRequestPayload {
+  applicationName: string;
+  username: string;
+  requestedDate: string;
+  issueSummary: string;
+  issueDescription: string;
+  subject: string;
+  body: string;
+  attachments: SupportRequestAttachmentPayload[];
+  mode: "development" | "production";
+}
+
+interface MainResponse<Data> {
+  message: string;
+  status_code?: number;
+  status?: number;
+  code?: number;
+  data?: Data;
 }
 
 export function useAccountDetails() {
@@ -41,5 +68,13 @@ export function useAccountDetails() {
     },
     staleTime: 5 * 60 * 1000, // 5 minutes
     retry: 1,
+  });
+}
+
+export function useSubmitSupportRequest() {
+  return useMutation<MainResponse<unknown>, Error, SupportRequestPayload>({
+    mutationFn: async (payload) => {
+      return await post("/users/support-request", payload);
+    },
   });
 }

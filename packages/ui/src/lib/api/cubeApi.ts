@@ -161,6 +161,7 @@ export interface CubeQuery {
   measures: string[];
   dimensions: string[];
   segments: string[];
+  dataElement?: string;
   filters: {
     member: string;
     operator: string;

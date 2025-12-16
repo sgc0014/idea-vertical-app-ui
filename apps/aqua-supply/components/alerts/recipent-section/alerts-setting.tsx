@@ -22,8 +22,9 @@ import {
   splitAlertId,
   normalizeUnitId,
 } from "@/utilities/alert-utils";
-import { PanelRightOpen, Plus, Settings, X } from "lucide-react";
+import { ChevronLeft, PanelRightOpen, Plus, Settings, X } from "lucide-react";
 import { useMemo, useState } from "react";
+import { InfoIcon } from "@workspace/ui/components/dashboard/info-icon";
 
 interface AlertSettingsProps {
   className?: string;
@@ -335,12 +336,24 @@ export default function AlertSettings({
   return (
     <div className={cn("space-y-8", className)}>
       {/* Header */}
-      <div className="flex items-center justify-between space-x-3">
-        <div className="flex items-center gap-3">
+      <div className="flex items-center justify-between space-x-3 border-b border-border   md:pb-4 pb-6">
+        <div className=" hidden md:flex  items-center gap-3">
           <div className=" rounded-lg ">
             <Settings className="h-5 w-5 text-gray-900" />
           </div>
           <h2 className="text-lg font-semibold text-text">
+            {alertSettingsData?.title || "Alert Settings"}
+          </h2>
+          <InfoIcon infoTag="alert-management" />
+        </div>
+        <div className="flex md:hidden items-center gap-3">
+          <div className=" rounded-lg ">
+            <ChevronLeft
+              className="h-5 w-5 text-gray-900"
+              onClick={toggleSettings}
+            />
+          </div>
+          <h2 className=" font-medium text-text">
             {alertSettingsData?.title || "Alert Settings"}
           </h2>
         </div>

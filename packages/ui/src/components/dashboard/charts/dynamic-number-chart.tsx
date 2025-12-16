@@ -6,6 +6,7 @@ import {
   type FilterConfig,
 } from "@workspace/ui/components/filter-panel";
 import { getIconComponent, IconConfig } from "@workspace/ui/lib/icon-mapper";
+import { InfoIcon } from "@workspace/ui/components/dashboard/info-icon";
 
 export interface NumberChartConfig {
   description?: string;
@@ -120,6 +121,9 @@ export interface NumberChartConfig {
     message: string;
     side?: "top" | "right" | "bottom" | "left";
   };
+
+  // Documentation info tag
+  infoTag?: string; // ID to scroll to in documentation panel
 }
 
 // Custom tooltip component that positions below the card with slight overlap
@@ -207,6 +211,7 @@ const IconHoverTooltip: React.FC<
 
 export interface DynamicNumberChartProps {
   data: number;
+  percentageValue?: number;
   config: NumberChartConfig;
   className?: string;
   style?: React.CSSProperties;
@@ -236,6 +241,7 @@ export interface DynamicNumberChartProps {
 
 export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
   data,
+  percentageValue,
   config,
   className,
   style,
@@ -549,7 +555,7 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
                     {finalConfig.title && (
                       <div
                         className={cn(
-                          "text-gray-900 dark:text-gray-100 mb-2",
+                          "text-gray-900 dark:text-gray-100 mb-2 flex items-center gap-2",
                           !finalConfig.titleFontSize &&
                             sizeClasses[finalConfig.size || "md"].title
                         )}
@@ -557,7 +563,8 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
                           fontSize: finalConfig.titleFontSize || undefined,
                         }}
                       >
-                        {finalConfig.title}
+                        <span>{finalConfig.title}</span>
+                        <InfoIcon infoTag={config.infoTag} />
                       </div>
                     )}
 
@@ -587,7 +594,7 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
         >
           <div
             className={cn(
-              "relative min-h-[157px] z-10 hover:z-50 rounded-lg border bg-background-second transition-all duration-200 hover:shadow-custom overflow-visible w-full p-4",
+              "relative min-h-[190px] md:min-h-[157px]   z-10 hover:z-50 rounded-lg border bg-background-second transition-all duration-200 hover:shadow-custom overflow-visible w-full p-4",
               sizeClasses[finalConfig.size || "md"].container,
               alignmentClasses[finalConfig.alignment || "center"],
               fontWeightClasses[finalConfig.fontWeight || "semibold"],
@@ -663,17 +670,15 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
                   </div>
                 )}
               </div>
-
               {/* Spacer to push title and subtitle to bottom */}
               <div className="flex-1" />
-
               {/* Title and Subtitle - Bottom */}
               <div className="mt-auto max-h-[77px] overflow-auto">
                 {/* Title */}
                 {finalConfig.title && (
                   <div
                     className={cn(
-                      "text-text mb-2",
+                      "text-text mb-2 flex items-center gap-2",
                       !finalConfig.titleFontSize &&
                         sizeClasses[finalConfig.size || "md"].title
                     )}
@@ -681,7 +686,8 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
                       fontSize: finalConfig.titleFontSize || undefined,
                     }}
                   >
-                    {finalConfig.title}
+                    <span>{finalConfig.title}</span>
+                    <InfoIcon infoTag={config.infoTag} />
                   </div>
                 )}
 
@@ -695,6 +701,18 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
                     </div>
                   )}
               </div>
+              {percentageValue ? (
+                <span className="text-gray-600 ml-1">
+                  {percentageValue != null
+                    ? percentageValue % 1 === 0
+                      ? percentageValue
+                      : Number(percentageValue).toFixed(2)
+                    : ""}
+                  %
+                </span>
+              ) : (
+                <span className="text-gray-600 ml-1"></span>
+              )}
             </div>
           </div>
         </CardTooltip>

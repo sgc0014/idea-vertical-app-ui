@@ -7,7 +7,9 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@workspace/ui/components/popover";
+import { BottomDrawerDialog } from "@workspace/ui/components/bottom-drawer-dialog";
 import { isValid } from "date-fns";
+import { useDocumentationPanel } from "../context/documentation-panel-context";
 
 // Filter configuration interface
 export interface FilterConfig {
@@ -99,11 +101,14 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
   className = "",
   style,
 }) => {
+  const { isOpen } = useDocumentationPanel();
   const [openDropdowns, setOpenDropdowns] = useState<Record<string, boolean>>(
     {}
   );
   const [isPopoverOpen, setIsPopoverOpen] = useState(false);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
+  const [isTablet, setIsTablet] = useState(false);
   const [pendingFilterValues, setPendingFilterValues] = useState<
     Record<string, string>
   >(() => ({ ...filterValues }));
@@ -142,32 +147,44 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
     }
 
     const handleResize = () => {
-      setIsMobile(window.innerWidth < 1150);
+      const width = window.innerWidth;
+      // Mobile: < 768px, Tablet: 768px - 1150px, Desktop: >= 1150px
+      setIsMobile(width < 768);
+      // If isOpen is true and on big screen (>= 1150px), keep isTablet true
+      if (isOpen && width >= 1150) {
+        setIsTablet(true);
+      } else {
+        setIsTablet(width >= 768 && width < 1150);
+      }
     };
 
     handleResize();
     window.addEventListener("resize", handleResize);
 
     return () => window.removeEventListener("resize", handleResize);
-  }, []);
+  }, [isOpen]);
 
   useEffect(() => {
-    if (isMobile && isPopoverOpen) {
+    if (isMobile && isDialogOpen) {
       setPendingFilterValues({ ...filterValues });
-    } else if (!isPopoverOpen) {
+    } else if (isTablet && isPopoverOpen) {
+      setPendingFilterValues({ ...filterValues });
+    } else if (!isPopoverOpen && !isDialogOpen) {
       setPendingFilterValues({ ...filterValues });
     }
-  }, [filterValues, isMobile, isPopoverOpen]);
+  }, [filterValues, isMobile, isTablet, isPopoverOpen, isDialogOpen]);
 
   useEffect(() => {
-    if (!isPopoverOpen) {
+    if (!isPopoverOpen && !isDialogOpen) {
       setOpenDropdowns({});
     }
-  }, [isPopoverOpen]);
+  }, [isPopoverOpen, isDialogOpen]);
 
   const getFilterValue = (filterLabel: string) => {
     const source =
-      isMobile && isPopoverOpen ? pendingFilterValues : filterValues;
+      (isMobile && isDialogOpen) || (isTablet && isPopoverOpen)
+        ? pendingFilterValues
+        : filterValues;
     return source[filterLabel];
   };
 
@@ -186,7 +203,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
       [filterLabel]: newValue,
     }));
 
-    if (!(isMobile && isPopoverOpen)) {
+    if (!(isMobile && isDialogOpen) && !(isTablet && isPopoverOpen)) {
       applyFilterChange(filterLabel, newValue);
     }
 
@@ -197,6 +214,9 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
   };
 
   const handleConfirmFilters = () => {
+    setIsPopoverOpen(false);
+    setIsDialogOpen(false);
+    setOpenDropdowns({});
     filters.forEach((filter) => {
       const pendingValue = pendingFilterValues[filter.label];
       const currentValue = filterValues[filter.label];
@@ -207,13 +227,11 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
         applyFilterChange(filter.label, normalizedPending);
       }
     });
-
-    setIsPopoverOpen(false);
-    setOpenDropdowns({});
   };
 
   const handleCancelFilters = () => {
     setIsPopoverOpen(false);
+    setIsDialogOpen(false);
     setPendingFilterValues({ ...filterValues });
     setOpenDropdowns({});
   };
@@ -436,11 +454,18 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
   };
 
   // Prevent body scroll when dropdown is open
+  // Note: We only manage body overflow when NOT inside a dialog/popover,
+  // as those components already handle scroll prevention
   useEffect(() => {
     const isAnyDropdownOpen = Object.values(openDropdowns).some(Boolean);
 
-    if (isAnyDropdownOpen) {
-      // Prevent body scroll
+    // Only manage body overflow if we're NOT in mobile dialog or tablet popover
+    // Dialog and Popover components already handle body scroll prevention
+    const isInsideModal =
+      (isMobile && isDialogOpen) || (isTablet && isPopoverOpen);
+
+    if (isAnyDropdownOpen && !isInsideModal) {
+      // Prevent body scroll only when not inside a modal
       const originalStyle = window.getComputedStyle(document.body).overflow;
       document.body.style.overflow = "hidden";
 
@@ -449,7 +474,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
         document.body.style.overflow = originalStyle;
       };
     }
-  }, [openDropdowns]);
+  }, [openDropdowns, isMobile, isDialogOpen, isTablet, isPopoverOpen]);
 
   // Close dropdowns when clicking outside
   useEffect(() => {
@@ -507,7 +532,9 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
   };
 
   const currentFilterValues =
-    isMobile && isPopoverOpen ? pendingFilterValues : filterValues;
+    (isMobile && isDialogOpen) || (isTablet && isPopoverOpen)
+      ? pendingFilterValues
+      : filterValues;
 
   const renderedFilters = loading
     ? Array.from({
@@ -523,11 +550,11 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
         return (
           <div
             key={index}
-            className={`flex  gap-2 min-w-0 flex-shrink-0 ${isMobile ? "flex-col items-start" : "items-center"}`}
+            className={`flex  gap-2 min-w-0 flex-shrink-0 ${isMobile || isTablet ? "flex-col items-start" : "items-center"}`}
           >
             {filter.type === "date" ? (
               <>
-                {!isMobile ? null : (
+                {!isMobile && !isTablet ? null : (
                   <span
                     className={`text-sm flex-shrink-0 ${isDisabled ? "text-muted-foreground/60" : "text-text"}`}
                   >
@@ -540,7 +567,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                   onMouseUp={(e) => e.stopPropagation()}
                 >
                   <DateRangePicker
-                    className={isMobile ? "w-full" : "w-[440px]"}
+                    className={isMobile || isTablet ? "w-full" : "w-[440px]"}
                     initialDateFrom={
                       currentFilterValues[filter.label] &&
                       currentFilterValues[filter.label].length > 0
@@ -596,7 +623,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                   {/* Show skeleton loader if filter is loading */}
                   {isFilterLoading ? (
                     <div
-                      className={`flex items-center gap-2 px-3 py-1.5 bg-muted rounded-lg ${isMobile ? "min-w-full" : "min-w-[160px] max-w-[250px]"}`}
+                      className={`flex items-center gap-2 px-3 py-1.5 bg-muted rounded-lg ${isMobile || isTablet ? "min-w-full" : "min-w-[160px] max-w-[250px]"}`}
                     >
                       <div className="h-4 w-20 bg-muted/60 rounded animate-pulse flex-shrink-0" />
                       <div className="w-4 h-4 bg-muted/60 rounded animate-pulse flex-shrink-0" />
@@ -606,7 +633,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                       variant="outline"
                       onClick={() => toggleDropdown(filter.label)}
                       disabled={isDisabled}
-                      className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm ${isMobile ? "min-w-full" : "min-w-[160px] max-w-[250px]"} justify-between transition-colors ${
+                      className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm ${isMobile || isTablet ? "min-w-full" : "min-w-[160px] max-w-[250px]"} justify-between transition-colors ${
                         isDisabled
                           ? " bg-transparent text-muted-foreground cursor-not-allowed"
                           : "bg-transparent text-text cursor-pointer hover:bg-muted/80"
@@ -665,8 +692,8 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                     <div
                       className={
                         renderInPortal
-                          ? `dropdown-menu fixed bg-background border border-border rounded-lg shadow-lg z-[99999] ${isMobile ? "max-h-[120px] overflow-y-auto" : "max-h-60"}  overflow-y-auto`
-                          : `dropdown-menu absolute bg-background border border-border rounded-lg shadow-lg z-[99999] min-w-[250px] max-w-[350px] ${isMobile ? "max-h-[120px]" : "max-h-60"} overflow-y-auto`
+                          ? `dropdown-menu fixed bg-background border border-border rounded-lg shadow-lg z-[99999] ${isMobile || isTablet ? "max-h-[180px] overflow-y-auto" : "max-h-60"}  overflow-y-auto`
+                          : `dropdown-menu absolute bg-background border border-border rounded-lg shadow-lg z-[99999] min-w-[250px] max-w-[350px] ${isMobile || isTablet ? "max-h-[180px]" : "max-h-60"} overflow-y-auto`
                       }
                       style={
                         renderInPortal
@@ -831,11 +858,55 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
         );
       });
 
-  const baseFilterPanelClass = isMobile
-    ? "filter-panel flex flex-col gap-3 w-full"
-    : "filter-panel flex items-center gap-2 min-w-[600px] max-w-full overflow-visible";
+  const baseFilterPanelClass =
+    isMobile || isTablet
+      ? "filter-panel flex flex-col gap-3 w-full"
+      : "filter-panel flex items-center gap-2 min-w-[600px] max-w-full overflow-visible";
 
+  // Mobile: Bottom drawer dialog
   if (isMobile) {
+    return (
+      <div className={className} style={style}>
+        <BottomDrawerDialog
+          open={isDialogOpen}
+          onOpenChange={setIsDialogOpen}
+          trigger={
+            <Button
+              type="button"
+              variant="outline"
+              className="flex w-full items-center justify-between gap-2"
+            >
+              <Filter className="h-4 w-4" />
+            </Button>
+          }
+          title="Filters"
+          footer={
+            <>
+              <Button
+                type="button"
+                className="w-full"
+                onClick={handleConfirmFilters}
+              >
+                Show Results
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleCancelFilters}
+              >
+                Reset
+              </Button>
+            </>
+          }
+        >
+          <div className={baseFilterPanelClass}>{renderedFilters}</div>
+        </BottomDrawerDialog>
+      </div>
+    );
+  }
+
+  // Tablet: Popover
+  if (isTablet || (isOpen && !isMobile)) {
     return (
       <div className={className} style={style}>
         <Popover open={isPopoverOpen} onOpenChange={setIsPopoverOpen}>

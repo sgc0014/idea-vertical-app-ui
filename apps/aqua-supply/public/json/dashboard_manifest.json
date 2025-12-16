@@ -36,8 +36,9 @@
     {
       "id": "chart-1753948142232325",
       "type": "number",
-      "title": "Pending GRN",
+      "title": "Delayed Grading",
       "description": "Lots in GRN for over 24 hours",
+      "infoTag": "delayed-grading",
       "config": {
         "hideTitle": false,
         "appearance": {
@@ -45,11 +46,11 @@
           "borderStyle": "curved"
         },
         "numberConfig": {
-          "title": "Pending GRN",
+          "title": "Delayed Grading",
           "subtitle": "Lots in GRN for over 24 hours",
           "prefix": "",
           "suffix": "",
-          "unit": "",
+          "unit": " lots",
           "decimalPlaces": 0,
           "showTrend": false,
           "size": "md",
@@ -77,12 +78,12 @@
         },
         "drilldownConfig": {
           "enabled": true,
-          "title": "Pending GRN Details",
+          "title": "Delayed Grading Details",
           "description": "Detailed view of lots in GRN for over 24 hours",
           "chartType": "data-table",
           "config": {
             "dataTableConfig": {
-              "title": "Pending GRN Details",
+              "title": "Delayed Grading Details",
               "subtitle": "Detailed view of lots in GRN for over 24 hours",
               "columns": [
                 {
@@ -152,6 +153,28 @@
                   }
                 },
                 {
+                  "key": "received_boxes",
+                  "title": "Received Boxes",
+                  "type": "text",
+                  "sortable": true,
+                  "filterable": true,
+                  "multiSelect": true,
+                  "width": "120px",
+                  "filterQuery": {
+                    "source": "cube",
+                    "cubeQuery": {
+                      "measures": ["OPEN_GRN_STATUS.total_records"],
+                      "dimensions": ["OPEN_GRN_STATUS.received_boxes"],
+                      "filters": [],
+                      "timeDimensions": [],
+                      "order": {
+                        "OPEN_GRN_STATUS.received_boxes": "asc"
+                      },
+                      "limit": 1000
+                    }
+                  }
+                },
+                {
                   "key": "grn_quantity",
                   "title": "GRN Weight",
                   "type": "text",
@@ -174,6 +197,28 @@
                   }
                 },
                 {
+                  "key": "grading_duration",
+                  "title": "Grading Duration",
+                  "type": "text",
+                  "sortable": true,
+                  "filterable": true,
+                  "multiSelect": true,
+                  "width": "120px",
+                  "filterQuery": {
+                    "source": "cube",
+                    "cubeQuery": {
+                      "measures": ["OPEN_GRN_STATUS.total_records"],
+                      "dimensions": ["OPEN_GRN_STATUS.grading_duration"],
+                      "filters": [],
+                      "timeDimensions": [],
+                      "order": {
+                        "OPEN_GRN_STATUS.grading_duration": "asc"
+                      },
+                      "limit": 1000
+                    }
+                  }
+                },
+                {
                   "key": "grn_date",
                   "title": "GRN Date",
                   "type": "date",
@@ -190,6 +235,28 @@
                       "timeDimensions": [],
                       "order": {
                         "OPEN_GRN_STATUS.grn_date": "asc"
+                      },
+                      "limit": 1000
+                    }
+                  }
+                },
+                {
+                  "key": "grading_created_at",
+                  "title": "Grading Date",
+                  "type": "date",
+                  "sortable": true,
+                  "filterable": true,
+                  "multiSelect": true,
+                  "width": "120px",
+                  "filterQuery": {
+                    "source": "cube",
+                    "cubeQuery": {
+                      "measures": ["OPEN_GRN_STATUS.total_records"],
+                      "dimensions": ["OPEN_GRN_STATUS.grading_created_at"],
+                      "filters": [],
+                      "timeDimensions": [],
+                      "order": {
+                        "OPEN_GRN_STATUS.grading_created_at": "asc"
                       },
                       "limit": 1000
                     }
@@ -238,9 +305,12 @@
                   "OPEN_GRN_STATUS.plant_lot_number",
                   "OPEN_GRN_STATUS.grn_count",
                   "OPEN_GRN_STATUS.grn_quantity",
+                  "OPEN_GRN_STATUS.received_boxes",
                   "OPEN_GRN_STATUS.product_name",
                   "OPEN_GRN_STATUS.grn_date",
-                  "OPEN_GRN_STATUS.unit_name"
+                  "OPEN_GRN_STATUS.grading_created_at",
+                  "OPEN_GRN_STATUS.unit_name",
+                  "OPEN_GRN_STATUS.grading_duration"
                 ],
                 "filters": [
                   {
@@ -293,6 +363,7 @@
       "type": "number",
       "title": "Ungraded GRN",
       "description": "Lots in GRN not Graded yet",
+      "infoTag": "ungraded-grn",
       "config": {
         "hideTitle": false,
         "appearance": {
@@ -304,7 +375,7 @@
           "subtitle": "Lots in GRN not Graded yet",
           "prefix": "",
           "suffix": "",
-          "unit": "",
+          "unit": " lots",
           "decimalPlaces": 0,
           "showTrend": false,
           "size": "md",
@@ -357,6 +428,28 @@
                       "timeDimensions": [],
                       "order": {
                         "GRN_NOT_GRADED.plant_lot_number": "asc"
+                      },
+                      "limit": 1000
+                    }
+                  }
+                },
+                {
+                  "key": "received_boxes",
+                  "title": "Received Boxes",
+                  "type": "text",
+                  "sortable": true,
+                  "filterable": true,
+                  "multiSelect": true,
+                  "width": "120px",
+                  "filterQuery": {
+                    "source": "cube",
+                    "cubeQuery": {
+                      "measures": ["GRN_NOT_GRADED.total_records"],
+                      "dimensions": ["GRN_NOT_GRADED.received_boxes"],
+                      "filters": [],
+                      "timeDimensions": [],
+                      "order": {
+                        "GRN_NOT_GRADED.received_boxes": "asc"
                       },
                       "limit": 1000
                     }
@@ -451,6 +544,28 @@
                   }
                 },
                 {
+                  "key": "grading_created_at",
+                  "title": "Grading Date",
+                  "type": "date",
+                  "sortable": true,
+                  "filterable": true,
+                  "multiSelect": true,
+                  "width": "120px",
+                  "filterQuery": {
+                    "source": "cube",
+                    "cubeQuery": {
+                      "measures": ["GRN_NOT_GRADED.total_records"],
+                      "dimensions": ["GRN_NOT_GRADED.grading_created_at"],
+                      "filters": [],
+                      "timeDimensions": [],
+                      "order": {
+                        "GRN_NOT_GRADED.grading_created_at": "asc"
+                      },
+                      "limit": 1000
+                    }
+                  }
+                },
+                {
                   "key": "product_name",
                   "title": "Product Name",
                   "type": "text",
@@ -492,9 +607,11 @@
                 "dimensions": [
                   "GRN_NOT_GRADED.plant_lot_number",
                   "GRN_NOT_GRADED.grn_count",
+                  "GRN_NOT_GRADED.received_boxes",
                   "GRN_NOT_GRADED.grn_quantity",
                   "GRN_NOT_GRADED.product_name",
                   "GRN_NOT_GRADED.grn_date",
+                  "GRN_NOT_GRADED.grading_created_at",
                   "GRN_NOT_GRADED.unit_name"
                 ],
                 "filters": [
@@ -546,8 +663,9 @@
     {
       "id": "chart-1753948142523",
       "type": "number",
-      "title": "SKUs Without PO (Grading)",
-      "description": "Number of SKUs with Lots but Missing PO",
+      "title": "Grading weight without PO",
+      "description": "Number of Graded Lots with Missing PO",
+      "infoTag": "grading-weight-without-po",
       "config": {
         "hideTitle": false,
         "appearance": {
@@ -555,11 +673,11 @@
           "borderStyle": "curved"
         },
         "numberConfig": {
-          "title": "SKUs Without PO (Grading)",
-          "subtitle": "Number of SKUs with Lots but Missing PO",
+          "title": "Grading weight without PO",
+          "subtitle": "Number of Graded Lots with Missing PO",
           "prefix": "",
           "suffix": "",
-          "unit": " SKUs",
+          "unit": " T",
           "decimalPlaces": 0,
           "showTrend": false,
           "size": "md",
@@ -587,13 +705,13 @@
         },
         "drilldownConfig": {
           "enabled": true,
-          "title": "SKUs Without PO (Grading)",
-          "description": "Detailed view of Number of SKUs with Lots but Missing PO",
+          "title": "Grading weight without PO",
+          "description": "Detailed view of Graded Lots with Missing PO",
           "chartType": "data-table",
           "config": {
             "dataTableConfig": {
-              "title": "SKUs Without PO (Grading)",
-              "subtitle": "Detailed view of Number of SKUs with Lots but Missing PO",
+              "title": "Grading weight without PO",
+              "subtitle": "Detailed view of Graded Lots with Missing PO",
               "columns": [
                 {
                   "key": "product_sku",
@@ -852,7 +970,7 @@
           {
             "source": "cube",
             "cubeQuery": {
-              "measures": ["SKU_WITHOUT_ASSIGNED_PO.distinct_product_skus"],
+              "measures": ["SKU_WITHOUT_ASSIGNED_PO.total_weight_sum"],
               "dimensions": [],
               "filters": [
                 {
@@ -884,6 +1002,7 @@
       "type": "number",
       "title": "Total Lots graded",
       "description": "Number of lots graded",
+      "infoTag": "total-lots-graded",
       "config": {
         "hideTitle": false,
         "appearance": {
@@ -1170,7 +1289,9 @@
                   }
                 ],
                 "order": {
-                  "LOTS_GRADED.total_weight": "desc"
+                  "LOTS_GRADED.lot_name": "asc",
+                  "LOTS_GRADED.grading_count": "asc",
+                  "LOTS_GRADED.unit_name": "asc"
                 },
                 "timeDimensions": [
                   {
@@ -1186,7 +1307,7 @@
           {
             "source": "cube",
             "cubeQuery": {
-              "measures": ["LOTS_GRADED.distinct_lots"],
+              "measures": ["LOTS_GRADED.total_records"],
               "dimensions": [],
               "filters": [
                 {
@@ -1218,6 +1339,7 @@
       "type": "number",
       "title": "Lots Graded With Yield Deviation",
       "description": "Number of lots graded with yield deviation",
+      "infoTag": "total-lots-graded-with-yield-deviation",
       "config": {
         "hideTitle": false,
         "appearance": {
@@ -1357,6 +1479,28 @@
                   }
                 },
                 {
+                  "key": "grn_quantity",
+                  "title": "HON Weight",
+                  "type": "number",
+                  "sortable": true,
+                  "filterable": true,
+                  "multiSelect": true,
+                  "width": "120px",
+                  "filterQuery": {
+                    "source": "cube",
+                    "cubeQuery": {
+                      "measures": ["LOTS_GRADED_DEVIATED.total_records"],
+                      "dimensions": ["LOTS_GRADED_DEVIATED.grn_quantity"],
+                      "filters": [],
+                      "timeDimensions": [],
+                      "order": {
+                        "LOTS_GRADED_DEVIATED.grn_quantity": "asc"
+                      },
+                      "limit": 1000
+                    }
+                  }
+                },
+                {
                   "key": "grn_created_at",
                   "title": "GRN Created Date",
                   "type": "date",
@@ -1489,6 +1633,7 @@
                   "LOTS_GRADED_DEVIATED.plant_lot_number",
                   "LOTS_GRADED_DEVIATED.unit_name",
                   "LOTS_GRADED_DEVIATED.grn_count",
+                  "LOTS_GRADED_DEVIATED.grn_quantity",
                   "LOTS_GRADED_DEVIATED.grn_created_at",
                   "LOTS_GRADED_DEVIATED.hl_weight",
                   "LOTS_GRADED_DEVIATED.sale_orders",
@@ -1509,7 +1654,9 @@
                   }
                 ],
                 "order": {
-                  "LOTS_GRADED_DEVIATED.grn_created_at": "desc"
+                  "LOTS_GRADED_DEVIATED.plant_lot_number": "asc",
+                  "LOTS_GRADED_DEVIATED.unit_name": "asc",
+                  "LOTS_GRADED_DEVIATED.grn_count": "asc"
                 },
                 "timeDimensions": [
                   {
@@ -1525,7 +1672,7 @@
           {
             "source": "cube",
             "cubeQuery": {
-              "measures": ["LOTS_GRADED_DEVIATED.distinct_lots"],
+              "measures": ["LOTS_GRADED_DEVIATED.total_records"],
               "dimensions": [],
               "filters": [
                 {
@@ -1560,8 +1707,9 @@
     {
       "id": "chart-1753948142565",
       "type": "number",
-      "title": "Open Soaking Weight (RAW)",
+      "title": "Quantity Under Soaking (RAW)",
       "description": "Lots with soaking weight entries still open",
+      "infoTag": "quantity-under-soaking-raw",
       "config": {
         "hideTitle": false,
         "appearance": {
@@ -1569,11 +1717,11 @@
           "borderStyle": "curved"
         },
         "numberConfig": {
-          "title": "Open Soaking Weight (RAW)",
+          "title": "Quantity Under Soaking (RAW)",
           "subtitle": "Lots with soaking weight entries still open",
           "prefix": "",
           "suffix": "",
-          "unit": " tonnes",
+          "unit": " T",
           "decimalPlaces": 0,
           "showTrend": false,
           "size": "md",
@@ -1601,12 +1749,12 @@
         },
         "drilldownConfig": {
           "enabled": true,
-          "title": "Open Soaking Weight (RAW)",
+          "title": "Quantity Under Soaking (RAW)",
           "description": "Detailed view of Lots with soaking weight entries still open",
           "chartType": "data-table",
           "config": {
             "dataTableConfig": {
-              "title": "Open Soaking Weight (RAW)",
+              "title": "Quantity Under Soaking (RAW)",
               "subtitle": "Detailed view of Lots with soaking weight entries still open",
               "columns": [
                 {
@@ -1827,7 +1975,7 @@
                   }
                 ],
                 "order": {
-                  "SOAKING_INPROGRESS.created_at": "desc"
+                  "SOAKING_INPROGRESS.created_at": "asc"
                 },
                 "timeDimensions": [
                   {
@@ -1878,8 +2026,9 @@
     {
       "id": "chart-1753948142596",
       "type": "number",
-      "title": "Open Soaking Weight (COOKING)",
+      "title": "Quantity Under Soaking (COOKING)",
       "description": "Total Soaking Weight Not Closed",
+      "infoTag": "quantity-under-soaking-cooking",
       "config": {
         "hideTitle": false,
         "appearance": {
@@ -1887,11 +2036,11 @@
           "borderStyle": "curved"
         },
         "numberConfig": {
-          "title": "Open Soaking Weight (COOKING)",
+          "title": "Quantity Under Soaking (COOKING)",
           "subtitle": "Lots with soaking weight entries still open",
           "prefix": "",
           "suffix": "",
-          "unit": " tonnes",
+          "unit": " T",
           "decimalPlaces": 0,
           "showTrend": false,
           "size": "md",
@@ -1919,12 +2068,12 @@
         },
         "drilldownConfig": {
           "enabled": true,
-          "title": "Open Soaking Weight (COOKING)",
+          "title": "Quantity Under Soaking (COOKING)",
           "description": "Detailed view of Lots with soaking weight entries still open",
           "chartType": "data-table",
           "config": {
             "dataTableConfig": {
-              "title": "Open Soaking Weight (COOKING)",
+              "title": "Quantity Under Soaking (COOKING)",
               "subtitle": "Detailed view of Lots with soaking weight entries still open",
               "columns": [
                 {
@@ -2176,7 +2325,9 @@
                 }
               ],
               "timeDimensions": [],
-              "order": {},
+              "order": {
+                "SOAKING_INPROGRESS.created_at": "asc"
+              },
               "limit": 5000,
               "dataElement": "mainValue"
             }
@@ -2196,8 +2347,9 @@
     {
       "id": "chart-1753948623456",
       "type": "number",
-      "title": "Lots with Soaking Temp Deviation",
+      "title": "Soaking Temp Deviations",
       "description": "Number of lots showing deviation from standard soaking temp.",
+      "infoTag": "soaking-temp-deviations",
       "config": {
         "hideTitle": false,
         "appearance": {
@@ -2205,11 +2357,11 @@
           "borderStyle": "curved"
         },
         "numberConfig": {
-          "title": "Lots with Soaking Temp Deviation",
+          "title": "Soaking Temp Deviations",
           "subtitle": "Number of lots showing deviation from standard soaking temp",
           "prefix": "",
           "suffix": "",
-          "unit": " lots",
+          "unit": "",
           "decimalPlaces": 0,
           "showTrend": false,
           "size": "md",
@@ -2242,7 +2394,7 @@
           "chartType": "data-table",
           "config": {
             "dataTableConfig": {
-              "title": "Lots with Soaking Temp Deviation",
+              "title": "Soaking Temp Deviations",
               "subtitle": "Detailed view of Number of lots showing deviation from standard soaking temp",
               "columns": [
                 {
@@ -2480,7 +2632,7 @@
           {
             "source": "cube",
             "cubeQuery": {
-              "measures": ["SOAKING_DEVIATION.distinct_lots"],
+              "measures": ["SOAKING_DEVIATION.total_records"],
               "dimensions": [],
               "filters": [
                 {
@@ -2516,6 +2668,7 @@
       "id": "chart-1753948677196",
       "type": "number",
       "title": "Soaking Weight Sent FOR Freezing (RAW)",
+      "infoTag": "soaking-weight-sent-for-freezing-raw",
       "description": "Lots with recorded soaking weight sent to freezing process",
       "config": {
         "hideTitle": false,
@@ -2528,7 +2681,7 @@
           "subtitle": "Lots with recorded soaking weight sent to freezing process",
           "prefix": "",
           "suffix": "",
-          "unit": " tonnes",
+          "unit": " T",
           "decimalPlaces": 0,
           "showTrend": false,
           "size": "md",
@@ -2845,6 +2998,7 @@
       "type": "number",
       "title": "Soaking Weight Sent FOR Freezing (COOKING)",
       "description": "Lots with recorded soaking weight sent to freezing process",
+      "infoTag": "soaking-weight-sent-for-freezing-cooking",
       "config": {
         "hideTitle": false,
         "appearance": {
@@ -2856,7 +3010,7 @@
           "subtitle": "Lots with recorded soaking weight sent to freezing process",
           "prefix": "",
           "suffix": "",
-          "unit": " tonnes",
+          "unit": " T",
           "decimalPlaces": 0,
           "showTrend": false,
           "size": "md",
@@ -3171,8 +3325,9 @@
     {
       "id": "chart-1753948677777",
       "type": "number",
-      "title": "Lots with Soaking Time Deviation",
+      "title": "Soaking Time Deviations",
       "description": "Number of lots showing deviation from standard soaking time",
+      "infoTag": "lots-with-soaking-time-deviation",
       "config": {
         "hideTitle": false,
         "appearance": {
@@ -3180,11 +3335,11 @@
           "borderStyle": "curved"
         },
         "numberConfig": {
-          "title": "Lots with Soaking Time Deviation",
+          "title": "Soaking Time Deviations",
           "subtitle": "Number of lots showing deviation from standard soaking time",
           "prefix": "",
           "suffix": "",
-          "unit": " lots",
+          "unit": "",
           "decimalPlaces": 0,
           "showTrend": false,
           "size": "md",
@@ -3212,7 +3367,7 @@
         },
         "drilldownConfig": {
           "enabled": true,
-          "title": "Lots with Soaking Time Deviation",
+          "title": "Soaking Time Deviations",
           "description": "Detailed view of Number of lots showing deviation from standard soaking time",
           "chartType": "data-table",
           "config": {
@@ -3478,7 +3633,7 @@
           {
             "source": "cube",
             "cubeQuery": {
-              "measures": ["SOAKING_DEVIATION.distinct_lots"],
+              "measures": ["SOAKING_DEVIATION.total_records"],
               "dimensions": [],
               "filters": [
                 {
@@ -3515,6 +3670,7 @@
       "type": "number",
       "title": "Graded but Not Soaked (Over 2 Days)",
       "description": "Lots pending soaking for over two days after grading",
+      "infoTag": "graded-but-not-soaked-over-2-days",
       "config": {
         "hideTitle": false,
         "appearance": {
@@ -3776,7 +3932,7 @@
                   }
                 ],
                 "order": {
-                  "GRADED_NOT_SOAKED.grading_created_at": "desc"
+                  "GRADED_NOT_SOAKED.grading_created_at": "asc"
                 },
                 "timeDimensions": [
                   {
@@ -3792,7 +3948,7 @@
           {
             "source": "cube",
             "cubeQuery": {
-              "measures": ["GRADED_NOT_SOAKED.distinct_lots"],
+              "measures": ["GRADED_NOT_SOAKED.total_records"],
               "dimensions": [],
               "filters": [
                 {
@@ -3822,8 +3978,9 @@
     {
       "id": "chart-1753948674444",
       "type": "number",
-      "title": "Lots with Cooking Temp Deviation",
+      "title": "Cooking Temp Deviations",
       "description": "Number of lots showing deviation from standard soaking time",
+      "infoTag": "cooking-temp-deviations",
       "config": {
         "hideTitle": false,
         "appearance": {
@@ -3831,11 +3988,11 @@
           "borderStyle": "curved"
         },
         "numberConfig": {
-          "title": "Lots with Deviation in Cooking Temp",
+          "title": "Cooking Temp Deviations",
           "subtitle": "Number of lots showing deviation from standard cooking temperature",
           "prefix": "",
           "suffix": "",
-          "unit": " lots",
+          "unit": "",
           "decimalPlaces": 0,
           "showTrend": false,
           "size": "md",
@@ -3863,12 +4020,12 @@
         },
         "drilldownConfig": {
           "enabled": true,
-          "title": "Lots with Cooking Temp Deviation",
+          "title": "Cooking Temp Deviations",
           "description": "Detailed view of Number of lots showing deviation from standard cooking temperature",
           "chartType": "data-table",
           "config": {
             "dataTableConfig": {
-              "title": "Lots with Cooking Temp Deviation",
+              "title": "Cooking Temp Deviations",
               "subtitle": "Detailed view of Number of lots showing deviation from standard cooking temperature",
               "columns": [
                 {
@@ -4129,7 +4286,7 @@
           {
             "source": "cube",
             "cubeQuery": {
-              "measures": ["COOKING_DEVIATION.distinct_lots"],
+              "measures": ["COOKING_DEVIATION.total_records"],
               "dimensions": [],
               "filters": [
                 {
@@ -4166,6 +4323,7 @@
       "type": "number",
       "title": "GRN to Soaking Delay > 3 Days",
       "description": "Lots exceeding 3-day threshold from GRN to Soaking",
+      "infoTag": "grn-to-soaking-delay-greater-than-3-days",
       "config": {
         "hideTitle": false,
         "appearance": {
@@ -4258,6 +4416,50 @@
                   }
                 },
                 {
+                  "key": "tub_number",
+                  "title": "Tub Number",
+                  "type": "text",
+                  "sortable": true,
+                  "filterable": true,
+                  "multiSelect": true,
+                  "width": "150px",
+                  "filterQuery": {
+                    "source": "cube",
+                    "cubeQuery": {
+                      "measures": ["AVERAGE_LIFECYCLE.total_records"],
+                      "dimensions": ["AVERAGE_LIFECYCLE.tub_number"],
+                      "filters": [],
+                      "timeDimensions": [],
+                      "order": {
+                        "AVERAGE_LIFECYCLE.tub_number": "asc"
+                      },
+                      "limit": 1000
+                    }
+                  }
+                },
+                {
+                  "key": "soaking_weight",
+                  "title": "Soaking Weight",
+                  "type": "text",
+                  "sortable": true,
+                  "filterable": true,
+                  "multiSelect": true,
+                  "width": "150px",
+                  "filterQuery": {
+                    "source": "cube",
+                    "cubeQuery": {
+                      "measures": ["AVERAGE_LIFECYCLE.total_records"],
+                      "dimensions": ["AVERAGE_LIFECYCLE.soaking_weight"],
+                      "filters": [],
+                      "timeDimensions": [],
+                      "order": {
+                        "AVERAGE_LIFECYCLE.soaking_weight": "asc"
+                      },
+                      "limit": 1000
+                    }
+                  }
+                },
+                {
                   "key": "grn_date",
                   "title": "GRN Date",
                   "type": "date",
@@ -4343,7 +4545,9 @@
                 "dimensions": [
                   "AVERAGE_LIFECYCLE.plant_lot_number",
                   "AVERAGE_LIFECYCLE.soaking_count",
+                  "AVERAGE_LIFECYCLE.tub_number",
                   "AVERAGE_LIFECYCLE.grn_date",
+                  "AVERAGE_LIFECYCLE.soaking_weight",
                   "AVERAGE_LIFECYCLE.soaking_closed",
                   "AVERAGE_LIFECYCLE.lifecycle_hours"
                 ],
@@ -4371,7 +4575,7 @@
           {
             "source": "cube",
             "cubeQuery": {
-              "measures": ["AVERAGE_LIFECYCLE.distinct_lots"],
+              "measures": ["AVERAGE_LIFECYCLE.total_records"],
               "dimensions": [],
               "filters": [
                 {
@@ -4405,8 +4609,9 @@
     {
       "id": "chart-1753948142342",
       "type": "number",
-      "title": "Unassigned Packing SKUs",
+      "title": "Dummy Packing",
       "description": "Total number of unassigned packing SKUs",
+      "infoTag": "dummy-packing",
       "config": {
         "hideTitle": false,
         "appearance": {
@@ -4414,11 +4619,11 @@
           "borderStyle": "curved"
         },
         "numberConfig": {
-          "title": "Unassigned Packing SKUs",
+          "title": "Dummy Packing",
           "subtitle": "Ready for Customer PO",
           "prefix": "",
           "suffix": "",
-          "unit": "",
+          "unit": " T",
           "decimalPlaces": 0,
           "showTrend": false,
           "size": "md",
@@ -4446,12 +4651,12 @@
         },
         "drilldownConfig": {
           "enabled": true,
-          "title": "Unassigned Packing SKUs",
+          "title": "Dummy Packing",
           "description": "Detailed view of unassigned packing SKUs",
           "chartType": "data-table",
           "config": {
             "dataTableConfig": {
-              "title": "Unassigned Packing SKUs",
+              "title": "Dummy Packing",
               "subtitle": "Ready for Customer PO",
               "columns": [
                 {
@@ -4493,6 +4698,31 @@
                       "timeDimensions": [],
                       "order": {
                         "UNASSIGNED_PACKING.unit_name": "asc"
+                      },
+                      "limit": 1000
+                    }
+                  }
+                },
+                {
+                  "key": "UNASSIGNED_PACKING.created_at",
+                  "title": "Date",
+                  "type": "date",
+                  "sortable": true,
+                  "filterable": true,
+                  "multiSelect": true,
+                  "width": "90px",
+                  "style": {
+                    "fontSize": "12px"
+                  },
+                  "filterQuery": {
+                    "source": "cube",
+                    "cubeQuery": {
+                      "measures": ["UNASSIGNED_PACKING.total_records"],
+                      "dimensions": ["UNASSIGNED_PACKING.created_at"],
+                      "filters": [],
+                      "timeDimensions": [],
+                      "order": {
+                        "UNASSIGNED_PACKING.created_at": "desc"
                       },
                       "limit": 1000
                     }
@@ -4589,7 +4819,8 @@
                 "dimensions": [
                   "UNASSIGNED_PACKING.sku",
                   "UNASSIGNED_PACKING.unit_name",
-                  "UNASSIGNED_PACKING.pack_sale_order"
+                  "UNASSIGNED_PACKING.pack_sale_order",
+                  "UNASSIGNED_PACKING.created_at"
                 ],
                 "filters": [
                   {
@@ -4615,7 +4846,7 @@
           {
             "source": "cube",
             "cubeQuery": {
-              "measures": ["UNASSIGNED_PACKING.count_of_distict_skus"],
+              "measures": ["UNASSIGNED_PACKING.total_packing_weight"],
               "dimensions": [],
               "filters": [
                 {
@@ -4911,7 +5142,7 @@
               "filters": [],
               "timeDimensions": [],
               "order": {
-                "ABNORMAL_YIELD.lot_number": "asc"
+                "LOTS_WITH_ABNORMAL_YIELD.lot_number": "asc"
               },
               "limit": 5000,
               "dataElement": "tableData"
@@ -5098,6 +5329,8 @@
                         "title": "Species",
                         "type": "text",
                         "sortable": true,
+                        "filterable": true,
+                        "multiSelect": true,
                         "width": "150px"
                       },
                       {
@@ -5105,6 +5338,8 @@
                         "title": "Unit Name",
                         "type": "text",
                         "sortable": true,
+                        "filterable": true,
+                        "multiSelect": true,
                         "width": "150px"
                       },
                       {
@@ -5112,6 +5347,8 @@
                         "title": "Indent Quantity",
                         "type": "text",
                         "sortable": true,
+                        "filterable": true,
+                        "multiSelect": true,
                         "width": "150px"
                       }
                     ],
@@ -5261,6 +5498,8 @@
                         "title": "GRN Count",
                         "type": "text",
                         "sortable": true,
+                        "filterable": true,
+                        "multiSelect": true,
                         "width": "150px"
                       },
                       {
@@ -5268,6 +5507,8 @@
                         "title": "Species",
                         "type": "text",
                         "sortable": true,
+                        "filterable": true,
+                        "multiSelect": true,
                         "width": "150px"
                       },
                       {
@@ -5275,20 +5516,26 @@
                         "title": "Unit Name",
                         "type": "text",
                         "sortable": true,
+                        "filterable": true,
+                        "multiSelect": true,
                         "width": "150px"
                       },
                       {
                         "key": "grn_quantity",
                         "title": "GRN Quantity",
-                        "type": "text",
+                        "type": "number",
                         "sortable": true,
+                        "filterable": true,
+                        "multiSelect": true,
                         "width": "150px"
                       },
                       {
                         "key": "grn_yield",
                         "title": "GRN Yield",
-                        "type": "text",
+                        "type": "number",
                         "sortable": true,
+                        "filterable": true,
+                        "multiSelect": true,
                         "width": "150px"
                       }
                     ],
@@ -5399,11 +5646,11 @@
                 }
               },
               "labelOverrides": {
-                "GRADING.total_grading_weight": "Total Grading Weight",
+                "INDENT_GRN.total_hl_weight": "Total Grading Weight",
                 "INDENT_GRN.avg_grading_yield": "Average Grading Yield"
               },
               "unitOverrides": {
-                "GRADING.total_grading_weight": "kg",
+                "INDENT_GRN.total_hl_weight": "kg",
                 "INDENT_GRN.avg_grading_yield": "%"
               },
               "drilldownConfig": {
@@ -5423,7 +5670,20 @@
                         "sortable": true,
                         "filterable": true,
                         "multiSelect": true,
-                        "width": "150px"
+                        "width": "150px",
+                        "filterQuery": {
+                          "source": "cube",
+                          "cubeQuery": {
+                            "measures": ["INDENT_GRN.total_records"],
+                            "dimensions": ["INDENT_GRN.plant_lot_number"],
+                            "filters": [],
+                            "timeDimensions": [],
+                            "order": {
+                              "INDENT_GRN.plant_lot_number": "asc"
+                            },
+                            "limit": 1000
+                          }
+                        }
                       },
                       {
                         "key": "grn_created_at",
@@ -5439,41 +5699,92 @@
                         "title": "GRN Count",
                         "type": "text",
                         "sortable": true,
-                        "width": "150px"
+                        "filterable": true,
+                        "multiSelect": true,
+                        "width": "150px",
+                        "filterQuery": {
+                          "source": "cube",
+                          "cubeQuery": {
+                            "measures": ["INDENT_GRN.total_records"],
+                            "dimensions": ["INDENT_GRN.grn_count"],
+                            "filters": [],
+                            "timeDimensions": [],
+                            "order": {
+                              "INDENT_GRN.grn_count": "asc"
+                            },
+                            "limit": 1000
+                          }
+                        }
                       },
                       {
                         "key": "species",
                         "title": "Species",
                         "type": "text",
                         "sortable": true,
-                        "width": "150px"
+                        "filterable": true,
+                        "multiSelect": true,
+                        "width": "150px",
+                        "filterQuery": {
+                          "source": "cube",
+                          "cubeQuery": {
+                            "measures": ["INDENT_GRN.total_records"],
+                            "dimensions": ["INDENT_GRN.species"],
+                            "filters": [],
+                            "timeDimensions": [],
+                            "order": {
+                              "INDENT_GRN.species": "asc"
+                            },
+                            "limit": 1000
+                          }
+                        }
                       },
                       {
                         "key": "unit_name",
                         "title": "Unit Name",
                         "type": "text",
                         "sortable": true,
-                        "width": "150px"
+                        "filterable": true,
+                        "multiSelect": true,
+                        "width": "150px",
+                        "filterQuery": {
+                          "source": "cube",
+                          "cubeQuery": {
+                            "measures": ["INDENT_GRN.total_records"],
+                            "dimensions": ["INDENT_GRN.unit_name"],
+                            "filters": [],
+                            "timeDimensions": [],
+                            "order": {
+                              "INDENT_GRN.unit_name": "asc"
+                            },
+                            "limit": 1000
+                          }
+                        }
                       },
                       {
                         "key": "grn_quantity",
                         "title": "GRN Quantity",
-                        "type": "text",
+                        "type": "number",
                         "sortable": true,
+                        "filterable": true,
+                        "multiSelect": true,
                         "width": "150px"
                       },
                       {
                         "key": "hl_weight",
                         "title": "HL Weight",
-                        "type": "text",
+                        "type": "number",
                         "sortable": true,
+                        "filterable": true,
+                        "multiSelect": true,
                         "width": "150px"
                       },
                       {
                         "key": "grading_yield",
                         "title": "Grading Yield",
-                        "type": "text",
+                        "type": "number",
                         "sortable": true,
+                        "filterable": true,
+                        "multiSelect": true,
                         "width": "150px"
                       }
                     ],
@@ -5539,18 +5850,18 @@
                   "cubeQuery": {
                     "limit": 5000,
                     "measures": [
-                      "GRADING.total_grading_weight",
+                      "INDENT_GRN.total_hl_weight",
                       "INDENT_GRN.avg_grading_yield"
                     ],
                     "dimensions": [],
                     "timeDimensions": [
                       {
-                        "dimension": "GRADING.created_at"
+                        "dimension": "INDENT_GRN.created_at"
                       }
                     ],
                     "filters": [
                       {
-                        "member": "GRADING.created_at",
+                        "member": "INDENT_GRN.created_at",
                         "operator": "inDateRange",
                         "values": ["{{timePeriod}}"]
                       },
@@ -5603,13 +5914,26 @@
                     "subtitle": "Detailed breakdown of Soaking Data",
                     "columns": [
                       {
-                        "key": "plant_lot_number",
+                        "key": "lot_number",
                         "title": "Lot Number",
                         "type": "text",
                         "sortable": true,
                         "filterable": true,
                         "multiSelect": true,
-                        "width": "150px"
+                        "width": "150px",
+                        "filterQuery": {
+                          "source": "cube",
+                          "cubeQuery": {
+                            "measures": ["SOAKING.total_records"],
+                            "dimensions": ["SOAKING.lot_number"],
+                            "filters": [],
+                            "timeDimensions": [],
+                            "order": {
+                              "SOAKING.lot_number": "asc"
+                            },
+                            "limit": 1000
+                          }
+                        }
                       },
                       {
                         "key": "sku",
@@ -5618,11 +5942,46 @@
                         "sortable": true,
                         "filterable": true,
                         "multiSelect": true,
-                        "width": "150px"
+                        "width": "150px",
+                        "filterQuery": {
+                          "source": "cube",
+                          "cubeQuery": {
+                            "measures": ["SOAKING.total_records"],
+                            "dimensions": ["SOAKING.sku"],
+                            "filters": [],
+                            "timeDimensions": [],
+                            "order": {
+                              "SOAKING.sku": "asc"
+                            },
+                            "limit": 1000
+                          }
+                        }
                       },
                       {
-                        "key": "grading_created_at",
-                        "title": "Grading Created At",
+                        "key": "soaking_sale_orders",
+                        "title": "Soaking Sale Order",
+                        "type": "text",
+                        "sortable": true,
+                        "filterable": true,
+                        "multiSelect": true,
+                        "width": "150px",
+                        "filterQuery": {
+                          "source": "cube",
+                          "cubeQuery": {
+                            "measures": ["SOAKING.total_records"],
+                            "dimensions": ["SOAKING.soaking_sale_orders"],
+                            "filters": [],
+                            "timeDimensions": [],
+                            "order": {
+                              "SOAKING.soaking_sale_orders": "asc"
+                            },
+                            "limit": 1000
+                          }
+                        }
+                      },
+                      {
+                        "key": "soak_started_at",
+                        "title": "Soak Started At",
                         "type": "date",
                         "sortable": true,
                         "filterable": true,
@@ -5630,38 +5989,74 @@
                         "width": "150px"
                       },
                       {
-                        "key": "grading_count",
-                        "title": "Grading Count",
+                        "key": "soaking_cnt",
+                        "title": "Soaking Count",
                         "type": "text",
                         "sortable": true,
-                        "width": "150px"
+                        "filterable": true,
+                        "multiSelect": true,
+                        "width": "150px",
+                        "filterQuery": {
+                          "source": "cube",
+                          "cubeQuery": {
+                            "measures": ["SOAKING.total_records"],
+                            "dimensions": ["SOAKING.soaking_cnt"],
+                            "filters": [],
+                            "timeDimensions": [],
+                            "order": {
+                              "SOAKING.soaking_cnt": "asc"
+                            },
+                            "limit": 1000
+                          }
+                        }
                       },
                       {
                         "key": "unit_name",
                         "title": "Unit Name",
                         "type": "text",
+                        "filterable": true,
+                        "multiSelect": true,
                         "sortable": true,
-                        "width": "150px"
+                        "width": "150px",
+                        "filterQuery": {
+                          "source": "cube",
+                          "cubeQuery": {
+                            "measures": ["SOAKING.total_records"],
+                            "dimensions": ["SOAKING.unit_name"],
+                            "filters": [],
+                            "timeDimensions": [],
+                            "order": {
+                              "SOAKING.unit_name": "asc"
+                            },
+                            "limit": 1000
+                          }
+                        }
                       },
                       {
                         "key": "grading_weight",
                         "title": "Grading Weight",
-                        "type": "text",
+                        "type": "number",
                         "sortable": true,
+                        "filterable": true,
+                        "multiSelect": true,
                         "width": "150px"
                       },
                       {
                         "key": "soaking_weight",
                         "title": "Soaking Weight",
-                        "type": "text",
+                        "type": "number",
                         "sortable": true,
+                        "filterable": true,
+                        "multiSelect": true,
                         "width": "150px"
                       },
                       {
                         "key": "avg_soaking_yield",
                         "title": "Soaking Yield",
-                        "type": "text",
+                        "type": "number",
                         "sortable": true,
+                        "filterable": true,
+                        "multiSelect": true,
                         "width": "150px"
                       }
                     ],
@@ -5682,11 +6077,12 @@
                     "cubeQuery": {
                       "measures": ["GRADING.avg_soaking_yield"],
                       "dimensions": [
-                        "GRADING.plant_lot_number",
-                        "GRADING.sku",
-                        "GRADING.grading_created_at",
-                        "GRADING.grading_count",
-                        "GRADING.unit_name",
+                        "SOAKING.lot_number",
+                        "SOAKING.sku",
+                        "SOAKING.soaking_sale_orders",
+                        "SOAKING.soak_started_at",
+                        "SOAKING.soaking_cnt",
+                        "SOAKING.unit_name",
                         "GRADING.grading_weight",
                         "SOAKING.soaking_weight"
                       ],
@@ -5796,7 +6192,20 @@
                         "sortable": true,
                         "filterable": true,
                         "multiSelect": true,
-                        "width": "150px"
+                        "width": "150px",
+                        "filterQuery": {
+                          "source": "cube",
+                          "cubeQuery": {
+                            "measures": ["COOKING.total_records"],
+                            "dimensions": ["COOKING.plant_lot_number"],
+                            "filters": [],
+                            "timeDimensions": [],
+                            "order": {
+                              "COOKING.plant_lot_number": "asc"
+                            },
+                            "limit": 1000
+                          }
+                        }
                       },
                       {
                         "key": "sale_order",
@@ -5805,7 +6214,20 @@
                         "sortable": true,
                         "filterable": true,
                         "multiSelect": true,
-                        "width": "150px"
+                        "width": "150px",
+                        "filterQuery": {
+                          "source": "cube",
+                          "cubeQuery": {
+                            "measures": ["COOKING.total_records"],
+                            "dimensions": ["COOKING.sale_order"],
+                            "filters": [],
+                            "timeDimensions": [],
+                            "order": {
+                              "COOKING.sale_order": "asc"
+                            },
+                            "limit": 1000
+                          }
+                        }
                       },
                       {
                         "key": "created_at",
@@ -5814,27 +6236,72 @@
                         "sortable": true,
                         "filterable": true,
                         "multiSelect": true,
-                        "width": "150px"
+                        "width": "150px",
+                        "filterQuery": {
+                          "source": "cube",
+                          "cubeQuery": {
+                            "measures": ["COOKING.total_records"],
+                            "dimensions": ["COOKING.created_at"],
+                            "filters": [],
+                            "timeDimensions": [],
+                            "order": {
+                              "COOKING.created_at": "asc"
+                            },
+                            "limit": 1000
+                          }
+                        }
                       },
                       {
                         "key": "cooking_count",
                         "title": "Cooking Count",
                         "type": "text",
                         "sortable": true,
-                        "width": "150px"
+                        "filterable": true,
+                        "multiSelect": true,
+                        "width": "150px",
+                        "filterQuery": {
+                          "source": "cube",
+                          "cubeQuery": {
+                            "measures": ["COOKING.total_records"],
+                            "dimensions": ["COOKING.cooking_count"],
+                            "filters": [],
+                            "timeDimensions": [],
+                            "order": {
+                              "COOKING.cooking_count": "asc"
+                            },
+                            "limit": 1000
+                          }
+                        }
                       },
                       {
                         "key": "unit_name",
                         "title": "Unit Name",
                         "type": "text",
                         "sortable": true,
-                        "width": "150px"
+                        "filterable": true,
+                        "multiSelect": true,
+                        "width": "150px",
+                        "filterQuery": {
+                          "source": "cube",
+                          "cubeQuery": {
+                            "measures": ["COOKING.total_records"],
+                            "dimensions": ["COOKING.unit_name"],
+                            "filters": [],
+                            "timeDimensions": [],
+                            "order": {
+                              "COOKING.unit_name": "asc"
+                            },
+                            "limit": 1000
+                          }
+                        }
                       },
                       {
                         "key": "max_cooking_temp",
                         "title": "Cooking Temperature",
                         "type": "text",
                         "sortable": true,
+                        "filterable": true,
+                        "multiSelect": true,
                         "width": "150px"
                       },
                       {
@@ -5842,6 +6309,8 @@
                         "title": "Chilling Temp",
                         "type": "text",
                         "sortable": true,
+                        "filterable": true,
+                        "multiSelect": true,
                         "width": "150px"
                       },
                       {
@@ -5849,6 +6318,8 @@
                         "title": "Water Zone Temp",
                         "type": "text",
                         "sortable": true,
+                        "filterable": true,
+                        "multiSelect": true,
                         "width": "150px"
                       }
                     ],
@@ -6017,29 +6488,37 @@
                       {
                         "key": "total_soaking_weight",
                         "title": "Soaking Weight",
-                        "type": "text",
+                        "type": "number",
                         "sortable": true,
+                        "filterable": true,
+                        "multiSelect": true,
                         "width": "150px"
                       },
                       {
                         "key": "total_packing_weight",
                         "title": "Packing Weight",
-                        "type": "text",
+                        "type": "number",
                         "sortable": true,
+                        "filterable": true,
+                        "multiSelect": true,
                         "width": "150px"
                       },
                       {
                         "key": "distributed_packing_weight",
                         "title": "Distributed Packing Weight",
-                        "type": "text",
+                        "type": "number",
                         "sortable": true,
+                        "filterable": true,
+                        "multiSelect": true,
                         "width": "150px"
                       },
                       {
                         "key": "pack_yield",
                         "title": "Packing Yield",
-                        "type": "text",
+                        "type": "number",
                         "sortable": true,
+                        "filterable": true,
+                        "multiSelect": true,
                         "width": "150px"
                       }
                     ],
@@ -6215,6 +6694,7 @@
       "description": "Comprehensive ranking of farmers based on performance metrics",
       "config": {
         "hideTitle": false,
+        "globalFilterInsensitive": true,
         "appearance": {
           "style": "seamless",
           "borderStyle": "curved"

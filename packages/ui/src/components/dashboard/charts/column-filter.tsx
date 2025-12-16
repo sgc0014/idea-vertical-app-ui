@@ -2,11 +2,11 @@ import React, { useState, useEffect, useRef } from "react";
 import { Filter, Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { DateRangePicker } from "@workspace/ui/components/date-range-picker";
+import { BottomDrawerDialog } from "@workspace/ui/components/bottom-drawer-dialog";
 import { formatDate } from "date-fns";
 import { Button } from "../../button";
 import { Checkbox } from "../../checkbox";
 import { getDateRangeFromTimePeriod } from "@workspace/ui/utils/time-filter-utils";
-import { Input } from "../../input";
 import {
   InputGroup,
   InputGroupAddon,
@@ -90,6 +90,7 @@ export const ColumnFilter: React.FC<ColumnFilterProps> = ({
   SortableContent,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
   const [filterOptions, setFilterOptions] = useState<
     Array<{ label: string; value: string | number }>
   >(column.filterOptions || []);
@@ -129,6 +130,22 @@ export const ColumnFilter: React.FC<ColumnFilterProps> = ({
   const [dropdownPosition, setDropdownPosition] = useState<"left" | "right">(
     "left"
   );
+
+  // Mobile detection
+  useEffect(() => {
+    if (typeof window === "undefined") {
+      return;
+    }
+
+    const handleResize = () => {
+      setIsMobile(window.innerWidth < 768);
+    };
+
+    handleResize();
+    window.addEventListener("resize", handleResize);
+
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
 
   // Initialize currentValue as array if multiSelect is enabled
   const normalizedCurrentValue =
@@ -223,6 +240,9 @@ export const ColumnFilter: React.FC<ColumnFilterProps> = ({
 
   // Close dropdown when clicking outside
   useEffect(() => {
+    if (isMobile) {
+      return;
+    }
     const handleClickOutside = (event: MouseEvent) => {
       if (
         filterRef.current &&
@@ -259,7 +279,7 @@ export const ColumnFilter: React.FC<ColumnFilterProps> = ({
       document.removeEventListener("mousedown", handleClickOutside);
       document.removeEventListener("click", handleClickOutside);
     };
-  }, [isDatePickerActive]);
+  }, [isDatePickerActive, isMobile]);
 
   const loadFilterOptionsWithSearch = React.useCallback(
     async (searchValue: string, resetPagination: boolean = false) => {
@@ -371,7 +391,9 @@ export const ColumnFilter: React.FC<ColumnFilterProps> = ({
     } else {
       // Single-select mode: replace the value and close dropdown
       onFilterChange(column.key, value);
-      setIsOpen(false);
+      if (!isMobile) {
+        setIsOpen(false);
+      }
     }
   };
 
@@ -385,14 +407,6 @@ export const ColumnFilter: React.FC<ColumnFilterProps> = ({
         column.key,
         tempSelectedValues.length > 0 ? tempSelectedValues : null
       );
-      setIsOpen(false);
-    }
-  };
-
-  const handleCancelFilter = () => {
-    if (isDateColumn) {
-      setTempDateRange(null);
-      setIsDatePickerActive(false);
       setIsOpen(false);
     }
   };
@@ -459,35 +473,251 @@ export const ColumnFilter: React.FC<ColumnFilterProps> = ({
     onFilterChange(column.key, null);
   };
 
+  // Render filter content (reusable for both dropdown and drawer)
+  const renderFilterContent = () => (
+    <>
+      {/* Date Range Picker for date columns */}
+      {isDateColumn && (
+        <div
+          className="p-3"
+          onMouseDown={(e) => e.stopPropagation()}
+          onClick={(e) => e.stopPropagation()}
+          onMouseUp={(e) => e.stopPropagation()}
+        >
+          <DateRangePicker
+            className={isMobile ? "w-full" : "w-[440px]"}
+            initialDateFrom={tempDateRange ? tempDateRange[0] : undefined}
+            initialDateTo={tempDateRange ? tempDateRange[1] : undefined}
+            showCompare={false}
+            showDateInput={false}
+            showPresets={false}
+            onUpdate={(values) => {
+              const stringArray = convertDateRangeToStringArray(values.range);
+              if (stringArray) {
+                setTempDateRange(stringArray);
+              }
+            }}
+          />
+        </div>
+      )}
+
+      {/* Header - only show for non-date columns */}
+      {!isDateColumn && (
+        <div className="p-3 bg-muted/30">
+          {/* Search Input */}
+          <div className="relative flex items-center gap-2">
+            <InputGroup className="rounded-full ">
+              <InputGroupInput
+                className="focus-visible:border-none"
+                value={searchTerm}
+                onChange={(e) => handleSearch(e.target.value)}
+              />
+              <InputGroupAddon>
+                <Search />
+              </InputGroupAddon>
+            </InputGroup>
+
+            {searchTerm && (
+              <button
+                onClick={() => handleSearch("")}
+                className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            )}
+            {SortableContent}
+          </div>
+        </div>
+      )}
+
+      {/* Filter Options - only show for non-date columns */}
+      {!isDateColumn && (
+        <div
+          className={cn(
+            "overflow-y-auto",
+            isMobile ? "max-h-[50vh]" : "max-h-40"
+          )}
+          onScroll={handleScroll}
+        >
+          {isLoading && filterOptions.length === 0 ? (
+            <div className="flex items-center justify-center p-3 text-xs text-muted-foreground">
+              <div className="w-4 h-4 border-2 border-border border-t-transparent rounded-full animate-spin mr-2"></div>
+              Loading...
+            </div>
+          ) : filterOptions.length > 0 ? (
+            <>
+              {/* Multi-select controls */}
+              {column.multiSelect && filterOptions.length > 1 && (
+                <div className=" ">
+                  <div className="flex items-center justify-between">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={handleSelectAll}
+                      className="text-primary lg:text-xs md:text-sm"
+                    >
+                      Select All
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={handleClearAll}
+                      className="underline lg:text-xs md:text-sm"
+                    >
+                      Clear All
+                    </Button>
+                  </div>
+                </div>
+              )}
+
+              {/* Clear All button for single-select when there's an active filter */}
+              {!column.multiSelect && hasActiveFilter && (
+                <div className="px-3 py-2 border-b border-border bg-muted/20">
+                  <div className="flex items-center justify-end">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={handleClearAll}
+                      className="underline lg:text-xs md:text-sm"
+                    >
+                      Clear All
+                    </Button>
+                  </div>
+                </div>
+              )}
+
+              {filterOptions.map((option, index) => {
+                const isSelected = column.multiSelect
+                  ? tempSelectedValues.includes(option.value)
+                  : normalizedCurrentValue === option.value;
+
+                return (
+                  <div
+                    key={`${column.key}-${option.value}-${index}`}
+                    className={cn(
+                      "w-full text-left px-3 py-2 lg:text-xs md:text-sm hover:bg-muted transition-colors flex items-center gap-2 cursor-pointer",
+                      isSelected && "bg-background text-blue-700 font-medium"
+                    )}
+                    onClick={() => handleFilterSelect(option.value)}
+                  >
+                    <Checkbox
+                      checked={isSelected}
+                      onCheckedChange={() => handleFilterSelect(option.value)}
+                    />
+                    {option.label}
+                  </div>
+                );
+              })}
+
+              {/* Loading indicator for pagination */}
+              {pagination.loading && (
+                <div className="flex items-center justify-center px-3 py-2 text-xs text-muted-foreground">
+                  <div className="w-3 h-3 border-2 border-border border-t-transparent rounded-full animate-spin mr-2"></div>
+                  Loading more...
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="px-3 py-2 text-xs text-muted-foreground">
+              No options available
+            </div>
+          )}
+        </div>
+      )}
+    </>
+  );
+
+  // Render footer (reusable for both dropdown and drawer)
+  const renderFooter = () => {
+    if (column.multiSelect || isDateColumn) {
+      return (
+        <div className="flex items-center gap-2 w-full">
+          <Button
+            onClick={handleApplyFilter}
+            variant="default"
+            size="sm"
+            className="lg:text-xs md:text-sm px-3 py-1 w-full"
+          >
+            Show Results
+          </Button>
+          <Button
+            onClick={handleResetDateFilter}
+            variant="outline"
+            size="sm"
+            className="lg:text-xs md:text-sm px-3 py-1"
+          >
+            Reset
+          </Button>
+        </div>
+      );
+    }
+    return null;
+  };
+
+  // Trigger button (reusable for both dropdown and drawer)
+  const triggerButton = (
+    <button
+      onClick={() => setIsOpen(!isOpen)}
+      className={cn(
+        "relative flex items-center gap-1 rounded text-xs transition-colors pt-[2px]",
+        hasActiveFilter
+          ? "bg-blue-100 dark:bg-background-second text-blue-700 dark:text-blue-500 border border-blue-300"
+          : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
+      )}
+      title={`Filter ${column.title}`}
+    >
+      <Filter className="w-4 h-4 text-text" />
+      {hasActiveFilter && (
+        <span className="absolute -top-1 -right-1 bg-blue-600 text-white text-[8px] font-bold rounded-full w-4 h-4 flex items-center justify-center leading-none">
+          {isDateColumn
+            ? ""
+            : column.multiSelect
+              ? Array.isArray(normalizedCurrentValue)
+                ? normalizedCurrentValue.length
+                : ""
+              : 1}
+        </span>
+      )}
+      <span className="block md:hidden text-xs font-medium text-text uppercase tracking-wider">
+        {column?.title}
+      </span>
+    </button>
+  );
+
+  // Mobile: Use BottomDrawerDialog
+  if (isMobile) {
+    return (
+      <div className={cn("relative", className)} ref={filterRef}>
+        <BottomDrawerDialog
+          open={isOpen}
+          onOpenChange={setIsOpen}
+          trigger={triggerButton}
+          title={`Filter ${column.title}`}
+          disableDismiss
+          footer={renderFooter()}
+          contentClassName="p-0"
+        >
+          {renderFilterContent()}
+          {/* Footer for single-select total count */}
+          {!column.multiSelect &&
+            !isDateColumn &&
+            pagination.total &&
+            pagination.total > 0 && (
+              <div className="px-3 py-2 text-xs text-muted-foreground border-t border-border bg-muted/20">
+                <span>
+                  Showing {filterOptions.length} of {pagination.total} options
+                </span>
+              </div>
+            )}
+        </BottomDrawerDialog>
+      </div>
+    );
+  }
+
+  // Tablet/Desktop: Use existing dropdown
   return (
     <div className={cn("relative", className)} ref={filterRef}>
-      {/* Filter Button */}
-      <button
-        onClick={() => setIsOpen(!isOpen)}
-        className={cn(
-          "relative flex items-center gap-1 rounded text-xs transition-colors pt-[2px]",
-          hasActiveFilter
-            ? "bg-blue-100 dark:bg-background-second text-blue-700 dark:text-blue-500 border border-blue-300"
-            : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
-        )}
-        title={`Filter ${column.title}`}
-      >
-        <Filter className="w-4 h-4 text-text" />
-        {hasActiveFilter && (
-          <span className="absolute -top-1 -right-1 bg-blue-600 text-white text-[8px] font-bold rounded-full w-4 h-4 flex items-center justify-center leading-none">
-            {isDateColumn
-              ? ""
-              : column.multiSelect
-                ? Array.isArray(normalizedCurrentValue)
-                  ? normalizedCurrentValue.length
-                  : ""
-                : 1}
-          </span>
-        )}
-        <span className="block md:hidden text-xs font-medium text-text uppercase tracking-wider">
-          {column?.title}
-        </span>
-      </button>
+      {triggerButton}
 
       {/* Filter Dropdown */}
       {isOpen && (
@@ -497,175 +727,12 @@ export const ColumnFilter: React.FC<ColumnFilterProps> = ({
             dropdownPosition === "right" ? "right-0" : "left-0"
           )}
         >
-          {/* Date Range Picker for date columns */}
-          {isDateColumn && (
-            <div
-              className="p-3"
-              onMouseDown={(e) => e.stopPropagation()}
-              onClick={(e) => e.stopPropagation()}
-              onMouseUp={(e) => e.stopPropagation()}
-            >
-              <DateRangePicker
-                className="w-[440px]"
-                initialDateFrom={tempDateRange ? tempDateRange[0] : undefined}
-                initialDateTo={tempDateRange ? tempDateRange[1] : undefined}
-                showCompare={false}
-                showDateInput={false}
-                showPresets={false}
-                onUpdate={(values) => {
-                  const stringArray = convertDateRangeToStringArray(
-                    values.range
-                  );
-                  if (stringArray) {
-                    setTempDateRange(stringArray);
-                  }
-                }}
-              />
-            </div>
-          )}
-
-          {/* Header - only show for non-date columns */}
-          {!isDateColumn && (
-            <div className="p-3 bg-muted/30">
-              {/* Search Input */}
-              <div className="relative flex items-center gap-2">
-                <InputGroup className="rounded-full ">
-                  <InputGroupInput
-                    className="focus-visible:border-none"
-                    value={searchTerm}
-                    onChange={(e) => handleSearch(e.target.value)}
-                  />
-                  <InputGroupAddon>
-                    <Search />
-                  </InputGroupAddon>
-                </InputGroup>
-
-                {searchTerm && (
-                  <button
-                    onClick={() => handleSearch("")}
-                    className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
-                )}
-                {SortableContent}
-              </div>
-            </div>
-          )}
-
-          {/* Filter Options - only show for non-date columns */}
-          {!isDateColumn && (
-            <div className="max-h-40 overflow-y-auto" onScroll={handleScroll}>
-              {isLoading && filterOptions.length === 0 ? (
-                <div className="flex items-center justify-center p-3 text-xs text-muted-foreground">
-                  <div className="w-4 h-4 border-2 border-border border-t-transparent rounded-full animate-spin mr-2"></div>
-                  Loading...
-                </div>
-              ) : filterOptions.length > 0 ? (
-                <>
-                  {/* Multi-select controls */}
-                  {column.multiSelect && filterOptions.length > 1 && (
-                    <div className=" ">
-                      <div className="flex items-center justify-between">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={handleSelectAll}
-                          className="text-primary lg:text-xs md:text-sm"
-                        >
-                          Select All
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={handleClearAll}
-                          className="underline lg:text-xs md:text-sm"
-                        >
-                          Clear All
-                        </Button>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Clear All button for single-select when there's an active filter */}
-                  {!column.multiSelect && hasActiveFilter && (
-                    <div className="px-3 py-2 border-b border-border bg-muted/20">
-                      <div className="flex items-center justify-end">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={handleClearAll}
-                          className="underline lg:text-xs md:text-sm"
-                        >
-                          Clear All
-                        </Button>
-                      </div>
-                    </div>
-                  )}
-
-                  {filterOptions.map((option, index) => {
-                    const isSelected = column.multiSelect
-                      ? tempSelectedValues.includes(option.value)
-                      : normalizedCurrentValue === option.value;
-
-                    return (
-                      <div
-                        key={`${column.key}-${option.value}-${index}`}
-                        className={cn(
-                          "w-full text-left px-3 py-2 lg:text-xs md:text-sm hover:bg-muted transition-colors flex items-center gap-2 cursor-pointer",
-                          isSelected &&
-                            "bg-background text-blue-700 font-medium"
-                        )}
-                        onClick={() => handleFilterSelect(option.value)}
-                      >
-                        <Checkbox
-                          checked={isSelected}
-                          onCheckedChange={() =>
-                            handleFilterSelect(option.value)
-                          }
-                        />
-                        {option.label}
-                      </div>
-                    );
-                  })}
-
-                  {/* Loading indicator for pagination */}
-                  {pagination.loading && (
-                    <div className="flex items-center justify-center px-3 py-2 text-xs text-muted-foreground">
-                      <div className="w-3 h-3 border-2 border-border border-t-transparent rounded-full animate-spin mr-2"></div>
-                      Loading more...
-                    </div>
-                  )}
-                </>
-              ) : (
-                <div className="px-3 py-2 text-xs text-muted-foreground">
-                  No options available
-                </div>
-              )}
-            </div>
-          )}
+          {renderFilterContent()}
 
           {/* Footer - Always visible for multi-select */}
           {(column.multiSelect || isDateColumn) && (
             <div className="px-3 py-2 text-xs text-muted-foreground border-t border-border bg-muted/20">
-              <div className="flex items-center  gap-2">
-                <Button
-                  onClick={handleApplyFilter}
-                  variant="default"
-                  size="sm"
-                  className="lg:text-xs md:text-sm px-3 py-1 w-full"
-                >
-                  Show Results
-                </Button>
-                <Button
-                  onClick={handleResetDateFilter}
-                  variant="outline"
-                  size="sm"
-                  className="lg:text-xs md:text-sm px-3 py-1 "
-                >
-                  Reset
-                </Button>
-              </div>
+              {renderFooter()}
             </div>
           )}
 

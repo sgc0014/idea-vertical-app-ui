@@ -18,6 +18,7 @@ import { cn } from "@workspace/ui/lib/utils";
 import { displayRecipients } from "@/utilities/alert-utils";
 import { PanelRightOpen, Plus, Settings, X } from "lucide-react";
 import { useMemo, useState } from "react";
+import { InfoIcon } from "@workspace/ui/components/dashboard/info-icon";
 
 interface AlertSettingsProps {
   className?: string;
@@ -243,6 +244,7 @@ export default function AlertSettings({
           <h2 className="text-lg font-semibold text-text">
             {alertSettingsData?.title || "Alert Settings"}
           </h2>
+          <InfoIcon infoTag={"hello"} />
         </div>
 
         <Button

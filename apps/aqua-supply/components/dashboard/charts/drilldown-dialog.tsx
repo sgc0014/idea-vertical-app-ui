@@ -49,7 +49,6 @@ const DrilldownDialog: React.FC<DrilldownDialogProps> = ({
           dataTableConfig: drilldownConfig.config?.dataTableConfig
             ? {
                 ...drilldownConfig.config.dataTableConfig,
-                pdfExportConfig: { enabled: true },
                 globalTimePeriod,
                 lifecycleFilters,
               }
@@ -59,7 +58,7 @@ const DrilldownDialog: React.FC<DrilldownDialogProps> = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-w-7xl max-h-[90vh] w-[95vw] sm:w-[90vw] md:w-[85vw] lg:w-[80vw] overflow-hidden">
+      <DialogContent className="max-w-7xl max-h-[95vh] w-[95vw]  md:w-[85vw] lg:w-[80vw] overflow-hidden">
         <div className="flex-1 overflow-y-auto pt-4">
           <DynamicChartRenderer
             config={{

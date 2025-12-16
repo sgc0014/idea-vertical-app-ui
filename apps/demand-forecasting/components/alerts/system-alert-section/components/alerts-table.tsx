@@ -413,7 +413,6 @@ export default function AlertsTable({
     if (aValue > bValue) return sortDirection === "asc" ? 1 : -1;
     return 0;
   });
-
   return (
     <div className={`w-full ${className}`}>
       <div className="overflow-x-auto w-full rounded-lg border border-gray-200 dark:border-gray-700 inline-block min-w-full">
@@ -571,30 +570,34 @@ export default function AlertsTable({
                   >
                     <ColumnFilter
                       column={{
-                        key: "customer_po",
-                        title: "PO",
+                        key: "fcst_wm_yr_wk_nbr",
+                        title: "Forecast Year Week Number",
                         filterable: true,
                         multiSelect: true,
                         filterQuery: {
                           source: "cube",
                           cubeQuery: {
                             measures: [],
-                            dimensions: ["ANOMALIES_DATA.customer_po"],
+                            dimensions: ["ANOMALIES_DATA.fcst_wm_yr_wk_nbr"],
                             filters: [],
                             timeDimensions: [],
-                            order: { "ANOMALIES_DATA.customer_po": "asc" },
+                            order: {
+                              "ANOMALIES_DATA.fcst_wm_yr_wk_nbr": "asc",
+                            },
                             limit: 1000,
-                            dataElement: "ANOMALIES_DATA.customer_po",
+                            dataElement: "ANOMALIES_DATA.fcst_wm_yr_wk_nbr",
                           },
                         },
                       }}
-                      currentValue={columnFilters.customer_po ?? undefined}
+                      currentValue={
+                        columnFilters.fcst_wm_yr_wk_nbr ?? undefined
+                      }
                       onFilterChange={handleFilterChange}
                       onLoadMoreFilterOptions={onLoadMoreFilterOptions}
                       onFilterOptionsUpdate={() => {}}
                     />
                     <span className="text-xs font-medium text-text uppercase tracking-wide whitespace-nowrap">
-                      PO
+                      Forecast Year Week Number
                     </span>
                   </div>
                 </TableHead>
@@ -725,17 +728,19 @@ export default function AlertsTable({
 
                         <TableCell className="py-0.5 px-1.5">
                           <span className="text-xs text-text">
-                            {alert.customer_po &&
+                            {alert.fcst_wm_yr_wk_nbr &&
                             !alert?.stage?.toLowerCase().includes("grading") ? (
                               <ExpandableCell
-                                content={alert.customer_po}
+                                content={alert.fcst_wm_yr_wk_nbr}
                                 maxLength={7}
                                 isExpanded={isCellExpanded(
                                   alert.id,
-                                  "customer_po"
+                                  "fcst_wm_yr_wk_nbr"
                                 )}
                                 onToggle={() =>
-                                  toggleCellExpanded(`${alert.id}-customer_po`)
+                                  toggleCellExpanded(
+                                    `${alert.id}-fcst_wm_yr_wk_nbr`
+                                  )
                                 }
                               />
                             ) : (

@@ -1,5 +1,13 @@
 import React, { useState } from "react";
-import { Search, Package, Weight } from "lucide-react";
+import {
+  Search,
+  Package,
+  Weight,
+  Droplets,
+  Flame,
+  BadgeCheck,
+  Boxes,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useSuggestPO } from "@workspace/ui/hooks/data-fetching/useSuggestPO";
 import {
@@ -8,9 +16,11 @@ import {
   PopoverTrigger,
 } from "@workspace/ui/components/popover";
 import { Button } from "@workspace/ui/components/button";
+import { InfoIcon } from "../info-icon";
 
 export interface POAssignmentConfig {
   title?: string;
+  infoTag?: string;
   placeholder?: string;
   searchResults?: Array<{
     po_end_date: string;
@@ -47,6 +57,8 @@ export const POAssignment: React.FC<POAssignmentProps> = ({
     config.searchResults || []
   );
   const [hasSearched, setHasSearched] = useState(false);
+  const [stage, setStage] = useState("");
+  const [suggestedPO, setSuggestedPO] = useState(false);
   const {
     searchPO,
     isLoading: isSearching,
@@ -95,6 +107,8 @@ export const POAssignment: React.FC<POAssignmentProps> = ({
 
       if (response.success && response.data && response.data.data) {
         setSearchResults(response.data.data);
+        setStage(response.data.stage);
+        setSuggestedPO(response.data.suggested);
       } else {
         // If API fails, show empty results
         setSearchResults([]);
@@ -132,6 +146,49 @@ export const POAssignment: React.FC<POAssignmentProps> = ({
     }
   };
 
+  const getStageMeta = (stageName: string) => {
+    const normalizedStage = stageName?.toLowerCase();
+
+    switch (normalizedStage) {
+      case "cooking":
+        return {
+          label: "Cooking",
+          icon: Flame,
+          accent: "bg-orange-50 border-orange-200 text-orange-700",
+        };
+      case "soaking":
+        return {
+          label: "Soaking",
+          icon: Droplets,
+          accent: "bg-sky-50 border-sky-200 text-sky-700",
+        };
+      case "grading":
+        return {
+          label: "Grading",
+          icon: BadgeCheck,
+          accent: "bg-emerald-50 border-emerald-200 text-emerald-700",
+        };
+      case "packing":
+        return {
+          label: "Packing",
+          icon: Boxes,
+          accent: "bg-indigo-50 border-indigo-200 text-indigo-700",
+        };
+      default:
+        return {
+          label: stageName || "No stage selected",
+          icon: Package,
+          accent: "bg-muted/50 border-border text-foreground",
+        };
+    }
+  };
+
+  const stageMeta = getStageMeta(stage);
+  const StageIcon = stageMeta.icon;
+  const suggestionCopy = suggestedPO
+    ? `Suggested from ${stageMeta.label}`
+    : `PO present in ${stageMeta.label}`;
+
   // Calculate dynamic height based on search results
   const getContainerHeight = () => {
     const baseHeight = 120; // Base height for input and title
@@ -160,6 +217,7 @@ export const POAssignment: React.FC<POAssignmentProps> = ({
         <h3 className="text-lg font-semibold text-text">
           {config.title || "Customer PO Assignment"}
         </h3>
+        {config?.infoTag && <InfoIcon infoTag={config?.infoTag} />}
       </div>
 
       {/* Search Input */}
@@ -199,6 +257,45 @@ export const POAssignment: React.FC<POAssignmentProps> = ({
           </div>
         ) : searchResults.length > 0 ? (
           <div className="space-y-3">
+            {stage && (
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-3 rounded-lg border border-dashed border-border bg-background p-3">
+                <div className="flex items-center gap-3">
+                  <div
+                    className={cn(
+                      "flex h-11 w-11 items-center justify-center rounded-full border",
+                      stageMeta.accent
+                    )}
+                  >
+                    <StageIcon className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <p className="text-xs uppercase tracking-wide text-muted-foreground">
+                      Current Stage
+                    </p>
+                    <h4 className="text-base font-semibold text-foreground">
+                      {stageMeta.label}
+                    </h4>
+                  </div>
+                </div>
+                <span
+                  className={cn(
+                    "inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold",
+                    suggestedPO
+                      ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                      : "border-border bg-muted/60 text-muted-foreground"
+                  )}
+                >
+                  {suggestedPO ? (
+                    <>
+                      <Search className="h-3.5 w-3.5" />
+                      {suggestionCopy}
+                    </>
+                  ) : (
+                    suggestionCopy
+                  )}
+                </span>
+              </div>
+            )}
             {searchResults.map((result) => (
               <div
                 key={result.lot_number}
@@ -233,11 +330,14 @@ export const POAssignment: React.FC<POAssignmentProps> = ({
                         </span>
                       </div>
                       <div>
-                        <span className="text-muted-foreground">Weight:</span>
+                        <span className="text-muted-foreground">
+                          {stageMeta?.label ?? ""} Weight:
+                        </span>
                         <span className="ml-2 font-medium text-foreground">
                           {result.total_weight} kg
                         </span>
                       </div>
+
                       <div>
                         <span className="text-muted-foreground">Location:</span>
                         <span className="ml-2 font-medium text-foreground">
@@ -246,7 +346,7 @@ export const POAssignment: React.FC<POAssignmentProps> = ({
                       </div>
                       <div>
                         <span className="text-muted-foreground">
-                          Ready Date:
+                          Last Updated Date:
                         </span>
                         <span className="ml-2 font-medium text-foreground">
                           {result.ready_date}
@@ -258,6 +358,7 @@ export const POAssignment: React.FC<POAssignmentProps> = ({
                           {result.variant_code}
                         </span>
                       </div>
+
                       <div>
                         <span className="text-muted-foreground">
                           PO Start Date:

@@ -38,6 +38,7 @@ export interface SupportRequestPayload {
   subject: string;
   body: string;
   attachments: SupportRequestAttachmentPayload[];
+  mode: "development" | "production";
 }
 
 // Get account details

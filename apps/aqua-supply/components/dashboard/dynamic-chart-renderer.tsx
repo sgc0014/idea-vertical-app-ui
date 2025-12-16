@@ -200,6 +200,7 @@ export interface DynamicChartConfig {
   chartType: DynamicChartType;
   title?: string;
   description?: string;
+  infoTag?: string; // ID to scroll to in documentation panel
   // Tooltip configuration
   tooltip?: {
     enabled?: boolean;
@@ -375,6 +376,9 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
   const [columnFilters, setColumnFilters] = useState<
     Record<string, string | number | Array<string | number> | null>
   >({});
+  // Pagination state for data tables
+  const [dataTablePage, setDataTablePage] = useState(1);
+  const [dataTablePageSize] = useState(10); // Fixed page size for data tables
 
   // Removed forceUpdate to prevent infinite loops
   const filterValuesRef = useRef<Record<string, string>>({});
@@ -1300,6 +1304,43 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
             });
           }
 
+          // Get cube name from first dimension or measure
+          const firstDimension = appliedDimensions[0];
+          const cubeName = firstDimension
+            ? firstDimension.split(".")[0]
+            : mainDataSource.cubeQuery!.measures[0]?.split(".")[0] || "";
+
+          // Create count query with total_records measure
+          const countQueryConfig = {
+            measures: [`${cubeName}.total_records`],
+            dimensions: [],
+            segments: [],
+            filters: appliedFilters.filter((filter) => {
+              // Validate filter values to ensure they're properly formatted
+              if (!filter.values || !Array.isArray(filter.values)) {
+                return false;
+              }
+              // Filter out empty values
+              const validValues = filter.values.filter(
+                (v: any) => v !== null && v !== undefined && v !== ""
+              );
+              if (validValues.length === 0) {
+                return false;
+              }
+              // Update filter with valid values
+              filter.values = validValues;
+              return true;
+            }),
+            timeDimensions: mainDataSource.cubeQuery!.timeDimensions,
+            order: {},
+            dataElement: "count",
+            // Add a unique identifier to force query re-execution when column filters change
+            columnFiltersHash: JSON.stringify(columnFilters),
+            // Add a unique identifier to force query re-execution when filter panel values change
+            filterPanelHash: JSON.stringify(effectiveSelectedFilterValues),
+          };
+
+          // Create main data query with pagination
           const queryConfig = {
             measures: mainDataSource.cubeQuery!.measures,
             dimensions: appliedDimensions,
@@ -1324,15 +1365,18 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
             }),
             timeDimensions: mainDataSource.cubeQuery!.timeDimensions,
             order: mainDataSource.cubeQuery!.order,
-            limit: mainDataSource.cubeQuery!.limit,
+            limit: dataTablePageSize,
+            offset: (dataTablePage - 1) * dataTablePageSize,
             dataElement: mainDataSource.cubeQuery!.dataElement,
             // Add a unique identifier to force query re-execution when column filters change
             columnFiltersHash: JSON.stringify(columnFilters),
             // Add a unique identifier to force query re-execution when filter panel values change
             filterPanelHash: JSON.stringify(effectiveSelectedFilterValues),
+            // Add pagination key to force re-execution when page changes
+            _paginationKey: `${dataTablePage}-${dataTablePageSize}`,
           };
 
-          return [queryConfig];
+          return [countQueryConfig, queryConfig];
         }
       }
       return [];
@@ -1704,7 +1748,6 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
               // Use the member values from the card query filters directly
               // Don't append additional filter queries - just use what's already defined
               const appliedFilters = [...(ds.cubeQuery!.filters || [])];
-
               // Replace placeholders in filters with actual filter values
               const processedFilters = appliedFilters
                 .map((filter: any) => {
@@ -1787,17 +1830,12 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                   }
 
                   // First try to find in chart-specific filters
-                  let filterConfig = config.lifecycleConfig?.filters?.find(
-                    (f) => f.label === filterLabel
-                  );
+                  let filterConfig = null;
 
                   // If not found, try global filters
-                  if (!filterConfig) {
-                    filterConfig = globalFilterConfigs.find(
-                      (f) => f.label === filterLabel
-                    );
-                  }
-
+                  filterConfig = globalFilterConfigs.find(
+                    (f) => f.label === filterLabel
+                  );
                   if (filterConfig?.data?.[0]?.cubeQuery?.dimensions) {
                     // Get the dimension from the filter query
                     const filterDimension =
@@ -2205,6 +2243,43 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
             });
           }
 
+          // Get cube name from first dimension or measure
+          const firstDimension = appliedDimensions[0];
+          const cubeName = firstDimension
+            ? firstDimension.split(".")[0]
+            : mainDataSource.cubeQuery!.measures[0]?.split(".")[0] || "";
+
+          // Create count query with total_records measure
+          const countQueryConfig = {
+            measures: [`${cubeName}.total_records`],
+            dimensions: [],
+            segments: [],
+            filters: appliedFilters.filter((filter) => {
+              // Validate filter values to ensure they're properly formatted
+              if (!filter.values || !Array.isArray(filter.values)) {
+                return false;
+              }
+              // Filter out empty values
+              const validValues = filter.values.filter(
+                (v: any) => v !== null && v !== undefined && v !== ""
+              );
+              if (validValues.length === 0) {
+                return false;
+              }
+              // Update filter with valid values
+              filter.values = validValues;
+              return true;
+            }),
+            timeDimensions: mainDataSource.cubeQuery!.timeDimensions,
+            order: {},
+            dataElement: "count",
+            // Add a unique identifier to force query re-execution when column filters change
+            columnFiltersHash: JSON.stringify(columnFilters),
+            // Add a unique identifier to force query re-execution when filter panel values change
+            filterPanelHash: JSON.stringify(effectiveSelectedFilterValues),
+          };
+
+          // Create main data query with pagination
           const queryConfig = {
             measures: mainDataSource.cubeQuery!.measures,
             dimensions: appliedDimensions,
@@ -2227,14 +2302,17 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
             }),
             timeDimensions: mainDataSource.cubeQuery!.timeDimensions,
             order: mainDataSource.cubeQuery!.order,
-            limit: mainDataSource.cubeQuery!.limit,
+            limit: dataTablePageSize,
+            offset: (dataTablePage - 1) * dataTablePageSize,
             dataElement: mainDataSource.cubeQuery!.dataElement,
             // Add a unique identifier to force query re-execution when column filters change
             columnFiltersHash: JSON.stringify(columnFilters),
             // Add a unique identifier to force query re-execution when filter panel values change
             filterPanelHash: JSON.stringify(effectiveSelectedFilterValues),
+            // Add pagination key to force re-execution when page changes
+            _paginationKey: `${dataTablePage}-${dataTablePageSize}`,
           };
-          return [queryConfig];
+          return [countQueryConfig, queryConfig];
         }
       }
     }
@@ -2251,8 +2329,9 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
     lifecycleFilters, // Add lifecycle filters from parent to trigger re-queries
     globalFilterValues, // Include globalFilterValues explicitly to trigger re-queries
     globalFilterConfigs, // Include globalFilterConfigs to trigger re-queries when configs change
+    dataTablePage, // Add pagination state to trigger re-queries when page changes
+    dataTablePageSize, // Add page size to trigger re-queries when page size changes
   ]);
-
   // Helper function to determine if a cube query should be enabled
   const shouldEnableCubeQuery = React.useCallback(
     (queryConfig: any) => {
@@ -2803,8 +2882,9 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         cardsLoading: cubeQueriesLoading || !filtersLoaded,
         // Individual filter loading states
         filterLoadingStates: filterLoadingStates,
+        // Pass infoTag for documentation panel
+        infoTag: config.infoTag,
       };
-
       return (
         <LifecycleChart
           config={{
@@ -2832,6 +2912,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
 
       // Use morphed data from DataMorphingLayer as the base if we have a response
       let mainValue = 0; // Default value
+      let percentValue = 0; // Default value
       const descriptionValues: { [key: string]: any } = {};
       let dynamicTrendValue: number | undefined =
         config.numberConfig.trendValue;
@@ -2889,6 +2970,10 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
               case "mainValue":
                 mainValue = value;
                 break;
+
+              case "percentValue":
+                percentValue = value;
+                break;
               case "descriptionValue":
                 // Extract placeholder key from description
                 const placeholderKey = `value${index + 1}`;
@@ -2944,6 +3029,8 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         drilldownConfig: config.drilldownConfig,
         // Pass tooltip configuration
         tooltip: config.tooltip || config.numberConfig?.tooltip,
+        // Pass infoTag for documentation panel
+        infoTag: config.infoTag,
       };
 
       // Check if any card queries are loading
@@ -2972,6 +3059,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       return (
         <DynamicNumberChart
           data={mainValue}
+          percentageValue={percentValue}
           config={dynamicConfig}
           onValueClick={config.onNumberChartClick}
           onDrilldown={onDrilldown}
@@ -3002,40 +3090,87 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
 
       // For data tables, use the data from the config or Cube.js results
       let tableData = config.dataTableConfig.data || [];
+      let totalCount = 0;
 
-      // If we have Cube.js query results, use the first one's data
-      if (
+      // Extract count from first query result (count query) and data from second query result (data query)
+      if (cubeQueryResults.length >= 2) {
+        // First result is the count query
+        const countResult = cubeQueryResults[0];
+        if (countResult?.data && countResult.data.length > 0) {
+          // Extract total_records from the count query result
+          const countKey = Object.keys(countResult.data[0]).find((key) =>
+            key.includes("total_records")
+          );
+          if (countKey) {
+            totalCount = parseInt(countResult.data[0][countKey] || "0", 10);
+          }
+        }
+
+        // Second result is the data query
+        const dataResult = cubeQueryResults[1];
+        if (dataResult?.data && dataResult.data.length > 0) {
+          // Transform Cube.js data to match expected column keys
+          const cubeData = dataResult.data;
+          tableData = cubeData.map((row: any) => {
+            const transformedRow: any = {};
+
+            // Map Cube.js keys (e.g., "FARMER_RANK.farmer") to column keys (e.g., "farmer")
+            config.dataTableConfig!.columns.forEach((column) => {
+              // Try to find the corresponding Cube.js key
+              const cubeKey = Object.keys(row).find(
+                (key) => key.endsWith(`.${column.key}`) || key === column.key
+              );
+
+              if (cubeKey) {
+                transformedRow[column.key] = row[cubeKey];
+              } else {
+                transformedRow[column.key] = null; // Set to null if key not found
+              }
+            });
+
+            return transformedRow;
+          });
+        }
+      } else if (
         cubeQueryResults.length > 0 &&
         cubeQueryResults[0]?.data &&
         cubeQueryResults[0].data.length > 0
       ) {
-        // Transform Cube.js data to match expected column keys
-        const cubeData = cubeQueryResults[0].data;
-        tableData = cubeData.map((row: any) => {
-          const transformedRow: any = {};
+        // Fallback: if only one result, check if it's count or data
+        const firstResult = cubeQueryResults[0];
+        const firstKey = Object.keys(firstResult.data[0] || {})[0];
+        if (firstKey && firstKey.includes("total_records")) {
+          // This is a count query
+          totalCount = parseInt(firstResult.data[0][firstKey] || "0", 10);
+        } else {
+          // This is a data query (legacy behavior)
+          const cubeData = firstResult.data;
+          tableData = cubeData.map((row: any) => {
+            const transformedRow: any = {};
 
-          // Map Cube.js keys (e.g., "FARMER_RANK.farmer") to column keys (e.g., "farmer")
-          config.dataTableConfig!.columns.forEach((column) => {
-            // Try to find the corresponding Cube.js key
-            const cubeKey = Object.keys(row).find(
-              (key) => key.endsWith(`.${column.key}`) || key === column.key
-            );
+            config.dataTableConfig!.columns.forEach((column) => {
+              const cubeKey = Object.keys(row).find(
+                (key) => key.endsWith(`.${column.key}`) || key === column.key
+              );
 
-            if (cubeKey) {
-              transformedRow[column.key] = row[cubeKey];
-            } else {
-              transformedRow[column.key] = null; // Set to null if key not found
-            }
+              if (cubeKey) {
+                transformedRow[column.key] = row[cubeKey];
+              } else {
+                transformedRow[column.key] = null;
+              }
+            });
+
+            return transformedRow;
           });
-
-          return transformedRow;
-        });
+        }
       } else if (Array.isArray(config.data) && config.data.length > 0) {
         // Use data from config (for drilldown dialogs)
         tableData = config.data;
+        totalCount = config.data.length;
       } else if (config.dataTableConfig.data.length > 0) {
         // Use fallback data if Cube.js query fails
         tableData = config.dataTableConfig.data;
+        totalCount = config.dataTableConfig.data.length;
       }
 
       // Server-side filtering is now handled in cubeQueryConfigs
@@ -3213,7 +3348,9 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         ...config.dataTableConfig,
         columns: config.dataTableConfig.columns,
         data: filteredData,
-        loading: cubeQueryResults.length > 0 && cubeQueryResults[0]?.loading,
+        loading:
+          cubeQueryResults.length > 0 &&
+          (cubeQueryResults[0]?.loading || cubeQueryResults[1]?.loading),
         error: hasError ? "One or more queries failed" : null,
         onLoadMoreFilterOptions: handleColumnFilterQuery,
         columnFilters,
@@ -3225,8 +3362,18 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         ) => {
           // Update column filters state - this will trigger useCubeQueries to re-run
           setColumnFilters(filters);
+          // Reset to page 1 when filters change
+          setDataTablePage(1);
         },
         globalTimePeriod,
+        // Pass infoTag for documentation panel
+        infoTag: config.infoTag,
+        // Add server-side pagination configuration
+        pagination: {
+          enabled: true,
+          pageSize: dataTablePageSize,
+          pageSizeOptions: [10, 25, 50, 100],
+        },
       };
 
       return (
@@ -3236,6 +3383,14 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
           className={className}
           style={style}
           dataSources={config.data || []}
+          // Pass pagination props for server-side pagination
+          serverSidePaginationEnabled={true}
+          totalCount={totalCount}
+          currentPage={dataTablePage}
+          pageSize={dataTablePageSize}
+          onPageChange={(page: number) => {
+            setDataTablePage(page);
+          }}
         />
       );
     }
@@ -3290,6 +3445,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       // Create the processed config with query results
       const processedConfig: ForecastingTableConfig = {
         ...forecastingConfig,
+        infoTag: config.infoTag || forecastingConfig?.infoTag, // Pass infoTag from config
         data: processedData,
         loading: isLoading,
         error: error,

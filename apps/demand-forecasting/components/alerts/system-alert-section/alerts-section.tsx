@@ -68,6 +68,7 @@ export default function AlertSection() {
           stage: "ANOMALIES_DATA.process_stage",
           customer_po: "ANOMALIES_DATA.customer_po",
           product_sku: "ANOMALIES_DATA.sku",
+          fcst_wm_yr_wk_nbr: "ANOMALIES_DATA.fcst_wm_yr_wk_nbr",
         };
         const dimension = cubeDimensionMap[columnKey];
         if (!dimension) {
@@ -131,7 +132,6 @@ export default function AlertSection() {
     },
     []
   );
-
   return (
     <div className="rounded-lg p-6 sm:p-0   bg-white dark:bg-background space-y-4 overflow-y-hidden">
       <div className="flex items-center justify-between ">

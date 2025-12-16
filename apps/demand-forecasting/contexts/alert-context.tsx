@@ -46,6 +46,7 @@ export interface Alert {
   status?: string;
   customer_po?: string;
   product_sku?: string;
+  fcst_wm_yr_wk_nbr?: string;
 }
 
 // Types for alert settings
@@ -379,6 +380,7 @@ export function AlertProvider({ children }: { children: ReactNode }) {
           acknowledged: normalizedStatus === "acknowledged",
           customer_po: item["ANOMALIES_DATA.customer_po"],
           product_sku: item["ANOMALIES_DATA.sku"],
+          fcst_wm_yr_wk_nbr: item["ANOMALIES_DATA.fcst_wm_yr_wk_nbr"],
         };
       });
     },

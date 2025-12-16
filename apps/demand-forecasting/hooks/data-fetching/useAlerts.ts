@@ -99,6 +99,7 @@ export interface AlertData {
   "ANOMALIES_DATA.sku": string;
   "ANOMALIES_DATA.id": string;
   "ANOMALIES_DATA.updated_at": string;
+  "ANOMALIES_DATA.fcst_wm_yr_wk_nbr": string;
 }
 
 // Get alert settings
@@ -655,6 +656,7 @@ export const useActiveAlertsQuery = (filters?: {
       item_type: "ANOMALIES_DATA.item_type",
       item_number: "ANOMALIES_DATA.item_number",
       vendor_name: "ANOMALIES_DATA.vendor_name",
+      fcst_wm_yr_wk_nbr: "ANOMALIES_DATA.fcst_wm_yr_wk_nbr",
     };
 
     Object.entries(columnFilters).forEach(([key, value]) => {
@@ -693,6 +695,7 @@ export const useActiveAlertsQuery = (filters?: {
         "ANOMALIES_DATA.item_type",
         "ANOMALIES_DATA.item_number",
         "ANOMALIES_DATA.vendor_name",
+        "ANOMALIES_DATA.fcst_wm_yr_wk_nbr",
       ],
       filters: [...baseFilters, ...columnFilterArray],
       timeDimensions: [],
@@ -789,6 +792,7 @@ export const useActiveAlertsQuery = (filters?: {
       item_type: "ANOMALIES_DATA.item_type",
       item_number: "ANOMALIES_DATA.item_number",
       vendor_name: "ANOMALIES_DATA.vendor_name",
+      fcst_wm_yr_wk_nbr: "ANOMALIES_DATA.fcst_wm_yr_wk_nbr",
     };
 
     Object.entries(columnFilters).forEach(([key, value]) => {
@@ -978,6 +982,7 @@ export const useAcknowledgedAlertsQuery = (filters?: {
       item_type: "ANOMALIES_DATA.item_type",
       item_number: "ANOMALIES_DATA.item_number",
       vendor_name: "ANOMALIES_DATA.vendor_name",
+      fcst_wm_yr_wk_nbr: "ANOMALIES_DATA.fcst_wm_yr_wk_nbr",
     };
 
     Object.entries(columnFilters).forEach(([key, value]) => {
@@ -1016,6 +1021,7 @@ export const useAcknowledgedAlertsQuery = (filters?: {
         "ANOMALIES_DATA.item_type",
         "ANOMALIES_DATA.item_number",
         "ANOMALIES_DATA.vendor_name",
+        "ANOMALIES_DATA.fcst_wm_yr_wk_nbr",
       ],
       filters: [...baseFilters, ...columnFilterArray],
       timeDimensions: [],
@@ -1110,6 +1116,7 @@ export const useAcknowledgedAlertsQuery = (filters?: {
       item_type: "ANOMALIES_DATA.item_type",
       item_number: "ANOMALIES_DATA.item_number",
       vendor_name: "ANOMALIES_DATA.vendor_name",
+      fcst_wm_yr_wk_nbr: "ANOMALIES_DATA.fcst_wm_yr_wk_nbr",
     };
 
     Object.entries(columnFilters).forEach(([key, value]) => {

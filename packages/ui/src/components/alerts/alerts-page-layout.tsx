@@ -9,6 +9,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@radix-ui/react-popover";
+import { InfoIcon } from "../dashboard/info-icon";
 
 type RenderSettings = (close: () => void) => React.ReactNode;
 type RenderSection = () => React.ReactNode;
@@ -74,24 +75,77 @@ export function AlertsPageLayout({
     );
   };
 
+  const renderButtonTrigger = ({
+    ActionComponent,
+  }: {
+    ActionComponent?: React.ReactNode;
+  }) => {
+    return (
+      <div className="flex justify-between items-center">
+        <div className="flex items-center gap-2">
+          <h2 className="text-xl font-semibold text-foreground dark:text-text">
+            System Alerts
+          </h2>
+          <InfoIcon infoTag="system-alerts" />
+        </div>
+        {ActionComponent ? ActionComponent : null}
+      </div>
+    );
+  };
+
   return (
     <div className={cn("space-y-6 pb-8 w-full", className)}>
+      {/* Mobile Settings Dialog */}
       <div className="space-y-4  sm:flex md:hidden">
         <div
           className={cn(
-            "h-[calc(100vh-9rem)] rounded-lg p-6 bg-white dark:bg-background space-y-4  w-full overflow-x-hidden shadow-none"
+            "h-[calc(100vh-9rem)] rounded-lg p-4 md:p-6 bg-white dark:bg-background space-y-4  w-full overflow-x-hidden shadow-none"
           )}
         >
           <Dialog
             open={isSettingsDialogOpen}
             onOpenChange={setIsSettingsDialogOpen}
           >
-            <div className="flex justify-between items-center">
-              <h2 className="text-xl font-semibold text-foreground dark:text-text">
-                System Alerts
-              </h2>
-              <div className="flex justify-end">
-                <DialogTrigger asChild>
+            {renderButtonTrigger({
+              ActionComponent: (
+                <div className="flex justify-end">
+                  <DialogTrigger asChild>
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      className="h-12 w-12 rounded-lg shadow-sm hover:shadow-md border-gray-secondary transition-shadow bg-white dark:bg-background"
+                      title="Open Settings"
+                    >
+                      <Settings className="h-5 w-5" />
+                    </Button>
+                  </DialogTrigger>
+                </div>
+              ),
+            })}
+
+            <DialogContent
+              size={settingsDialogSize}
+              mobileFullscreen
+              className="bg-white dark:bg-background md:max-h-[85vh] md:overflow-y-auto"
+            >
+              <div className="space-y-6">{renderSettings()}</div>
+            </DialogContent>
+          </Dialog>
+          {renderAlertSection()}
+        </div>
+      </div>
+      {/* Tablet Settings Popover */}
+
+      <div className="space-y-4 hidden md:flex lg:hidden">
+        <div
+          className={cn(
+            "h-[calc(100vh-9rem)] rounded-lg  p-4 md:p-6 bg-white dark:bg-background space-y-4  w-full overflow-x-hidden shadow-none"
+          )}
+        >
+          <Popover>
+            {renderButtonTrigger({
+              ActionComponent: (
+                <PopoverTrigger asChild>
                   <Button
                     variant="outline"
                     size="icon"
@@ -100,41 +154,10 @@ export function AlertsPageLayout({
                   >
                     <Settings className="h-5 w-5" />
                   </Button>
-                </DialogTrigger>
-              </div>
-            </div>
-            <DialogContent
-              size={settingsDialogSize}
-              className="max-h-[85vh] overflow-y-auto bg-white dark:bg-background"
-            >
-              <div className="space-y-6">{renderSettings()}</div>
-            </DialogContent>
-          </Dialog>
-          {renderAlertSection()}
-        </div>
-      </div>
-      <div className="space-y-4 hidden md:flex lg:hidden">
-        <div
-          className={cn(
-            "h-[calc(100vh-9rem)] rounded-lg p-6 bg-white dark:bg-background space-y-4  w-full overflow-x-hidden shadow-none"
-          )}
-        >
-          <Popover>
-            <div className="flex justify-between items-center">
-              <h2 className="text-xl font-semibold text-foreground dark:text-text">
-                System Alerts
-              </h2>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="icon"
-                  className="h-12 w-12 rounded-lg shadow-sm hover:shadow-md border-gray-secondary transition-shadow bg-white dark:bg-background"
-                  title="Open Settings"
-                >
-                  <Settings className="h-5 w-5" />
-                </Button>
-              </PopoverTrigger>
-            </div>
+                </PopoverTrigger>
+              ),
+            })}
+
             <PopoverContent className=" p-4 shadow rounded-md bg-white dark:bg-background z-50 w-[680px]  max-h-[calc(70vh-9rem)] overflow-y-auto">
               <div className="space-y-6 ">{renderSettings()}</div>
             </PopoverContent>
@@ -143,28 +166,29 @@ export function AlertsPageLayout({
           {renderAlertSection()}
         </div>
       </div>
+      {/* Desktop Settings Popover */}
       <div className="space-y-4 hidden md:flex lg:hidden">
         <div
           className={cn(
-            "h-[calc(100vh-9rem)] rounded-lg p-6 bg-white dark:bg-background space-y-4  w-full overflow-x-hidden shadow-none"
+            "h-[calc(100vh-9rem)] rounded-lg  p-4 md:p-6 bg-white dark:bg-background space-y-4  w-full overflow-x-hidden shadow-none"
           )}
         >
           <Popover>
-            <div className="flex justify-between items-center">
-              <h2 className="text-xl font-semibold text-foreground dark:text-text">
-                System Alerts
-              </h2>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="icon"
-                  className="h-12 w-12 rounded-lg shadow-sm hover:shadow-md border-gray-secondary transition-shadow bg-white dark:bg-background"
-                  title="Open Settings"
-                >
-                  <Settings className="h-5 w-5" />
-                </Button>
-              </PopoverTrigger>
-            </div>
+            {renderButtonTrigger({
+              ActionComponent: (
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    className="h-12 w-12 rounded-lg shadow-sm hover:shadow-md border-gray-secondary transition-shadow bg-white dark:bg-background"
+                    title="Open Settings"
+                  >
+                    <Settings className="h-5 w-5" />
+                  </Button>
+                </PopoverTrigger>
+              ),
+            })}
+
             <PopoverContent className=" p-4 shadow rounded-md bg-white dark:bg-background z-50 w-[680px]  max-h-[calc(70vh-9rem)] overflow-y-auto">
               <div className="space-y-6 ">{renderSettings()}</div>
             </PopoverContent>
@@ -174,6 +198,7 @@ export function AlertsPageLayout({
         </div>
       </div>
 
+      {/* Desktop Settings Panel */}
       <div className="hidden lg:flex gap-4">
         <div
           className={cn(
@@ -221,9 +246,7 @@ export function AlertsPageLayout({
               mainContentClassName
             )}
           >
-            <h2 className="text-xl font-semibold text-foreground dark:text-text">
-              System Alerts
-            </h2>
+            {renderButtonTrigger({ ActionComponent: null })}
             {renderAlertSection()}
           </div>
         </div>

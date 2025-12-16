@@ -32,7 +32,8 @@ export async function httpClient<T>(
   const url =
     endpoint.includes("/alert/") ||
     endpoint.includes("/models/") ||
-    endpoint.includes("/dashboard/")
+    endpoint.includes("/dashboard/") ||
+    endpoint.includes("/documentation/")
       ? new URL(endpoint, FORECAST_BASE_URL)
       : new URL(endpoint, BASE_URL);
   if (params) {
@@ -78,7 +79,7 @@ export async function httpClient<T>(
     if (response.status === 401 || response.status === 403) {
       if (typeof window !== "undefined" && !publicUrl) {
         // Only redirect if not already on login page
-        const isOnLoginPage = window.location.pathname.includes('/auth/login');
+        const isOnLoginPage = window.location.pathname.includes("/auth/login");
         if (!isOnLoginPage) {
           // Cookies.remove('auth_token');
           window.location.href = `/auth/login`;
@@ -168,6 +169,76 @@ export const postForm = <T>(
       ...options?.headers,
     },
   });
+
+export const getText = async (
+  endpoint: string,
+  options?: RequestOptions
+): Promise<string> => {
+  const { params, headers: customHeaders, ...rest } = options || {};
+  const publicUrl = window.location.pathname.includes("/share/chat");
+
+  // Check for auth token if not an auth endpoint
+  if (!endpoint.includes("/auth/")) {
+    const token = getAuthToken();
+    if (!token && !publicUrl) {
+      if (typeof window !== "undefined") {
+        window.location.href = `/auth/login`;
+      }
+      throw new Error("Authentication required");
+    }
+  }
+
+  // Add query parameters if they exist
+  const url =
+    endpoint.includes("/alert/") ||
+    endpoint.includes("/models/") ||
+    endpoint.includes("/dashboard/") ||
+    endpoint.includes("/documentation/")
+      ? new URL(endpoint, FORECAST_BASE_URL)
+      : new URL(endpoint, BASE_URL);
+  if (params) {
+    Object.entries(params).forEach(([key, value]) => {
+      if (Array.isArray(value)) {
+        value.forEach((item) => {
+          url.searchParams.append(key, String(item));
+        });
+      } else {
+        url.searchParams.append(key, String(value));
+      }
+    });
+  }
+
+  // Get the auth token from cookies
+  const token = getAuthToken();
+
+  // Merge custom headers with default headers
+  const headers = {
+    ...(!endpoint.includes("/auth/") &&
+      token && { Authorization: `Bearer ${token}` }),
+    ...customHeaders,
+  };
+
+  const response = await fetch(url.toString(), {
+    headers,
+    method: "GET",
+    ...rest,
+  });
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    if (response.status === 401 || response.status === 403) {
+      if (typeof window !== "undefined" && !publicUrl) {
+        const isOnLoginPage = window.location.pathname.includes("/auth/login");
+        if (!isOnLoginPage) {
+          window.location.href = `/auth/login`;
+        }
+      }
+    }
+    throw new Error(error.message || `HTTP error! status: ${response.status}`);
+  }
+
+  return response.text();
+};
 
 export const getAuthToken = () => {
   return Cookies.get("auth_token");

@@ -4,6 +4,7 @@ import { Inter } from 'next/font/google';
 import { AuthProvider } from '@/contexts/oauth-context';
 import { AlertProvider } from '@/contexts/alert-context';
 import { usePathname } from 'next/navigation';
+import { DocumentationPanelProvider } from '@workspace/ui/context/documentation-panel-context';
 
 const inter = Inter({ subsets: ['latin', 'latin-ext'] });
 
@@ -25,7 +26,9 @@ export default function RootLayout({
         ) : (
           <AuthProvider>
             <AlertProvider>
-              {children}
+              <DocumentationPanelProvider>
+                {children}
+              </DocumentationPanelProvider>
             </AlertProvider>
             <Toaster />
           </AuthProvider>

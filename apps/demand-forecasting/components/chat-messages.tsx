@@ -884,7 +884,7 @@ export function ChatMessages({
                 message.status !== "error" && (
                   <div className={cn("flex gap-3", styles.responsiveContainer)}>
                     <AgentAvatar
-                      className="w-10 h-10"
+                      className="w-11 h-10"
                       agent={{ agent_icon_uri: agent?.agent_icon_uri }}
                     />
                     <div className="w-full overflow-x-auto">

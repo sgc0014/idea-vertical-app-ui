@@ -6,6 +6,7 @@ import { AuthProvider } from "@/contexts/oauth-context";
 import { ForecastProvider } from "@/contexts/forecast-context";
 import { useRouter } from "next/router";
 import { AlertProvider } from "@/contexts/alert-context";
+import { DocumentationPanelProvider } from "@workspace/ui/context/documentation-panel-context";
 
 export default function RootLayout({
   children,
@@ -30,7 +31,9 @@ export default function RootLayout({
         ) : (
           <AuthProvider>
             <AlertProvider>
-              <ForecastProvider>{children}</ForecastProvider>
+              <DocumentationPanelProvider>
+                <ForecastProvider>{children}</ForecastProvider>
+              </DocumentationPanelProvider>
             </AlertProvider>
             <Toaster />
           </AuthProvider>

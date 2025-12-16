@@ -7,11 +7,22 @@ import { GlobalFiltersPanel } from "@/components/dashboard/global-filters-panel"
 import { useDashboardRefresh } from "@workspace/ui/hooks/data-fetching/useDashboardRefresh";
 import { useDashboardStore } from "@workspace/ui/context/dashboard-context";
 import { formatDateToIST } from "@/utilities/date-format-utils";
+import { ResizableLayout } from "@workspace/ui/components/resizable-layout";
+import { useDocumentationPanel } from "@workspace/ui/context/documentation-panel-context";
+import { useDocumentation } from "@/hooks/data-fetching/useDocumentation";
 
 export default function DashboardsPage() {
   const { manifests, loading } = useDashboards();
   const { lastUpdated } = useDashboardStore();
   const [formattedTime, setFormattedTime] = useState<string>("");
+  const { enablePanel, setDocumentationPath, isEnabled } =
+    useDocumentationPanel();
+
+  // Fetch documentation - fetch when panel is enabled, not just when open
+  const documentationQuery = useDocumentation({
+    path: "/documentation/?type=dashboard",
+    enabled: isEnabled,
+  });
 
   // Get the first dashboard to access its configuration
   const dashboard = manifests?.manifests?.[0]?.manifest_json;
@@ -25,6 +36,13 @@ export default function DashboardsPage() {
     interval: enableAutoRefresh ? refreshInterval : null, // Only set interval if enabled
     autoStart: enableAutoRefresh, // Only auto-start if enabled
   });
+
+  // Enable documentation panel for this screen
+  useEffect(() => {
+    enablePanel();
+    // Set documentation path - you can customize this based on your needs
+    setDocumentationPath("/documentation/?type=dashboard");
+  }, [enablePanel, setDocumentationPath]);
 
   // Format the last updated time
   useEffect(() => {
@@ -63,28 +81,36 @@ export default function DashboardsPage() {
   }
 
   return (
-    <div className="w-full">
-      {/* Last Updated Time - Top Right */}
-      {enableAutoRefresh && lastUpdated && (
-        <div className="w-full flex justify-end pb-2">
-          <span className="text-xs text-muted-foreground">
-            Last Refreshed : {formattedTime}
-          </span>
+    <ResizableLayout
+      documentationData={{
+        data: documentationQuery.data,
+        isLoading: documentationQuery.isLoading,
+        error: documentationQuery.error,
+      }}
+    >
+      <div className="w-full">
+        {/* Last Updated Time - Top Right */}
+        {enableAutoRefresh && lastUpdated && (
+          <div className="w-full flex justify-end pb-2">
+            <span className="text-xs text-muted-foreground">
+              Last Refreshed : {formattedTime}
+            </span>
+          </div>
+        )}
+        {/* Global Filters (collapsible) */}
+        {dashboard.globalFilters && dashboard.globalFilters.length > 0 && (
+          <GlobalFiltersPanel filters={dashboard.globalFilters} />
+        )}
+        {/* Dashboard Grid */}
+        <div className="w-full pb-6">
+          <DashboardGrid
+            widgets={dashboard.items}
+            isEditable={false}
+            className="w-full"
+          />
         </div>
-      )}
-      {/* Global Filters (collapsible) */}
-      {dashboard.globalFilters && dashboard.globalFilters.length > 0 && (
-        <GlobalFiltersPanel filters={dashboard.globalFilters} />
-      )}
-      {/* Dashboard Grid */}
-      <div className="w-full px-12 py-6">
-        <DashboardGrid
-          widgets={dashboard.items}
-          isEditable={false}
-          className="w-full"
-        />
       </div>
-    </div>
+    </ResizableLayout>
   );
 }
 

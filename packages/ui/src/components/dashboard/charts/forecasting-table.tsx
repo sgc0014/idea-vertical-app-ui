@@ -16,6 +16,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { executeCubeQuery } from "@workspace/ui/lib/api/cubeApi";
+import { InfoIcon } from "@workspace/ui/components/dashboard/info-icon";
 
 // Cell Tooltip component for drilldown cells (similar to number card tooltip)
 const CellTooltip: React.FC<{
@@ -398,6 +399,7 @@ export interface ForecastingTableColumn {
 export interface ForecastingTableConfig {
   title?: string;
   subtitle?: string;
+  infoTag?: string; // ID to scroll to in documentation panel
   titleIcon?: {
     name: string;
     color?: string;
@@ -1091,9 +1093,10 @@ export const ForecastingTable = ({
   } | null>(null);
 
   // Row expansion state (managed locally since queries are handled by dynamic-chart-renderer)
-  const [expandedRows, setExpandedRows] = useState<Set<number>>(new Set());
+  // Use string identifiers (cache keys) instead of indices to avoid issues with pagination
+  const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
   // Loading state for expanded data
-  const [loadingExpandedRows, setLoadingExpandedRows] = useState<Set<number>>(
+  const [loadingExpandedRows, setLoadingExpandedRows] = useState<Set<string>>(
     new Set()
   );
   // Ref for scroll container to auto-scroll to current week
@@ -1113,12 +1116,34 @@ export const ForecastingTable = ({
   // State to trigger re-render when fetching starts/stops
   const [fetchingState, setFetchingState] = useState<number>(0);
 
+  // Helper function to generate a unique key for each row
+  // Must be defined before handleRowExpand and handleRowCollapse
+  const getRowCacheKey = useCallback(
+    (row: ExpandableForecastingData, index: number) => {
+      // Use rowId if available, otherwise create a key from main data
+      if (row.rowId) {
+        return row.rowId;
+      }
+      // Create a unique key from vendor_id or item_type or other identifying fields
+      const vendorId = row.mainData?.vendor_id || row.mainData?.vendor;
+      const itemType = row.mainData?.item_type;
+      if (vendorId) {
+        return `${itemType || "item"}-${vendorId}`;
+      }
+      // Fallback to index-based key (less reliable but better than nothing)
+      return `row-${index}`;
+    },
+    []
+  );
+
   // Handle row expansion
   const handleRowExpand = useCallback(
     async (row: any, index: number) => {
+      // Use unique row identifier instead of index to avoid pagination issues
+      const rowKey = getRowCacheKey(row, index);
       // Set loading state
-      setLoadingExpandedRows((prev) => new Set([...prev, index]));
-      setExpandedRows((prev) => new Set([...prev, index]));
+      setLoadingExpandedRows((prev) => new Set([...prev, rowKey]));
+      setExpandedRows((prev) => new Set([...prev, rowKey]));
 
       try {
         // Call the onRowExpand callback which should handle query execution
@@ -1132,12 +1157,12 @@ export const ForecastingTable = ({
         // Remove loading state
         setLoadingExpandedRows((prev) => {
           const newSet = new Set(prev);
-          newSet.delete(index);
+          newSet.delete(rowKey);
           return newSet;
         });
       }
     },
-    [config, expandedRows, loadingExpandedRows]
+    [config, getRowCacheKey]
   );
 
   // Handle row click for side panel
@@ -1155,19 +1180,21 @@ export const ForecastingTable = ({
 
   const handleRowCollapse = useCallback(
     (row: any, index: number) => {
+      // Use unique row identifier instead of index to avoid pagination issues
+      const rowKey = getRowCacheKey(row, index);
       setExpandedRows((prev) => {
         const newSet = new Set(prev);
-        newSet.delete(index);
+        newSet.delete(rowKey);
         return newSet;
       });
       setLoadingExpandedRows((prev) => {
         const newSet = new Set(prev);
-        newSet.delete(index);
+        newSet.delete(rowKey);
         return newSet;
       });
       config.onRowCollapse?.(row, index);
     },
-    [config]
+    [config, getRowCacheKey]
   );
 
   // Handle cell click for drilldown
@@ -1285,27 +1312,6 @@ export const ForecastingTable = ({
     [config, onDrilldown]
   );
 
-  // Handle row expansion
-  // Row expansion handlers are now managed by the query hook
-
-  // Helper function to generate a unique key for each row
-  const getRowCacheKey = useCallback(
-    (row: ExpandableForecastingData, index: number) => {
-      // Use rowId if available, otherwise create a key from main data
-      if (row.rowId) {
-        return row.rowId;
-      }
-      // Create a unique key from vendor_id or item_type or other identifying fields
-      const vendorId = row.mainData?.vendor_id || row.mainData?.vendor;
-      const itemType = row.mainData?.item_type;
-      if (vendorId) {
-        return `${itemType || "item"}-${vendorId}`;
-      }
-      // Fallback to index-based key (less reliable but better than nothing)
-      return `row-${index}`;
-    },
-    []
-  );
 
   // Filter and sort data with cache restoration
   const filteredAndSortedData = useMemo(() => {
@@ -1385,11 +1391,132 @@ export const ForecastingTable = ({
     pageSize,
   ]);
 
-  // Generate all weeks for 2025 (weeks 1-52)
+  // Generate all weeks from data (supports multiple years)
+  // Use filteredAndSortedData which includes cache-restored data
   const allWeekNumbers = useMemo(() => {
+    // Extract all unique week numbers from the data
+    const weekSet = new Set<string>();
+
+    // Helper to add week number if valid
+    const addWeekIfValid = (weekKey: any) => {
+      if (weekKey && typeof weekKey === "string" && weekKey.length === 6) {
+        // Check if it's a valid week format (YYYYWW where YYYY is year and WW is week 01-52)
+        const year = parseInt(weekKey.slice(0, 4));
+        const week = parseInt(weekKey.slice(4, 6));
+        if (!isNaN(year) && !isNaN(week) && week >= 1 && week <= 52) {
+          weekSet.add(weekKey);
+        }
+      }
+    };
+
+    // Collect weeks from all rows (use filteredAndSortedData which includes cached data)
+    filteredAndSortedData?.forEach((row) => {
+      // 1. Check expandedData (for expandable tables)
+      if (row.expandedData && Array.isArray(row.expandedData)) {
+        row.expandedData.forEach((expandedRow: any) => {
+          const weekKey =
+            expandedRow["WEEKWISE_CAL.wm_yr_wk_nbr"] ||
+            expandedRow["wm_yr_wk_nbr"];
+          addWeekIfValid(weekKey);
+        });
+      }
+
+      // 2. Check weekNumbers array (if provided)
+      if (row.weekNumbers && Array.isArray(row.weekNumbers)) {
+        row.weekNumbers.forEach((weekNum: any) => {
+          addWeekIfValid(weekNum);
+        });
+      }
+
+      // 3. Check weekData object keys (week numbers might be keys)
+      if (row.weekData && typeof row.weekData === "object") {
+        Object.keys(row.weekData).forEach((key) => {
+          addWeekIfValid(key);
+        });
+      }
+
+      // 4. Check mainData and monthData for week number keys (e.g., "202501", "202502")
+      const checkDataObject = (dataObj: Record<string, any>) => {
+        if (!dataObj || typeof dataObj !== "object") return;
+        Object.keys(dataObj).forEach((key) => {
+          // Check if key is a week number format (6 digits)
+          addWeekIfValid(key);
+          // Also check if the value itself is a week number
+          const value = dataObj[key];
+          if (value && typeof value === "object") {
+            const weekKey =
+              value["WEEKWISE_CAL.wm_yr_wk_nbr"] || value["wm_yr_wk_nbr"];
+            addWeekIfValid(weekKey);
+          }
+        });
+      };
+
+      if (row.mainData) {
+        checkDataObject(row.mainData);
+      }
+      if (row.monthData) {
+        checkDataObject(row.monthData);
+      }
+    });
+
+    // 5. Also check cached expanded data
+    expandedDataCacheRef.current.forEach((cachedData) => {
+      if (Array.isArray(cachedData)) {
+        cachedData.forEach((cachedRow: any) => {
+          const weekKey =
+            cachedRow["WEEKWISE_CAL.wm_yr_wk_nbr"] || cachedRow["wm_yr_wk_nbr"];
+          addWeekIfValid(weekKey);
+        });
+      }
+    });
+
+    // If we found weeks in the data, use them (sorted)
+    if (weekSet.size > 0) {
+      const weeks = Array.from(weekSet).sort();
+
+      // Apply filtering if enabled
+      if (!config.filterPastWeeks) {
+        return weeks;
+      }
+
+      // Calculate current week of the year
+      const now = new Date();
+      const currentYear = now.getFullYear();
+      const startOfYear = new Date(currentYear, 0, 1);
+      const daysSinceStartOfYear = Math.floor(
+        (now.getTime() - startOfYear.getTime()) / (1000 * 60 * 60 * 24)
+      );
+      const currentWeekNumber = Math.ceil(
+        (daysSinceStartOfYear + startOfYear.getDay() + 1) / 7
+      );
+
+      // Apply week offset (e.g., -5 to show 5 weeks before current)
+      const weekOffset = config.weekOffset || 0;
+      const targetWeekNumber = Math.max(
+        1,
+        Math.min(52, currentWeekNumber + weekOffset)
+      );
+      const targetWeekString = `${currentYear}${targetWeekNumber.toString().padStart(2, "0")}`;
+
+      // Find the target week in our sorted list
+      const targetIndex = weeks.findIndex((w) => w >= targetWeekString);
+
+      if (targetIndex === -1) {
+        // Target week is beyond our data, return all weeks
+        return weeks;
+      }
+
+      // Filter to show 2 weeks before target and 12 weeks from target onward
+      const startIndex = Math.max(0, targetIndex - 2);
+      const endIndex = Math.min(weeks.length, targetIndex + 12);
+      return weeks.slice(startIndex, endIndex);
+    }
+
+    // Fallback: Generate weeks for current year if no data available
+    const currentYear = new Date().getFullYear();
     const weeks = [];
     for (let week = 1; week <= 52; week++) {
-      weeks.push(`2025${week.toString().padStart(2, "0")}`);
+      weeks.push(`${currentYear}${week.toString().padStart(2, "0")}`);
     }
 
     // Only filter past weeks if filterPastWeeks flag is enabled
@@ -1421,8 +1548,7 @@ export const ForecastingTable = ({
     const startWeekIndex = startWeekNumber - 1; // Convert to 0-based index
     const endWeekIndex = endWeekNumber; // End is exclusive in slice
     return weeks.slice(startWeekIndex, endWeekIndex);
-  }, [config.weekOffset, config.filterPastWeeks]);
-
+  }, [config.weekOffset, config.filterPastWeeks, filteredAndSortedData]);
   // Update the ref when callback changes without triggering re-fetch
   useEffect(() => {
     onVisibleRowsChangeRef.current = config.onVisibleRowsChange;
@@ -1554,7 +1680,8 @@ export const ForecastingTable = ({
       1,
       Math.min(52, currentWeekNumber + weekOffset)
     );
-    const targetWeekString = `2025${targetWeekNumber.toString().padStart(2, "0")}`;
+    const currentYear = new Date().getFullYear();
+    const targetWeekString = `${currentYear}${targetWeekNumber.toString().padStart(2, "0")}`;
 
     // Find the index of the target week
     const targetWeekIndex = allWeekNumbers.indexOf(targetWeekString);
@@ -1575,47 +1702,88 @@ export const ForecastingTable = ({
     }
   }, [allWeekNumbers, config.weekOffset]);
 
-  // Month-to-week mapping for grouping headers
+  // Month-to-week mapping for grouping headers (supports multiple years)
   const monthWeekMapping = useMemo(() => {
-    const allMonths = [
-      { month: "Jan 2025", startWeek: 1, endWeek: 4 },
-      { month: "Feb 2025", startWeek: 5, endWeek: 8 },
-      { month: "Mar 2025", startWeek: 9, endWeek: 13 },
-      { month: "Apr 2025", startWeek: 14, endWeek: 17 },
-      { month: "May 2025", startWeek: 18, endWeek: 22 },
-      { month: "Jun 2025", startWeek: 23, endWeek: 26 },
-      { month: "Jul 2025", startWeek: 27, endWeek: 30 },
-      { month: "Aug 2025", startWeek: 31, endWeek: 35 },
-      { month: "Sep 2025", startWeek: 36, endWeek: 39 },
-      { month: "Oct 2025", startWeek: 40, endWeek: 43 },
-      { month: "Nov 2025", startWeek: 44, endWeek: 48 },
-      { month: "Dec 2025", startWeek: 49, endWeek: 52 },
-    ];
-
     if (allWeekNumbers.length === 0) return [];
 
-    // Get first and last week numbers from filtered weeks
-    const firstWeek = parseInt(allWeekNumbers[0].slice(-2));
-    const lastWeek = parseInt(
-      allWeekNumbers[allWeekNumbers.length - 1].slice(-2)
-    );
+    // Helper to parse week number
+    const parseWeek = (
+      weekNum: string
+    ): { year: number; week: number } | null => {
+      if (weekNum.length !== 6) return null;
+      const year = parseInt(weekNum.slice(0, 4));
+      const week = parseInt(weekNum.slice(4, 6));
+      if (isNaN(year) || isNaN(week)) return null;
+      return { year, week };
+    };
 
-    // Filter months to only include those with weeks in the range
-    return allMonths
-      .filter((month) => {
-        // Month is included if it has any overlap with the week range
-        return month.endWeek >= firstWeek && month.startWeek <= lastWeek;
-      })
-      .map((month) => {
-        // Adjust the start and end week to only include visible weeks
-        const adjustedStartWeek = Math.max(month.startWeek, firstWeek);
-        const adjustedEndWeek = Math.min(month.endWeek, lastWeek);
-        return {
-          ...month,
-          startWeek: adjustedStartWeek,
-          endWeek: adjustedEndWeek,
-        };
+    // Extract unique years from week numbers
+    const yearsSet = new Set<number>();
+    allWeekNumbers.forEach((weekNum) => {
+      const parsed = parseWeek(weekNum);
+      if (parsed) {
+        yearsSet.add(parsed.year);
+      }
+    });
+
+    const years = Array.from(yearsSet).sort();
+    const monthGroups: Array<{
+      month: string;
+      startWeek: number;
+      endWeek: number;
+      weekCount: number;
+    }> = [];
+
+    // Month ranges within a year (week numbers 1-52)
+    const monthRanges = [
+      { name: "Jan", startWeek: 1, endWeek: 4 },
+      { name: "Feb", startWeek: 5, endWeek: 8 },
+      { name: "Mar", startWeek: 9, endWeek: 13 },
+      { name: "Apr", startWeek: 14, endWeek: 17 },
+      { name: "May", startWeek: 18, endWeek: 22 },
+      { name: "Jun", startWeek: 23, endWeek: 26 },
+      { name: "Jul", startWeek: 27, endWeek: 30 },
+      { name: "Aug", startWeek: 31, endWeek: 35 },
+      { name: "Sep", startWeek: 36, endWeek: 39 },
+      { name: "Oct", startWeek: 40, endWeek: 43 },
+      { name: "Nov", startWeek: 44, endWeek: 48 },
+      { name: "Dec", startWeek: 49, endWeek: 52 },
+    ];
+
+    // Create month groups for each year and calculate actual week counts
+    years.forEach((year) => {
+      monthRanges.forEach((monthRange) => {
+        // Count how many weeks from allWeekNumbers fall within this month's range
+        const weeksInMonth = allWeekNumbers.filter((weekNum) => {
+          const parsed = parseWeek(weekNum);
+          if (!parsed) return false;
+          return (
+            parsed.year === year &&
+            parsed.week >= monthRange.startWeek &&
+            parsed.week <= monthRange.endWeek
+          );
+        });
+
+        // Only add month if it has weeks in our data
+        if (weeksInMonth.length > 0) {
+          // Get the actual week numbers within this month (for start/end tracking)
+          const weekNumbers = weeksInMonth
+            .map(parseWeek)
+            .filter(Boolean) as Array<{ year: number; week: number }>;
+          const minWeek = Math.min(...weekNumbers.map((w) => w.week));
+          const maxWeek = Math.max(...weekNumbers.map((w) => w.week));
+
+          monthGroups.push({
+            month: `${monthRange.name} ${year}`,
+            startWeek: minWeek,
+            endWeek: maxWeek,
+            weekCount: weeksInMonth.length, // Actual count of weeks in allWeekNumbers
+          });
+        }
       });
+    });
+
+    return monthGroups;
   }, [allWeekNumbers]);
 
   const handleSort = (column: string, direction: "asc" | "desc") => {
@@ -1681,8 +1849,9 @@ export const ForecastingTable = ({
               </svg>
             )}
             {config.title && (
-              <h3 className="text-lg font-semibold text-text">
-                {config.title}
+              <h3 className="text-lg font-semibold text-text flex items-center gap-2">
+                <span>{config.title}</span>
+                <InfoIcon infoTag={config.infoTag} />
               </h3>
             )}
           </div>
@@ -1745,11 +1914,10 @@ export const ForecastingTable = ({
               ))}
               {/* Month headers */}
               {monthWeekMapping.map((monthGroup) => {
-                const weekCount = monthGroup.endWeek - monthGroup.startWeek + 1;
                 return (
                   <th
                     key={monthGroup.month}
-                    colSpan={weekCount}
+                    colSpan={monthGroup.weekCount}
                     className="px-2 bg-gray-200 align-middle font-semibold text-center border-l border-r border-b border-gray-300"
                     style={{
                       fontSize: "11px",
@@ -1762,7 +1930,6 @@ export const ForecastingTable = ({
                 );
               })}
             </tr>
-
             {/* Column headers row */}
             <tr className="bg-gray-200 h-12">
               {config.mainColumns.map((column, index) => (
@@ -1903,25 +2070,28 @@ export const ForecastingTable = ({
                       >
                         <div className="flex items-center gap-2">
                           {column.key === config.mainColumns[0]?.key &&
-                            config.expandable && (
-                              <button
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  if (expandedRows.has(index)) {
-                                    handleRowCollapse(row, index);
-                                  } else {
-                                    handleRowExpand(row, index);
-                                  }
-                                }}
-                                className="p-1 hover:bg-muted rounded transition-colors"
-                              >
-                                {expandedRows.has(index) ? (
-                                  <ChevronDown className="w-4 h-4" />
-                                ) : (
-                                  <ChevronRight className="w-4 h-4" />
-                                )}
-                              </button>
-                            )}
+                            config.expandable && (() => {
+                              const rowKey = getRowCacheKey(row, index);
+                              return (
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    if (expandedRows.has(rowKey)) {
+                                      handleRowCollapse(row, index);
+                                    } else {
+                                      handleRowExpand(row, index);
+                                    }
+                                  }}
+                                  className="p-1 hover:bg-muted rounded transition-colors"
+                                >
+                                  {expandedRows.has(rowKey) ? (
+                                    <ChevronDown className="w-4 h-4" />
+                                  ) : (
+                                    <ChevronRight className="w-4 h-4" />
+                                  )}
+                                </button>
+                              );
+                            })()}
                           <TableCell
                             column={column}
                             value={row.mainData[column.key]}
@@ -1971,8 +2141,9 @@ export const ForecastingTable = ({
                       // 1. Row is explicitly loading (supplier change or row expansion)
                       // 2. Page is currently being fetched
                       // 3. Page hasn't been loaded yet (initial load or forced update)
+                      const rowKey = getRowCacheKey(row, index);
                       const isLoading =
-                        loadingExpandedRows.has(index) ||
+                        loadingExpandedRows.has(rowKey) ||
                         row.isLoadingExpanded ||
                         isPageFetching ||
                         pageNotLoaded;
@@ -2105,10 +2276,12 @@ export const ForecastingTable = ({
                   </tr>
 
                   {/* Expanded content rows */}
-                  {expandedRows.has(index) && (
-                    <>
-                      {loadingExpandedRows.has(index) ||
-                      row.isLoadingExpanded ? (
+                  {(() => {
+                    const rowKey = getRowCacheKey(row, index);
+                    return expandedRows.has(rowKey) && (
+                      <>
+                        {loadingExpandedRows.has(rowKey) ||
+                        row.isLoadingExpanded ? (
                         // Show skeleton loader while loading - multiple rows for different dimensions
                         <>
                           {[...Array(8)].map((_, skelIndex) => (
@@ -2405,7 +2578,8 @@ export const ForecastingTable = ({
                         </tr>
                       )}
                     </>
-                  )}
+                  );
+                  })()}
                 </React.Fragment>
               ))
             )}

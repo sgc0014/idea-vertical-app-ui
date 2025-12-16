@@ -8,16 +8,31 @@ import {
   copyToClipboard,
   downloadFile,
 } from "@workspace/ui/lib/csv-utils";
+import * as XLSX from "xlsx";
 import { getIconComponent } from "@workspace/ui/lib/icon-mapper";
 import { isNumber } from "@workspace/ui/lib/string";
 import { cn, formatDateTime, roundToTwo } from "@workspace/ui/lib/utils";
 import "@workspace/ui/styles/scrollbar.module.css";
-import { getDateRangeFromTimePeriod } from "@workspace/ui/utils/time-filter-utils";
-import { Check, Copy, Download, Loader2 } from "lucide-react";
+import {
+  Check,
+  Copy,
+  Download,
+  Loader2,
+  ChevronDown,
+  FileText,
+  FileSpreadsheet,
+} from "lucide-react";
 import React, { useMemo, useState } from "react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@workspace/ui/components/dropdown-menu";
 import { ColumnFilter } from "./column-filter";
 import ExpandableCell from "./expandable-cell";
 import SuggestPODialog from "./suggest-po-dialog";
+import { InfoIcon } from "@workspace/ui/components/dashboard/info-icon";
 
 // Types for nested table support
 export interface NestedTableData {
@@ -151,6 +166,7 @@ export interface DataTableColumn {
 export interface DataTableConfig {
   title?: string;
   subtitle?: string;
+  infoTag?: string; // ID to scroll to in documentation panel
   titleIcon?: {
     name: string; // key from icon-mapper
     color?: string;
@@ -379,7 +395,7 @@ const PDFExportButtonInternal: React.FC<{
 }) => {
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleExport = async () => {
+  const handlePDFExport = async () => {
     setIsLoading(true);
     try {
       await exportTableToPDF({
@@ -398,20 +414,85 @@ const PDFExportButtonInternal: React.FC<{
     }
   };
 
+  const handleCSVExport = async () => {
+    setIsLoading(true);
+    try {
+      await exportTableToCSV({
+        cubeQueryConfigs,
+        dataTableConfig,
+        data,
+        title,
+        globalTimePeriod,
+        lifecycleFilters,
+        dataSources,
+      });
+    } catch (error) {
+      console.error("CSV export failed:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleXLSExport = async () => {
+    setIsLoading(true);
+    try {
+      await exportTableToXLS({
+        cubeQueryConfigs,
+        dataTableConfig,
+        data,
+        title,
+        globalTimePeriod,
+        lifecycleFilters,
+        dataSources,
+      });
+    } catch (error) {
+      console.error("XLS export failed:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   return (
-    <Button
-      onClick={handleExport}
-      disabled={isLoading || isTableLoading}
-      isLoading={isLoading}
-      variant={"outline"}
-    >
-      {isLoading ? (
-        <Loader2 className="w-4 h-4 animate-spin" />
-      ) : (
-        <Download className="w-4 h-4" />
-      )}
-      {config.buttonText || "Export PDF"}
-    </Button>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          disabled={isLoading || isTableLoading}
+          variant={"outline"}
+          className="gap-2"
+        >
+          {isLoading ? (
+            <Loader2 className="w-4 h-4 animate-spin" />
+          ) : (
+            <Download className="w-4 h-4" />
+          )}
+          {config.buttonText || "Export"}
+          <ChevronDown className="w-4 h-4" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem
+          onClick={handlePDFExport}
+          disabled={isLoading || isTableLoading}
+        >
+          <FileText className="w-4 h-4 mr-2" />
+          Export as PDF
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onClick={handleCSVExport}
+          disabled={isLoading || isTableLoading}
+        >
+          <Download className="w-4 h-4 mr-2" />
+          Export as CSV
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onClick={handleXLSExport}
+          disabled={isLoading || isTableLoading}
+        >
+          <FileSpreadsheet className="w-4 h-4 mr-2" />
+          Export as XLS
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 };
 
@@ -465,20 +546,26 @@ export const exportTableToPDF = async (config: {
     )
       return;
 
+    const finalQuery = cubeQueryConfigs.find(
+      (query) => !query.dataElement || query.dataElement === "tableData"
+    )
+      ? cubeQueryConfigs.find(
+          (query) => !query.dataElement || query.dataElement === "tableData"
+        )
+      : cubeQueryConfigs[0];
     // Fetch in pages
     const maxRows = 200000;
     while (true) {
       const query: CubeQuery = {
-        measures: cubeQueryConfigs[0]?.measures || [],
-        dimensions: cubeQueryConfigs[0]?.dimensions || [],
+        measures: finalQuery?.measures || [],
+        dimensions: finalQuery?.dimensions || [],
         segments: [],
-        filters: cubeQueryConfigs[0]?.filters || [],
-        timeDimensions: cubeQueryConfigs[0]?.timeDimensions || [],
-        order: cubeQueryConfigs[0]?.order || {},
+        filters: finalQuery?.filters || [],
+        timeDimensions: finalQuery?.timeDimensions || [],
+        order: finalQuery?.order || {},
         limit: pageSize,
         offset: page * pageSize,
       } as any;
-      console.log("final query", query, cubeQueryConfigs[0]);
 
       const response = await executeCubeQuery(query);
       const rows = response?.data || [];
@@ -565,6 +652,271 @@ export const exportTableToPDF = async (config: {
   }
 };
 
+// CSV Export Utility Function
+export const exportTableToCSV = async (config: {
+  cubeQueryConfigs: CubeQuery[];
+  dataTableConfig: DataTableConfig;
+  dataSources: any[];
+  data: any[];
+  title?: string;
+  globalTimePeriod?: string;
+  lifecycleFilters?: Record<string, string>;
+}): Promise<void> => {
+  try {
+    const { cubeQueryConfigs, dataTableConfig, title } = config;
+
+    if (!dataTableConfig) return;
+
+    // Helper function to format date values
+    const formatDateValue = (value: any): string => {
+      if (!value) return "";
+      // Check if value looks like a date (ISO string or timestamp)
+      if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}/.test(value)) {
+        try {
+          return formatDateTime(value);
+        } catch {
+          return String(value);
+        }
+      }
+      if (typeof value === "number" && value > 946684800000) {
+        // Check if it's a timestamp (after year 2000)
+        try {
+          return formatDateTime(value);
+        } catch {
+          return String(value);
+        }
+      }
+      return String(value);
+    };
+
+    // Build the cube query and paginate to fetch all rows
+    const pageSize = 5000;
+    let page = 0;
+    let allRows: any[] = [];
+
+    // Protect against exporting without any columns
+    if (
+      cubeQueryConfigs &&
+      cubeQueryConfigs.length > 0 &&
+      cubeQueryConfigs[0]?.dimensions.length === 0 &&
+      cubeQueryConfigs[0]?.measures.length === 0
+    )
+      return;
+
+    const finalQuery = cubeQueryConfigs.find(
+      (query) => !query.dataElement || query.dataElement === "tableData"
+    )
+      ? cubeQueryConfigs.find(
+          (query) => !query.dataElement || query.dataElement === "tableData"
+        )
+      : cubeQueryConfigs[0];
+
+    // Fetch in pages
+    const maxRows = 200000;
+    while (true) {
+      const query: CubeQuery = {
+        measures: finalQuery?.measures || [],
+        dimensions: finalQuery?.dimensions || [],
+        segments: [],
+        filters: finalQuery?.filters || [],
+        timeDimensions: finalQuery?.timeDimensions || [],
+        order: finalQuery?.order || {},
+        limit: pageSize,
+        offset: page * pageSize,
+      } as any;
+
+      const response = await executeCubeQuery(query);
+      const rows = response?.data || [];
+      allRows = allRows.concat(rows);
+      if (rows.length < pageSize || allRows.length >= maxRows) break;
+      page += 1;
+    }
+
+    // Transform rows to table rows using dataTableConfig.columns keys
+    const columns: any[] = dataTableConfig.columns || [];
+    const tableRows = allRows.map((row: any) => {
+      const out: Record<string, any> = {};
+      columns.forEach((col: any) => {
+        const key: string = col.key;
+        const cubeKey = Object.keys(row).find(
+          (k) => k.endsWith(`.${key}`) || k === key
+        );
+        const value = cubeKey ? row[cubeKey] : "";
+        out[key] = formatDateValue(value);
+      });
+      return out;
+    });
+
+    // Convert to CSV using the existing utility
+    const csvContent = convertToCSV(tableRows, columns, true);
+
+    // Generate filename
+    const exportTitle = title || "Export";
+    const sanitizedTitle = exportTitle
+      .replace(/[^a-z0-9]/gi, "_")
+      .toLowerCase();
+    const filename = `${sanitizedTitle}_${new Date().toISOString().split("T")[0]}.csv`;
+
+    // Download the CSV file
+    downloadFile(csvContent, filename, "text/csv");
+  } catch (err) {
+    console.error("CSV export failed:", err);
+    throw err;
+  }
+};
+
+// XLS Export Utility Function
+export const exportTableToXLS = async (config: {
+  cubeQueryConfigs: CubeQuery[];
+  dataTableConfig: DataTableConfig;
+  dataSources: any[];
+  data: any[];
+  title?: string;
+  globalTimePeriod?: string;
+  lifecycleFilters?: Record<string, string>;
+}): Promise<void> => {
+  try {
+    const { cubeQueryConfigs, dataTableConfig, title } = config;
+
+    if (!dataTableConfig) return;
+
+    // Helper function to format date values
+    const formatDateValue = (value: any): string => {
+      if (!value) return "";
+      // Check if value looks like a date (ISO string or timestamp)
+      if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}/.test(value)) {
+        try {
+          return formatDateTime(value);
+        } catch {
+          return String(value);
+        }
+      }
+      if (typeof value === "number" && value > 946684800000) {
+        // Check if it's a timestamp (after year 2000)
+        try {
+          return formatDateTime(value);
+        } catch {
+          return String(value);
+        }
+      }
+      return String(value);
+    };
+
+    // Build the cube query and paginate to fetch all rows
+    const pageSize = 5000;
+    let page = 0;
+    let allRows: any[] = [];
+
+    // Protect against exporting without any columns
+    if (
+      cubeQueryConfigs &&
+      cubeQueryConfigs.length > 0 &&
+      cubeQueryConfigs[0]?.dimensions.length === 0 &&
+      cubeQueryConfigs[0]?.measures.length === 0
+    )
+      return;
+
+    const finalQuery = cubeQueryConfigs.find(
+      (query) => !query.dataElement || query.dataElement === "tableData"
+    )
+      ? cubeQueryConfigs.find(
+          (query) => !query.dataElement || query.dataElement === "tableData"
+        )
+      : cubeQueryConfigs[0];
+
+    // Fetch in pages
+    const maxRows = 200000;
+    while (true) {
+      const query: CubeQuery = {
+        measures: finalQuery?.measures || [],
+        dimensions: finalQuery?.dimensions || [],
+        segments: [],
+        filters: finalQuery?.filters || [],
+        timeDimensions: finalQuery?.timeDimensions || [],
+        order: finalQuery?.order || {},
+        limit: pageSize,
+        offset: page * pageSize,
+      } as any;
+
+      const response = await executeCubeQuery(query);
+      const rows = response?.data || [];
+      allRows = allRows.concat(rows);
+      if (rows.length < pageSize || allRows.length >= maxRows) break;
+      page += 1;
+    }
+
+    // Transform rows to table rows using dataTableConfig.columns keys
+    const columns: any[] = dataTableConfig.columns || [];
+    const tableRows = allRows.map((row: any) => {
+      const out: Record<string, any> = {};
+      columns.forEach((col: any) => {
+        const key: string = col.key;
+        const cubeKey = Object.keys(row).find(
+          (k) => k.endsWith(`.${key}`) || k === key
+        );
+        const value = cubeKey ? row[cubeKey] : "";
+        out[key] = formatDateValue(value);
+      });
+      return out;
+    });
+
+    // Create worksheet data with headers
+    const worksheetData = [
+      // Header row
+      columns.map((col) => col.title || col.key),
+      // Data rows
+      ...tableRows.map((row) =>
+        columns.map((col) => {
+          const value = row[col.key];
+          // Try to convert numbers
+          if (
+            typeof value === "string" &&
+            !isNaN(Number(value)) &&
+            value.trim() !== ""
+          ) {
+            const numValue = Number(value);
+            if (!isNaN(numValue)) {
+              return numValue;
+            }
+          }
+          return value || "";
+        })
+      ),
+    ];
+
+    // Create workbook and worksheet
+    const worksheet = XLSX.utils.aoa_to_sheet(worksheetData);
+
+    // Set column widths
+    const columnWidths = columns.map((col) => ({
+      wch: Math.max(col.title?.length || col.key.length || 10, 15),
+    }));
+    worksheet["!cols"] = columnWidths;
+
+    // Create workbook
+    const workbook = XLSX.utils.book_new();
+    const sheetName = title || "Export";
+    XLSX.utils.book_append_sheet(
+      workbook,
+      worksheet,
+      sheetName.substring(0, 31)
+    ); // Excel sheet names max 31 chars
+
+    // Generate filename
+    const exportTitle = title || "Export";
+    const sanitizedTitle = exportTitle
+      .replace(/[^a-z0-9]/gi, "_")
+      .toLowerCase();
+    const filename = `${sanitizedTitle}_${new Date().toISOString().split("T")[0]}.xls`;
+
+    // Write file
+    XLSX.writeFile(workbook, filename);
+  } catch (err) {
+    console.error("XLS export failed:", err);
+    throw err;
+  }
+};
+
 // Copy Button Component
 const CopyButton: React.FC<{
   config: NonNullable<DataTableConfig["copyConfig"]>;
@@ -608,6 +960,12 @@ export interface DataTableProps {
   className?: string;
   style?: React.CSSProperties;
   dataSources: any[];
+  // Server-side pagination support
+  serverSidePaginationEnabled?: boolean;
+  totalCount?: number;
+  currentPage?: number;
+  pageSize?: number;
+  onPageChange?: (page: number) => void;
 }
 
 // Status badge component
@@ -942,7 +1300,7 @@ const ActionsCell: React.FC<{
   return (
     <>
       <td
-        className="p-4 align-middle bg-background-second [&:has([role=checkbox])]:pr-0"
+        className="p-4 sticky right-0 z-40 align-middle bg-background-second [&:has([role=checkbox])]:pr-0"
         style={{
           width: actions.width || "120px",
           textAlign: "center",
@@ -1425,6 +1783,11 @@ export const DataTable: React.FC<DataTableProps> = ({
   dataSources,
   className,
   style,
+  serverSidePaginationEnabled = false,
+  totalCount,
+  currentPage: externalCurrentPage,
+  pageSize: externalPageSize,
+  onPageChange,
 }) => {
   // Use passed columnFilters if available, otherwise use local state
   const [localColumnFilters, setLocalColumnFilters] = useState<
@@ -1440,8 +1803,16 @@ export const DataTable: React.FC<DataTableProps> = ({
     column: string;
     direction: "asc" | "desc";
   } | null>(null);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10); // Always use 10 as default
+  const [internalCurrentPage, setInternalCurrentPage] = useState(1);
+  const [internalPageSize, setInternalPageSize] = useState(10); // Always use 10 as default
+
+  // Use external pagination state if server-side pagination is enabled
+  const currentPage = serverSidePaginationEnabled
+    ? externalCurrentPage || 1
+    : internalCurrentPage;
+  const pageSize = serverSidePaginationEnabled
+    ? externalPageSize || 10
+    : internalPageSize;
 
   // Filter state
   const [filterOptions, setFilterOptions] = useState<
@@ -1567,15 +1938,27 @@ export const DataTable: React.FC<DataTableProps> = ({
     });
   }, [config.data, sortConfig]);
 
-  // Paginate data
+  // Paginate data - skip client-side pagination if server-side is enabled
   const paginatedData = useMemo(() => {
-    // Always enable pagination for now to debug
+    if (serverSidePaginationEnabled) {
+      // Data is already paginated on the server, use it directly
+      return filteredAndSortedData;
+    }
+    // Client-side pagination
     const startIndex = (currentPage - 1) * pageSize;
     const endIndex = startIndex + pageSize;
     return filteredAndSortedData.slice(startIndex, endIndex);
-  }, [filteredAndSortedData, currentPage, pageSize]);
+  }, [
+    filteredAndSortedData,
+    currentPage,
+    pageSize,
+    serverSidePaginationEnabled,
+  ]);
 
-  const totalPages = Math.ceil(filteredAndSortedData.length / pageSize);
+  const totalPages =
+    serverSidePaginationEnabled && totalCount !== undefined
+      ? Math.ceil(totalCount / pageSize)
+      : Math.ceil(filteredAndSortedData.length / pageSize);
 
   const handleSort = (column: string, direction: "asc" | "desc") => {
     setSortConfig({ column, direction });
@@ -1671,8 +2054,9 @@ export const DataTable: React.FC<DataTableProps> = ({
                 </svg>
               )}
               {config.title && (
-                <h3 className="text-lg font-semibold text-text">
-                  {config.title}
+                <h3 className="text-lg font-semibold text-text flex items-center gap-2">
+                  <span>{config.title}</span>
+                  <InfoIcon infoTag={config.infoTag} />
                 </h3>
               )}
             </div>
@@ -1682,21 +2066,21 @@ export const DataTable: React.FC<DataTableProps> = ({
               </p>
             )}
           </div>
-          <div className="px-4 py-3">
-            {config.pdfExportConfig?.enabled && dataSources && (
-              <PDFExportButtonInternal
-                cubeQueryConfigs={cubeQueryConfigs}
-                config={config.pdfExportConfig}
-                dataTableConfig={config}
-                data={paginatedData}
-                title={config.title}
-                globalTimePeriod={config.globalTimePeriod}
-                lifecycleFilters={config.lifecycleFilters}
-                isTableLoading={config.loading}
-                dataSources={dataSources}
-              />
-            )}
-          </div>
+        </div>
+      )}
+      {config.pdfExportConfig?.enabled && dataSources && (
+        <div className="flex justify-end gap-2 my-2 mx-2">
+          <PDFExportButtonInternal
+            cubeQueryConfigs={cubeQueryConfigs}
+            config={config.pdfExportConfig}
+            dataTableConfig={config}
+            data={paginatedData}
+            title={config.title}
+            globalTimePeriod={config.globalTimePeriod}
+            lifecycleFilters={config.lifecycleFilters}
+            isTableLoading={config.loading}
+            dataSources={dataSources}
+          />
         </div>
       )}
 
@@ -1862,7 +2246,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                     {config.actions?.enabled && (
                       <th
                         className={cn(
-                          "h-12 px-4 pt-3 pb-2 bg-background-second align-top font-medium text-muted-foreground bg-muted/30 [&:has([role=checkbox])]:pr-0 text-center rounded-tr-md"
+                          "h-12 px-4 pt-3 sticky right-0 z-40 pb-2  align-top font-medium text-muted-foreground bg-graySecondary [&:has([role=checkbox])]:pr-0 text-center rounded-tr-md"
                         )}
                         style={{
                           color: config.tableStyle?.headerStyle?.textColor,
@@ -1988,32 +2372,44 @@ export const DataTable: React.FC<DataTableProps> = ({
           <div className="flex items-center justify-end space-x-2 py-4 bg-background-second text-text border-t border-border flex-shrink-0 pr-4 rounded-b-lg">
             <div className="flex items-center space-x-2 text-sm text-text">
               <span>
-                {totalPages > 1
-                  ? `Showing ${(currentPage - 1) * pageSize + 1} to ${Math.min(currentPage * pageSize, filteredAndSortedData.length)} of ${filteredAndSortedData.length} results`
-                  : `Showing ${filteredAndSortedData.length} results`}
+                {serverSidePaginationEnabled && totalCount !== undefined
+                  ? totalPages > 1
+                    ? `Showing ${(currentPage - 1) * pageSize + 1} to ${Math.min(currentPage * pageSize, totalCount)} of ${totalCount} results`
+                    : `Showing ${totalCount} results`
+                  : totalPages > 1
+                    ? `Showing ${(currentPage - 1) * pageSize + 1} to ${Math.min(currentPage * pageSize, filteredAndSortedData.length)} of ${filteredAndSortedData.length} results`
+                    : `Showing ${filteredAndSortedData.length} results`}
               </span>
-              {config.pagination?.pageSizeOptions && (
-                <select
-                  value={pageSize}
-                  onChange={(e) => {
-                    setPageSize(Number(e.target.value));
-                    setCurrentPage(1);
-                  }}
-                  className="h-8 w-[70px] border border-border bg-background px-3 py-1 text-sm"
-                >
-                  {config.pagination.pageSizeOptions.map((size) => (
-                    <option key={size} value={size}>
-                      {size}
-                    </option>
-                  ))}
-                </select>
-              )}
+              {config.pagination?.pageSizeOptions &&
+                !serverSidePaginationEnabled && (
+                  <select
+                    value={pageSize}
+                    onChange={(e) => {
+                      setInternalPageSize(Number(e.target.value));
+                      setInternalCurrentPage(1);
+                    }}
+                    className="h-8 w-[70px] border border-border bg-background px-3 py-1 text-sm"
+                  >
+                    {config.pagination.pageSizeOptions.map((size) => (
+                      <option key={size} value={size}>
+                        {size}
+                      </option>
+                    ))}
+                  </select>
+                )}
             </div>
 
             {totalPages > 1 && (
               <div className="flex items-center space-x-2">
                 <button
-                  onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
+                  onClick={() => {
+                    const newPage = Math.max(1, currentPage - 1);
+                    if (serverSidePaginationEnabled && onPageChange) {
+                      onPageChange(newPage);
+                    } else {
+                      setInternalCurrentPage(newPage);
+                    }
+                  }}
                   disabled={currentPage === 1}
                   className="flex h-8 w-8 items-center justify-center rounded-md border border-border bg-background text-sm font-medium text-text hover:bg-muted disabled:pointer-events-none disabled:opacity-50"
                 >
@@ -2025,9 +2421,14 @@ export const DataTable: React.FC<DataTableProps> = ({
                 </div>
 
                 <button
-                  onClick={() =>
-                    setCurrentPage(Math.min(totalPages, currentPage + 1))
-                  }
+                  onClick={() => {
+                    const newPage = Math.min(totalPages, currentPage + 1);
+                    if (serverSidePaginationEnabled && onPageChange) {
+                      onPageChange(newPage);
+                    } else {
+                      setInternalCurrentPage(newPage);
+                    }
+                  }}
                   disabled={currentPage === totalPages}
                   className="flex h-8 w-8 items-center justify-center rounded-md border border-border bg-background text-sm font-medium text-text hover:bg-muted disabled:pointer-events-none disabled:opacity-50"
                 >
