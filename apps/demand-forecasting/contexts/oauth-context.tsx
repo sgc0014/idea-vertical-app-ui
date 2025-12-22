@@ -1,11 +1,4 @@
-import React, {
-  createContext,
-  useContext,
-  useState,
-  ReactNode,
-  useEffect,
-} from "react";
-import { useAccountDetails } from "@/hooks/data-fetching/useAccount";
+import React, { createContext, ReactNode, useContext, useState } from "react";
 
 interface AuthContextType {
   login: (data: {
@@ -31,16 +24,6 @@ interface AuthProviderProps {
 export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [isLoading, setIsLoading] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
-  const { data: accountData } = useAccountDetails();
-
-  // Set isAdmin on mount/refresh using account details
-  useEffect(() => {
-    // TODO: Implement role checking logic based on your backend structure
-    if (accountData?.data) {
-      // Example: setIsAdmin(accountData.data.roles?.includes('admin'));
-      setIsAdmin(false); // Default to false for now
-    }
-  }, [accountData]);
 
   const login = async ({
     fields,

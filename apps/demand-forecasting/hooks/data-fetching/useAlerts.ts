@@ -12,7 +12,6 @@ import {
   processStageOptions,
 } from "../use-alert-management";
 import { formatDate } from "date-fns";
-import { getWithBaseURL } from "@/lib/http-client-with-baseurl";
 
 // TypeScript types based on the API response structure
 export interface AlertTypeResponse {
@@ -103,12 +102,13 @@ export interface AlertData {
 }
 
 // Get alert settings
-export const useAlertSettings = () => {
+export const useAlertSettings = (options?: { enabled?: boolean }) => {
   return useQuery<MainResponse<AlertSettingsResponse>, Error>({
     queryKey: ["demand-alert-config"],
     queryFn: async () => {
       return await get("/alert/config");
     },
+    enabled: options?.enabled !== false,
   });
 };
 
@@ -132,7 +132,10 @@ export interface CustomerRecommendationThreshold {
 }
 
 // Individual stage config hooks
-export const useCustomerRecommendationConfig = (params?: StageConfigParams) => {
+export const useCustomerRecommendationConfig = (
+  params?: StageConfigParams,
+  options?: { enabled?: boolean }
+) => {
   return useQuery<
     {
       threshold: CustomerRecommendationThreshold[];
@@ -160,6 +163,7 @@ export const useCustomerRecommendationConfig = (params?: StageConfigParams) => {
       });
       return response?.data?.customer_recommendation;
     },
+    enabled: options?.enabled !== false,
   });
 };
 
@@ -174,7 +178,10 @@ export interface OrangeAlertThreshold {
   updated_at: string;
 }
 
-export const useOrangeAlertConfig = (params?: StageConfigParams) => {
+export const useOrangeAlertConfig = (
+  params?: StageConfigParams,
+  options?: { enabled?: boolean }
+) => {
   return useQuery<
     {
       threshold: OrangeAlertThreshold[];
@@ -204,6 +211,7 @@ export const useOrangeAlertConfig = (params?: StageConfigParams) => {
 
       return response?.data?.orange;
     },
+    enabled: options?.enabled !== false,
   });
 };
 
@@ -218,7 +226,10 @@ export interface RedAlertThreshold {
   updated_at: string;
 }
 
-export const useRedAlertConfig = (params?: StageConfigParams) => {
+export const useRedAlertConfig = (
+  params?: StageConfigParams,
+  options?: { enabled?: boolean }
+) => {
   return useQuery<
     {
       threshold: RedAlertThreshold[];
@@ -248,6 +259,7 @@ export const useRedAlertConfig = (params?: StageConfigParams) => {
 
       return response?.data?.red;
     },
+    enabled: options?.enabled !== false,
   });
 };
 
@@ -487,14 +499,13 @@ export interface AlertManifest {
 }
 
 //Get alert manifest
-export const useAlertManifest = () => {
+export const useAlertManifest = (options?: { enabled?: boolean }) => {
   return useQuery<MainResponse<AlertManifest>, Error>({
     queryKey: ["demand-alert-manifest"],
     queryFn: async () => {
-      return getWithBaseURL(
-        "https://api-demand-forecast.ideaboxai.com/alert/manifest"
-      );
+      return await get("/alert/manifest");
     },
+    enabled: options?.enabled !== false,
   });
 };
 

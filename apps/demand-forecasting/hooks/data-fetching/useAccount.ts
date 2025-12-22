@@ -53,7 +53,7 @@ export function useAccountDetails() {
         return await get<AccountResponse>("/account/details");
       } catch (error) {
         // For now, return mock data when API is not available
-        console.warn("Account API not available, using mock data");
+        console.warn("Account API not available, using mock data", error);
         return {
           data: {
             id: "1",
