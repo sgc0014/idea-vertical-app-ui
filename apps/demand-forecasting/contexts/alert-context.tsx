@@ -7,9 +7,9 @@ import {
   useMemo,
   useCallback,
 } from "react";
+import { useRouter } from "next/router";
 import {
   useAlertSettings,
-  useAlertManifest,
   AlertManifest,
   useCustomerRecommendationConfig,
   useOrangeAlertConfig,
@@ -151,6 +151,8 @@ interface AlertContextType {
   // Alert manifest
   alertManifest: AlertManifest | null;
   isManifestLoading: boolean;
+  setAlertManifest: (manifest: AlertManifest | null) => void;
+  setIsManifestLoading: (loading: boolean) => void;
 
   // Level-specific hooks and parameters
   levelParams: Record<LevelKey, StageConfigParams>;
@@ -315,12 +317,20 @@ export function AlertProvider({ children }: { children: ReactNode }) {
     Record<LevelKey, StageConfigParams>
   >({});
 
-  // Fetch alert settings
-  const { data: settingsData, isLoading } = useAlertSettings();
+  // Check if we're on an alert-related page
+  const router = useRouter();
+  const isAlertPage = useMemo(() => {
+    const pathname = router.pathname || router.asPath;
+    return pathname?.includes("/alerts") || pathname?.includes("/alert");
+  }, [router.pathname, router.asPath]);
 
-  // Fetch alert manifest
-  const { data: manifestData, isLoading: isManifestLoading } =
-    useAlertManifest();
+  // Fetch alert settings
+  const { data: settingsData, isLoading } = useAlertSettings({
+    enabled: isAlertPage,
+  });
+
+  // Manifest loading state (will be set from alert page)
+  const [isManifestLoading, setIsManifestLoading] = useState(false);
 
   // Alert management hooks - separate queries for active and acknowledged alerts
   const {
@@ -412,18 +422,19 @@ export function AlertProvider({ children }: { children: ReactNode }) {
     isLoading: customerRecommendationLoading,
     refetch: refetchCustomerRecommendation,
   } = useCustomerRecommendationConfig(
-    levelParams.customer_recommendation_alert
+    levelParams.customer_recommendation_alert,
+    { enabled: isAlertPage }
   );
   const {
     data: orangeAlertData,
     isLoading: orangeAlertLoading,
     refetch: refetchOrangeAlert,
-  } = useOrangeAlertConfig(levelParams.orange_alert);
+  } = useOrangeAlertConfig(levelParams.orange_alert, { enabled: isAlertPage });
   const {
     data: redAlertData,
     isLoading: redAlertLoading,
     refetch: refetchRedAlert,
-  } = useRedAlertConfig(levelParams.red_alert);
+  } = useRedAlertConfig(levelParams.red_alert, { enabled: isAlertPage });
 
   // Stage-specific save mutations
   const { mutateAsync: saveOrangeConfig, isPending: orangeSaving } =
@@ -456,14 +467,11 @@ export function AlertProvider({ children }: { children: ReactNode }) {
     [customerRecommendationSaving, orangeSaving, redSaving]
   );
 
-  //set alert manifest to context
+  // Initialize levelParams dynamically from manifest when manifest changes
   useEffect(() => {
-    if (manifestData?.data) {
-      setAlertManifest(manifestData?.data);
-
-      // Initialize levelParams dynamically from manifest
+    if (alertManifest) {
       const initialLevelParams: Record<LevelKey, StageConfigParams> = {};
-      manifestData?.data?.manifests?.[0]?.alert_manifest_json?.alert_settings_screen?.sections?.forEach(
+      alertManifest?.manifests?.[0]?.alert_manifest_json?.alert_settings_screen?.sections?.forEach(
         (section: any) => {
           section.levels?.forEach((level: any) => {
             initialLevelParams[level.id] = {
@@ -477,7 +485,7 @@ export function AlertProvider({ children }: { children: ReactNode }) {
       );
       setLevelParams(initialLevelParams);
     }
-  }, [manifestData]);
+  }, [alertManifest]);
   useEffect(() => {
     if (customerRecommendationData?.threshold) {
       setCustomerRecommendationLevel(
@@ -892,6 +900,19 @@ export function AlertProvider({ children }: { children: ReactNode }) {
     setRecipients(newRecipients);
   }, []);
 
+  // Set alert manifest from external source (alert page)
+  const handleSetAlertManifest = useCallback(
+    (manifest: AlertManifest | null) => {
+      setAlertManifest(manifest);
+    },
+    []
+  );
+
+  // Set manifest loading state from external source (alert page)
+  const handleSetIsManifestLoading = useCallback((loading: boolean) => {
+    setIsManifestLoading(loading);
+  }, []);
+
   // Update level parameters (for pagination and search)
   const updateLevelParams = useCallback(
     (level: LevelKey, params: StageConfigParams) => {
@@ -1173,6 +1194,8 @@ export function AlertProvider({ children }: { children: ReactNode }) {
       alertManifest,
       updateGenericThresholdLevel,
       isManifestLoading,
+      setAlertManifest: handleSetAlertManifest,
+      setIsManifestLoading: handleSetIsManifestLoading,
       levelParams,
       updateLevelParams,
       saveLevelConfig,
@@ -1230,6 +1253,8 @@ export function AlertProvider({ children }: { children: ReactNode }) {
       alertManifest,
       updateGenericThresholdLevel,
       isManifestLoading,
+      handleSetAlertManifest,
+      handleSetIsManifestLoading,
       levelParams,
       updateLevelParams,
       saveLevelConfig,

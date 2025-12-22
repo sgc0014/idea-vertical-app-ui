@@ -1,18 +1,17 @@
 import {
-  useAccountDetails,
   useSubmitSupportRequest,
   type SupportRequestPayload,
 } from "@/hooks/data-fetching/useAccount";
 import { useToast } from "@/hooks/use-toast";
 import { getInitials } from "@/lib/utils";
 import { decode_auth_token } from "@/utilities/decode_auth_token";
+import { SupportDialog } from "@workspace/ui/components/support-dialog";
 import {
   AlertTriangle,
   BarChart3,
   Brain,
   LogOut,
   Moon,
-  Settings,
   Sun,
   Ticket,
 } from "lucide-react";
@@ -21,7 +20,7 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 import React from "react";
 import LogoSvg from "../../public/images/logoSvg";
-import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
+import { Avatar, AvatarFallback } from "../ui/avatar";
 import { Button } from "../ui/button";
 import {
   DropdownMenu,
@@ -30,7 +29,6 @@ import {
   DropdownMenuTrigger,
 } from "../ui/dropdown-menu";
 import { Tooltip } from "../ui/tooltip";
-import { SupportDialog } from "@workspace/ui/components/support-dialog";
 
 // Types
 interface NavigationItem {
@@ -107,7 +105,6 @@ const NavigationSection: React.FC<{
 const UserDropdown: React.FC = () => {
   const router = useRouter();
   const { theme, setTheme } = useTheme();
-  const { data: accountData } = useAccountDetails();
   const { toast } = useToast();
   const [isHelpDialogOpen, setIsHelpDialogOpen] = React.useState(false);
   const [userDetails, setUserDetails] = React.useState<{
@@ -120,9 +117,7 @@ const UserDropdown: React.FC = () => {
     const user = decode_auth_token();
     setUserDetails(user);
   }, []);
-
-  const username =
-    accountData?.data?.username || accountData?.data?.email || "";
+  const username = userDetails?.email || userDetails?.name || "Demo User";
 
   const supportRequestMutation = useSubmitSupportRequest();
 
@@ -150,13 +145,8 @@ const UserDropdown: React.FC = () => {
             className="relative flex items-center gap-2 px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-800"
           >
             <Avatar className="h-8 w-8 rounded-sm bg-primary border">
-              <AvatarImage
-                src={accountData?.data?.profile_image_url || undefined}
-              />
               <AvatarFallback className="h-8 w-8 rounded-sm text-xs">
-                {getInitials(
-                  accountData?.data?.full_name || userDetails?.name || ""
-                )}
+                {getInitials(userDetails?.name || "")}
               </AvatarFallback>
             </Avatar>
           </Button>
@@ -204,17 +194,6 @@ const UserDropdown: React.FC = () => {
             </DropdownMenuItem>
           )}
 
-          <DropdownMenuItem
-            className="flex justify-between w-56"
-            onClick={() => {
-              router.push("/settings/account");
-            }}
-          >
-            <div className="flex items-center gap-2">
-              <Settings width={16} height={16} />
-              Settings
-            </div>
-          </DropdownMenuItem>
           <DropdownMenuItem
             className="flex justify-between w-56 cursor-pointer"
             onSelect={() => setIsHelpDialogOpen(true)}
