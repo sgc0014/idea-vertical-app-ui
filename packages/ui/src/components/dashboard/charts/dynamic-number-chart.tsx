@@ -212,6 +212,8 @@ const IconHoverTooltip: React.FC<
 export interface DynamicNumberChartProps {
   data: number;
   percentageValue?: number;
+  sumValue?: number;
+  sumUnit?: string;
   config: NumberChartConfig;
   className?: string;
   style?: React.CSSProperties;
@@ -242,6 +244,8 @@ export interface DynamicNumberChartProps {
 export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
   data,
   percentageValue,
+  sumValue,
+  sumUnit,
   config,
   className,
   style,
@@ -709,6 +713,13 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
                       : Number(percentageValue).toFixed(2)
                     : ""}
                   %
+                </span>
+              ) : (
+                <span className="text-gray-600 ml-1"></span>
+              )}
+              {sumValue ? (
+                <span className="text-gray-600 ml-1">
+                  {sumValue} {sumUnit}
                 </span>
               ) : (
                 <span className="text-gray-600 ml-1"></span>

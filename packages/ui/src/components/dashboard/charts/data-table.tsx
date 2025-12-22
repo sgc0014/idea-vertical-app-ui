@@ -1572,7 +1572,7 @@ const TableCell: React.FC<{
       // Check if it's a 6-digit week format (YYYYWW)
       if (/^\d{6}$/.test(weekStr)) {
         const weekNum = weekStr.slice(-2);
-        return <span className="text-sm text-text">Wk {weekNum}</span>;
+        return <span className="text-sm text-text">{weekNum}</span>;
       }
     }
 

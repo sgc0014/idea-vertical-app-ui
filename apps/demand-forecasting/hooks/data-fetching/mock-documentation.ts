@@ -214,7 +214,7 @@ Allows users to upload supporting images to help explain the issue.
 
 export const MOCK_DOCUMENTATION_ALERTS = `# Alert Management
 
-## Alert Types & Configuration
+## Alert Types & Configuration {#alert-management}
 
 ### 1. Alert Types {#alert-types}
 
@@ -334,5 +334,4 @@ Allows users to upload supporting images to help explain the issue.
 ## Actions
 **Submit Request** – Sends the support request to the support team for review and follow-up.  
 **Cancel** – Closes the form without submitting the request.
-
 `;

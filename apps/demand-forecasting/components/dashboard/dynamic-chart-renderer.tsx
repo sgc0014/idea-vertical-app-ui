@@ -2822,13 +2822,14 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                 });
               }
             }
-
             const query: CubeQuery = {
               measures: column.filterQuery.cubeQuery.measures || [],
               dimensions: column.filterQuery.cubeQuery.dimensions || [],
               segments: [],
               filters: [
                 ...(column.filterQuery.cubeQuery.filters || []),
+                // Add global filters from the data source
+                ...(config.data?.[0]?.cubeQuery?.filters || []),
                 ...searchFilters,
               ].filter((filter) => {
                 // Validate filter structure to prevent malformed queries

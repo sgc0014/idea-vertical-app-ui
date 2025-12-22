@@ -244,7 +244,7 @@ export default function AlertSettings({
           <h2 className="text-lg font-semibold text-text">
             {alertSettingsData?.title || "Alert Settings"}
           </h2>
-          <InfoIcon infoTag={"hello"} />
+          <InfoIcon infoTag={"alert-management"} />
         </div>
 
         <Button

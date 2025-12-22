@@ -244,6 +244,7 @@ export interface DynamicChartConfig {
       order?: Record<string, "asc" | "desc">;
       limit?: number;
       dataElement?: "mainValue" | "descriptionValue" | "trendValue";
+      dataUnit?: string;
     };
     apiEndpoint?: string;
     staticData?: any;
@@ -1668,6 +1669,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
               order: dataSource.cubeQuery!.order,
               limit: dataSource.cubeQuery!.limit,
               dataElement: dataSource.cubeQuery!.dataElement,
+              dataUnit: dataSource.cubeQuery!.dataUnit,
             };
           }
 
@@ -1733,6 +1735,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
             order: dataSource.cubeQuery!.order,
             limit: dataSource.cubeQuery!.limit,
             dataElement: dataSource.cubeQuery!.dataElement,
+            dataUnit: dataSource.cubeQuery!.dataUnit,
           };
         });
     } else if (config.chartType === "lifecycle" && config.lifecycleConfig) {
@@ -2273,6 +2276,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
             timeDimensions: mainDataSource.cubeQuery!.timeDimensions,
             order: {},
             dataElement: "count",
+            dataUnit: mainDataSource.cubeQuery!.dataUnit,
             // Add a unique identifier to force query re-execution when column filters change
             columnFiltersHash: JSON.stringify(columnFilters),
             // Add a unique identifier to force query re-execution when filter panel values change
@@ -2335,17 +2339,6 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
   // Helper function to determine if a cube query should be enabled
   const shouldEnableCubeQuery = React.useCallback(
     (queryConfig: any) => {
-      console.log(
-        "shouldEnableCubeQuery",
-        queryConfig,
-        config,
-        config?.dataTableConfig?.title,
-        globalFiltersLoading,
-        !config.globalFilterInsensitive &&
-          !(globalFilterOptions?.Unit?.length > 0),
-        globalFilterOptions?.Unit?.length,
-        globalFilterOptions?.Unit?.length > 0
-      );
       // Wait for global filters to complete before enabling queries
       // Skip this check if chart is globalFilterInsensitive
       if (!config.globalFilterInsensitive && globalFiltersLoading) {
@@ -2913,6 +2906,8 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       // Use morphed data from DataMorphingLayer as the base if we have a response
       let mainValue = 0; // Default value
       let percentValue = 0; // Default value
+      let sumValue = 0; // Default value
+      let sumUnit = ""; // Default value
       const descriptionValues: { [key: string]: any } = {};
       let dynamicTrendValue: number | undefined =
         config.numberConfig.trendValue;
@@ -2965,7 +2960,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
               }
             );
             const value = morphedData.data;
-
+            console.log("queryConfig", queryConfig);
             switch (queryConfig.dataElement) {
               case "mainValue":
                 mainValue = value;
@@ -2973,6 +2968,13 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
 
               case "percentValue":
                 percentValue = value;
+                break;
+              case "sumValue":
+                sumValue = value;
+                sumUnit =
+                  ("dataUnit" in queryConfig
+                    ? queryConfig.dataUnit
+                    : undefined) || "";
                 break;
               case "descriptionValue":
                 // Extract placeholder key from description
@@ -3060,6 +3062,8 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         <DynamicNumberChart
           data={mainValue}
           percentageValue={percentValue}
+          sumValue={sumValue}
+          sumUnit={sumUnit}
           config={dynamicConfig}
           onValueClick={config.onNumberChartClick}
           onDrilldown={onDrilldown}

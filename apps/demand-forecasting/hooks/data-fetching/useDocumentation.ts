@@ -50,7 +50,7 @@ export const useDocumentation = (options: UseDocumentationOptions = {}) => {
           return {
             message: "Success",
             code: 200,
-            data: { content: MOCK_DOCUMENTATION },
+            data: { content },
           } as MainResponse<DocumentationData>;
         } catch (error) {
           // Fallback to mock documentation if API fails
