@@ -11,6 +11,7 @@ interface NumberInputProps {
   min?: number;
   max?: number;
   onChange?: (value: number) => void;
+  disabled?: boolean;
 }
 
 const NumberInput = ({
@@ -22,6 +23,7 @@ const NumberInput = ({
   min = 0,
   max = Infinity,
   onChange,
+  disabled = false,
 }: NumberInputProps) => {
   const effectiveMin = Math.max(0, min);
   const effectiveStep = Math.max(1, Math.floor(step));
@@ -41,16 +43,19 @@ const NumberInput = ({
           type="button"
           className="absolute left-0 px-2 h-10 rounded-l-md z-10 text-text"
           onClick={(e) => {
-            const input = e.currentTarget
-              .nextElementSibling as HTMLInputElement;
-            if (input) {
-              const currentValue = parseFloat(input.value) || 0;
-              const newValue = clamp(currentValue - effectiveStep);
-              input.value = newValue.toString();
-              input.dispatchEvent(new Event("change", { bubbles: true }));
-              handleValueChange(newValue);
+            if (!disabled) {
+              const input = e.currentTarget
+                .nextElementSibling as HTMLInputElement;
+              if (input) {
+                const currentValue = parseFloat(input.value) || 0;
+                const newValue = clamp(currentValue - effectiveStep);
+                input.value = newValue.toString();
+                input.dispatchEvent(new Event("change", { bubbles: true }));
+                handleValueChange(newValue);
+              }
             }
           }}
+          disabled={disabled}
         >
           <span className="sr-only">Decrease</span>
           <MinusSvg />
@@ -67,24 +72,30 @@ const NumberInput = ({
           max={max}
           step={effectiveStep}
           onChange={(e) => {
-            const parsed = Number.parseInt(e.target.value, 10);
-            handleValueChange(Number.isNaN(parsed) ? effectiveMin : parsed);
+            if (!disabled) {
+              const parsed = Number.parseInt(e.target.value, 10);
+              handleValueChange(Number.isNaN(parsed) ? effectiveMin : parsed);
+            }
           }}
+          disabled={disabled}
         />
         <button
           type="button"
           className="absolute right-0 px-2 h-10 rounded-r-md z-10 text-text"
           onClick={(e) => {
-            const input = e.currentTarget
-              .previousElementSibling as HTMLInputElement;
-            if (input) {
-              const currentValue = parseFloat(input.value) || 0;
-              const newValue = clamp(currentValue + effectiveStep);
-              input.value = newValue.toString();
-              input.dispatchEvent(new Event("change", { bubbles: true }));
-              handleValueChange(newValue);
+            if (!disabled) {
+              const input = e.currentTarget
+                .previousElementSibling as HTMLInputElement;
+              if (input) {
+                const currentValue = parseFloat(input.value) || 0;
+                const newValue = clamp(currentValue + effectiveStep);
+                input.value = newValue.toString();
+                input.dispatchEvent(new Event("change", { bubbles: true }));
+                handleValueChange(newValue);
+              }
             }
           }}
+          disabled={disabled}
         >
           <span className="sr-only">Increase</span>
           <PlusSvg />

@@ -7,6 +7,7 @@ import {
 } from "@workspace/ui/components/filter-panel";
 import { getIconComponent, IconConfig } from "@workspace/ui/lib/icon-mapper";
 import { InfoIcon } from "@workspace/ui/components/dashboard/info-icon";
+import { useTranslation } from "react-i18next";
 
 export interface NumberChartConfig {
   description?: string;
@@ -258,6 +259,7 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
   onFilterOptionsUpdate,
   onDrilldown,
 }) => {
+  const { t } = useTranslation();
   // Check if drilldown is enabled and has actual configuration
   const description =
     (config.tooltip?.enabled !== false && config.tooltip?.message) || "";
@@ -467,7 +469,9 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
             <CardTooltip
               message={
                 description ||
-                (hasDrilldown ? "Click to view drilled down view" : undefined)
+                (hasDrilldown
+                  ? t("Click to view drilled down view")
+                  : undefined)
               }
               show={!!(description || hasDrilldown)}
             >
@@ -567,7 +571,7 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
                           fontSize: finalConfig.titleFontSize || undefined,
                         }}
                       >
-                        <span>{finalConfig.title}</span>
+                        <span>{t(finalConfig.title)}</span>
                         <InfoIcon infoTag={config.infoTag} />
                       </div>
                     )}
@@ -592,7 +596,7 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
         <CardTooltip
           message={
             description ||
-            (hasDrilldown ? "Click to view drilled down view" : undefined)
+            (hasDrilldown ? t("Click to view drilled down view") : undefined)
           }
           show={!!(description || hasDrilldown)}
         >
@@ -690,7 +694,7 @@ export const DynamicNumberChart: React.FC<DynamicNumberChartProps> = ({
                       fontSize: finalConfig.titleFontSize || undefined,
                     }}
                   >
-                    <span>{finalConfig.title}</span>
+                    <span>{t(finalConfig.title)}</span>
                     <InfoIcon infoTag={config.infoTag} />
                   </div>
                 )}

@@ -89,6 +89,19 @@ body {
       #1bccfe 98.53%
     );
 
+    --sidebar-gradient: linear-gradient(
+      174.96deg,
+      #01066c 0.59%,
+      #0260d2 104.64%
+    );
+    --fade-gradient:
+      linear-gradient(
+        136.59deg,
+        rgba(53, 65, 237, 0.6) 22.64%,
+        rgba(27, 204, 254, 0.6) 100%
+      ),
+      linear-gradient(0deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.3));
+
     --sidebar-background: 210 20% 98%;
     --sidebar-foreground: 240 5.3% 26.1%;
     --sidebar-primary: 240 5.9% 10%;

@@ -25,6 +25,7 @@ import {
 import { Row } from '@tanstack/table-core';
 import { ChevronLeft, ChevronRight, Trash2 } from 'lucide-react';
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 
 // eslint-disable-next-line
 export type ColumnMeta<TData> = {
@@ -105,6 +106,7 @@ export function DataTable<TData>({
   filterPopoverOpen?: boolean;
   setFilterPopoverOpen?: (open: boolean) => void;
 }) {
+  const { t } = useTranslation();
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [globalFilter, setGlobalFilter] = React.useState(searchQuery || '');
   const [rowSelection, setRowSelection] = React.useState({});
@@ -217,7 +219,7 @@ export function DataTable<TData>({
               onClick={() => setDeleteDialogOpen(true)}
             >
               <Trash2 />
-              Delete
+              {t('Delete')}
             </Button>
             <DeleteDialog
               tableContentName={tableContentName}
@@ -288,7 +290,7 @@ export function DataTable<TData>({
             ) : (
               <TableRow>
                 <TableCell colSpan={columns.length} className="h-24 text-center text-text">
-                  No results.
+                  {t('No results.')}
                 </TableCell>
               </TableRow>
             )}
@@ -305,7 +307,7 @@ export function DataTable<TData>({
             disabled={pagination?.currentPage === 1}
           >
             <ChevronLeft className="text-text" />
-            Previous
+            {t('Previous')}
           </Button>
           <div className="border border-input bg-background-first py-1 px-3.5 rounded text-text">
             {pagination?.currentPage}
@@ -317,7 +319,7 @@ export function DataTable<TData>({
             onClick={() => pagination?.onPageChange(pagination.currentPage + 1)}
             disabled={pagination?.currentPage === pagination?.pageCount}
           >
-            Next
+            {t('Next')}
             <ChevronRight className="text-text" />
           </Button>
         </div>
@@ -331,7 +333,7 @@ export function DataTable<TData>({
             disabled={!table.getCanPreviousPage()}
           >
             <ChevronLeft className="text-text" />
-            Previous
+            {t('Previous')}
           </Button>
           <div className="border border-input bg-background-first py-1 px-3.5 rounded text-text">{`${
             table.getState().pagination.pageIndex + 1
@@ -343,7 +345,7 @@ export function DataTable<TData>({
             onClick={() => table.nextPage()}
             disabled={!table.getCanNextPage()}
           >
-            Next
+            {t('Next')}
             <ChevronRight className="text-text" />
           </Button>
         </div>

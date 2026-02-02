@@ -10,6 +10,7 @@ import {
 import { BottomDrawerDialog } from "@workspace/ui/components/bottom-drawer-dialog";
 import { isValid } from "date-fns";
 import { useDocumentationPanel } from "../context/documentation-panel-context";
+import { useTranslation } from "react-i18next";
 
 // Filter configuration interface
 export interface FilterConfig {
@@ -101,6 +102,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
   className = "",
   style,
 }) => {
+  const { t } = useTranslation();
   const { isOpen } = useDocumentationPanel();
   const [openDropdowns, setOpenDropdowns] = useState<Record<string, boolean>>(
     {}
@@ -108,7 +110,6 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
   const [isPopoverOpen, setIsPopoverOpen] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
-  const [isTablet, setIsTablet] = useState(false);
   const [pendingFilterValues, setPendingFilterValues] = useState<
     Record<string, string>
   >(() => ({ ...filterValues }));
@@ -150,12 +151,6 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
       const width = window.innerWidth;
       // Mobile: < 768px, Tablet: 768px - 1150px, Desktop: >= 1150px
       setIsMobile(width < 768);
-      // If isOpen is true and on big screen (>= 1150px), keep isTablet true
-      if (isOpen && width >= 1150) {
-        setIsTablet(true);
-      } else {
-        setIsTablet(width >= 768 && width < 1150);
-      }
     };
 
     handleResize();
@@ -164,15 +159,35 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
     return () => window.removeEventListener("resize", handleResize);
   }, [isOpen]);
 
+  // Track if modal was just opened to sync only on open, not on every filterValues change
+  const prevModalStateRef = useRef({
+    isDialogOpen: false,
+    isPopoverOpen: false,
+  });
+
+  // Sync pendingFilterValues when opening popover/dialog
+  // Also sync when filterValues change while modal is open (for external updates)
   useEffect(() => {
-    if (isMobile && isDialogOpen) {
-      setPendingFilterValues({ ...filterValues });
-    } else if (isTablet && isPopoverOpen) {
-      setPendingFilterValues({ ...filterValues });
-    } else if (!isPopoverOpen && !isDialogOpen) {
+    const wasDialogOpen = prevModalStateRef.current.isDialogOpen;
+    const wasPopoverOpen = prevModalStateRef.current.isPopoverOpen;
+    const isDialogOpening = isMobile && isDialogOpen && !wasDialogOpen;
+    const isPopoverOpening = isPopoverOpen && !wasPopoverOpen;
+
+    // Sync when modal opens
+    if (isDialogOpening || isPopoverOpening) {
       setPendingFilterValues({ ...filterValues });
     }
-  }, [filterValues, isMobile, isTablet, isPopoverOpen, isDialogOpen]);
+    // Sync when filterValues change while modal is open (external updates)
+    else if ((isMobile && isDialogOpen) || isPopoverOpen) {
+      setPendingFilterValues({ ...filterValues });
+    }
+
+    // Update ref
+    prevModalStateRef.current = {
+      isDialogOpen: isMobile && isDialogOpen,
+      isPopoverOpen: isPopoverOpen,
+    };
+  }, [filterValues, isMobile, isDialogOpen, isPopoverOpen]);
 
   useEffect(() => {
     if (!isPopoverOpen && !isDialogOpen) {
@@ -182,29 +197,65 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
 
   const getFilterValue = (filterLabel: string) => {
     const source =
-      (isMobile && isDialogOpen) || (isTablet && isPopoverOpen)
+      (isMobile && isDialogOpen) || isPopoverOpen
         ? pendingFilterValues
         : filterValues;
     return source[filterLabel];
   };
 
+  // Normalize filter value to handle null, undefined, and whitespace
+  const normalizeFilterValue = (value: string | null | undefined): string => {
+    if (value === null || value === undefined) return "";
+    return String(value).trim();
+  };
+
   const applyFilterChange = (filterLabel: string, newValue: string) => {
+    const normalizedValue = normalizeFilterValue(newValue);
     const filter = filters.find((f) => f.label === filterLabel);
+    
+    // Call filter's onChange if provided
     if (filter?.onChange) {
-      filter.onChange(newValue);
+      filter.onChange(normalizedValue);
     }
 
-    onFilterChange(filterLabel, newValue);
+    // Call parent's onFilterChange
+    onFilterChange(filterLabel, normalizedValue);
   };
 
   const handleFilterSelect = (filterLabel: string, newValue: string) => {
-    setPendingFilterValues((prev) => ({
-      ...prev,
-      [filterLabel]: newValue,
-    }));
+    const normalizedValue = normalizeFilterValue(newValue);
+    
+    setPendingFilterValues((prev) => {
+      const updated = {
+        ...prev,
+        [filterLabel]: normalizedValue,
+      };
+      
+      // If clearing a filter, also clear dependent filters
+      if (normalizedValue === "") {
+        filters.forEach((filter) => {
+          if (filter.dependsOn?.filterLabel === filterLabel) {
+            updated[filter.label] = "";
+          }
+        });
+      }
+      
+      return updated;
+    });
 
-    if (!(isMobile && isDialogOpen) && !(isTablet && isPopoverOpen)) {
-      applyFilterChange(filterLabel, newValue);
+    // Always apply filter change, even when clearing
+    // This ensures the parent component gets notified and updates config.filters[].value
+    if (!(isMobile && isDialogOpen) && !isPopoverOpen) {
+      applyFilterChange(filterLabel, normalizedValue);
+      
+      // Also clear dependent filters immediately in desktop mode
+      if (normalizedValue === "") {
+        filters.forEach((filter) => {
+          if (filter.dependsOn?.filterLabel === filterLabel) {
+            applyFilterChange(filter.label, "");
+          }
+        });
+      }
     }
 
     setOpenDropdowns((prev) => ({
@@ -220,8 +271,8 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
     filters.forEach((filter) => {
       const pendingValue = pendingFilterValues[filter.label];
       const currentValue = filterValues[filter.label];
-      const normalizedPending = pendingValue ?? "";
-      const normalizedCurrent = currentValue ?? "";
+      const normalizedPending = normalizeFilterValue(pendingValue);
+      const normalizedCurrent = normalizeFilterValue(currentValue);
 
       if (normalizedPending !== normalizedCurrent) {
         applyFilterChange(filter.label, normalizedPending);
@@ -229,9 +280,39 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
     });
   };
 
-  const handleCancelFilters = () => {
+  const handleResetFilters = () => {
+    // Clear all filters
+    const clearedValues: Record<string, string> = {};
+    filters.forEach((filter) => {
+      clearedValues[filter.label] = "";
+    });
+    
+    // Update pending values first
+    setPendingFilterValues(clearedValues);
+    
+    // Apply cleared values - this triggers onFilterChange for each filter
+    // Do this BEFORE closing modals to ensure changes are applied
+    filters.forEach((filter) => {
+      applyFilterChange(filter.label, "");
+    });
+    
+    // Close modals after applying changes
     setIsPopoverOpen(false);
     setIsDialogOpen(false);
+    setOpenDropdowns({});
+    
+    // Clear filter options and search terms
+    if (onFilterOptionsUpdate) {
+      filters.forEach((filter) => {
+        onFilterOptionsUpdate(filter.label, []);
+      });
+    }
+    setFilterSearchTerms({});
+    setFilterPagination({});
+  };
+
+  const handleCancelFilters = () => {
+    // Reset pending changes when modal closes without applying
     setPendingFilterValues({ ...filterValues });
     setOpenDropdowns({});
   };
@@ -461,8 +542,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
 
     // Only manage body overflow if we're NOT in mobile dialog or tablet popover
     // Dialog and Popover components already handle body scroll prevention
-    const isInsideModal =
-      (isMobile && isDialogOpen) || (isTablet && isPopoverOpen);
+    const isInsideModal = (isMobile && isDialogOpen) || isPopoverOpen;
 
     if (isAnyDropdownOpen && !isInsideModal) {
       // Prevent body scroll only when not inside a modal
@@ -474,7 +554,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
         document.body.style.overflow = originalStyle;
       };
     }
-  }, [openDropdowns, isMobile, isDialogOpen, isTablet, isPopoverOpen]);
+  }, [openDropdowns, isMobile, isDialogOpen, isPopoverOpen]);
 
   // Close dropdowns when clicking outside
   useEffect(() => {
@@ -532,7 +612,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
   };
 
   const currentFilterValues =
-    (isMobile && isDialogOpen) || (isTablet && isPopoverOpen)
+    (isMobile && isDialogOpen) || isPopoverOpen
       ? pendingFilterValues
       : filterValues;
 
@@ -550,35 +630,47 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
         return (
           <div
             key={index}
-            className={`flex  gap-2 min-w-0 flex-shrink-0 ${isMobile || isTablet ? "flex-col items-start" : "items-center"}`}
+            className={`flex  gap-2 min-w-0 flex-shrink-0 flex-col items-start`}
           >
             {filter.type === "date" ? (
               <>
-                {!isMobile && !isTablet ? null : (
-                  <span
-                    className={`text-sm flex-shrink-0 ${isDisabled ? "text-muted-foreground/60" : "text-text"}`}
-                  >
-                    {filter.label}:
-                  </span>
-                )}
+                <span
+                  className={`text-sm flex-shrink-0 ${isDisabled ? "text-muted-foreground/60" : "text-text"}`}
+                >
+                  {t(filter.label)}:
+                </span>
                 <div
                   onMouseDown={(e) => e.stopPropagation()}
                   onClick={(e) => e.stopPropagation()}
                   onMouseUp={(e) => e.stopPropagation()}
                 >
                   <DateRangePicker
-                    className={isMobile || isTablet ? "w-full" : "w-[440px]"}
+                    className={isMobile ? "w-full" : "w-[440px]"}
                     initialDateFrom={
-                      currentFilterValues[filter.label] &&
-                      currentFilterValues[filter.label].length > 0
-                        ? currentFilterValues[filter.label][0]
-                        : undefined
+                      (() => {
+                        const dateValue = currentFilterValues[filter.label];
+                        if (dateValue && typeof dateValue === "string") {
+                          // Split the comma-separated date string (format: "YYYY-MM-DD,YYYY-MM-DD")
+                          const dateParts = dateValue.split(",");
+                          if (dateParts.length === 2 && dateParts[0] && dateParts[0].trim() !== "") {
+                            return dateParts[0].trim();
+                          }
+                        }
+                        return undefined;
+                      })()
                     }
                     initialDateTo={
-                      currentFilterValues[filter.label] &&
-                      currentFilterValues[filter.label].length > 0
-                        ? currentFilterValues[filter.label][1]
-                        : undefined
+                      (() => {
+                        const dateValue = currentFilterValues[filter.label];
+                        if (dateValue && typeof dateValue === "string") {
+                          // Split the comma-separated date string (format: "YYYY-MM-DD,YYYY-MM-DD")
+                          const dateParts = dateValue.split(",");
+                          if (dateParts.length === 2 && dateParts[1] && dateParts[1].trim() !== "") {
+                            return dateParts[1].trim();
+                          }
+                        }
+                        return undefined;
+                      })()
                     }
                     showCompare={false}
                     showDateInput={false}
@@ -586,7 +678,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                     requireBothDates={true}
                     showClearButton={true}
                     onUpdate={(values) => {
-                      //check if any value is  invalid date
+                      // Validate dates before applying
                       if (values.range.from && values.range.to) {
                         if (
                           isValid(values.range.from) &&
@@ -595,13 +687,23 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                           const stringArray = convertDateRangeToStringArray(
                             values.range
                           );
-                          if (stringArray) {
+                          // Validate the formatted string array
+                          if (
+                            stringArray &&
+                            stringArray[0] &&
+                            stringArray[1] &&
+                            stringArray[0] !== "" &&
+                            stringArray[1] !== ""
+                          ) {
                             handleFilterSelect(
                               filter.label,
-                              stringArray.join(",") as string
+                              stringArray.join(",")
                             );
                           }
                         }
+                      } else {
+                        // Clear filter if dates are invalid or missing
+                        handleFilterSelect(filter.label, "");
                       }
                     }}
                   />
@@ -612,7 +714,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                 <span
                   className={`text-sm flex-shrink-0 ${isDisabled ? "text-muted-foreground/60" : "text-text"}`}
                 >
-                  {filter.label}:
+                  {t(filter.label)}:
                 </span>
                 <div
                   className="relative overflow-visible min-w-0 flex-shrink-0 w-full"
@@ -623,7 +725,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                   {/* Show skeleton loader if filter is loading */}
                   {isFilterLoading ? (
                     <div
-                      className={`flex items-center gap-2 px-3 py-1.5 bg-muted rounded-lg ${isMobile || isTablet ? "min-w-full" : "min-w-[160px] max-w-[250px]"}`}
+                      className={`flex items-center gap-2 px-3 py-1.5 bg-muted rounded-lg min-w-full`}
                     >
                       <div className="h-4 w-20 bg-muted/60 rounded animate-pulse flex-shrink-0" />
                       <div className="w-4 h-4 bg-muted/60 rounded animate-pulse flex-shrink-0" />
@@ -633,7 +735,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                       variant="outline"
                       onClick={() => toggleDropdown(filter.label)}
                       disabled={isDisabled}
-                      className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm ${isMobile || isTablet ? "min-w-full" : "min-w-[160px] max-w-[250px]"} justify-between transition-colors ${
+                      className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm  min-w-full justify-between transition-colors ${
                         isDisabled
                           ? " bg-transparent text-muted-foreground cursor-not-allowed"
                           : "bg-transparent text-text cursor-pointer hover:bg-muted/80"
@@ -641,43 +743,86 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                     >
                       <span className="truncate min-w-0 flex-1">
                         {isDisabled
-                          ? "Select Customer PO first"
-                          : currentFilterValues[filter.label] || filter.value}
+                          ? t("Select Customer PO first")
+                          : (() => {
+                              // Use currentFilterValues as source of truth for display
+                              // filter.value prop might be stale after clearing, so we prioritize currentFilterValues
+                              const currentValue = currentFilterValues[filter.label];
+                              
+                              // Check if currentFilterValues has this filter (even if empty string)
+                              // This ensures cleared filters show empty, not stale filter.value
+                              if (currentValue !== undefined && currentValue !== null) {
+                                const normalized = normalizeFilterValue(currentValue);
+                                // Return translated value, or empty string if normalized is empty
+                                // Don't fallback to filter.value when we have an empty currentValue
+                                return normalized ? t(normalized) : "";
+                              }
+                              
+                              // Only fallback to filter.value if currentFilterValues doesn't have this key at all
+                              // This handles initial render before currentFilterValues is populated
+                              const fallbackValue = normalizeFilterValue(filter.value);
+                              return fallbackValue ? t(fallbackValue) : "";
+                            })()}
                       </span>
                       <div className="flex items-center gap-1">
                         {/* Clear icon when there's a selected value */}
-                        {(currentFilterValues[filter.label] || filter.value) &&
-                          !filter.dependsOn?.filterLabel && (
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                // Clear this specific filter - this will trigger the same logic as onFilterChange
-                                // The empty string value will cause the component to re-run queries without this filter
-                                handleFilterSelect(filter.label, "");
-                              }}
-                              className="p-0.5 hover:bg-muted/60 rounded transition-colors"
-                              title="Clear filter (will refresh data without this filter)"
-                            >
-                              <X className="w-3 h-3 text-muted-foreground hover:text-foreground" />
-                            </button>
-                          )}
+                        {/* Use currentFilterValues as source of truth, fallback to filter.value only for initial display */}
+                        {(() => {
+                          // Check the actual current value (from state, not prop)
+                          // filter.value prop might be stale, so we prioritize currentFilterValues
+                          const currentValue = normalizeFilterValue(
+                            currentFilterValues[filter.label]
+                          );
+                          // Only show clear button if there's actually a value in currentFilterValues
+                          // Don't rely on filter.value prop as it might be stale
+                          const hasValue = currentValue !== "";
+                          return (
+                            hasValue &&
+                            !filter.dependsOn?.filterLabel && (
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  // Clear this specific filter - this will trigger the same logic as onFilterChange
+                                  // The empty string value will cause the component to re-run queries without this filter
+                                  handleFilterSelect(filter.label, "");
+                                }}
+                                className="p-0.5 hover:bg-muted/60 rounded transition-colors"
+                                title={t(
+                                  "Clear filter (will refresh data without this filter)"
+                                )}
+                              >
+                                <X className="w-3 h-3 text-muted-foreground hover:text-foreground" />
+                              </button>
+                            )
+                          );
+                        })()}
                         {/* Clear icon for dependent filters - only show when parent filter is selected */}
-                        {(currentFilterValues[filter.label] || filter.value) &&
-                          filter.dependsOn?.filterLabel &&
-                          currentFilterValues[filter.dependsOn.filterLabel] && (
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                // Clear this specific filter - this will trigger the same logic as onFilterChange
-                                // The empty string value will cause the component to re-run queries without this filter
-                                handleFilterSelect(filter.label, "");
-                              }}
-                              className="p-0.5 hover:bg-muted/60 rounded transition-colors"
-                              title="Clear filter (will refresh data without this filter)"
-                            >
-                              <X className="w-3 h-3 text-muted-foreground hover:text-foreground" />
-                            </button>
-                          )}
+                        {(() => {
+                          const currentValue = normalizeFilterValue(
+                            currentFilterValues[filter.label]
+                          );
+                          const hasValue = currentValue !== "";
+                          return (
+                            hasValue &&
+                            filter.dependsOn?.filterLabel &&
+                            currentFilterValues[filter.dependsOn.filterLabel] && (
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  // Clear this specific filter - this will trigger the same logic as onFilterChange
+                                  // The empty string value will cause the component to re-run queries without this filter
+                                  handleFilterSelect(filter.label, "");
+                                }}
+                                className="p-0.5 hover:bg-muted/60 rounded transition-colors"
+                                title={t(
+                                  "Clear filter (will refresh data without this filter)"
+                                )}
+                              >
+                                <X className="w-3 h-3 text-muted-foreground hover:text-foreground" />
+                              </button>
+                            )
+                          );
+                        })()}
                         {openDropdowns[filter.label] ? (
                           <ChevronDown className="w-4 h-4 text-muted-foreground flex-shrink-0" />
                         ) : (
@@ -692,8 +837,8 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                     <div
                       className={
                         renderInPortal
-                          ? `dropdown-menu fixed bg-background border border-border rounded-lg shadow-lg z-[99999] ${isMobile || isTablet ? "max-h-[180px] overflow-y-auto" : "max-h-60"}  overflow-y-auto`
-                          : `dropdown-menu absolute bg-background border border-border rounded-lg shadow-lg z-[99999] min-w-[250px] max-w-[350px] ${isMobile || isTablet ? "max-h-[180px]" : "max-h-60"} overflow-y-auto`
+                          ? `dropdown-menu fixed bg-background border border-border rounded-lg shadow-lg z-[99999] max-h-[180px]   overflow-y-auto`
+                          : `dropdown-menu absolute bg-background border border-border rounded-lg shadow-lg z-[99999] min-w-[250px] max-w-[350px] max-h-[180px] overflow-y-auto`
                       }
                       style={
                         renderInPortal
@@ -720,7 +865,11 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                         <div className="relative">
                           <input
                             type="text"
-                            placeholder={`Search ${filter.label.toLowerCase()}...`}
+                            placeholder={
+                              t(`Search`) +
+                              " " +
+                              t(`${filter.label.toLowerCase()}...`)
+                            }
                             value={filterSearchTerms[filter.label] || ""}
                             onChange={(e) =>
                               handleFilterSearch(filter.label, e.target.value)
@@ -776,7 +925,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                         {filterSearchLoading[filter.label] ? (
                           <div className="flex items-center gap-2">
                             <div className="w-3 h-3 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
-                            Searching...
+                            {t("Searching")} {"..."}
                           </div>
                         ) : (
                           <>
@@ -785,8 +934,8 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                             {filterSearchTerms[filter.label] && (
                               <span>
                                 {" "}
-                                for &quot;
-                                {filterSearchTerms[filter.label]}&quot;
+                                {t("for")} &quot;
+                                {t(filterSearchTerms[filter.label])}&quot;
                               </span>
                             )}
                           </>
@@ -810,7 +959,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                                     : ""
                                 }`}
                               >
-                                {option.label}
+                                {t(option.label)}
                               </button>
                             )
                           )}
@@ -819,7 +968,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                           {filterPagination[filter.label]?.loading && (
                             <div className="flex items-center justify-center px-3 py-2 text-sm text-muted-foreground">
                               <div className="w-4 h-4 border-2 border-border border-t-transparent rounded-full animate-spin mr-2"></div>
-                              Loading more...
+                              {t("Loading more")} {"..."}
                             </div>
                           )}
 
@@ -832,7 +981,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                                 }
                                 className="w-full text-left px-3 py-2 text-sm text-blue-600 hover:bg-blue-50 transition-colors border-t border-border"
                               >
-                                Load more options...
+                                {t("Load more options")} {"..."}
                               </button>
                             )}
 
@@ -846,7 +995,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                         </>
                       ) : (
                         <div className="px-3 py-2 text-sm text-text">
-                          No options available
+                          {t("No options available")}
                         </div>
                       )}
                     </div>
@@ -858,10 +1007,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
         );
       });
 
-  const baseFilterPanelClass =
-    isMobile || isTablet
-      ? "filter-panel flex flex-col gap-3 w-full"
-      : "filter-panel flex items-center gap-2 min-w-[600px] max-w-full overflow-visible";
+  const baseFilterPanelClass = "filter-panel flex flex-col gap-3 w-full";
 
   // Mobile: Bottom drawer dialog
   if (isMobile) {
@@ -869,7 +1015,13 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
       <div className={className} style={style}>
         <BottomDrawerDialog
           open={isDialogOpen}
-          onOpenChange={setIsDialogOpen}
+          onOpenChange={(open) => {
+            setIsDialogOpen(open);
+            if (!open) {
+              // Reset pending changes when dialog closes without applying
+              handleCancelFilters();
+            }
+          }}
           trigger={
             <Button
               type="button"
@@ -879,24 +1031,25 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
               <Filter className="h-4 w-4" />
             </Button>
           }
-          title="Filters"
+          title={t("Filters")}
           footer={
-            <>
+            <div className="flex flex-col gap-2 w-full">
               <Button
                 type="button"
                 className="w-full"
                 onClick={handleConfirmFilters}
               >
-                Show Results
+                {t("Show Results")}
               </Button>
               <Button
                 type="button"
-                variant="outline"
-                onClick={handleCancelFilters}
+                variant="ghost"
+                onClick={handleResetFilters}
+                className="w-full underline underline-offset-1"
               >
-                Reset
+                {t("Reset")}
               </Button>
-            </>
+            </div>
           }
         >
           <div className={baseFilterPanelClass}>{renderedFilters}</div>
@@ -905,68 +1058,66 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
     );
   }
 
-  // Tablet: Popover
-  if (isTablet || (isOpen && !isMobile)) {
-    return (
-      <div className={className} style={style}>
-        <Popover open={isPopoverOpen} onOpenChange={setIsPopoverOpen}>
-          <PopoverTrigger asChild>
-            <Button
-              type="button"
-              variant="outline"
-              className="flex w-full items-center justify-between gap-2"
-            >
-              <Filter className="h-4 w-4" />
-              <span className="flex items-center gap-2">Filters</span>
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-[min(90vw,360px)] p-0">
-            <div className="flex max-h-[70vh] flex-col">
-              <div className="flex-1 overflow-y-auto p-4">
-                <div className="flex justify-between">
-                  <span className=" font-semibold mb-[18px] text-text">
-                    Filters
-                  </span>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => setIsPopoverOpen(false)}
-                  >
-                    <X className="h-4 w-4" />
-                  </Button>
-                </div>
-                <div className={baseFilterPanelClass}>{renderedFilters}</div>
-                <div className="flex gap-2   mt-5">
-                  <Button
-                    type="button"
-                    className="w-full"
-                    onClick={handleConfirmFilters}
-                  >
-                    Show Results
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    onClick={handleCancelFilters}
-                    className="underline underline-offset-1"
-                  >
-                    Reset
-                  </Button>
-                </div>
+  // Default/Tablet/Desktop: Popover (tablet view is now default)
+  return (
+    <div className={className} style={style}>
+      <Popover
+        open={isPopoverOpen}
+        onOpenChange={(open) => {
+          setIsPopoverOpen(open);
+          if (!open) {
+            // Reset pending changes when popover closes without applying
+            handleCancelFilters();
+          }
+        }}
+      >
+        <PopoverTrigger asChild>
+          <Button
+            type="button"
+            variant="outline"
+            className="flex w-full items-center justify-between gap-2"
+          >
+            <Filter className="h-4 w-4" />
+            <span className="flex items-center gap-2">{t("Filters")}</span>
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent className="w-[min(90vw,360px)] p-0">
+          <div className="flex max-h-[70vh] flex-col">
+            <div className="flex-1 overflow-y-auto p-4">
+              <div className="flex justify-between">
+                <span className=" font-semibold mb-[18px] text-text">
+                  {t("Filters")}
+                </span>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setIsPopoverOpen(false)}
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
+              <div className={baseFilterPanelClass}>{renderedFilters}</div>
+              <div className="flex gap-2   mt-5">
+                <Button
+                  type="button"
+                  className="w-full"
+                  onClick={handleConfirmFilters}
+                >
+                  {t("Show Results")}
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={handleResetFilters}
+                  className="underline underline-offset-1"
+                >
+                  {t("Reset")}
+                </Button>
               </div>
             </div>
-          </PopoverContent>
-        </Popover>
-      </div>
-    );
-  }
-
-  return (
-    <div
-      className={`${baseFilterPanelClass}${className ? ` ${className}` : ""}`}
-      style={style}
-    >
-      {renderedFilters}
+          </div>
+        </PopoverContent>
+      </Popover>
     </div>
   );
 };

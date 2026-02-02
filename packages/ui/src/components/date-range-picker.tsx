@@ -27,6 +27,7 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "../hooks/use-toast";
+import { useTranslation } from "react-i18next";
 
 export interface DateRangePickerProps {
   /** Click handler for applying the updates from DateRangePicker. */
@@ -125,6 +126,7 @@ export const DateRangePicker: FC<DateRangePickerProps> = ({
   requireBothDates = true,
   showClearButton = false,
 }): React.JSX.Element => {
+  const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
 
   const [range, setRange] = useState<DateRange>({
@@ -365,7 +367,7 @@ export const DateRangePicker: FC<DateRangePickerProps> = ({
         if (!open && (!range.from || !range.to)) {
           toast({
             title: "Error",
-            description: "Please select a date range",
+            description: t("Please select a date range"),
             variant: "destructive",
           });
           return; // Prevent closing if range is incomplete
@@ -376,15 +378,15 @@ export const DateRangePicker: FC<DateRangePickerProps> = ({
       <PopoverTrigger asChild>
         <Button
           variant="outline"
-          className={`border-gray-secondary rounded-[6px] bg-transparent md:text-muted-foreground ${range.from && range.to ? "lg:w-[185px]" : "lg:w-[210px]"} md:w-[326px] `}
+          className={`border-gray-secondary rounded-[6px] bg-transparent md:text-muted-foreground  md:w-[326px] `}
         >
           <div>
             <CalendarIcon className="!w-4 !h-4 text-text" />
           </div>
-          <div className="lg:text-right md:text-left flex-1">
+          <div className=" md:text-left flex-1">
             <div className="">
-              <div className="text-sm">{`${range.from ? formatDate(range.from, locale) : "Start Date"} - ${
-                range.to != null ? formatDate(range.to, locale) : "End Date"
+              <div className="text-sm">{`${range.from ? formatDate(range.from, locale) : t("Start Date")} - ${
+                range.to != null ? formatDate(range.to, locale) : t("End Date")
               }`}</div>
             </div>
             {rangeCompare != null && (
@@ -393,7 +395,7 @@ export const DateRangePicker: FC<DateRangePickerProps> = ({
                   vs.{" "}
                   {rangeCompare.from
                     ? formatDate(rangeCompare.from, locale)
-                    : "Start Date"}
+                    : t("Start Date")}
                   {rangeCompare.to != null
                     ? ` - ${formatDate(rangeCompare.to, locale)}`
                     : ""}
@@ -466,7 +468,7 @@ export const DateRangePicker: FC<DateRangePickerProps> = ({
                       }}
                       id="compare-mode"
                     />
-                    <Label htmlFor="compare-mode">Compare</Label>
+                    <Label htmlFor="compare-mode">{t("Compare")}</Label>
                   </div>
                 )}
                 {showDateInput && (
@@ -554,12 +556,12 @@ export const DateRangePicker: FC<DateRangePickerProps> = ({
                   }}
                 >
                   <SelectTrigger className="w-[185px] mx-auto mb-2">
-                    <SelectValue placeholder="Select..." />
-                  </SelectTrigger>
+                    <SelectValue placeholder={t("Select")} />
+                  </SelectTrigger>{" "}
                   <SelectContent>
                     {PRESETS.map((preset) => (
                       <SelectItem key={preset.name} value={preset.name}>
-                        {preset.label}
+                        {t(preset.label)}
                       </SelectItem>
                     ))}
                   </SelectContent>

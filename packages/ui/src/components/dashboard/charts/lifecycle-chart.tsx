@@ -31,6 +31,7 @@ import { InfoIcon } from "@workspace/ui/components/dashboard/info-icon";
 //   transformAnomalyToAlert,
 // } from "@/utilities/transform-root-cause-data";
 import { useDashboardStore } from "@workspace/ui/context/dashboard-context";
+import { useTranslation } from "react-i18next";
 
 // Generic card data structure that matches the data morphing layer output
 // import { alertStageOptions } from "@/hooks/use-alert-management";
@@ -560,6 +561,7 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
   className,
   style,
 }) => {
+  const { t } = useTranslation();
   const { setLifecycleAnomaliesAccordionOpen } = useDashboardStore();
 
   const [filterValues, setFilterValues] = useState<Record<string, string>>(
@@ -646,7 +648,7 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
                   return icon;
                 })()}
                 <span className="truncate block overflow-hidden text-ellipsis whitespace-nowrap">
-                  {config.title}
+                  {t(config.title)}
                 </span>
                 <InfoIcon infoTag={config.infoTag} />
               </h2>
@@ -655,7 +657,7 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
               <p className="text-sm text-text truncate overflow-hidden text-ellipsis whitespace-nowrap">
                 {config.subtitle.replace(
                   "{{lotNumber}}",
-                  filterValues["Lot Number"] || "(No Lot Selected)"
+                  filterValues["Lot Number"] || t("(No Lot Selected)")
                 )}
               </p>
             )}

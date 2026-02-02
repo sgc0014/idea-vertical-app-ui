@@ -12,6 +12,7 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "../../input-group";
+import { useTranslation } from "react-i18next";
 
 export interface ColumnFilterConfig {
   key: string;
@@ -89,6 +90,7 @@ export const ColumnFilter: React.FC<ColumnFilterProps> = ({
   className,
   SortableContent,
 }) => {
+  const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [filterOptions, setFilterOptions] = useState<
@@ -542,7 +544,7 @@ export const ColumnFilter: React.FC<ColumnFilterProps> = ({
           {isLoading && filterOptions.length === 0 ? (
             <div className="flex items-center justify-center p-3 text-xs text-muted-foreground">
               <div className="w-4 h-4 border-2 border-border border-t-transparent rounded-full animate-spin mr-2"></div>
-              Loading...
+              {t("Loading")}
             </div>
           ) : filterOptions.length > 0 ? (
             <>
@@ -556,7 +558,7 @@ export const ColumnFilter: React.FC<ColumnFilterProps> = ({
                       onClick={handleSelectAll}
                       className="text-primary lg:text-xs md:text-sm"
                     >
-                      Select All
+                      {t("Select All")}
                     </Button>
                     <Button
                       variant="ghost"
@@ -564,7 +566,7 @@ export const ColumnFilter: React.FC<ColumnFilterProps> = ({
                       onClick={handleClearAll}
                       className="underline lg:text-xs md:text-sm"
                     >
-                      Clear All
+                      {t("Clear All")}
                     </Button>
                   </div>
                 </div>
@@ -580,7 +582,7 @@ export const ColumnFilter: React.FC<ColumnFilterProps> = ({
                       onClick={handleClearAll}
                       className="underline lg:text-xs md:text-sm"
                     >
-                      Clear All
+                      {t("Clear All")}
                     </Button>
                   </div>
                 </div>
@@ -604,7 +606,7 @@ export const ColumnFilter: React.FC<ColumnFilterProps> = ({
                       checked={isSelected}
                       onCheckedChange={() => handleFilterSelect(option.value)}
                     />
-                    {option.label}
+                    {t(option.label)}
                   </div>
                 );
               })}
@@ -613,13 +615,13 @@ export const ColumnFilter: React.FC<ColumnFilterProps> = ({
               {pagination.loading && (
                 <div className="flex items-center justify-center px-3 py-2 text-xs text-muted-foreground">
                   <div className="w-3 h-3 border-2 border-border border-t-transparent rounded-full animate-spin mr-2"></div>
-                  Loading more...
+                  {t("Loading more")}
                 </div>
               )}
             </>
           ) : (
             <div className="px-3 py-2 text-xs text-muted-foreground">
-              No options available
+              {t("No options available")}
             </div>
           )}
         </div>
@@ -638,7 +640,7 @@ export const ColumnFilter: React.FC<ColumnFilterProps> = ({
             size="sm"
             className="lg:text-xs md:text-sm px-3 py-1 w-full"
           >
-            Show Results
+            {t("Show Results")}
           </Button>
           <Button
             onClick={handleResetDateFilter}
@@ -646,7 +648,7 @@ export const ColumnFilter: React.FC<ColumnFilterProps> = ({
             size="sm"
             className="lg:text-xs md:text-sm px-3 py-1"
           >
-            Reset
+            {t("Reset")}
           </Button>
         </div>
       );
@@ -692,7 +694,7 @@ export const ColumnFilter: React.FC<ColumnFilterProps> = ({
           open={isOpen}
           onOpenChange={setIsOpen}
           trigger={triggerButton}
-          title={`Filter ${column.title}`}
+          title={`${t("Filter")} ${column.title}`}
           disableDismiss
           footer={renderFooter()}
           contentClassName="p-0"
@@ -705,7 +707,7 @@ export const ColumnFilter: React.FC<ColumnFilterProps> = ({
             pagination.total > 0 && (
               <div className="px-3 py-2 text-xs text-muted-foreground border-t border-border bg-muted/20">
                 <span>
-                  Showing {filterOptions.length} of {pagination.total} options
+                  {t("Showing")} {filterOptions.length} {t("of")} {pagination.total} {t("options")}
                 </span>
               </div>
             )}
@@ -743,7 +745,7 @@ export const ColumnFilter: React.FC<ColumnFilterProps> = ({
             pagination.total > 0 && (
               <div className="px-3 py-2 text-xs text-muted-foreground border-t border-border bg-muted/20">
                 <span>
-                  Showing {filterOptions.length} of {pagination.total} options
+                  {t("Showing")} {filterOptions.length} {t("of")} {pagination.total} {t("options")}
                 </span>
               </div>
             )}
