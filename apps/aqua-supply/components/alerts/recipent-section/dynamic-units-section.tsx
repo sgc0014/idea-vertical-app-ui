@@ -10,6 +10,7 @@ import { useDynamicUnits } from "@/hooks/use-dynamic-units";
 import { cn } from "@workspace/ui/lib/utils";
 import { displayRecipients, splitAlertId } from "@/utilities/alert-utils";
 import { Plus, X } from "lucide-react";
+import { useTranslation } from "@workspace/ui/hooks/use-translation";
 
 interface DynamicUnitsSectionProps {
   section: any;
@@ -43,6 +44,7 @@ export function DynamicUnitsSection({
   isSaving,
   savingSection,
 }: DynamicUnitsSectionProps) {
+  const { t } = useTranslation();
   const { dynamicUnits, isLoading, error } = useDynamicUnits(
     section.dynamicUnitsConfig
   );
@@ -55,7 +57,7 @@ export function DynamicUnitsSection({
     >
       <AccordionTrigger className="hover:no-underline">
         <div className="flex items-center space-x-3">
-          <h3 className="text-base font-semibold text-text">{section.title}</h3>
+          <h3 className="text-base font-semibold text-text">{t(section.title)}</h3>
         </div>
       </AccordionTrigger>
 
@@ -83,20 +85,20 @@ export function DynamicUnitsSection({
                 className="bg-background-second rounded-lg border border-border px-4 py-3"
               >
                 <h4 className="text-sm text-text mb-4 font-medium">
-                  {stage.stage}
+                  {t(stage.stage)}
                 </h4>
 
                 <div className="space-y-6">
                   {isLoading ? (
                     <div className="flex items-center justify-center py-4">
                       <div className="text-sm text-gray-500">
-                        Loading dynamic units...
+                        {t("Loading dynamic units")}
                       </div>
                     </div>
                   ) : error ? (
                     <div className="flex items-center justify-center py-4">
                       <div className="text-sm text-red-500">
-                        Failed to load dynamic units
+                        {t("Failed to load dynamic units")}
                       </div>
                     </div>
                   ) : (
@@ -122,7 +124,7 @@ export function DynamicUnitsSection({
                               />
                             </div>
                             <h5 className="text-sm font-medium text-text">
-                              {alert.label}
+                              {t(alert.label)}
                             </h5>
                           </div>
 
@@ -164,7 +166,7 @@ export function DynamicUnitsSection({
                                         onClick={() => toggleExpanded(alert.id)}
                                         className="h-auto p-0 text-xs text-primary"
                                       >
-                                        +{hiddenCount} More
+                                        +{hiddenCount} {t("More")}
                                       </Button>
                                     )}
                                     {isAlertExpanded && hiddenCount > 0 && (
@@ -173,7 +175,7 @@ export function DynamicUnitsSection({
                                         onClick={() => toggleExpanded(alert.id)}
                                         className="h-auto p-0 text-xs text-primary"
                                       >
-                                        Show Less
+                                        {t("Show Less")}
                                       </Button>
                                     )}
                                   </>
@@ -185,7 +187,7 @@ export function DynamicUnitsSection({
                           {/* Input for new recipients */}
                           <div className="flex items-start gap-2">
                             <Input
-                              placeholder={alert.input.placeholder}
+                              placeholder={t(alert.input.placeholder)}
                               value={inputValues[alert.id] || ""}
                               onChange={(e) =>
                                 handleInputChange(alert.id, e.target.value)
@@ -204,7 +206,7 @@ export function DynamicUnitsSection({
                               size="sm"
                               className="px-3"
                             >
-                              <Plus className="h-4 w-4" /> Add
+                              <Plus className="h-4 w-4" /> {t("Add")}
                             </Button>
                           </div>
                           {inputErrors[alert.id] && (
@@ -230,7 +232,7 @@ export function DynamicUnitsSection({
             className="bg-primary hover:bg-primary/90 w-full"
             size="sm"
           >
-            {isSaving && savingSection === "recipients" ? "Saving..." : "Save"}
+            {isSaving && savingSection === "recipients" ? t("Saving") : t("Save")}
           </Button>
         </div>
       </AccordionContent>

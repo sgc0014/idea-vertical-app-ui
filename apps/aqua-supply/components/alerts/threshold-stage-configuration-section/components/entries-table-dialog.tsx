@@ -31,6 +31,7 @@ import { useThresholdConfiguration } from "@/hooks/use-threshold-configuration";
 import EntriesPagination from "./entries-pagination";
 import { Input } from "@workspace/ui/components/input";
 import { debounce } from "lodash";
+import { useTranslation } from "@workspace/ui/hooks/use-translation";
 
 interface EntriesTableDialogProps {
   isOpen: boolean;
@@ -62,6 +63,7 @@ const EntriesTableDialog = memo(
     savingSection,
     hasChanges,
   }: EntriesTableDialogProps) => {
+    const { t } = useTranslation();
     const { validationErrors, updateDynamicEntry } =
       useThresholdConfiguration();
     const { stageParams, updateStageParams } = useAlert();
@@ -280,11 +282,11 @@ const EntriesTableDialog = memo(
               <div className="bg-background-second   mb-2 rounded-lg border border-border">
                 {/*Add Serch bar */}
                 <div className="flex items-center justify-between px-4 py-3">
-                  <p className="text-sm text-text font-medium">Table Entries</p>
+                  <p className="text-sm text-text font-medium">{t("Table Entries")}</p>
 
                   <div className="flex items-center gap-2 border border-border rounded-md px-2 py-1 bg-gray-50">
                     <Input
-                      placeholder="Search"
+                      placeholder={t("Search")}
                       value={localSearchValue}
                       className="border-none bg-none"
                       onChange={(e) => {
@@ -316,7 +318,7 @@ const EntriesTableDialog = memo(
                         <TableRow className="odd:bg-background even:bg-background-hover">
                           <TableCell colSpan={columns.length}>
                             <div className="text-center py-8 text-muted-foreground">
-                              No entries found for this stage.
+                              {t("No entries found for this stage.")}
                             </div>
                           </TableCell>
                         </TableRow>
@@ -378,7 +380,7 @@ const EntriesTableDialog = memo(
                 className="max-w-[120px]"
                 onClick={onClose}
               >
-                Cancel
+                {t("Cancel")}
               </Button>
               <Button
                 onClick={() => saveStageThresholds(stage.id)}
@@ -396,8 +398,8 @@ const EntriesTableDialog = memo(
                 {stageSavingStates[
                   stage.id as keyof typeof stageSavingStates
                 ] || savingSection === stage.id
-                  ? "Saving..."
-                  : `Save`}
+                  ? t("Saving") + "..."
+                  : t("Save")}
               </Button>
             </div>
           </div>

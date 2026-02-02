@@ -25,6 +25,7 @@ import {
 import { ChevronLeft, PanelRightOpen, Plus, Settings, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { InfoIcon } from "@workspace/ui/components/dashboard/info-icon";
+import { useTranslation } from "@workspace/ui/hooks/use-translation";
 
 interface AlertSettingsProps {
   className?: string;
@@ -35,6 +36,7 @@ export default function AlertSettings({
   className,
   toggleSettings,
 }: AlertSettingsProps) {
+  const { t } = useTranslation();
   const {
     alertTypeStates,
     inputValues,
@@ -342,7 +344,7 @@ export default function AlertSettings({
             <Settings className="h-5 w-5 text-gray-900" />
           </div>
           <h2 className="text-lg font-semibold text-text">
-            {alertSettingsData?.title || "Alert Settings"}
+            {t(alertSettingsData?.title || "Alert Settings")}
           </h2>
           <InfoIcon infoTag="alert-management" />
         </div>
@@ -354,7 +356,7 @@ export default function AlertSettings({
             />
           </div>
           <h2 className=" font-medium text-text">
-            {alertSettingsData?.title || "Alert Settings"}
+            {t(alertSettingsData?.title || "Alert Settings")}
           </h2>
         </div>
 
@@ -420,7 +422,7 @@ export default function AlertSettings({
               <AccordionTrigger className="hover:no-underline">
                 <div className="flex items-center space-x-3">
                   <h3 className="text-base font-semibold text-text">
-                    {section.title}
+                    {t(section.title)}
                   </h3>
                 </div>
               </AccordionTrigger>
@@ -448,11 +450,11 @@ export default function AlertSettings({
                                     className="w-4 h-4"
                                   />
                                   <h4 className="font-medium text-text text-sm">
-                                    {alertType.label}
+                                    {t(alertType.label)}
                                   </h4>
                                 </div>
                                 <p className="text-sm font-normal text-gray-500 ">
-                                  {alertType.description}
+                                  {t(alertType.description)}
                                 </p>
                               </div>
                             </div>
@@ -476,8 +478,8 @@ export default function AlertSettings({
                         size="sm"
                       >
                         {isSaving && savingSection === "alert_status"
-                          ? "Saving..."
-                          : "Save"}
+                          ? t("Saving")
+                          : t("Save")}
                       </Button>
                     </div>
                   </div>
@@ -492,7 +494,7 @@ export default function AlertSettings({
                         className="bg-background-second rounded-lg border border-border px-4 py-3"
                       >
                         <h4 className="text-sm text-text mb-4 font-medium">
-                          {stage.stage}
+                          {t(stage.stage)}
                         </h4>
 
                         <div className="space-y-6">
@@ -518,7 +520,7 @@ export default function AlertSettings({
                                     />
                                   </div>
                                   <h5 className="text-sm font-medium text-text">
-                                    {alert.label}
+                                    {t(alert.label)}
                                   </h5>
                                 </div>
 
@@ -575,7 +577,7 @@ export default function AlertSettings({
                                               className="h-6 px-2 rounded-full text-xs "
                                             >
                                               {isAlertExpanded ? (
-                                                <>Show Less</>
+                                                <>{t("Show Less")}</>
                                               ) : (
                                                 <>+{hiddenCount}</>
                                               )}
@@ -593,8 +595,8 @@ export default function AlertSettings({
                                     <Input
                                       type="tel"
                                       placeholder={
-                                        alert.input?.placeholder ||
-                                        "Enter phone number"
+                                        t(alert.input?.placeholder || "") ||
+                                        t("Enter phone number")
                                       }
                                       value={inputValues[alert.id] ?? ""}
                                       onChange={(e) => {
@@ -621,7 +623,7 @@ export default function AlertSettings({
                                       className="bg-gray-secondary hover:bg-gray-secondary/90 dark:bg-gray-100 text-sm text-text"
                                     >
                                       <Plus className="h-4 w-4 mr-1 text-text" />
-                                      {alert.actions?.[0]?.label || "Add"}
+                                      {t(alert.actions?.[0]?.label || "Add")}
                                     </Button>
                                   </div>
                                   {inputErrors[alert.id] && (
@@ -646,8 +648,8 @@ export default function AlertSettings({
                         size="sm"
                       >
                         {isSaving && savingSection === "recipients"
-                          ? "Saving..."
-                          : "Save "}
+                          ? t("Saving")
+                          : t("Save")}
                       </Button>
                     </div>
                   </div>
@@ -679,6 +681,7 @@ function MixedToggleSection({
   saveAlertStatus,
   savingSection,
 }: MixedToggleSectionProps) {
+  const { t } = useTranslation();
   const { toggleItems, isLoading, error } = useDynamicToggles(
     section.dynamicConfig
   );
@@ -691,7 +694,9 @@ function MixedToggleSection({
     >
       <AccordionTrigger className="hover:no-underline">
         <div className="flex items-center space-x-3">
-          <h3 className="text-base font-semibold text-text">{section.title}</h3>
+          <h3 className="text-base font-semibold text-text">
+            {t(section.title)}
+          </h3>
         </div>
       </AccordionTrigger>
 
@@ -718,11 +723,11 @@ function MixedToggleSection({
                             className="w-4 h-4"
                           />
                           <h4 className="font-medium text-text text-sm">
-                            {alertType.label}
+                            {t(alertType.label)}
                           </h4>
                         </div>
                         <p className="text-sm font-normal text-gray-500">
-                          {alertType.description}
+                          {t(alertType.description)}
                         </p>
                       </div>
                     </div>
@@ -743,13 +748,13 @@ function MixedToggleSection({
             {isLoading ? (
               <div className="flex items-center justify-center py-4">
                 <div className="text-sm text-gray-500">
-                  Loading dynamic toggles...
+                  {t("Loading dynamic toggles...")}
                 </div>
               </div>
             ) : error ? (
               <div className="flex items-center justify-center py-4">
                 <div className="text-sm text-red-500">
-                  Failed to load dynamic toggles
+                  {t("Failed to load dynamic toggles")}
                 </div>
               </div>
             ) : (
@@ -772,11 +777,11 @@ function MixedToggleSection({
                               className="w-4 h-4"
                             />
                             <h4 className="font-medium text-text text-sm">
-                              {alertType.label}
+                              {t(alertType.label)}
                             </h4>
                           </div>
                           <p className="text-sm font-normal text-gray-500">
-                            {alertType.description}
+                            {t(alertType.description)}
                           </p>
                         </div>
                       </div>
@@ -800,7 +805,7 @@ function MixedToggleSection({
             className="bg-primary hover:bg-primary/90 w-full"
             size="sm"
           >
-            {savingSection === "alert_status" ? "Saving..." : "Save"}
+            {savingSection === "alert_status" ? t("Saving") : t("Save")}
           </Button>
         </div>
       </AccordionContent>

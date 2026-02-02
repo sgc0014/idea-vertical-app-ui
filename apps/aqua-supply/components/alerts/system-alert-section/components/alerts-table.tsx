@@ -14,6 +14,7 @@ import {
   TableRow,
 } from "@workspace/ui/components/table";
 import { Tooltip } from "@workspace/ui/components/tooltip";
+import { useTranslation } from "@workspace/ui/hooks/use-translation";
 import {
   ArrowDown,
   ArrowLeftRight,
@@ -72,6 +73,7 @@ const RenderIcon = ({
 };
 
 const SeverityBadge = ({ severity }: { severity: string }) => {
+  const { t } = useTranslation();
   const getSeverityDisplay = (severity: string) => {
     if (severity === "critical") return "Critical";
     if (severity.includes("warning")) return "Warning";
@@ -88,7 +90,7 @@ const SeverityBadge = ({ severity }: { severity: string }) => {
             : "bg-success/10 text-success hover:bg-success/20"
       }`}
     >
-      {getSeverityDisplay(severity)}
+      {t(getSeverityDisplay(severity))}
     </Badge>
   );
 };
@@ -100,6 +102,7 @@ const TypeBadge = ({
   type: string;
   alertStageOptions: AlertStageOptionsType[];
 }) => {
+  const { t } = useTranslation();
   return (
     <Badge
       className={`text-xs capitalize px-1.5 py-0.5 border-none rounded font-medium inline-flex items-center gap-0.5 ${
@@ -121,7 +124,7 @@ const TypeBadge = ({
           }>)
         }
       />
-      {type.replace("_", " ")}
+      {t(type).replace("_", " ")}
     </Badge>
   );
 };
@@ -254,6 +257,7 @@ export default function AlertsTable({
   maxHeight = "calc(100vh - 450px)",
   onLoadMoreFilterOptions,
 }: AlertsTableProps) {
+  const { t } = useTranslation();
   const [sortField, setSortField] = useState<SortField | null>(null);
   const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
@@ -483,7 +487,7 @@ export default function AlertsTable({
                     <ColumnFilter
                       column={{
                         key: "severity",
-                        title: "Severity",
+                        title: t("Severity"),
                         filterable: true,
                         multiSelect: true,
                         filterQuery: {
@@ -507,7 +511,7 @@ export default function AlertsTable({
                       onFilterOptionsUpdate={() => {}}
                     />
                     <span className="hidden lg:block text-xs font-medium text-text uppercase tracking-wide whitespace-nowrap">
-                      Severity
+                      {t("Severity")}
                     </span>
                   </div>
                 </TableHead>
@@ -520,7 +524,7 @@ export default function AlertsTable({
                     <ColumnFilter
                       column={{
                         key: "type",
-                        title: "Type",
+                        title: t("Type"),
                         filterable: true,
                         multiSelect: true,
                         filterQuery: {
@@ -542,7 +546,7 @@ export default function AlertsTable({
                       onFilterOptionsUpdate={() => {}}
                     />
                     <span className="hidden lg:block text-xs font-medium text-text uppercase tracking-wide whitespace-nowrap">
-                      Type
+                      {t("Type")}
                     </span>
                   </div>
                 </TableHead>
@@ -555,7 +559,7 @@ export default function AlertsTable({
                     <ColumnFilter
                       column={{
                         key: "stage",
-                        title: "Stage",
+                        title: t("Stage"),
                         filterable: true,
                         multiSelect: true,
                         filterQuery: {
@@ -580,7 +584,7 @@ export default function AlertsTable({
                       onClick={() => handleSort("stage")}
                       className="flex items-center gap-0.5 text-xs font-medium text-text uppercase tracking-wide cursor-pointer hover:text-text whitespace-nowrap"
                     >
-                      <span className="hidden lg:block">Stage</span>
+                      <span className="hidden lg:block">{t("Stage")}</span>
                       {sortField === "stage" ? (
                         sortDirection === "asc" ? (
                           <ArrowUp className="h-3 w-3" />
@@ -596,7 +600,7 @@ export default function AlertsTable({
 
                 <TableHead className=" py-1 px-2 font-semibold text-foreground dark:text-text bg-gray-50 dark:bg-gray-100 ">
                   <span className="text-xs font-medium text-text uppercase tracking-wide whitespace-nowrap">
-                    Details
+                    {t("Details")}
                   </span>
                 </TableHead>
                 <TableHead className="  py-1 px-2 font-semibold text-foreground dark:text-text bg-gray-50 dark:bg-gray-100 ">
@@ -607,7 +611,7 @@ export default function AlertsTable({
                     <ColumnFilter
                       column={{
                         key: "lot",
-                        title: "Lot Number",
+                        title: t("Lot Number"),
                         filterable: true,
                         multiSelect: true,
                         filterQuery: {
@@ -629,7 +633,7 @@ export default function AlertsTable({
                       onFilterOptionsUpdate={() => {}}
                     />
                     <span className="hidden lg:block text-xs font-medium text-text uppercase tracking-wide whitespace-nowrap">
-                      Lot
+                      {t("Lot")}
                     </span>
                   </div>
                 </TableHead>
@@ -641,7 +645,7 @@ export default function AlertsTable({
                     <ColumnFilter
                       column={{
                         key: "customer_po",
-                        title: "PO",
+                        title: t("PO"),
                         filterable: true,
                         multiSelect: true,
                         filterQuery: {
@@ -663,7 +667,7 @@ export default function AlertsTable({
                       onFilterOptionsUpdate={() => {}}
                     />
                     <span className="hidden lg:block text-xs font-medium text-text uppercase tracking-wide whitespace-nowrap">
-                      PO
+                      {t("PO")}
                     </span>
                   </div>
                 </TableHead>
@@ -675,7 +679,7 @@ export default function AlertsTable({
                     <ColumnFilter
                       column={{
                         key: "product_sku",
-                        title: "SKU",
+                        title: t("SKU"),
                         filterable: true,
                         multiSelect: true,
                         filterQuery: {
@@ -697,7 +701,7 @@ export default function AlertsTable({
                       onFilterOptionsUpdate={() => {}}
                     />
                     <span className="hidden lg:block text-xs font-medium text-text uppercase tracking-wide whitespace-nowrap">
-                      SKU
+                      {t("SKU")}
                     </span>
                   </div>
                 </TableHead>
@@ -706,7 +710,7 @@ export default function AlertsTable({
                     onClick={() => handleSort("time")}
                     className="flex items-center gap-0.5 text-xs font-medium text-text uppercase tracking-wide cursor-pointer hover:text-text whitespace-nowrap"
                   >
-                    Time
+                    {t("Time")}
                     {sortField === "time" ? (
                       sortDirection === "asc" ? (
                         <ArrowUp className="h-3 w-3" />
@@ -732,7 +736,7 @@ export default function AlertsTable({
                     <ArrowLeftRight />
                   </Button>
                   <span className="text-xs font-medium text-text uppercase tracking-wide whitespace-nowrap">
-                    Actions
+                    {t("Actions")}
                   </span>
                 </TableHead>
               </TableRow>
@@ -746,7 +750,7 @@ export default function AlertsTable({
                     style={{ height: "350px", verticalAlign: "middle" }}
                   >
                     <Bell className="h-12 w-12 mx-auto mb-3 opacity-50" />
-                    <p className="text-sm">No alerts found</p>
+                    <p className="text-sm">{t("No alerts found")}</p>
                   </TableCell>
                 </TableRow>
               ) : (
@@ -775,7 +779,7 @@ export default function AlertsTable({
                           />
                         </TableCell>
                         <TableCell className="py-0.5 px-1.5 text-xs font-normal text-gray-700 dark:text-white">
-                          {alert.stage.replace("_", " ")}
+                          {t(alert.stage.replace("_", " "))}
                         </TableCell>
                         <TableCell className="py-0.5 px-1.5">
                           <div className="font-semibold text-sm text-gray-700 dark:text-white">
@@ -860,7 +864,7 @@ export default function AlertsTable({
                           </span>
                         </TableCell>
                         <TableCell className="py-0.5 px-1.5 text-xs text-muted-foreground">
-                          {alert.time}
+                          {t(alert.time)}
                         </TableCell>
                         {isActionsCollapsed ? (
                           <TableCell className="py-0.5 px-1.5 sticky right-0 z-40 bg-white dark:bg-gray-900 ">
@@ -868,8 +872,8 @@ export default function AlertsTable({
                               <Tooltip
                                 message={
                                   isExpanded
-                                    ? "Hide AI Analysis"
-                                    : "Show AI Analysis"
+                                    ? t("Hide AI Analysis")
+                                    : t("Show AI Analysis")
                                 }
                               >
                                 <Button
@@ -891,8 +895,8 @@ export default function AlertsTable({
                               <Tooltip
                                 message={
                                   isExpanded
-                                    ? "Hide AI Analysis"
-                                    : "Show AI Analysis"
+                                    ? t("Hide AI Analysis")
+                                    : t("Show AI Analysis")
                                 }
                               >
                                 <Button
@@ -903,8 +907,8 @@ export default function AlertsTable({
                                 >
                                   <Sparkles className="h-2.5 w-2.5 mr-0.5 " />
                                   {isExpanded
-                                    ? "Hide AI Analysis"
-                                    : "Show AI Analysis"}
+                                    ? t("Hide AI Analysis")
+                                    : t("Show AI Analysis")}
                                 </Button>
                               </Tooltip>
                               {actionButtons && actionButtons(alert)}

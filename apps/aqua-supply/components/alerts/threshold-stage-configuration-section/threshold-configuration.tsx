@@ -6,8 +6,10 @@ import { toast } from "@/hooks/use-toast";
 import { Switch } from "@workspace/ui/components/switch";
 import { memo, useCallback, useMemo, useState } from "react";
 import StageRenderer from "./components/stage-renderer";
+import { useTranslation } from "@workspace/ui/hooks/use-translation";
 
 function ThresholdConfiguration() {
+  const { t } = useTranslation();
   const {
     stageMain,
     isOverrideEnabled,
@@ -35,13 +37,13 @@ function ThresholdConfiguration() {
         await saveStageConfig(stageId as any);
         resetOriginalState(stageId);
         toast({
-          title: "Success",
-          description: `${stageId.charAt(0).toUpperCase() + stageId.slice(1)} threshold settings saved successfully`,
+          title: t("Success"),
+          description: `${t(stageId.charAt(0).toUpperCase() + stageId.slice(1))} threshold settings saved successfully`,
         });
       } catch (error) {
         console.error(error);
         toast({
-          title: "Error",
+          title: t("Error"),
           description: `Failed to save ${stageId} threshold settings`,
           variant: "destructive",
         });
@@ -123,13 +125,13 @@ function ThresholdConfiguration() {
         <div className="flex items-center gap-3">
           <div>
             <h2 className="text-base font-semibold text-text">
-              {stageThresholdConfig?.title}
+              {t(stageThresholdConfig?.title || "")}
             </h2>
           </div>
         </div>
         <div className="flex items-center gap-2">
           <span className="text-sm text-gray-500 font-medium">
-            {isOverrideEnabled ? "Override" : "Override"}
+            {isOverrideEnabled ? t("Override") : t("Override")}
           </span>
           <Switch
             checked={isOverrideEnabled}

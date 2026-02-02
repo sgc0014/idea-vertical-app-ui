@@ -11,9 +11,11 @@ import {
 } from "@workspace/ui/components/filter-panel";
 import { useFilterQueries } from "@workspace/ui/hooks/data-fetching/useCubeQuery";
 import { useDashboardStore } from "@workspace/ui/context/dashboard-context";
-import { Filter as FilterIcon } from "lucide-react";
+import { Filter as FilterIcon, X } from "lucide-react";
 import { useAccountDetails } from "@/hooks/data-fetching/useAccount";
 import { useRoles } from "@/hooks/data-fetching/useRoles";
+import { useTranslation } from "@workspace/ui/hooks/use-translation";
+import { Badge } from "@workspace/ui/components/badge";
 
 interface GlobalFiltersPanelProps {
   filters: FilterConfig[];
@@ -24,6 +26,7 @@ export const GlobalFiltersPanel: React.FC<GlobalFiltersPanelProps> = ({
   filters,
   roleBasedFilteringEnabled = false,
 }) => {
+  const { t } = useTranslation();
   const {
     globalFilterValues,
     setGlobalFilterValue,
@@ -198,23 +201,51 @@ export const GlobalFiltersPanel: React.FC<GlobalFiltersPanelProps> = ({
       setGlobalFilterOptions(processedFilterOptions);
 
       // Apply default filter values when options are loaded for filters that don't have values
-      Object.entries(processedFilterOptions).forEach(([filterLabel, options]) => {
-        // Only set default if filter doesn't have a value yet and options are available
-        if (
-          !globalFilterValues[filterLabel] &&
-          options &&
-          options.length > 0
-        ) {
-          // Set "All" as the default value to apply all available options
-          setGlobalFilterValue(filterLabel, "All");
+      Object.entries(processedFilterOptions).forEach(
+        ([filterLabel, options]) => {
+          // Only set default if filter doesn't have a value yet and options are available
+          if (
+            !globalFilterValues[filterLabel] &&
+            options &&
+            options.length > 0
+          ) {
+            // Set "All" as the default value to apply all available options
+            setGlobalFilterValue(filterLabel, "All");
+          }
         }
-      });
+      );
     }
-  }, [processedFilterOptions, filterOptions, setGlobalFilterOptions, globalFilterValues, setGlobalFilterValue]);
+  }, [
+    processedFilterOptions,
+    filterOptions,
+    setGlobalFilterOptions,
+    globalFilterValues,
+    setGlobalFilterValue,
+  ]);
 
   const handleFilterChange = (filterLabel: string, newValue: string) => {
     setGlobalFilterValue(filterLabel, newValue);
   };
+
+  // Calculate active filters (excluding "All" and empty values)
+  const activeFilters = React.useMemo(() => {
+    return Object.entries(globalFilterValues)
+      .filter((entry) => {
+        const value = entry[1];
+        const normalizedValue = value?.toString().trim().toLowerCase();
+        return (
+          normalizedValue &&
+          normalizedValue !== "all" &&
+          normalizedValue !== ""
+        );
+      })
+      .map(([label, value]) => ({
+        label,
+        value: value.toString(),
+      }));
+  }, [globalFilterValues]);
+
+  const activeFilterCount = activeFilters.length;
 
   const RenderFilterSection = () => {
     return (
@@ -231,8 +262,38 @@ export const GlobalFiltersPanel: React.FC<GlobalFiltersPanelProps> = ({
           className="ml-4 text-sm text-blue-600 hover:underline"
           onClick={() => clearGlobalFilters()}
         >
-          Clear all
+          {t("Clear all")}
         </button>
+      </div>
+    );
+  };
+
+  // Render active filter chips
+  const RenderActiveFilterChips = () => {
+    if (activeFilterCount === 0) return null;
+
+    return (
+      <div className="flex flex-wrap items-center gap-2 mt-2">
+        {activeFilters.map(({ label, value }) => (
+          <Badge
+            key={label}
+            variant="secondary"
+            className="flex items-center gap-1.5 px-2.5 py-1 text-xs"
+          >
+            <span className="font-medium">{label}:</span>
+            <span className="truncate max-w-[120px]">{value}</span>
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                setGlobalFilterValue(label, "All");
+              }}
+              className="ml-1 hover:bg-secondary-foreground/20 rounded-full p-0.5 transition-colors"
+              aria-label={`Remove ${label} filter`}
+            >
+              <X className="h-3 w-3" />
+            </button>
+          </Badge>
+        ))}
       </div>
     );
   };
@@ -240,19 +301,64 @@ export const GlobalFiltersPanel: React.FC<GlobalFiltersPanelProps> = ({
   return (
     <div className="w-full pt-2 pb-2 overflow-visible">
       <div className="hidden sm:flex lg:hidden overflow-visible">
-        {RenderFilterSection()}
+        <div className="w-full">
+          {RenderFilterSection()}
+          {RenderActiveFilterChips()}
+        </div>
       </div>
 
-      {/* Top-right filter toggle button (non-overlapping) */}
-      <div className="sm:hidden lg:flex w-full flex items-center justify-end mb-3">
-        <button
-          type="button"
-          aria-label="Filters"
-          className="p-2 rounded-md border border-border bg-background hover:bg-muted text-muted-foreground"
-          onClick={() => setOpen((v) => !v)}
-        >
-          <FilterIcon className="h-4 w-4" />
-        </button>
+      {/* Top-right filter toggle button with active state and badge */}
+      <div className="sm:hidden lg:flex w-full flex flex-col gap-2 mb-3">
+        <div className="flex items-baseline justify-between">
+          <div className="flex items-center gap-2 flex-1 min-w-0">
+            {activeFilterCount > 0 && (
+              <div className="flex flex-wrap items-center gap-2 flex-1">
+                <span className="text-sm text-muted-foreground">
+                  {t("Active filters")}:
+                </span>
+                {activeFilters.map(({ label, value }) => (
+                  <Badge
+                    key={label}
+                    className="flex items-center gap-1.5 px-2.5 py-1 text-xs"
+                  >
+                    <span className="font-medium">{label}:</span>
+                    <span className="truncate max-w-[120px]">{value}</span>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setGlobalFilterValue(label, "All");
+                      }}
+                      className="ml-1 hover:bg-secondary-foreground/20 rounded-full p-0.5 transition-colors"
+                      aria-label={`Remove ${label} filter`}
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </Badge>
+                ))}
+              </div>
+            )}
+          </div>
+          <button
+            type="button"
+            aria-label="Filters"
+            className={`relative p-2 rounded-md border transition-colors ${
+              activeFilterCount > 0
+                ? "border-primary bg-primary/10 hover:bg-primary/20 text-primary"
+                : "border-border bg-background hover:bg-muted text-muted-foreground"
+            }`}
+            onClick={() => setOpen((v) => !v)}
+          >
+            <FilterIcon className="h-4 w-4" />
+            {activeFilterCount > 0 && (
+              <Badge
+                variant="default"
+                className="absolute -top-1 -right-1 h-5 w-5 flex items-center justify-center p-0 text-[10px] font-bold"
+              >
+                {activeFilterCount > 9 ? "9+" : activeFilterCount}
+              </Badge>
+            )}
+          </button>
+        </div>
       </div>
 
       {/* Collapsible filter content, starts collapsed */}

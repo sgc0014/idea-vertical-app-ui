@@ -6,7 +6,7 @@ import React, {
   useRef,
   useState,
 } from "react";
-import type { Layout, Layouts } from "react-grid-layout";
+import type { Layout } from "react-grid-layout";
 import { Responsive, WidthProvider } from "react-grid-layout";
 import DrilldownDialog from "./charts/drilldown-dialog";
 import {
@@ -15,10 +15,10 @@ import {
 } from "./dynamic-chart-renderer";
 
 // Import CSS for react-grid-layout
-import { Button } from "@workspace/ui/components/button";
 import { useDashboardStore } from "@workspace/ui/context/dashboard-context";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Grid3X3, LayoutGrid } from "lucide-react";
 import "react-grid-layout/css/styles.css";
+import { useTranslation } from "@workspace/ui/hooks/use-translation";
 // Import custom dashboard grid styles
 
 const ResponsiveGridLayout = WidthProvider(Responsive);
@@ -38,6 +38,7 @@ export interface DashboardWidget {
   title: string;
   description?: string;
   infoTag?: string;
+  category?: string;
   config: DynamicChartConfig | any;
   data?: any;
   position: {
@@ -53,6 +54,10 @@ export interface DashboardWidget {
 
 export interface DashboardGridProps {
   widgets: DashboardWidget[];
+  categoryConfig: Record<
+    string,
+    { displayName: string; color: string; bgColor: string }
+  >;
   className?: string;
   onWidgetDelete?: (widgetId: string) => void;
   isEditable?: boolean;
@@ -62,19 +67,25 @@ export interface DashboardGridProps {
 
 export const DashboardGrid: React.FC<DashboardGridProps> = ({
   widgets,
+  categoryConfig,
   className,
   onWidgetDelete,
   isEditable = false,
   globalTimePeriod,
   setGlobalTimePeriod,
 }) => {
+  const { t } = useTranslation();
+
   const [selectedWidget, setSelectedWidget] = useState<string | null>(null);
   const [drilldownConfig, setDrilldownConfig] = useState<any>(null);
   const [drilldownData, setDrilldownData] = useState<any>(null);
   const [isDrilldownOpen, setIsDrilldownOpen] = useState(false);
-  const [showAllNumberWidgets, setShowAllNumberWidgets] = useState(false);
   const [isTabletOrBelow, setIsTabletOrBelow] = useState(false);
   const [isTimeFilterOpen, setIsTimeFilterOpen] = useState(false);
+  const [layoutMode, setLayoutMode] = useState<"column" | "tab">("tab");
+  const [selectedCategory, setSelectedCategory] = useState<string | "all">(
+    "all"
+  );
   const timeFilterRef = useRef<HTMLDivElement>(null);
   const {
     lifecycleAnomaliesAccordionOpen,
@@ -166,115 +177,97 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
 
   // Separate number widgets from other widgets
   const allNumberWidgets = widgets.filter((widget) => widget.type === "number");
-  const defaultNumberWidgetLimit = isTabletOrBelow ? 6 : 5;
-  const numberWidgets = showAllNumberWidgets
-    ? allNumberWidgets
-    : allNumberWidgets.slice(0, defaultNumberWidgetLimit);
   const otherWidgets = widgets.filter((widget) => widget.type !== "number");
 
-  // Create layout for number widgets (they will be in a bordered section)
-  const numberWidgetEntries = useMemo(() => {
-    if (!Array.isArray(numberWidgets) || numberWidgets.length === 0) {
+  // Group number widgets by category
+  const numberWidgetsByCategory = useMemo(() => {
+    const grouped: Record<string, typeof allNumberWidgets> = {};
+
+    allNumberWidgets.forEach((widget) => {
+      const category = widget.category || "uncategorized";
+      if (!grouped[category]) {
+        grouped[category] = [];
+      }
+      grouped[category].push(widget);
+    });
+
+    // Sort categories based on the order in categoryConfig
+    const orderedCategories = Object.keys(categoryConfig);
+    const sortedGrouped: Record<string, typeof allNumberWidgets> = {};
+
+    orderedCategories.forEach((cat) => {
+      if (grouped[cat]) {
+        sortedGrouped[cat] = grouped[cat];
+      }
+    });
+
+    // Add any uncategorized widgets at the end
+    if (grouped["uncategorized"]) {
+      sortedGrouped["uncategorized"] = grouped["uncategorized"];
+    }
+
+    return sortedGrouped;
+  }, [allNumberWidgets]);
+
+  // Filter widgets for tab-based layout
+  const filteredNumberWidgets = useMemo(() => {
+    if (layoutMode === "column") return allNumberWidgets;
+
+    if (selectedCategory === "all") {
+      return allNumberWidgets;
+    }
+
+    return numberWidgetsByCategory[selectedCategory] || [];
+  }, [layoutMode, selectedCategory, allNumberWidgets, numberWidgetsByCategory]);
+
+  // Create layout for tab-based number widgets grid
+  const tabBasedNumberLayout = useMemo(() => {
+    if (layoutMode === "column" || filteredNumberWidgets.length === 0) {
       return [];
     }
 
     const idCounts = new Map<string, number>();
-
-    return numberWidgets.map((widget, index) => {
+    const entries = filteredNumberWidgets.map((widget, index) => {
       const baseId = widget?.id ?? `number-widget-${index}`;
       const count = (idCounts.get(baseId) ?? 0) + 1;
       idCounts.set(baseId, count);
-
-      if (!widget?.id) {
-        console.warn(
-          `Number widget at index ${index} is missing an id. Using fallback id "${baseId}".`
-        );
-      } else if (count > 1) {
-        console.warn(
-          `Duplicate number widget ID found: "${widget.id}". Using unique key "${baseId}-${count}".`
-        );
-      }
-
       const uniqueId = count === 1 ? baseId : `${baseId}-${count}`;
-
       const height = Math.max(1, Math.round(widget?.position?.height || 1));
-
-      return {
-        widget,
-        uniqueId,
-        height,
-        index,
-      };
+      return { widget, uniqueId, height, index };
     });
-  }, [numberWidgets]);
 
-  const numberLayouts = useMemo(() => {
-    const layouts: Layouts = {
-      lg: [],
-      md: [],
-      sm: [],
-      xs: [],
-      xxs: [],
-    };
+    const columns = isTabletOrBelow ? 3 : 5;
+    const layout: Layout[] = [];
+    let cumulativeY = 0;
 
-    if (numberWidgetEntries.length === 0) {
-      return layouts;
+    for (let rowStart = 0; rowStart < entries.length; rowStart += columns) {
+      const rowEntries = entries.slice(rowStart, rowStart + columns);
+      const rowHeight = rowEntries.reduce(
+        (maxHeight, entry) => Math.max(maxHeight, entry.height),
+        1
+      );
+
+      rowEntries.forEach((entry, columnIndex) => {
+        layout.push({
+          i: entry.uniqueId,
+          x: columnIndex,
+          y: cumulativeY,
+          w: 1,
+          h: entry.height + 0.2,
+          static: false,
+          isDraggable: false,
+          isResizable: false,
+        });
+      });
+
+      cumulativeY += rowHeight;
     }
 
-    const breakpointColumns: Array<[keyof Layouts, number]> = [
-      ["lg", 5],
-      ["md", 4],
-      ["sm", 3],
-      ["xs", 2],
-      ["xxs", 2],
-    ];
-
-    const buildLayout = (columns: number): Layout[] => {
-      const layout: Layout[] = [];
-      let cumulativeY = 0;
-
-      for (
-        let rowStart = 0;
-        rowStart < numberWidgetEntries.length;
-        rowStart += columns
-      ) {
-        const rowEntries = numberWidgetEntries.slice(
-          rowStart,
-          rowStart + columns
-        );
-        const rowHeight = rowEntries.reduce(
-          (maxHeight, entry) => Math.max(maxHeight, entry.height),
-          1
-        );
-
-        rowEntries.forEach((entry, columnIndex) => {
-          layout.push({
-            i: entry.uniqueId,
-            x: columnIndex,
-            y: cumulativeY,
-            w: 1,
-            h: entry.height + 0.2,
-            static: false,
-            isDraggable: false,
-            isResizable: false,
-          });
-        });
-
-        cumulativeY += rowHeight;
-      }
-
-      return layout;
-    };
-
-    breakpointColumns.forEach(([breakpoint, columns]) => {
-      layouts[breakpoint] = buildLayout(columns);
-    });
-
-    return layouts;
-  }, [numberWidgetEntries]);
+    return layout;
+  }, [layoutMode, filteredNumberWidgets, isTabletOrBelow]);
 
   // Create layout for other widgets
-  const otherLayout = useMemo(() => {
+  const otherLayout = useMemo<Layout[]>(() => {
     if (!Array.isArray(otherWidgets) || otherWidgets.length === 0) {
       return [];
     }
@@ -364,7 +357,7 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
         {isEditable && (
           <div className="flex items-center justify-between mb-6">
             <div>
-              <h1 className="text-2xl font-bold text-text">Dashboard</h1>
+              <h1 className="text-2xl font-bold text-text">{t("Dashboard")}</h1>
               <p className="text-sm text-muted-foreground">
                 {Array.isArray(widgets) ? widgets.length : 0} widgets
               </p>
@@ -376,7 +369,7 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
               }}
               className="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors"
             >
-              Add Widget
+              {t("Add Widget")}
             </button>
           </div>
         )}
@@ -398,9 +391,11 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
               />
             </svg>
           </div>
-          <h3 className="text-lg font-medium text-text mb-2">No widgets yet</h3>
+          <h3 className="text-lg font-medium text-text mb-2">
+            {t("No widgets yet")}
+          </h3>
           <p className="text-sm text-muted-foreground mb-4">
-            Add your first widget to start building your dashboard
+            {t("Add your first widget to start building your dashboard")}
           </p>
           {isEditable && (
             <button
@@ -409,7 +404,7 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
               }}
               className="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors"
             >
-              Add Widget
+              {t("Add Widget")}
             </button>
           )}
         </div>
@@ -420,7 +415,8 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
   const renderWidget = (
     widget: DashboardWidget,
     index: number,
-    overrideId?: string
+    overrideId?: string,
+    category?: string
   ) => {
     // Safety check to prevent rendering issues
     if (!widget) {
@@ -431,6 +427,7 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
     const widgetId = overrideId ?? widget.id ?? `widget-${index}`;
     const widgetDataId = widget.id ?? widgetId;
     const { type, config } = widget;
+    const widgetCategory = category || widget.category;
 
     const widgetClasses = cn(
       "relative rounded-lg overflow-visible bg-background",
@@ -527,7 +524,8 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
             "w-full p-0 overflow-visible",
             type === "number" && "h-full",
             type === "data-table" && "h-full",
-            type === "lifecycle" && "h-full"
+            type === "lifecycle" && "h-full",
+            type === "number" && widgetCategory && "pb-8"
           )}
         >
           {renderChart()}
@@ -559,94 +557,253 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
         </div>
       )}
 
-      {/* Number Widgets Section with Border */}
+      {/* Number Widgets Section with Category Columns */}
       {allNumberWidgets.length > 0 && (
         <div className="w-full mb-8">
           <div className="border border-border rounded-lg md:p-6 p-2 bg-card shadow-sm">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-lg font-semibold text-foreground">
-                Key Metrics
+                {t("Key Metrics")}
               </h2>
 
-              {/* Global Time Filter */}
-              {setGlobalTimePeriod && (
-                <div className="flex items-center gap-3">
-                  <span className="text-sm text-muted-foreground font-medium hidden md:block lg:block">
-                    Time Period:
-                  </span>
-                  <div className="relative" ref={timeFilterRef}>
-                    <button
-                      onClick={() => setIsTimeFilterOpen(!isTimeFilterOpen)}
-                      className="flex items-center gap-2 px-4 py-2 bg-background border border-border rounded-lg text-sm hover:bg-muted transition-colors md:min-w-[180px] min-w-[140px] justify-between"
-                    >
-                      <span>
-                        {timePeriodOptions.find(
-                          (opt) => opt.value === globalTimePeriod
-                        )?.label || "Select period"}
-                      </span>
-                      <ChevronDown className="w-4 h-4 text-muted-foreground" />
-                    </button>
-
-                    {isTimeFilterOpen && (
-                      <div className="absolute top-full left-0 mt-1 bg-background border border-border rounded-lg shadow-lg z-50 min-w-[180px]">
-                        {timePeriodOptions.map((option) => (
-                          <button
-                            key={option.value}
-                            onClick={() => {
-                              setGlobalTimePeriod(option.value);
-                              setIsTimeFilterOpen(false);
-                            }}
-                            className={`w-full text-left px-4 py-2 text-sm hover:bg-muted transition-colors ${
-                              globalTimePeriod === option.value
-                                ? "bg-muted font-medium"
-                                : ""
-                            }`}
-                          >
-                            {option.label}
-                          </button>
-                        ))}
-                      </div>
+              <div className="flex items-center gap-3">
+                {/* Layout Toggle Button */}
+                <div className="flex items-center gap-2 border border-border rounded-lg p-1 bg-background">
+                  <button
+                    onClick={() => setLayoutMode("column")}
+                    className={cn(
+                      "flex items-center gap-2 px-3 py-1.5 rounded text-sm transition-colors",
+                      layoutMode === "column"
+                        ? "bg-primary text-white"
+                        : "text-muted-foreground hover:text-foreground"
                     )}
-                  </div>
+                    title={t("Column Layout")}
+                  >
+                    <Grid3X3 className="w-4 h-4" />
+                  </button>
+                  <button
+                    onClick={() => setLayoutMode("tab")}
+                    className={cn(
+                      "flex items-center gap-2 px-3 py-1.5 rounded text-sm transition-colors",
+                      layoutMode === "tab"
+                        ? "bg-primary text-white"
+                        : "text-muted-foreground hover:text-foreground"
+                    )}
+                    title={t("Tab Layout")}
+                  >
+                    <LayoutGrid className="w-4 h-4" />
+                  </button>
                 </div>
-              )}
+
+                {/* Global Time Filter */}
+                {setGlobalTimePeriod && (
+                  <>
+                    <div className="relative" ref={timeFilterRef}>
+                      <button
+                        onClick={() => setIsTimeFilterOpen(!isTimeFilterOpen)}
+                        className="flex items-center gap-2 px-4 py-2 bg-background border border-border rounded-lg text-sm hover:bg-muted transition-colors md:min-w-[180px] min-w-[140px] justify-between"
+                      >
+                        <span>
+                          {t(
+                            timePeriodOptions.find(
+                              (opt) => opt.value === globalTimePeriod
+                            )?.label ?? "Select period",
+                          
+                          ) || t("Select period")}
+                        </span>
+                        <ChevronDown className="w-4 h-4 text-muted-foreground" />
+                      </button>
+
+                      {isTimeFilterOpen && (
+                        <div className="absolute top-full left-0 mt-1 bg-background border border-border rounded-lg shadow-lg z-50 min-w-[180px]">
+                          {timePeriodOptions.map((option) => (
+                            <button
+                              key={option.value}
+                              onClick={() => {
+                                setGlobalTimePeriod(option.value);
+                                setIsTimeFilterOpen(false);
+                              }}
+                              className={`w-full text-left px-4 py-2 text-sm hover:bg-muted transition-colors ${
+                                globalTimePeriod === option.value
+                                  ? "bg-muted font-medium"
+                                  : ""
+                              }`}
+                            >
+                              {t(option.label)}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </>
+                )}
+              </div>
             </div>
-            <div className="w-full relative">
-              <ResponsiveGridLayout
-                className="layout"
-                layouts={numberLayouts}
-                breakpoints={{ lg: 1200, md: 992, sm: 768, xs: 576, xxs: 0 }}
-                cols={{ lg: 5, md: 4, sm: 3, xs: 2, xxs: 2 }}
-                isDraggable={false}
-                isResizable={false}
-                preventCollision={true}
-                margin={[16, 16]}
-                containerPadding={[0, 0]}
-                useCSSTransforms={true}
-                transformScale={1}
-                autoSize={true}
-                measureBeforeMount={false}
-                isBounded={true}
-                isDroppable={false}
-                style={{ position: "relative", zIndex: 1 }}
-              >
-                {numberWidgetEntries
-                  .map(({ widget, index, uniqueId }) =>
-                    renderWidget(widget, index, uniqueId)
-                  )
-                  .filter(Boolean)}
-              </ResponsiveGridLayout>
-            </div>
-            {/* Expand/Collapse Button */}
-            {allNumberWidgets.length > defaultNumberWidgetLimit && (
-              <div className="flex justify-center mt-7">
-                <Button
-                  variant={"outline"}
-                  className="rounded-full bg-white dark:bg-background-second"
-                  onClick={() => setShowAllNumberWidgets(!showAllNumberWidgets)}
-                >
-                  {showAllNumberWidgets ? <>Show Less</> : <>Show More</>}
-                </Button>
+            {/* Conditional Layout Rendering */}
+            {layoutMode === "column" ? (
+              /* Category Columns Layout */
+              <div className="w-full">
+                <div className="flex overflow-x-auto gap-4 justify-start min-w-[264px]">
+                  {Object.entries(numberWidgetsByCategory).map(
+                    ([category, categoryWidgets]) => {
+                      const config = categoryConfig[category] || {
+                        displayName: category,
+                        color: "#6b7280",
+                        bgColor: "#6b7280",
+                      };
+
+                      if (categoryWidgets.length === 0) return null;
+
+                      return (
+                        <div
+                          key={category}
+                          className="flex-1 min-w-[264px] max-w-full flex flex-col"
+                        >
+                          {/* Category Tab */}
+                          <div
+                            className="rounded-full text-center px-4 py-2 mb-4 text-white font-semibold text-sm"
+                            style={{
+                              backgroundColor: config.bgColor,
+                              color: config.color,
+                            }}
+                          >
+                            {t(config.displayName)}
+                          </div>
+
+                          {/* Widgets Column */}
+                          <div className="flex flex-col gap-4  bg-background">
+                            {categoryWidgets.map((widget, index) => {
+                              const baseId =
+                                widget?.id ?? `number-widget-${index}`;
+                              return (
+                                <div key={baseId} className="w-full">
+                                  {renderWidget(
+                                    widget,
+                                    index,
+                                    baseId,
+                                    category
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    }
+                  )}
+                </div>
+              </div>
+            ) : (
+              /* Tab-based Layout */
+              <div className="w-full">
+                {/* Category Tabs */}
+                <div className="flex flex-wrap gap-2 mb-4 pb-2 border-b border-border">
+                  <button
+                    onClick={() => setSelectedCategory("all")}
+                    className={cn(
+                      "px-4 py-2 rounded-lg text-sm font-medium transition-colors",
+                      selectedCategory === "all"
+                        ? "bg-primary text-white"
+                        : "bg-background text-muted-foreground hover:bg-muted hover:text-foreground"
+                    )}
+                  >
+                    {t("All")}
+                  </button>
+                  {Object.entries(numberWidgetsByCategory).map(
+                    ([category, categoryWidgets]) => {
+                      const config = categoryConfig[category] || {
+                        displayName: category,
+                        color: "#6b7280",
+                        bgColor: "#6b7280",
+                      };
+
+                      if (categoryWidgets.length === 0) return null;
+
+                      return (
+                        <button
+                          key={category}
+                          onClick={() => setSelectedCategory(category)}
+                          className={cn(
+                            "px-4 py-2 rounded-full text-sm font-medium transition-colors",
+                            selectedCategory === category
+                              ? "text-white"
+                              : "bg-background text-muted-foreground hover:bg-muted hover:text-foreground"
+                          )}
+                          style={{
+                            backgroundColor:
+                              selectedCategory === category
+                                ? config.bgColor
+                                : undefined,
+                            color:
+                              selectedCategory === category
+                                ? config.color
+                                : undefined,
+                          }}
+                        >
+                          {t(config.displayName)}
+                        </button>
+                      );
+                    }
+                  )}
+                </div>
+
+                {/* Grid Layout */}
+                {filteredNumberWidgets.length > 0 ? (
+                  <div className="w-full relative">
+                    <ResponsiveGridLayout
+                      className="layout"
+                      layouts={{
+                        lg: tabBasedNumberLayout,
+                        md: tabBasedNumberLayout,
+                        sm: tabBasedNumberLayout,
+                        xs: tabBasedNumberLayout,
+                        xxs: tabBasedNumberLayout,
+                      }}
+                      breakpoints={{
+                        lg: 1200,
+                        md: 992,
+                        sm: 768,
+                        xs: 576,
+                        xxs: 0,
+                      }}
+                      cols={{
+                        lg: isTabletOrBelow ? 3 : 5,
+                        md: isTabletOrBelow ? 3 : 4,
+                        sm: 3,
+                        xs: 2,
+                        xxs: 2,
+                      }}
+                      isDraggable={false}
+                      isResizable={false}
+                      preventCollision={true}
+                      margin={[16, 16]}
+                      containerPadding={[0, 0]}
+                      useCSSTransforms={true}
+                      transformScale={1}
+                      autoSize={true}
+                      measureBeforeMount={false}
+                      isBounded={true}
+                      isDroppable={false}
+                      style={{ position: "relative", zIndex: 1 }}
+                    >
+                      {(() => {
+                        const idCounts = new Map<string, number>();
+                        return filteredNumberWidgets.map((widget, index) => {
+                          const baseId = widget?.id ?? `number-widget-${index}`;
+                          const count = (idCounts.get(baseId) ?? 0) + 1;
+                          idCounts.set(baseId, count);
+                          const uniqueId =
+                            count === 1 ? baseId : `${baseId}-${count}`;
+                          return renderWidget(widget, index, uniqueId);
+                        });
+                      })()}
+                    </ResponsiveGridLayout>
+                  </div>
+                ) : (
+                  <div className="text-center py-8 text-muted-foreground">
+                    {t("No widgets found for the selected category.")}
+                  </div>
+                )}
               </div>
             )}
           </div>
