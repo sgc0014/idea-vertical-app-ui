@@ -601,7 +601,7 @@ AgentChatPage.getLayout = function getLayout(page: ReactElement) {
   return (
     <DashboardLayout
       centerChildren={true}
-      className="flex flex-col h-screen w-full overflow-hidden min-h-full"
+      className="flex  h-screen w-full overflow-hidden min-h-full"
     >
       <div className="flex w-full flex-1 gap-3 overflow-hidden">
         <div className="hidden h-full z-0 lg:block">

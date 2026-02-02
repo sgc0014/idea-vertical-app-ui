@@ -7,6 +7,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@workspace/ui/components/select/select";
+import { useTranslation } from "@workspace/ui/hooks/use-translation";
 
 interface AlertsPaginationProps {
   currentPage: number;
@@ -38,6 +39,7 @@ export default function AlertsPagination({
   onPageSizeChange,
   isLoading = false,
 }: AlertsPaginationProps) {
+  const { t } = useTranslation();
   const handlePageSizeChange = (value: string) => {
     onPageSizeChange(parseInt(value));
   };
@@ -92,7 +94,7 @@ export default function AlertsPagination({
       <div className="flex items-center space-x-4">
         <div className="flex items-center space-x-2">
           <span className="text-sm text-muted-foreground">
-            Showing {startEntry} - {endEntry} of {totalCount} alerts
+            {t("Showing")} {startEntry} - {endEntry} {t("of")} {totalCount} {t("alerts")}
           </span>
           <Select
             value={pageSize.toString()}
@@ -105,7 +107,7 @@ export default function AlertsPagination({
             <SelectContent>
               {pageSizeOptions.map((option) => (
                 <SelectItem key={option.value} value={option.value}>
-                  {option.label}
+                  {t(option.label)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -124,7 +126,7 @@ export default function AlertsPagination({
           className="h-8 px-3"
         >
           <ChevronLeft className="h-4 w-4" />
-          Previous
+          {t("Previous")}
         </Button>
 
         {/* Page numbers */}
@@ -171,7 +173,7 @@ export default function AlertsPagination({
           disabled={!hasNextPage || isLoading}
           className="h-8 px-3"
         >
-          Next
+          {t("Next")}
           <ChevronRight className="h-4 w-4" />
         </Button>
       </div>

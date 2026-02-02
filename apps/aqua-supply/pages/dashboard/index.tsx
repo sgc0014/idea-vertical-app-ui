@@ -10,6 +10,7 @@ import { formatDateToIST } from "@/utilities/date-format-utils";
 import { ResizableLayout } from "@workspace/ui/components/resizable-layout";
 import { useDocumentationPanel } from "@workspace/ui/context/documentation-panel-context";
 import { useDocumentation } from "@/hooks/data-fetching/useDocumentation";
+import { useTranslation } from "@workspace/ui/hooks/use-translation";
 
 export default function DashboardsPage() {
   const { manifests, loading } = useDashboards();
@@ -18,6 +19,7 @@ export default function DashboardsPage() {
   const [formattedTime, setFormattedTime] = useState<string>("");
   const { enablePanel, setDocumentationPath, isEnabled } =
     useDocumentationPanel();
+  const { t } = useTranslation();
 
   // Fetch documentation - fetch when panel is enabled, not just when open
   const documentationQuery = useDocumentation({
@@ -66,7 +68,9 @@ export default function DashboardsPage() {
   if (!manifests || !dashboard) {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <div className="text-gray-500">No dashboards found</div>
+        <div className="text-gray-500">
+          {t("No dashboards found", "No dashboards found")}
+        </div>
       </div>
     );
   }
@@ -76,7 +80,9 @@ export default function DashboardsPage() {
     console.warn("Dashboard items is not an array:", dashboard.items);
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <div className="text-gray-500">Invalid dashboard data</div>
+        <div className="text-gray-500">
+          {t("Invalid dashboard data", "Invalid dashboard data")}
+        </div>
       </div>
     );
   }
@@ -93,7 +99,7 @@ export default function DashboardsPage() {
         {enableAutoRefresh && lastUpdated && (
           <div className="w-full flex justify-end pb-2">
             <span className="text-xs text-muted-foreground">
-              Last Refreshed : {formattedTime}
+              {t("Last Refreshed")} : {formattedTime}
             </span>
           </div>
         )}
@@ -108,6 +114,7 @@ export default function DashboardsPage() {
         <div className="w-full pb-6">
           <DashboardGrid
             widgets={dashboard.items}
+            categoryConfig={dashboard.category_config}
             isEditable={false}
             className="w-full"
             globalTimePeriod={globalTimePeriod}

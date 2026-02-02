@@ -9,6 +9,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select/select";
+import { useTranslation } from "@workspace/ui/hooks/use-translation";
 
 interface AnomaliesPaginationProps {
   currentPage: number;
@@ -42,6 +43,7 @@ export default function AnomaliesPagination({
   isLoading = false,
   showPageSizeSelector = true,
 }: AnomaliesPaginationProps) {
+  const { t } = useTranslation();
   const handlePageSizeChange = (value: string) => {
     onPageSizeChange(parseInt(value));
   };
@@ -93,7 +95,8 @@ export default function AnomaliesPagination({
     <div className="flex items-center justify-between space-x-2 py-3 px-4 border-t border-border bg-gray-50">
       <div className="flex items-center space-x-4">
         <div className="text-sm text-muted-foreground">
-          Showing {startEntry}-{endEntry} of {totalCount} anomalies
+          {t("Showing")} {startEntry}-{endEntry} {t("of")} {totalCount}{" "}
+          {t("anomalies")}
         </div>
         {showPageSizeSelector && (
           <div className="flex items-center space-x-2">
@@ -109,7 +112,7 @@ export default function AnomaliesPagination({
               <SelectContent>
                 {pageSizeOptions.map((option) => (
                   <SelectItem key={option.value} value={option.value}>
-                    {option.label}
+                    {t(option.label)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -127,7 +130,7 @@ export default function AnomaliesPagination({
           className="h-8 px-2"
         >
           <ChevronLeft className="h-4 w-4" />
-          <span className="hidden sm:inline">Previous</span>
+          <span className="hidden sm:inline">{t("Previous")}</span>
         </Button>
 
         <div className="flex items-center space-x-1">
@@ -172,7 +175,7 @@ export default function AnomaliesPagination({
           disabled={!hasNextPage || isLoading}
           className="h-8 px-2"
         >
-          <span className="hidden sm:inline">Next</span>
+          <span className="hidden sm:inline">{t("Next")}</span>
           <ChevronRight className="h-4 w-4" />
         </Button>
       </div>

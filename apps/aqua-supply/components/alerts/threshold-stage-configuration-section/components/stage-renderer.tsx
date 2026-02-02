@@ -12,6 +12,7 @@ import { memo, useState } from "react";
 import EntriesTableDialog from "./entries-table-dialog";
 import StageEntry from "./stage-entry";
 import StageMainSection from "./stage-main-section";
+import { useTranslation } from "@workspace/ui/hooks/use-translation";
 
 interface StageRendererProps {
   stage: Stage;
@@ -48,6 +49,7 @@ const StageRenderer = memo(
     saveStageThresholds,
     hasChanges,
   }: StageRendererProps) => {
+    const { t } = useTranslation();
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     // Separate entries: temp entries (show all) and saved entries (limit to 2)
     const tempEntries = entries.filter(
@@ -61,7 +63,7 @@ const StageRenderer = memo(
       <div className="bg-background-second rounded-lg border px-4 py-3 border-border mb-4">
         <div className="mb-6">
           <h3 className="text-sm font-semibold text-text mb-2">
-            {stage.label}
+            {t(stage.label)}
           </h3>
         </div>
         <StageMainSection stage={stage} />
@@ -122,7 +124,7 @@ const StageRenderer = memo(
                     onClick={() => setIsDialogOpen(true)}
                     className="w-full bg-transparent"
                   >
-                    Show More
+                    {t("Show More")}
                   </Button>
                 </div>
               )}
@@ -144,8 +146,8 @@ const StageRenderer = memo(
           >
             {stageSavingStates[stage.id as keyof typeof stageSavingStates] ||
             savingSection === stage.id
-              ? "Saving..."
-              : `Save ${stage.label}`}
+              ? t("Saving")
+              : t("Save") + " " + t(stage.label)}
           </Button>
         )}
 

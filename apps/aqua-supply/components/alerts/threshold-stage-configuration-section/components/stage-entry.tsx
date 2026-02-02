@@ -12,6 +12,7 @@ import { Trash2 } from "lucide-react";
 import { memo, useCallback } from "react";
 import { Badge } from "@workspace/ui/components/badge";
 import FieldRenderer from "./field-renderer";
+import { useTranslation } from "@workspace/ui/hooks/use-translation";
 
 interface StageEntryProps {
   entry: GradingStage | CookingStage | PackingStage | SoakingStage;
@@ -35,6 +36,7 @@ const StageEntry = memo(
     updateDynamicEntry,
     validationErrors,
   }: StageEntryProps) => {
+    const { t } = useTranslation();
     const handleRemove = useCallback(() => {
       onRemove(stage.id, entry.id);
     }, [onRemove, stage.id, entry.id]);
@@ -72,14 +74,18 @@ const StageEntry = memo(
               {showBadge ? (
                 <div className="flex items-center gap-2">
                   <Badge className="text-sm font-medium text-text bg-sidebar-border hover:bg-sidebar-border/80">
-                    {title}
+                    {t(title)}
                   </Badge>
-                  {subtitle && <p className="text-sm text-text">{subtitle}</p>}
+                  {subtitle && (
+                    <p className="text-sm text-text">{t(subtitle)}</p>
+                  )}
                 </div>
               ) : (
                 <>
-                  <h4 className="text-sm font-medium text-text">{title}</h4>
-                  {subtitle && <p className="text-sm text-text">{subtitle}</p>}
+                  <h4 className="text-sm font-medium text-text">{t(title)}</h4>
+                  {subtitle && (
+                    <p className="text-sm text-text">{t(subtitle)}</p>
+                  )}
                 </>
               )}
             </div>
@@ -92,6 +98,7 @@ const StageEntry = memo(
                     key={field.id}
                     className={`${field.id === "sku" ? "col-span-2" : "col-span-1"}`}
                   >
+                    
                     <FieldRenderer
                       field={field}
                       value={val}

@@ -7,8 +7,10 @@ import { useCallback } from "react";
 import AcknowledgeButton from "./components/acknowledge-button";
 import AlertsPagination from "./components/alerts-pagination";
 import AlertsTable from "./components/alerts-table";
+import { useTranslation } from "@workspace/ui/hooks/use-translation";
 
 export default function AlertSection() {
+  const { t } = useTranslation();
   const {
     acknowledgeAlert,
     activeAlerts,
@@ -153,7 +155,7 @@ max-h-96 opacity-100`}
                   key={tab.value}
                   className="h-7 w-28 text-sm rounded-sm data-[state=active]:bg-white dark:data-[state=active]:bg-gray-100 data-[state=active]:text-text   data-[state=inactive]:text-text/40 after:content-none"
                 >
-                  {tab.label}
+                  {t(tab.label)}
                 </TabsTrigger>
               ))}
             </TabsList>
@@ -166,7 +168,7 @@ max-h-96 opacity-100`}
           <div className="flex items-center justify-center py-12">
             <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
             <span className="ml-2 text-muted-foreground">
-              Loading alerts...
+              {t("Loading alerts")}
             </span>
           </div>
         </div>
@@ -174,7 +176,7 @@ max-h-96 opacity-100`}
         <div className="rounded-lg p-6 bg-white dark:bg-background">
           <div className="flex items-center justify-center py-12">
             <AlertCircle className="h-8 w-8 text-destructive" />
-            <span className="ml-2 text-destructive">Failed to load alerts</span>
+            <span className="ml-2 text-destructive">{t("Failed to load alerts")}</span>
           </div>
         </div>
       ) : (

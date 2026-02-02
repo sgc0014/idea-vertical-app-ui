@@ -380,6 +380,11 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
   // Pagination state for data tables
   const [dataTablePage, setDataTablePage] = useState(1);
   const [dataTablePageSize] = useState(10); // Fixed page size for data tables
+  // Sort state for data tables
+  const [dataTableSort, setDataTableSort] = useState<{
+    column: string;
+    direction: "asc" | "desc";
+  } | null>(null);
 
   // Removed forceUpdate to prevent infinite loops
   const filterValuesRef = useRef<Record<string, string>>({});
@@ -399,8 +404,10 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
     // Update ref immediately for immediate access
     filterValuesRef.current[filterLabel] = newValue;
 
-    // Debounce the state update to prevent rapid API calls
-    debouncedFilterChange.current = setTimeout(() => {
+    // For clearing/resetting filters, update state immediately to ensure cube queries are updated
+    // For setting filters, debounce to prevent rapid API calls
+    if (isClearing) {
+      // Update state immediately when clearing to ensure filters are removed from cube queries
       setSelectedFilterValues((prev) => {
         const newValues = {
           ...prev,
@@ -408,7 +415,18 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         };
         return newValues;
       });
-    }, 300); // 300ms debounce
+    } else {
+      // Debounce the state update to prevent rapid API calls when setting filters
+      debouncedFilterChange.current = setTimeout(() => {
+        setSelectedFilterValues((prev) => {
+          const newValues = {
+            ...prev,
+            [filterLabel]: newValue,
+          };
+          return newValues;
+        });
+      }, 300); // 300ms debounce
+    }
 
     // Check if this filter change affects any dependent filters
     if (config.chartType === "lifecycle" && config.lifecycleConfig?.filters) {
@@ -1147,9 +1165,17 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                       timePeriod: "Date",
                     };
                     const mappedFilterLabel = filterLabelMap[filterKey];
+                    // Use selectedFilterValues first (updated state), then fallback to lifecycleFilters prop
+                    // This ensures Reset properly clears filters from cube queries
                     const filterValue = mappedFilterLabel
-                      ? lifecycleFilters?.[mappedFilterLabel] || ""
-                      : lifecycleFilters?.[filterKey] || "";
+                      ? selectedFilterValues[mappedFilterLabel] ||
+                        filterValuesRef.current[mappedFilterLabel] ||
+                        lifecycleFilters?.[mappedFilterLabel] ||
+                        ""
+                      : selectedFilterValues[filterKey] ||
+                        filterValuesRef.current[filterKey] ||
+                        lifecycleFilters?.[filterKey] ||
+                        "";
                     // Only return filter value if it's not empty
                     if (filterValue && filterValue.toString().trim() !== "") {
                       if (filterKey === "timePeriod") {
@@ -1341,6 +1367,55 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
             filterPanelHash: JSON.stringify(effectiveSelectedFilterValues),
           };
 
+          // Build dynamic order based on sort state
+          let dynamicOrder: Record<string, "asc" | "desc"> = {};
+          if (dataTableSort && dataTableSort.column) {
+            // Map column key to Cube.js dimension or measure format
+            // Find the column configuration
+            const sortColumn = config.dataTableConfig!.columns.find(
+              (col) => col.key === dataTableSort.column
+            );
+
+            if (sortColumn) {
+              // Try to find the corresponding dimension in appliedDimensions first
+              // Column keys map to dimensions like "FARMER_RANK.farmer" where "farmer" is the column key
+              let matchingKey = appliedDimensions.find((dim) => {
+                // Check if dimension ends with .columnKey or equals columnKey
+                return (
+                  dim.endsWith(`.${dataTableSort.column}`) ||
+                  dim === dataTableSort.column
+                );
+              });
+
+              // If not found in dimensions, check measures
+              if (!matchingKey) {
+                matchingKey = mainDataSource.cubeQuery!.measures.find(
+                  (measure: string) => {
+                    return (
+                      measure.endsWith(`.${dataTableSort.column}`) ||
+                      measure === dataTableSort.column
+                    );
+                  }
+                );
+              }
+
+              if (matchingKey) {
+                // Use the full dimension/measure path for ordering
+                dynamicOrder[matchingKey] = dataTableSort.direction;
+              } else {
+                // Fallback: construct key from cube name and column key
+                const cubeName = firstDimension
+                  ? firstDimension.split(".")[0]
+                  : mainDataSource.cubeQuery!.measures[0]?.split(".")[0] || "";
+                const key = `${cubeName}.${dataTableSort.column}`;
+                dynamicOrder[key] = dataTableSort.direction;
+              }
+            }
+          } else {
+            // Use default order from config if no sort is set
+            dynamicOrder = mainDataSource.cubeQuery!.order || {};
+          }
+
           // Create main data query with pagination
           const queryConfig = {
             measures: mainDataSource.cubeQuery!.measures,
@@ -1365,7 +1440,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
               return true;
             }),
             timeDimensions: mainDataSource.cubeQuery!.timeDimensions,
-            order: mainDataSource.cubeQuery!.order,
+            order: dynamicOrder,
             limit: dataTablePageSize,
             offset: (dataTablePage - 1) * dataTablePageSize,
             dataElement: mainDataSource.cubeQuery!.dataElement,
@@ -1375,6 +1450,10 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
             filterPanelHash: JSON.stringify(effectiveSelectedFilterValues),
             // Add pagination key to force re-execution when page changes
             _paginationKey: `${dataTablePage}-${dataTablePageSize}`,
+            // Add sort key to force re-execution when sort changes
+            _sortKey: dataTableSort
+              ? `${dataTableSort.column}-${dataTableSort.direction}`
+              : "none",
           };
 
           return [countQueryConfig, queryConfig];
@@ -2283,6 +2362,55 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
             filterPanelHash: JSON.stringify(effectiveSelectedFilterValues),
           };
 
+          // Build dynamic order based on sort state
+          let dynamicOrder: Record<string, "asc" | "desc"> = {};
+          if (dataTableSort && dataTableSort.column) {
+            // Map column key to Cube.js dimension or measure format
+            // Find the column configuration
+            const sortColumn = config.dataTableConfig!.columns.find(
+              (col) => col.key === dataTableSort.column
+            );
+
+            if (sortColumn) {
+              // Try to find the corresponding dimension in appliedDimensions first
+              // Column keys map to dimensions like "FARMER_RANK.farmer" where "farmer" is the column key
+              let matchingKey = appliedDimensions.find((dim) => {
+                // Check if dimension ends with .columnKey or equals columnKey
+                return (
+                  dim.endsWith(`.${dataTableSort.column}`) ||
+                  dim === dataTableSort.column
+                );
+              });
+
+              // If not found in dimensions, check measures
+              if (!matchingKey) {
+                matchingKey = mainDataSource.cubeQuery!.measures.find(
+                  (measure: string) => {
+                    return (
+                      measure.endsWith(`.${dataTableSort.column}`) ||
+                      measure === dataTableSort.column
+                    );
+                  }
+                );
+              }
+
+              if (matchingKey) {
+                // Use the full dimension/measure path for ordering
+                dynamicOrder[matchingKey] = dataTableSort.direction;
+              } else {
+                // Fallback: construct key from cube name and column key
+                const cubeName = firstDimension
+                  ? firstDimension.split(".")[0]
+                  : mainDataSource.cubeQuery!.measures[0]?.split(".")[0] || "";
+                const key = `${cubeName}.${dataTableSort.column}`;
+                dynamicOrder[key] = dataTableSort.direction;
+              }
+            }
+          } else {
+            // Use default order from config if no sort is set
+            dynamicOrder = mainDataSource.cubeQuery!.order || {};
+          }
+
           // Create main data query with pagination
           const queryConfig = {
             measures: mainDataSource.cubeQuery!.measures,
@@ -2305,7 +2433,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
               return true;
             }),
             timeDimensions: mainDataSource.cubeQuery!.timeDimensions,
-            order: mainDataSource.cubeQuery!.order,
+            order: dynamicOrder,
             limit: dataTablePageSize,
             offset: (dataTablePage - 1) * dataTablePageSize,
             dataElement: mainDataSource.cubeQuery!.dataElement,
@@ -2315,6 +2443,10 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
             filterPanelHash: JSON.stringify(effectiveSelectedFilterValues),
             // Add pagination key to force re-execution when page changes
             _paginationKey: `${dataTablePage}-${dataTablePageSize}`,
+            // Add sort key to force re-execution when sort changes
+            _sortKey: dataTableSort
+              ? `${dataTableSort.column}-${dataTableSort.direction}`
+              : "none",
           };
           return [countQueryConfig, queryConfig];
         }
@@ -2326,6 +2458,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
     config.chartType,
     config.lifecycleConfig,
     config.dataTableConfig,
+    config.globalFilterInsensitive, // Add globalFilterInsensitive dependency
     effectiveSelectedFilterValues, // Use effectiveSelectedFilterValues which includes global filters
     config.filters,
     columnFilters, // Add columnFilters dependency
@@ -2333,8 +2466,10 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
     lifecycleFilters, // Add lifecycle filters from parent to trigger re-queries
     globalFilterValues, // Include globalFilterValues explicitly to trigger re-queries
     globalFilterConfigs, // Include globalFilterConfigs to trigger re-queries when configs change
+    globalFilterOptions, // Include globalFilterOptions to trigger re-queries when options change
     dataTablePage, // Add pagination state to trigger re-queries when page changes
     dataTablePageSize, // Add page size to trigger re-queries when page size changes
+    dataTableSort, // Add sort state to trigger re-queries when sort changes
   ]);
   // Helper function to determine if a cube query should be enabled
   const shouldEnableCubeQuery = React.useCallback(
@@ -3347,6 +3482,15 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         }
       };
 
+      // Handle sort changes for server-side sorting
+      const handleTableSort = (column: string, direction: "asc" | "desc") => {
+        setDataTableSort({ column, direction });
+        // Reset to page 1 when sort changes
+        setDataTablePage(1);
+        // Call the config callback if provided
+        config.dataTableConfig?.onSort?.(column, direction);
+      };
+
       // Use static data if available, otherwise use Cube.js data
       const tableConfig = {
         ...config.dataTableConfig,
@@ -3369,6 +3513,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
           // Reset to page 1 when filters change
           setDataTablePage(1);
         },
+        onSort: handleTableSort, // Pass sort handler for server-side sorting
         globalTimePeriod,
         // Pass infoTag for documentation panel
         infoTag: config.infoTag,

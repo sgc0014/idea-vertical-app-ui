@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { cn, roundToTwo } from "@workspace/ui/lib/utils";
 import {
   smartFormat,
@@ -37,6 +37,7 @@ import { alertStageOptions } from "@/hooks/use-alert-management";
 import AlertsTable from "@/components/alerts/system-alert-section/components/alerts-table";
 import AcknowledgeButton from "@/components/alerts/system-alert-section/components/acknowledge-button";
 import { useAlert } from "@/contexts/alert-context";
+import { useTranslation } from "@workspace/ui/hooks/use-translation";
 // Local-only filtering for lifecycle anomalies table
 
 export interface LifecycleCardData {
@@ -206,6 +207,7 @@ const LifecycleCard: React.FC<{
   onDrilldown,
   filterValues,
 }) => {
+  const { t } = useTranslation();
   const getStatusIcon = () => {
     // Get status from card.status or from values.value4 (status value)
     const status = (card.status || card.values?.value4 || "pending") as
@@ -376,7 +378,7 @@ const LifecycleCard: React.FC<{
   return (
     <div
       className={cn(
-        "rounded-2xl p-1 border border-border relative bg-background overflow-hidden",
+        "rounded-2xl p-1  relative bg-background overflow-hidden",
         hasDrilldown &&
           "cursor-pointer hover:shadow-lg transition-shadow duration-200"
       )}
@@ -384,23 +386,22 @@ const LifecycleCard: React.FC<{
         opacity: 0,
         transform: "translateY(20px)",
         animation: `fadeInUp 800ms ease-out ${animationDelay}ms forwards`,
+        background: `linear-gradient(180deg, ${backgroundColor} 0%, rgba(255, 255, 255, 1) 100%)`,
       }}
       onClick={handleCardClick}
     >
       {/* Header Section with Colored Background */}
-      <div
-        className="p-3 text-white relative rounded-2xl mb-4"
-        style={{ backgroundColor: backgroundColor }}
-      >
+      <div className="p-3 text-white relative text-center rounded-2xl mb-4">
         {/* Process Step Number */}
         {stepNumber && (
           <div className="inline-flex items-center justify-center w-6 h-6 bg-black text-white text-sm font-bold rounded-full mr-3">
             {stepNumber}
           </div>
         )}
+        <br />
 
         {/* Title */}
-        <span className="font-semibold text-sm text-black">{card.title}</span>
+        <span className="font-semibold text-sm text-black">{t(card.title)}</span>
 
         {/* Status Icon */}
         <div className="absolute top-3 right-3">{getStatusIcon()}</div>
@@ -426,7 +427,7 @@ const LifecycleCard: React.FC<{
               return (
                 <div key={key} className="flex items-end justify-between">
                   <div className="text-start">
-                    <div className="text-xs text-gray-500 mb-1">{label}</div>
+                    <div className="text-xs text-gray-500 mb-1">{t(label)}</div>
                     <div
                       className={cn(
                         "text-2xl font-bold text-text",
@@ -513,6 +514,7 @@ const LifecycleAnomalies: React.FC<{
   loading?: boolean;
   filter?: Record<string, string>;
 }> = ({ data, loading = false }) => {
+  const { t } = useTranslation();
   const { acknowledgeAlert, isUpdatingStatus } = useAlert();
   const { setLifecycleAnomaliesAccordionOpen } = useDashboardStore();
 
@@ -747,7 +749,7 @@ const LifecycleAnomalies: React.FC<{
             <div className="flex gap-2 items-center">
               <TriangleAlert className="w-4 h-4 text-red-500" />
               <span className="text-sm">
-                {totalCount} anomalies detected in current batch
+                {`${totalCount} ${t("anomalies detected in current batch")}`}
               </span>
             </div>
           </AccordionTrigger>
@@ -758,7 +760,7 @@ const LifecycleAnomalies: React.FC<{
                   <div className="flex items-center justify-center py-8">
                     <div className="w-4 h-4 border-2 border-border border-t-transparent rounded-full animate-spin"></div>
                     <span className="ml-2 text-sm text-muted-foreground">
-                      Loading anomalies...
+                      {t("Loading anomalies...")}
                     </span>
                   </div>
                 ) : paginatedAnomalies.length > 0 ? (
@@ -782,7 +784,7 @@ const LifecycleAnomalies: React.FC<{
                 ) : (
                   <div className="flex items-center justify-center py-8">
                     <span className="text-sm text-muted-foreground">
-                      No anomalies found
+                      {t("No anomalies found")}
                     </span>
                   </div>
                 )}
@@ -884,6 +886,7 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
   className,
   style,
 }) => {
+  const { t } = useTranslation();
   const { setLifecycleAnomaliesAccordionOpen } = useDashboardStore();
   const [filterValues, setFilterValues] = useState<Record<string, string>>(
     () => {
@@ -936,13 +939,46 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
     }
   };
 
-  // Update filter values when config changes
+  // Update filter values when config filter structure changes (not values)
+  // Only sync when filters are added/removed, not when their values change
+  // This prevents overwriting user selections when parent updates config
+  const prevFiltersRef = useRef<FilterConfig[] | undefined>(config.filters);
   useEffect(() => {
-    const newFilterValues: Record<string, string> = {};
-    config.filters?.forEach((filter) => {
-      newFilterValues[filter.label] = filter.value;
-    });
-    setFilterValues(newFilterValues);
+    const prevFilters = prevFiltersRef.current;
+    const currentFilters = config.filters;
+
+    // Check if filter structure changed (added/removed filters)
+    const prevLabels = new Set(prevFilters?.map((f) => f.label) || []);
+    const currentLabels = new Set(currentFilters?.map((f) => f.label) || []);
+    const structureChanged =
+      prevLabels.size !== currentLabels.size ||
+      Array.from(prevLabels).some((label) => !currentLabels.has(label)) ||
+      Array.from(currentLabels).some((label) => !prevLabels.has(label));
+
+    if (structureChanged) {
+      // Only update when structure changes, merge with existing values
+      setFilterValues((prevFilterValues) => {
+        const newFilterValues: Record<string, string> = { ...prevFilterValues };
+        currentFilters?.forEach((filter) => {
+          // Only set if this is a new filter (not in previous state)
+          if (!prevLabels.has(filter.label)) {
+            newFilterValues[filter.label] = filter.value || "";
+          }
+          // Keep existing value if filter already exists
+        });
+        // Remove filters that no longer exist
+        Object.keys(newFilterValues).forEach((label) => {
+          if (!currentLabels.has(label)) {
+            delete newFilterValues[label];
+          }
+        });
+        return newFilterValues;
+      });
+      prevFiltersRef.current = currentFilters;
+    } else {
+      // Update ref even if structure didn't change
+      prevFiltersRef.current = currentFilters;
+    }
   }, [config.filters]);
 
   return (
@@ -969,17 +1005,17 @@ export const LifecycleChart: React.FC<LifecycleChartProps> = ({
                   return icon;
                 })()}
                 <span className="truncate block overflow-hidden text-ellipsis whitespace-nowrap">
-                  {config.title}
+                  {t(config.title)}
                 </span>
                 <InfoIcon infoTag={config.infoTag} />
               </h2>
             )}
             {config.subtitle && (
               <p className="text-sm text-text truncate overflow-hidden text-ellipsis whitespace-nowrap">
-                {config.subtitle.replace(
+                {t(config.subtitle).replace(
                   "{{lotNumber}}",
-                  filterValues["Lot Number"] || "(No Lot Selected)"
-                )}
+                  filterValues["Lot Number"] || t("No Lot Selected")
+                )}  
               </p>
             )}
           </div>

@@ -25,8 +25,10 @@ export interface DashboardItem {
     | "echarts"
     | "po-assignment"
     | "forecasting-table";
+  category?: string;
   title: string;
   description?: string;
+  infoTag?: string;
   config: {
     // Common config
     hideTitle?: boolean;
@@ -126,6 +128,8 @@ export interface DashboardItem {
     poAssignmentConfig?: {
       title?: string;
       placeholder?: string;
+      brand_name: string;
+      end_customer_name: string;
       searchResults?: Array<{
         lot_number: string;
         variant_code: string;
@@ -588,6 +592,7 @@ export interface DashboardItem {
           | Record<string, "asc" | "desc">;
         limit?: number;
         dataElement?: string;
+        dataUnit?: string;
       };
 
       apiEndpoint?: string;
@@ -675,6 +680,10 @@ export interface Dashboard {
   name: string;
   // Global filters configuration for the entire dashboard
   globalFilters?: FilterConfig[];
+  category_config: Record<
+    string,
+    { displayName: string; color: string; bgColor: string }
+  >;
   // Master switch to enable/disable auto-refresh (defaults to false)
   enableAutoRefresh?: boolean;
   // Refresh interval in milliseconds (only used if enableAutoRefresh is true)
@@ -711,6 +720,9 @@ const mockDashboards: Dashboard[] = [
   {
     id: 19,
     name: "Production Dashboard",
+    roleBasedFilteringEnabled: true,
+    enableAutoRefresh: true,
+    refreshInterval: 300000,
     globalFilters: [
       {
         label: "Unit",
@@ -729,7 +741,9 @@ const mockDashboards: Dashboard[] = [
                 },
               ],
               timeDimensions: [],
-              order: { "UNIT_CODES.unit_name": "asc" },
+              order: {
+                "UNIT_CODES.unit_name": "asc",
+              },
               limit: 100,
               dataElement: "UNIT_CODES.unit_name",
             },
@@ -737,12 +751,41 @@ const mockDashboards: Dashboard[] = [
         ],
       },
     ],
+    category_config: {
+      grn: {
+        displayName: "GRN-Goods Receipt",
+        color: "#1C91FE",
+        bgColor: "#D2E9FF",
+      },
+      grading: {
+        displayName: "Grading",
+        color: "#00D8C2",
+        bgColor: "#E6FBF9",
+      },
+      soaking: {
+        displayName: "Soaking",
+        color: "#81BC00",
+        bgColor: "#EBF9C9",
+      },
+      cooking: {
+        displayName: "Cooking",
+        color: "#E5A800",
+        bgColor: "#FFF7E1",
+      },
+      packing: {
+        displayName: "Packing & Pouching",
+        color: "#FF527B",
+        bgColor: "#FFEEF2",
+      },
+    },
     items: [
       {
-        id: "chart-1753948142232325",
+        id: "chart-1753948142232327",
         type: "number",
-        title: "Pending GRN",
-        description: "Lots in GRN for over 24 hours",
+        title: "Total Lots Recieved",
+        description: "Total Lots Recieved",
+        infoTag: "lots-received",
+        category: "grn",
         config: {
           hideTitle: false,
           appearance: {
@@ -750,11 +793,11 @@ const mockDashboards: Dashboard[] = [
             borderStyle: "curved",
           },
           numberConfig: {
-            title: "Pending GRN",
-            subtitle: "Lots in GRN for over 24 hours",
+            title: "Total Lots Recieved",
+            subtitle: "Total Lots Recieved",
             prefix: "",
             suffix: "",
-            unit: "",
+            unit: " lots",
             decimalPlaces: 0,
             showTrend: false,
             size: "md",
@@ -782,13 +825,16 @@ const mockDashboards: Dashboard[] = [
           },
           drilldownConfig: {
             enabled: true,
-            title: "Pending GRN Details",
-            description: "Detailed view of lots in GRN for over 24 hours",
+            title: "Total Lots Recieved Details",
+            description: "Detailed view of Total Lots Recieved",
             chartType: "data-table",
             config: {
               dataTableConfig: {
-                title: "Pending GRN Details",
-                subtitle: "Detailed view of lots in GRN for over 24 hours",
+                title: "Total Lots Recieved",
+                subtitle: "Detailed view of Total Lots Recieved",
+                pdfExportConfig: {
+                  enabled: true,
+                },
                 columns: [
                   {
                     key: "plant_lot_number",
@@ -796,8 +842,9 @@ const mockDashboards: Dashboard[] = [
                     type: "text",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
-                    width: "150px",
+
                     filterQuery: {
                       source: "cube",
                       cubeQuery: {
@@ -813,11 +860,35 @@ const mockDashboards: Dashboard[] = [
                     },
                   },
                   {
+                    key: "unit_name",
+                    title: "Unit Name",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["OPEN_GRN_STATUS.total_records"],
+                        dimensions: ["OPEN_GRN_STATUS.unit_name"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "OPEN_GRN_STATUS.unit_name": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
                     key: "grn_count",
                     title: "GRN Count",
                     type: "text",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
                     width: "120px",
                     filterQuery: {
@@ -835,11 +906,35 @@ const mockDashboards: Dashboard[] = [
                     },
                   },
                   {
+                    key: "received_boxes",
+                    title: "Received Boxes",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+                    width: "120px",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["OPEN_GRN_STATUS.total_records"],
+                        dimensions: ["OPEN_GRN_STATUS.received_boxes"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "OPEN_GRN_STATUS.received_boxes": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
                     key: "grn_quantity",
                     title: "GRN Weight",
                     type: "text",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
                     width: "120px",
                     filterQuery: {
@@ -857,11 +952,35 @@ const mockDashboards: Dashboard[] = [
                     },
                   },
                   {
+                    key: "grading_duration",
+                    title: "Grading Duration (Hrs)",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+                    width: "120px",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["OPEN_GRN_STATUS.total_records"],
+                        dimensions: ["OPEN_GRN_STATUS.grading_duration"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "OPEN_GRN_STATUS.grading_duration": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
                     key: "grn_date",
                     title: "GRN Date",
                     type: "date",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
                     width: "120px",
                     filterQuery: {
@@ -879,11 +998,35 @@ const mockDashboards: Dashboard[] = [
                     },
                   },
                   {
+                    key: "grading_created_at",
+                    title: "Grading Date",
+                    type: "date",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+                    width: "120px",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["OPEN_GRN_STATUS.total_records"],
+                        dimensions: ["OPEN_GRN_STATUS.grading_created_at"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "OPEN_GRN_STATUS.grading_created_at": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
                     key: "product_name",
                     title: "Product Name",
                     type: "text",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
                     width: "180px",
                     filterQuery: {
@@ -918,11 +1061,16 @@ const mockDashboards: Dashboard[] = [
                 cubeQuery: {
                   measures: ["OPEN_GRN_STATUS.total_records"],
                   dimensions: [
+                    "OPEN_GRN_STATUS.grn_date_formatted",
+                    "OPEN_GRN_STATUS.unit_name",
+                    "OPEN_GRN_STATUS.grn_date",
                     "OPEN_GRN_STATUS.plant_lot_number",
                     "OPEN_GRN_STATUS.grn_count",
                     "OPEN_GRN_STATUS.grn_quantity",
+                    "OPEN_GRN_STATUS.received_boxes",
                     "OPEN_GRN_STATUS.product_name",
-                    "OPEN_GRN_STATUS.grn_date",
+                    "OPEN_GRN_STATUS.grading_created_at",
+                    "OPEN_GRN_STATUS.grading_duration",
                   ],
                   filters: [
                     {
@@ -932,7 +1080,9 @@ const mockDashboards: Dashboard[] = [
                     },
                   ],
                   order: {
-                    "OPEN_GRN_STATUS.grn_date": "desc",
+                    "OPEN_GRN_STATUS.grn_date_formatted": "desc",
+                    "OPEN_GRN_STATUS.unit_name": "desc",
+                    "OPEN_GRN_STATUS.grn_date": "asc",
                   },
                   limit: 5000,
                 },
@@ -958,6 +1108,389 @@ const mockDashboards: Dashboard[] = [
                 dataElement: "mainValue",
               },
             },
+            {
+              source: "cube",
+              cubeQuery: {
+                measures: ["OPEN_GRN_STATUS.total_grn_quantity"],
+                dimensions: [],
+                filters: [
+                  {
+                    member: "OPEN_GRN_STATUS.grn_date",
+                    operator: "inDateRange",
+                    values: ["{{globalTimePeriod}}"],
+                  },
+                ],
+                timeDimensions: [],
+                order: {},
+                limit: 5000,
+                dataElement: "sumValue",
+                dataUnit: "Kg",
+              },
+            },
+          ],
+        },
+        position: {
+          x: 0,
+          y: 0,
+          width: 2.4,
+          height: 1.04,
+        },
+        isResizable: true,
+        isDraggable: true,
+        isEditable: true,
+      },
+      {
+        id: "chart-1753948142232325",
+        type: "number",
+        title: "Delayed Grading",
+        description: "Lots in GRN for over 24 hours",
+        infoTag: "delayed-grading",
+        category: "grn",
+        config: {
+          hideTitle: false,
+          appearance: {
+            style: "seamless",
+            borderStyle: "curved",
+          },
+          numberConfig: {
+            title: "Delayed Grading",
+            subtitle: "Lots in GRN for over 24 hours",
+            prefix: "",
+            suffix: "",
+            unit: " lots",
+            decimalPlaces: 0,
+            showTrend: false,
+            size: "md",
+            alignment: "left",
+            color: "#1984FF",
+            backgroundColor: "#ffffff",
+            borderColor: "hsl(var(--border))",
+            borderRadius: 8,
+            titleFontSize: "14px",
+            valueFontSize: "28px",
+            subtitleFontSize: "13px",
+            fontWeight: "bold",
+            icon: {
+              name: "packageSearch",
+              position: "top-right",
+              size: 28,
+              color: "#1984FF",
+            },
+            animateOnLoad: true,
+            animationDuration: 800,
+            padding: "1.25rem",
+            margin: "0",
+            width: "100%",
+            height: "100%",
+          },
+          drilldownConfig: {
+            enabled: true,
+            title: "Delayed Grading Details",
+            description: "Detailed view of lots in GRN for over 24 hours",
+            chartType: "data-table",
+            config: {
+              dataTableConfig: {
+                title: "Delayed Grading Details",
+                subtitle: "Detailed view of lots in GRN for over 24 hours",
+                pdfExportConfig: {
+                  enabled: true,
+                },
+                columns: [
+                  {
+                    key: "plant_lot_number",
+                    title: "Lot ID",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["OPEN_GRN_STATUS.total_records"],
+                        dimensions: ["OPEN_GRN_STATUS.plant_lot_number"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "OPEN_GRN_STATUS.plant_lot_number": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "unit_name",
+                    title: "Unit Name",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["OPEN_GRN_STATUS.total_records"],
+                        dimensions: ["OPEN_GRN_STATUS.unit_name"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "OPEN_GRN_STATUS.unit_name": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "grn_count",
+                    title: "GRN Count",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+                    width: "120px",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["OPEN_GRN_STATUS.total_records"],
+                        dimensions: ["OPEN_GRN_STATUS.grn_count"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "OPEN_GRN_STATUS.grn_count": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "received_boxes",
+                    title: "Received Boxes",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+                    width: "120px",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["OPEN_GRN_STATUS.total_records"],
+                        dimensions: ["OPEN_GRN_STATUS.received_boxes"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "OPEN_GRN_STATUS.received_boxes": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "grn_quantity",
+                    title: "GRN Weight",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+                    width: "120px",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["OPEN_GRN_STATUS.total_records"],
+                        dimensions: ["OPEN_GRN_STATUS.grn_quantity"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "OPEN_GRN_STATUS.grn_quantity": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "grading_duration",
+                    title: "Grading Duration (Hrs)",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+                    width: "120px",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["OPEN_GRN_STATUS.total_records"],
+                        dimensions: ["OPEN_GRN_STATUS.grading_duration"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "OPEN_GRN_STATUS.grading_duration": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "grn_date",
+                    title: "GRN Date",
+                    type: "date",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+                    width: "120px",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["OPEN_GRN_STATUS.total_records"],
+                        dimensions: ["OPEN_GRN_STATUS.grn_date"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "OPEN_GRN_STATUS.grn_date": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "grading_created_at",
+                    title: "Grading Date",
+                    type: "date",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+                    width: "120px",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["OPEN_GRN_STATUS.total_records"],
+                        dimensions: ["OPEN_GRN_STATUS.grading_created_at"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "OPEN_GRN_STATUS.grading_created_at": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "product_name",
+                    title: "Product Name",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+                    width: "180px",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["OPEN_GRN_STATUS.total_records"],
+                        dimensions: ["OPEN_GRN_STATUS.product_name"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "OPEN_GRN_STATUS.product_name": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                ],
+                data: [],
+                sortable: true,
+                filterable: true,
+                pagination: {
+                  enabled: true,
+                  pageSize: 10,
+                  pageSizeOptions: [5, 10, 25, 50],
+                },
+                emptyMessage: "No open GRN data found",
+              },
+            },
+            data: [
+              {
+                source: "cube",
+                cubeQuery: {
+                  measures: ["OPEN_GRN_STATUS.total_records"],
+                  dimensions: [
+                    "OPEN_GRN_STATUS.grn_date_formatted",
+                    "OPEN_GRN_STATUS.plant_lot_number",
+                    "OPEN_GRN_STATUS.grn_count",
+                    "OPEN_GRN_STATUS.grn_quantity",
+                    "OPEN_GRN_STATUS.received_boxes",
+                    "OPEN_GRN_STATUS.product_name",
+                    "OPEN_GRN_STATUS.grn_date",
+                    "OPEN_GRN_STATUS.grading_created_at",
+                    "OPEN_GRN_STATUS.unit_name",
+                    "OPEN_GRN_STATUS.grading_duration",
+                  ],
+                  filters: [
+                    {
+                      member: "OPEN_GRN_STATUS.is_flagged",
+                      operator: "equals",
+                      values: ["1"],
+                    },
+                    {
+                      member: "OPEN_GRN_STATUS.grn_date",
+                      operator: "inDateRange",
+                      values: ["{{globalTimePeriod}}"],
+                    },
+                  ],
+                  order: {
+                    "OPEN_GRN_STATUS.grn_date_formatted": "desc",
+                    "OPEN_GRN_STATUS.unit_name": "desc",
+                    "OPEN_GRN_STATUS.grn_date": "asc",
+                  },
+                  limit: 5000,
+                },
+              },
+            ],
+          },
+          data: [
+            {
+              source: "cube",
+              cubeQuery: {
+                measures: ["OPEN_GRN_STATUS.total_records_filtered"],
+                dimensions: [],
+                filters: [
+                  {
+                    member: "OPEN_GRN_STATUS.grn_date",
+                    operator: "inDateRange",
+                    values: ["{{globalTimePeriod}}"],
+                  },
+                ],
+                timeDimensions: [],
+                order: {},
+                limit: 5000,
+                dataElement: "mainValue",
+              },
+            },
+            {
+              source: "cube",
+              cubeQuery: {
+                measures: ["OPEN_GRN_STATUS.percentage_filtered"],
+                dimensions: [],
+                filters: [
+                  {
+                    member: "OPEN_GRN_STATUS.grn_date",
+                    operator: "inDateRange",
+                    values: ["{{globalTimePeriod}}"],
+                  },
+                ],
+                timeDimensions: [],
+                order: {},
+                limit: 5000,
+                dataElement: "percentValue",
+              },
+            },
           ],
         },
         position: {
@@ -975,6 +1508,8 @@ const mockDashboards: Dashboard[] = [
         type: "number",
         title: "Ungraded GRN",
         description: "Lots in GRN not Graded yet",
+        infoTag: "ungraded-grn",
+        category: "grn",
         config: {
           hideTitle: false,
           appearance: {
@@ -986,7 +1521,7 @@ const mockDashboards: Dashboard[] = [
             subtitle: "Lots in GRN not Graded yet",
             prefix: "",
             suffix: "",
-            unit: "",
+            unit: " lots",
             decimalPlaces: 0,
             showTrend: false,
             size: "md",
@@ -1021,6 +1556,9 @@ const mockDashboards: Dashboard[] = [
               dataTableConfig: {
                 title: "Ungraded GRN Details",
                 subtitle: "Detailed view of Lots in GRN not Graded yet",
+                pdfExportConfig: {
+                  enabled: true,
+                },
                 columns: [
                   {
                     key: "plant_lot_number",
@@ -1028,8 +1566,9 @@ const mockDashboards: Dashboard[] = [
                     type: "text",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
-                    width: "150px",
+
                     filterQuery: {
                       source: "cube",
                       cubeQuery: {
@@ -1045,11 +1584,58 @@ const mockDashboards: Dashboard[] = [
                     },
                   },
                   {
+                    key: "received_boxes",
+                    title: "Received Boxes",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+                    width: "120px",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["GRN_NOT_GRADED.total_records"],
+                        dimensions: ["GRN_NOT_GRADED.received_boxes"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "GRN_NOT_GRADED.received_boxes": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "unit_name",
+                    title: "Unit Name",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["GRN_NOT_GRADED.total_records"],
+                        dimensions: ["GRN_NOT_GRADED.unit_name"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "GRN_NOT_GRADED.unit_name": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
                     key: "grn_count",
                     title: "GRN Count",
                     type: "text",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
                     width: "120px",
                     filterQuery: {
@@ -1072,6 +1658,7 @@ const mockDashboards: Dashboard[] = [
                     type: "text",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
                     width: "120px",
                     filterQuery: {
@@ -1094,6 +1681,7 @@ const mockDashboards: Dashboard[] = [
                     type: "date",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
                     width: "120px",
                     filterQuery: {
@@ -1111,11 +1699,35 @@ const mockDashboards: Dashboard[] = [
                     },
                   },
                   {
+                    key: "grading_created_at",
+                    title: "Grading Date",
+                    type: "date",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+                    width: "120px",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["GRN_NOT_GRADED.total_records"],
+                        dimensions: ["GRN_NOT_GRADED.grading_created_at"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "GRN_NOT_GRADED.grading_created_at": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
                     key: "product_name",
                     title: "Product Name",
                     type: "text",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
                     width: "180px",
                     filterQuery: {
@@ -1150,11 +1762,15 @@ const mockDashboards: Dashboard[] = [
                 cubeQuery: {
                   measures: ["GRN_NOT_GRADED.total_records"],
                   dimensions: [
+                    "GRN_NOT_GRADED.grn_date_formatted",
                     "GRN_NOT_GRADED.plant_lot_number",
                     "GRN_NOT_GRADED.grn_count",
+                    "GRN_NOT_GRADED.received_boxes",
                     "GRN_NOT_GRADED.grn_quantity",
                     "GRN_NOT_GRADED.product_name",
                     "GRN_NOT_GRADED.grn_date",
+                    "GRN_NOT_GRADED.grading_created_at",
+                    "GRN_NOT_GRADED.unit_name",
                   ],
                   filters: [
                     {
@@ -1162,8 +1778,15 @@ const mockDashboards: Dashboard[] = [
                       operator: "inDateRange",
                       values: ["{{globalTimePeriod}}"],
                     },
+                    {
+                      member: "GRN_NOT_GRADED.is_flagged",
+                      operator: "equals",
+                      values: ["1"],
+                    },
                   ],
                   order: {
+                    "GRN_NOT_GRADED.grn_date_formatted": "desc",
+                    "GRN_NOT_GRADED.unit_name": "desc",
                     "GRN_NOT_GRADED.grn_date": "desc",
                   },
                   limit: 5000,
@@ -1175,7 +1798,7 @@ const mockDashboards: Dashboard[] = [
             {
               source: "cube",
               cubeQuery: {
-                measures: ["GRN_NOT_GRADED.total_records"],
+                measures: ["GRN_NOT_GRADED.total_records_filtered"],
                 dimensions: [],
                 filters: [
                   {
@@ -1188,6 +1811,24 @@ const mockDashboards: Dashboard[] = [
                 order: {},
                 limit: 5000,
                 dataElement: "mainValue",
+              },
+            },
+            {
+              source: "cube",
+              cubeQuery: {
+                measures: ["GRN_NOT_GRADED.percentage_filtered"],
+                dimensions: [],
+                filters: [
+                  {
+                    member: "GRN_NOT_GRADED.grn_date",
+                    operator: "inDateRange",
+                    values: ["{{globalTimePeriod}}"],
+                  },
+                ],
+                timeDimensions: [],
+                order: {},
+                limit: 5000,
+                dataElement: "percentValue",
               },
             },
           ],
@@ -1205,8 +1846,10 @@ const mockDashboards: Dashboard[] = [
       {
         id: "chart-1753948142523",
         type: "number",
-        title: "SKUs without assigned PO",
-        description: "Number of SKUs with Lots but Missing PO",
+        title: "Grading weight without PO",
+        description: "Number of Graded Lots with Missing PO",
+        infoTag: "grading-weight-without-po",
+        category: "grading",
         config: {
           hideTitle: false,
           appearance: {
@@ -1214,11 +1857,11 @@ const mockDashboards: Dashboard[] = [
             borderStyle: "curved",
           },
           numberConfig: {
-            title: "SKUs without assigned PO",
-            subtitle: "Number of SKUs with Lots but Missing PO",
+            title: "Grading weight without PO",
+            subtitle: "Number of Graded Lots with Missing PO",
             prefix: "",
             suffix: "",
-            unit: " SKUs",
+            unit: " T",
             decimalPlaces: 0,
             showTrend: false,
             size: "md",
@@ -1246,15 +1889,16 @@ const mockDashboards: Dashboard[] = [
           },
           drilldownConfig: {
             enabled: true,
-            title: "SKUs without assigned PO Details",
-            description:
-              "Detailed view of Number of SKUs with Lots but Missing PO",
+            title: "Grading weight without PO",
+            description: "Detailed view of Graded Lots with Missing PO",
             chartType: "data-table",
             config: {
               dataTableConfig: {
-                title: "SKUs without assigned PO Details",
-                subtitle:
-                  "Detailed view of Number of SKUs with Lots but Missing PO",
+                title: "Grading weight without PO",
+                subtitle: "Detailed view of Graded Lots with Missing PO",
+                pdfExportConfig: {
+                  enabled: true,
+                },
                 columns: [
                   {
                     key: "product_sku",
@@ -1262,8 +1906,9 @@ const mockDashboards: Dashboard[] = [
                     type: "text",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
-                    width: "150px",
+
                     filterQuery: {
                       source: "cube",
                       cubeQuery: {
@@ -1284,8 +1929,9 @@ const mockDashboards: Dashboard[] = [
                     type: "text",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
-                    width: "150px",
+
                     filterQuery: {
                       source: "cube",
                       cubeQuery: {
@@ -1306,8 +1952,9 @@ const mockDashboards: Dashboard[] = [
                     type: "text",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
-                    width: "150px",
+
                     filterQuery: {
                       source: "cube",
                       cubeQuery: {
@@ -1328,9 +1975,9 @@ const mockDashboards: Dashboard[] = [
                     type: "text",
                     sortable: true,
                     filterable: true,
-                    multiSelect: true,
-                    width: "150px",
                     expandable: true,
+                    multiSelect: true,
+
                     maxLength: 25,
                     expandButtonSize: "sm",
                     filterQuery: {
@@ -1353,6 +2000,7 @@ const mockDashboards: Dashboard[] = [
                     type: "number",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
                     width: "120px",
                     filterQuery: {
@@ -1375,6 +2023,7 @@ const mockDashboards: Dashboard[] = [
                     type: "text",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
                     width: "120px",
                     filterQuery: {
@@ -1397,8 +2046,9 @@ const mockDashboards: Dashboard[] = [
                     type: "date",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
-                    width: "150px",
+
                     filterQuery: {
                       source: "cube",
                       cubeQuery: {
@@ -1421,6 +2071,7 @@ const mockDashboards: Dashboard[] = [
                     type: "number",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
                     width: "120px",
                     filterQuery: {
@@ -1448,7 +2099,7 @@ const mockDashboards: Dashboard[] = [
                 },
                 emptyMessage: "No active lot data found",
                 actions: {
-                  enabled: true,
+                  enabled: false,
                   title: "Actions",
                   width: "120px",
                   buttons: [
@@ -1480,6 +2131,7 @@ const mockDashboards: Dashboard[] = [
                 cubeQuery: {
                   measures: ["SKU_WITHOUT_ASSIGNED_PO.total_records"],
                   dimensions: [
+                    "SKU_WITHOUT_ASSIGNED_PO.last_reading_date_formatted",
                     "SKU_WITHOUT_ASSIGNED_PO.product_sku",
                     "SKU_WITHOUT_ASSIGNED_PO.lot_name",
                     "SKU_WITHOUT_ASSIGNED_PO.unit_name",
@@ -1491,13 +2143,21 @@ const mockDashboards: Dashboard[] = [
                   ],
                   filters: [
                     {
+                      member: "SKU_WITHOUT_ASSIGNED_PO.unassigned",
+                      operator: "equals",
+                      values: ["1"],
+                    },
+                    {
                       member: "SKU_WITHOUT_ASSIGNED_PO.last_reading_date",
                       operator: "inDateRange",
                       values: ["{{globalTimePeriod}}"],
                     },
                   ],
                   order: {
-                    "SKU_WITHOUT_ASSIGNED_PO.total_weight": "desc",
+                    "SKU_WITHOUT_ASSIGNED_PO.last_reading_date_formatted":
+                      "desc",
+                    "SKU_WITHOUT_ASSIGNED_PO.unit_name": "desc",
+                    "SKU_WITHOUT_ASSIGNED_PO.last_reading_date": "asc",
                   },
                   timeDimensions: [
                     {
@@ -1513,7 +2173,7 @@ const mockDashboards: Dashboard[] = [
             {
               source: "cube",
               cubeQuery: {
-                measures: ["SKU_WITHOUT_ASSIGNED_PO.distinct_product_skus"],
+                measures: ["SKU_WITHOUT_ASSIGNED_PO.unassigned_weight_sum"],
                 dimensions: [],
                 filters: [
                   {
@@ -1526,6 +2186,26 @@ const mockDashboards: Dashboard[] = [
                 order: {},
                 limit: 5000,
                 dataElement: "mainValue",
+              },
+            },
+            {
+              source: "cube",
+              cubeQuery: {
+                measures: [
+                  "SKU_WITHOUT_ASSIGNED_PO.percentage_of_unassigned_weight",
+                ],
+                dimensions: [],
+                filters: [
+                  {
+                    member: "SKU_WITHOUT_ASSIGNED_PO.last_reading_date",
+                    operator: "inDateRange",
+                    values: ["{{globalTimePeriod}}"],
+                  },
+                ],
+                timeDimensions: [],
+                order: {},
+                limit: 5000,
+                dataElement: "percentValue",
               },
             },
           ],
@@ -1545,6 +2225,8 @@ const mockDashboards: Dashboard[] = [
         type: "number",
         title: "Total Lots graded",
         description: "Number of lots graded",
+        infoTag: "total-lots-graded",
+        category: "grading",
         config: {
           hideTitle: false,
           appearance: {
@@ -1585,12 +2267,17 @@ const mockDashboards: Dashboard[] = [
           drilldownConfig: {
             enabled: true,
             title: "Total Lots graded",
-            description: "Detailed view of Number of lots graded",
+            description:
+              "Detailed view of Number of lots graded during processing.",
             chartType: "data-table",
             config: {
               dataTableConfig: {
                 title: "Total Lots graded",
-                subtitle: "Detailed view of Number of lots graded",
+                subtitle:
+                  "Detailed view of Number of lots graded during processing.",
+                pdfExportConfig: {
+                  enabled: true,
+                },
                 columns: [
                   {
                     key: "product_sku",
@@ -1598,8 +2285,9 @@ const mockDashboards: Dashboard[] = [
                     type: "text",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
-                    width: "150px",
+
                     filterQuery: {
                       source: "cube",
                       cubeQuery: {
@@ -1620,8 +2308,9 @@ const mockDashboards: Dashboard[] = [
                     type: "text",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
-                    width: "150px",
+
                     filterQuery: {
                       source: "cube",
                       cubeQuery: {
@@ -1642,8 +2331,9 @@ const mockDashboards: Dashboard[] = [
                     type: "text",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
-                    width: "150px",
+
                     filterQuery: {
                       source: "cube",
                       cubeQuery: {
@@ -1664,9 +2354,9 @@ const mockDashboards: Dashboard[] = [
                     type: "text",
                     sortable: true,
                     filterable: true,
-                    multiSelect: true,
-                    width: "150px",
                     expandable: true,
+                    multiSelect: true,
+
                     maxLength: 25,
                     expandButtonSize: "sm",
                     filterQuery: {
@@ -1684,11 +2374,35 @@ const mockDashboards: Dashboard[] = [
                     },
                   },
                   {
+                    key: "hon_count",
+                    title: "HON Count",
+                    type: "number",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+                    width: "120px",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["LOTS_GRADED.total_records"],
+                        dimensions: ["LOTS_GRADED.hon_count"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "LOTS_GRADED.hon_count": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
                     key: "grading_count",
                     title: "Grading Count",
                     type: "number",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
                     width: "120px",
                     filterQuery: {
@@ -1711,6 +2425,7 @@ const mockDashboards: Dashboard[] = [
                     type: "text",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
                     width: "120px",
                     filterQuery: {
@@ -1733,8 +2448,9 @@ const mockDashboards: Dashboard[] = [
                     type: "date",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
-                    width: "150px",
+
                     filterQuery: {
                       source: "cube",
                       cubeQuery: {
@@ -1755,6 +2471,7 @@ const mockDashboards: Dashboard[] = [
                     type: "number",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
                     width: "120px",
                     filterQuery: {
@@ -1782,7 +2499,7 @@ const mockDashboards: Dashboard[] = [
                 },
                 emptyMessage: "No active lot data found",
                 actions: {
-                  enabled: true,
+                  enabled: false,
                   title: "Actions",
                   width: "120px",
                   buttons: [
@@ -1814,9 +2531,11 @@ const mockDashboards: Dashboard[] = [
                 cubeQuery: {
                   measures: ["LOTS_GRADED.total_records"],
                   dimensions: [
+                    "LOTS_GRADED.created_at_formatted",
                     "LOTS_GRADED.product_sku",
                     "LOTS_GRADED.lot_name",
                     "LOTS_GRADED.unit_name",
+                    "LOTS_GRADED.hon_count",
                     "LOTS_GRADED.grading_count",
                     "LOTS_GRADED.status",
                     "LOTS_GRADED.created_at",
@@ -1831,7 +2550,11 @@ const mockDashboards: Dashboard[] = [
                     },
                   ],
                   order: {
-                    "LOTS_GRADED.total_weight": "desc",
+                    "LOTS_GRADED.created_at_formatted": "desc",
+                    "LOTS_GRADED.unit_name": "desc",
+                    "LOTS_GRADED.created_at": "desc",
+                    "LOTS_GRADED.lot_name": "asc",
+                    "LOTS_GRADED.grading_count": "asc",
                   },
                   timeDimensions: [
                     {
@@ -1877,8 +2600,10 @@ const mockDashboards: Dashboard[] = [
       {
         id: "chart-1753948142533",
         type: "number",
-        title: "Lots With Yield Deviation",
-        description: "Number of lots with yield deviation",
+        title: "Lots Graded With Yield Deviation",
+        description: "Number of lots graded with yield deviation",
+        infoTag: "total-lots-graded-with-yield-deviation",
+        category: "grading",
         config: {
           hideTitle: false,
           appearance: {
@@ -1886,8 +2611,8 @@ const mockDashboards: Dashboard[] = [
             borderStyle: "curved",
           },
           numberConfig: {
-            title: "Lots With Yield Deviation",
-            subtitle: "Number of lots with yield deviation",
+            title: "Lots Graded With Yield Deviation",
+            subtitle: "Number of lots graded with yield deviation",
             prefix: "",
             suffix: "",
             unit: " lots",
@@ -1927,6 +2652,9 @@ const mockDashboards: Dashboard[] = [
                 title: "Total Lots graded With Yield Deviation",
                 subtitle:
                   "Detailed view of number of lots graded with yield deviation",
+                pdfExportConfig: {
+                  enabled: true,
+                },
                 columns: [
                   {
                     key: "plant_lot_number",
@@ -1934,8 +2662,9 @@ const mockDashboards: Dashboard[] = [
                     type: "text",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
-                    width: "150px",
+
                     filterQuery: {
                       source: "cube",
                       cubeQuery: {
@@ -1956,8 +2685,9 @@ const mockDashboards: Dashboard[] = [
                     type: "text",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
-                    width: "150px",
+
                     filterQuery: {
                       source: "cube",
                       cubeQuery: {
@@ -1978,9 +2708,9 @@ const mockDashboards: Dashboard[] = [
                     type: "text",
                     sortable: true,
                     filterable: true,
-                    multiSelect: true,
-                    width: "150px",
                     expandable: true,
+                    multiSelect: true,
+
                     maxLength: 25,
                     expandButtonSize: "sm",
                     filterQuery: {
@@ -2003,6 +2733,7 @@ const mockDashboards: Dashboard[] = [
                     type: "number",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
                     width: "120px",
                     filterQuery: {
@@ -2020,13 +2751,37 @@ const mockDashboards: Dashboard[] = [
                     },
                   },
                   {
+                    key: "grn_quantity",
+                    title: "HON Weight",
+                    type: "number",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+                    width: "120px",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["LOTS_GRADED_DEVIATED.total_records"],
+                        dimensions: ["LOTS_GRADED_DEVIATED.grn_quantity"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "LOTS_GRADED_DEVIATED.grn_quantity": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
                     key: "grn_created_at",
                     title: "GRN Created Date",
                     type: "date",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
-                    width: "150px",
+
                     filterQuery: {
                       source: "cube",
                       cubeQuery: {
@@ -2047,6 +2802,7 @@ const mockDashboards: Dashboard[] = [
                     type: "number",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
                     width: "120px",
                     filterQuery: {
@@ -2069,6 +2825,7 @@ const mockDashboards: Dashboard[] = [
                     type: "number",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
                     width: "120px",
                     filterQuery: {
@@ -2091,6 +2848,7 @@ const mockDashboards: Dashboard[] = [
                     type: "number",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
                     width: "120px",
                     filterQuery: {
@@ -2115,6 +2873,7 @@ const mockDashboards: Dashboard[] = [
                     type: "number",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
                     width: "120px",
                     filterQuery: {
@@ -2149,9 +2908,11 @@ const mockDashboards: Dashboard[] = [
                 cubeQuery: {
                   measures: ["LOTS_GRADED_DEVIATED.total_records"],
                   dimensions: [
+                    "LOTS_GRADED_DEVIATED.grn_created_at_formatted",
                     "LOTS_GRADED_DEVIATED.plant_lot_number",
                     "LOTS_GRADED_DEVIATED.unit_name",
                     "LOTS_GRADED_DEVIATED.grn_count",
+                    "LOTS_GRADED_DEVIATED.grn_quantity",
                     "LOTS_GRADED_DEVIATED.grn_created_at",
                     "LOTS_GRADED_DEVIATED.hl_weight",
                     "LOTS_GRADED_DEVIATED.sale_orders",
@@ -2172,7 +2933,11 @@ const mockDashboards: Dashboard[] = [
                     },
                   ],
                   order: {
+                    "LOTS_GRADED_DEVIATED.grn_created_at_formatted": "desc",
+                    "LOTS_GRADED_DEVIATED.unit_name": "desc",
                     "LOTS_GRADED_DEVIATED.grn_created_at": "desc",
+                    "LOTS_GRADED_DEVIATED.plant_lot_number": "asc",
+                    "LOTS_GRADED_DEVIATED.grn_count": "asc",
                   },
                   timeDimensions: [
                     {
@@ -2188,7 +2953,7 @@ const mockDashboards: Dashboard[] = [
             {
               source: "cube",
               cubeQuery: {
-                measures: ["LOTS_GRADED_DEVIATED.distinct_lots"],
+                measures: ["LOTS_GRADED_DEVIATED.total_records"],
                 dimensions: [],
                 filters: [
                   {
@@ -2208,6 +2973,24 @@ const mockDashboards: Dashboard[] = [
                 dataElement: "mainValue",
               },
             },
+            {
+              source: "cube",
+              cubeQuery: {
+                measures: ["LOTS_GRADED_DEVIATED.percentage_rejected_lots"],
+                dimensions: [],
+                filters: [
+                  {
+                    member: "LOTS_GRADED_DEVIATED.grn_created_at",
+                    operator: "inDateRange",
+                    values: ["{{globalTimePeriod}}"],
+                  },
+                ],
+                timeDimensions: [],
+                order: {},
+                limit: 5000,
+                dataElement: "percentValue",
+              },
+            },
           ],
         },
         position: {
@@ -2223,8 +3006,10 @@ const mockDashboards: Dashboard[] = [
       {
         id: "chart-1753948142565",
         type: "number",
-        title: "Soaking Weight Open (RAW)",
-        description: "Total Soaking Weight Not Closed",
+        title: "Quantity Under Soaking (RAW)",
+        description: "Lots with soaking weight entries still open",
+        infoTag: "quantity-under-soaking-raw",
+        category: "soaking",
         config: {
           hideTitle: false,
           appearance: {
@@ -2232,11 +3017,11 @@ const mockDashboards: Dashboard[] = [
             borderStyle: "curved",
           },
           numberConfig: {
-            title: "Soaking Weight Open (RAW)",
-            subtitle: "Total Soaking Weight Not Closed",
+            title: "Quantity Under Soaking (RAW)",
+            subtitle: "Lots with soaking weight entries still open",
             prefix: "",
             suffix: "",
-            unit: " tonnes",
+            unit: " T",
             decimalPlaces: 0,
             showTrend: false,
             size: "md",
@@ -2264,14 +3049,18 @@ const mockDashboards: Dashboard[] = [
           },
           drilldownConfig: {
             enabled: true,
-            title: "Soaking Weight Open (RAW)",
-            description: "Detailed view of lots with Soaking Weight Not Closed",
+            title: "Quantity Under Soaking (RAW)",
+            description:
+              "Detailed view of Lots with soaking weight entries still open",
             chartType: "data-table",
             config: {
               dataTableConfig: {
-                title: "Soaking Weight Open (RAW)",
+                title: "Quantity Under Soaking (RAW)",
                 subtitle:
-                  "Detailed view of lots with Soaking Weight Not Closed",
+                  "Detailed view of Lots with soaking weight entries still open",
+                pdfExportConfig: {
+                  enabled: true,
+                },
                 columns: [
                   {
                     key: "lot_number",
@@ -2279,8 +3068,9 @@ const mockDashboards: Dashboard[] = [
                     type: "text",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
-                    width: "150px",
+
                     filterQuery: {
                       source: "cube",
                       cubeQuery: {
@@ -2301,8 +3091,9 @@ const mockDashboards: Dashboard[] = [
                     type: "text",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
-                    width: "150px",
+
                     filterQuery: {
                       source: "cube",
                       cubeQuery: {
@@ -2323,9 +3114,9 @@ const mockDashboards: Dashboard[] = [
                     type: "text",
                     sortable: true,
                     filterable: true,
-                    multiSelect: true,
-                    width: "150px",
                     expandable: true,
+                    multiSelect: true,
+
                     maxLength: 25,
                     expandButtonSize: "sm",
                     filterQuery: {
@@ -2348,6 +3139,7 @@ const mockDashboards: Dashboard[] = [
                     type: "number",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
                     width: "120px",
                     filterQuery: {
@@ -2370,8 +3162,9 @@ const mockDashboards: Dashboard[] = [
                     type: "date",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
-                    width: "150px",
+
                     filterQuery: {
                       source: "cube",
                       cubeQuery: {
@@ -2387,11 +3180,35 @@ const mockDashboards: Dashboard[] = [
                     },
                   },
                   {
+                    key: "soak_started_at",
+                    title: "Soak Started At",
+                    type: "date",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["SOAKING_INPROGRESS.total_records"],
+                        dimensions: ["SOAKING_INPROGRESS.soak_started_at"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "SOAKING_INPROGRESS.soak_started_at": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
                     key: "sku",
                     title: "Product SKU",
                     type: "number",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
                     width: "120px",
                     filterQuery: {
@@ -2414,6 +3231,7 @@ const mockDashboards: Dashboard[] = [
                     type: "number",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
                     width: "120px",
                     filterQuery: {
@@ -2432,10 +3250,11 @@ const mockDashboards: Dashboard[] = [
                   },
                   {
                     key: "soaking_weight",
-                    title: "Soaking Weight",
+                    title: "Soaking Weight(KG)",
                     type: "number",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
                     width: "120px",
                     filterQuery: {
@@ -2447,6 +3266,29 @@ const mockDashboards: Dashboard[] = [
                         timeDimensions: [],
                         order: {
                           "SOAKING_INPROGRESS.soaking_weight": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "time_minutes",
+                    title: "Soak Duration (Min)",
+                    type: "number",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+                    width: "120px",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["SOAKING_INPROGRESS.total_records"],
+                        dimensions: ["SOAKING_INPROGRESS.time_minutes"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "SOAKING_INPROGRESS.time_minutes": "asc",
                         },
                         limit: 1000,
                       },
@@ -2470,13 +3312,16 @@ const mockDashboards: Dashboard[] = [
                 cubeQuery: {
                   measures: ["SOAKING_INPROGRESS.soaking_weight"],
                   dimensions: [
+                    "SOAKING_INPROGRESS.created_at_formatted",
                     "SOAKING_INPROGRESS.lot_number",
                     "SOAKING_INPROGRESS.unit_name",
                     "SOAKING_INPROGRESS.soaking_cnt",
                     "SOAKING_INPROGRESS.sale_orders",
+                    "SOAKING_INPROGRESS.soak_started_at",
                     "SOAKING_INPROGRESS.created_at",
                     "SOAKING_INPROGRESS.sku",
                     "SOAKING_INPROGRESS.tub_number",
+                    "SOAKING_INPROGRESS.time_minutes",
                   ],
                   filters: [
                     {
@@ -2491,6 +3336,8 @@ const mockDashboards: Dashboard[] = [
                     },
                   ],
                   order: {
+                    "SOAKING_INPROGRESS.created_at_formatted": "desc",
+                    "SOAKING_INPROGRESS.unit_name": "desc",
                     "SOAKING_INPROGRESS.created_at": "desc",
                   },
                   timeDimensions: [
@@ -2525,6 +3372,24 @@ const mockDashboards: Dashboard[] = [
                 order: {},
                 limit: 5000,
                 dataElement: "mainValue",
+              },
+            },
+            {
+              source: "cube",
+              cubeQuery: {
+                measures: ["SOAKING_INPROGRESS.percentage_filtered_raw"],
+                dimensions: [],
+                filters: [
+                  {
+                    member: "SOAKING_INPROGRESS.created_at",
+                    operator: "inDateRange",
+                    values: ["{{globalTimePeriod}}"],
+                  },
+                ],
+                timeDimensions: [],
+                order: {},
+                limit: 5000,
+                dataElement: "percentValue",
               },
             },
           ],
@@ -2542,8 +3407,10 @@ const mockDashboards: Dashboard[] = [
       {
         id: "chart-1753948142596",
         type: "number",
-        title: "Soaking Weight Open (COOKING)",
+        title: "Quantity Under Soaking (COOKING)",
         description: "Total Soaking Weight Not Closed",
+        infoTag: "quantity-under-soaking-cooking",
+        category: "soaking",
         config: {
           hideTitle: false,
           appearance: {
@@ -2551,11 +3418,11 @@ const mockDashboards: Dashboard[] = [
             borderStyle: "curved",
           },
           numberConfig: {
-            title: "Soaking Weight Open (COOKING)",
-            subtitle: "Total Soaking Weight Not Closed",
+            title: "Quantity Under Soaking (COOKING)",
+            subtitle: "Lots with soaking weight entries still open",
             prefix: "",
             suffix: "",
-            unit: " tonnes",
+            unit: " T",
             decimalPlaces: 0,
             showTrend: false,
             size: "md",
@@ -2583,14 +3450,18 @@ const mockDashboards: Dashboard[] = [
           },
           drilldownConfig: {
             enabled: true,
-            title: "Soaking Weight Open (COOKING)",
-            description: "Detailed view of lots with Soaking Weight Not Closed",
+            title: "Quantity Under Soaking (COOKING)",
+            description:
+              "Detailed view of Lots with soaking weight entries still open",
             chartType: "data-table",
             config: {
               dataTableConfig: {
-                title: "Soaking Weight Open (RAW)",
+                title: "Quantity Under Soaking (COOKING)",
                 subtitle:
-                  "Detailed view of lots with Soaking Weight Not Closed",
+                  "Detailed view of Lots with soaking weight entries still open",
+                pdfExportConfig: {
+                  enabled: true,
+                },
                 columns: [
                   {
                     key: "lot_number",
@@ -2598,8 +3469,9 @@ const mockDashboards: Dashboard[] = [
                     type: "text",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
-                    width: "150px",
+
                     filterQuery: {
                       source: "cube",
                       cubeQuery: {
@@ -2620,8 +3492,9 @@ const mockDashboards: Dashboard[] = [
                     type: "text",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
-                    width: "150px",
+
                     filterQuery: {
                       source: "cube",
                       cubeQuery: {
@@ -2642,9 +3515,9 @@ const mockDashboards: Dashboard[] = [
                     type: "text",
                     sortable: true,
                     filterable: true,
-                    multiSelect: true,
-                    width: "150px",
                     expandable: true,
+                    multiSelect: true,
+
                     maxLength: 25,
                     expandButtonSize: "sm",
                     filterQuery: {
@@ -2667,6 +3540,7 @@ const mockDashboards: Dashboard[] = [
                     type: "number",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
                     width: "120px",
                     filterQuery: {
@@ -2689,8 +3563,9 @@ const mockDashboards: Dashboard[] = [
                     type: "date",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
-                    width: "150px",
+
                     filterQuery: {
                       source: "cube",
                       cubeQuery: {
@@ -2706,11 +3581,35 @@ const mockDashboards: Dashboard[] = [
                     },
                   },
                   {
+                    key: "soak_started_at",
+                    title: "Soak Started At",
+                    type: "date",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["SOAKING_INPROGRESS.total_records"],
+                        dimensions: ["SOAKING_INPROGRESS.soak_started_at"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "SOAKING_INPROGRESS.soak_started_at": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
                     key: "sku",
                     title: "Product SKU",
                     type: "number",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
                     width: "120px",
                     filterQuery: {
@@ -2733,6 +3632,7 @@ const mockDashboards: Dashboard[] = [
                     type: "number",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
                     width: "120px",
                     filterQuery: {
@@ -2751,10 +3651,11 @@ const mockDashboards: Dashboard[] = [
                   },
                   {
                     key: "soaking_weight",
-                    title: "Soaking Weight",
+                    title: "Soaking Weight(KG)",
                     type: "number",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
                     width: "120px",
                     filterQuery: {
@@ -2766,6 +3667,29 @@ const mockDashboards: Dashboard[] = [
                         timeDimensions: [],
                         order: {
                           "SOAKING_INPROGRESS.soaking_weight": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "time_minutes",
+                    title: "Soak Duration (Min)",
+                    type: "number",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+                    width: "120px",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["SOAKING_INPROGRESS.total_records"],
+                        dimensions: ["SOAKING_INPROGRESS.time_minutes"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "SOAKING_INPROGRESS.time_minutes": "asc",
                         },
                         limit: 1000,
                       },
@@ -2789,13 +3713,16 @@ const mockDashboards: Dashboard[] = [
                 cubeQuery: {
                   measures: ["SOAKING_INPROGRESS.soaking_weight"],
                   dimensions: [
+                    "SOAKING_INPROGRESS.created_at_formatted",
                     "SOAKING_INPROGRESS.lot_number",
                     "SOAKING_INPROGRESS.unit_name",
                     "SOAKING_INPROGRESS.soaking_cnt",
                     "SOAKING_INPROGRESS.sale_orders",
                     "SOAKING_INPROGRESS.created_at",
+                    "SOAKING_INPROGRESS.soak_started_at",
                     "SOAKING_INPROGRESS.sku",
                     "SOAKING_INPROGRESS.tub_number",
+                    "SOAKING_INPROGRESS.time_minutes",
                   ],
                   filters: [
                     {
@@ -2810,6 +3737,8 @@ const mockDashboards: Dashboard[] = [
                     },
                   ],
                   order: {
+                    "SOAKING_INPROGRESS.created_at_formatted": "desc",
+                    "SOAKING_INPROGRESS.unit_name": "desc",
                     "SOAKING_INPROGRESS.created_at": "desc",
                   },
                   timeDimensions: [
@@ -2841,9 +3770,29 @@ const mockDashboards: Dashboard[] = [
                   },
                 ],
                 timeDimensions: [],
-                order: {},
+                order: {
+                  "SOAKING_INPROGRESS.created_at": "asc",
+                },
                 limit: 5000,
                 dataElement: "mainValue",
+              },
+            },
+            {
+              source: "cube",
+              cubeQuery: {
+                measures: ["SOAKING_INPROGRESS.percentage_filtered_cooked"],
+                dimensions: [],
+                filters: [
+                  {
+                    member: "SOAKING_INPROGRESS.created_at",
+                    operator: "inDateRange",
+                    values: ["{{globalTimePeriod}}"],
+                  },
+                ],
+                timeDimensions: [],
+                order: {},
+                limit: 5000,
+                dataElement: "percentValue",
               },
             },
           ],
@@ -2859,10 +3808,13 @@ const mockDashboards: Dashboard[] = [
         isEditable: true,
       },
       {
-        id: "chart-1753948142524",
+        id: "chart-1753948623456",
         type: "number",
-        title: "Avg Soaking Time",
-        description: "Average soaking time for processing",
+        title: "Soaking Temp Deviations",
+        description:
+          "Number of lots showing deviation from standard soaking temp.",
+        infoTag: "soaking-temp-deviations",
+        category: "soaking",
         config: {
           hideTitle: false,
           appearance: {
@@ -2870,96 +3822,12 @@ const mockDashboards: Dashboard[] = [
             borderStyle: "curved",
           },
           numberConfig: {
-            title: "Avg Soaking Time",
-            subtitle: "",
+            title: "Soaking Temp Deviations",
+            subtitle:
+              "Number of lots showing deviation from standard soaking temp",
             prefix: "",
             suffix: "",
-            unit: "h",
-            decimalPlaces: 1,
-            showTrend: true,
-            trendValue: 8,
-            trendDirection: "up",
-            trendDescription: "vs yesterday",
-            size: "md",
-            alignment: "left",
-            color: "#FF617D",
-            backgroundColor: "#ffffff",
-            borderColor: "hsl(var(--border))",
-            borderRadius: 8,
-            titleFontSize: "14px",
-            valueFontSize: "28px",
-            subtitleFontSize: "13px",
-            fontWeight: "bold",
-            icon: {
-              name: "timer",
-              position: "top-right",
-              size: 28,
-              color: "#FF617D",
-            },
-            animateOnLoad: true,
-            animationDuration: 800,
-            padding: "1.25rem",
-            margin: "0",
-            width: "100%",
-            height: "100%",
-          },
-          data: [
-            {
-              source: "cube",
-              cubeQuery: {
-                measures: [
-                  "SOAKING_AVERAGE.today_soaking_time_avg",
-                  "SOAKING_AVERAGE.soaking_time_percentage_change",
-                ],
-                dimensions: [],
-                filters: [],
-                timeDimensions: [],
-                order: {},
-                limit: 5000,
-                dataElement: "mainValue",
-              },
-            },
-            {
-              source: "cube",
-              cubeQuery: {
-                measures: ["SOAKING_AVERAGE.soaking_time_percentage_change"],
-                dimensions: [],
-                filters: [],
-                timeDimensions: [],
-                order: {},
-                limit: 5000,
-                dataElement: "trendValue",
-              },
-            },
-          ],
-        },
-        position: {
-          x: 4.8,
-          y: 0,
-          width: 2.4,
-          height: 1.04,
-        },
-        isResizable: true,
-        isDraggable: true,
-        isEditable: true,
-      },
-      {
-        id: "chart-1753948146196",
-        type: "number",
-        title: "Soaking Weight Sent FOR Freezing (COOKING)",
-        description: "Total Soaking Weight Sent for Freezing",
-        config: {
-          hideTitle: false,
-          appearance: {
-            style: "seamless",
-            borderStyle: "curved",
-          },
-          numberConfig: {
-            title: "Soaking Weight Sent For Freezing (COOKING)",
-            subtitle: "Total Soaking Weight Sent for Freezing",
-            prefix: "",
-            suffix: "",
-            unit: " tonnes",
+            unit: "",
             decimalPlaces: 0,
             showTrend: false,
             size: "md",
@@ -2987,345 +3855,18 @@ const mockDashboards: Dashboard[] = [
           },
           drilldownConfig: {
             enabled: true,
-            title: "Soaking Weight Sent For Freezing (COOKING)",
+            title: "Lots with Soaking Temp Deviation",
             description:
-              "Detailed view of lots with soaking weight Sent for Freezing",
+              "Detailed view of Number of lots showing deviation from standard soaking temp",
             chartType: "data-table",
             config: {
               dataTableConfig: {
-                title: "Soaking Weight Sent For Freezing (COOKING)",
+                title: "Soaking Temp Deviations",
                 subtitle:
-                  "Detailed view of lots with soaking weight Sent for Freezing",
-                columns: [
-                  {
-                    key: "lot_number",
-                    title: "Lot Name",
-                    type: "text",
-                    sortable: true,
-                    filterable: true,
-                    multiSelect: true,
-                    width: "150px",
-                    filterQuery: {
-                      source: "cube",
-                      cubeQuery: {
-                        measures: ["SOAKING_CLOSED.total_records"],
-                        dimensions: ["SOAKING_CLOSED.lot_number"],
-                        filters: [],
-                        timeDimensions: [],
-                        order: {
-                          "SOAKING_CLOSED.lot_number": "asc",
-                        },
-                        limit: 1000,
-                      },
-                    },
-                  },
-                  {
-                    key: "unit_name",
-                    title: "Unit Name",
-                    type: "text",
-                    sortable: true,
-                    filterable: true,
-                    multiSelect: true,
-                    width: "150px",
-                    filterQuery: {
-                      source: "cube",
-                      cubeQuery: {
-                        measures: ["SOAKING_CLOSED.total_records"],
-                        dimensions: ["SOAKING_CLOSED.unit_name"],
-                        filters: [],
-                        timeDimensions: [],
-                        order: {
-                          "SOAKING_CLOSED.unit_name": "asc",
-                        },
-                        limit: 1000,
-                      },
-                    },
-                  },
-                  {
-                    key: "sale_orders",
-                    title: "Customer PO",
-                    type: "text",
-                    sortable: true,
-                    filterable: true,
-                    multiSelect: true,
-                    width: "150px",
-                    expandable: true,
-                    maxLength: 25,
-                    expandButtonSize: "sm",
-                    filterQuery: {
-                      source: "cube",
-                      cubeQuery: {
-                        measures: ["SOAKING_CLOSED.total_records"],
-                        dimensions: ["SOAKING_CLOSED.sale_orders"],
-                        filters: [],
-                        timeDimensions: [],
-                        order: {
-                          "SOAKING_CLOSED.sale_orders": "asc",
-                        },
-                        limit: 1000,
-                      },
-                    },
-                  },
-                  {
-                    key: "soaking_cnt",
-                    title: "Soaking Count",
-                    type: "number",
-                    sortable: true,
-                    filterable: true,
-                    multiSelect: true,
-                    width: "120px",
-                    filterQuery: {
-                      source: "cube",
-                      cubeQuery: {
-                        measures: ["SOAKING_CLOSED.total_records"],
-                        dimensions: ["SOAKING_CLOSED.soaking_cnt"],
-                        filters: [],
-                        timeDimensions: [],
-                        order: {
-                          "SOAKING_CLOSED.soaking_cnt": "asc",
-                        },
-                        limit: 1000,
-                      },
-                    },
-                  },
-                  {
-                    key: "created_at",
-                    title: "Created Date",
-                    type: "date",
-                    sortable: true,
-                    filterable: true,
-                    multiSelect: true,
-                    width: "150px",
-                    filterQuery: {
-                      source: "cube",
-                      cubeQuery: {
-                        measures: ["SOAKING_CLOSED.total_records"],
-                        dimensions: ["SOAKING_CLOSED.created_at"],
-                        filters: [],
-                        timeDimensions: [],
-                        order: {
-                          "SOAKING_CLOSED.created_at": "asc",
-                        },
-                        limit: 1000,
-                      },
-                    },
-                  },
-                  {
-                    key: "sku",
-                    title: "Product SKU",
-                    type: "number",
-                    sortable: true,
-                    filterable: true,
-                    multiSelect: true,
-                    width: "120px",
-                    filterQuery: {
-                      source: "cube",
-                      cubeQuery: {
-                        measures: ["SOAKING_CLOSED.total_records"],
-                        dimensions: ["SOAKING_CLOSED.sku"],
-                        filters: [],
-                        timeDimensions: [],
-                        order: {
-                          "SOAKING_CLOSED.sku": "asc",
-                        },
-                        limit: 1000,
-                      },
-                    },
-                  },
-                  {
-                    key: "tub_number",
-                    title: "Tub Number",
-                    type: "number",
-                    sortable: true,
-                    filterable: true,
-                    multiSelect: true,
-                    width: "120px",
-                    filterQuery: {
-                      source: "cube",
-                      cubeQuery: {
-                        measures: ["SOAKING_CLOSED.total_records"],
-                        dimensions: ["SOAKING_CLOSED.tub_number"],
-                        filters: [],
-                        timeDimensions: [],
-                        order: {
-                          "SOAKING_CLOSED.tub_number": "asc",
-                        },
-                        limit: 1000,
-                      },
-                    },
-                  },
-                  {
-                    key: "soaking_weight",
-                    title: "Soaking Weight",
-                    type: "number",
-                    sortable: true,
-                    filterable: true,
-                    multiSelect: true,
-                    width: "120px",
-                    filterQuery: {
-                      source: "cube",
-                      cubeQuery: {
-                        measures: ["SOAKING_CLOSED.total_records"],
-                        dimensions: ["SOAKING_CLOSED.soaking_weight"],
-                        filters: [],
-                        timeDimensions: [],
-                        order: {
-                          "SOAKING_CLOSED.soaking_weight": "asc",
-                        },
-                        limit: 1000,
-                      },
-                    },
-                  },
-                ],
-                data: [],
-                sortable: true,
-                filterable: true,
-                pagination: {
+                  "Detailed view of Number of lots showing deviation from standard soaking temp",
+                pdfExportConfig: {
                   enabled: true,
-                  pageSize: 10,
-                  pageSizeOptions: [5, 10, 25, 50],
                 },
-                emptyMessage: "No active lot data found",
-              },
-            },
-            data: [
-              {
-                source: "cube",
-                cubeQuery: {
-                  measures: ["SOAKING_CLOSED.soaking_weight"],
-                  dimensions: [
-                    "SOAKING_CLOSED.lot_number",
-                    "SOAKING_CLOSED.unit_name",
-                    "SOAKING_CLOSED.soaking_cnt",
-                    "SOAKING_CLOSED.sale_orders",
-                    "SOAKING_CLOSED.created_at",
-                    "SOAKING_CLOSED.sku",
-                    "SOAKING_CLOSED.tub_number",
-                  ],
-                  filters: [
-                    {
-                      member: "SOAKING_CLOSED.process_type",
-                      operator: "equals",
-                      values: ["COOKING"],
-                    },
-                    {
-                      member: "SOAKING_CLOSED.freezing_status",
-                      operator: "equals",
-                      values: ["1"],
-                    },
-                    {
-                      member: "SOAKING_CLOSED.created_at",
-                      operator: "inDateRange",
-                      values: ["{{globalTimePeriod}}"],
-                    },
-                  ],
-                  order: {
-                    "SOAKING_CLOSED.created_at": "desc",
-                  },
-                  timeDimensions: [
-                    {
-                      dimension: "SOAKING_CLOSED.created_at",
-                    },
-                  ],
-                  limit: 5000,
-                },
-              },
-            ],
-          },
-          data: [
-            {
-              source: "cube",
-              cubeQuery: {
-                measures: ["SOAKING_CLOSED.soaking_weight_in_tonnes"],
-                dimensions: [],
-                filters: [
-                  {
-                    member: "SOAKING_CLOSED.process_type",
-                    operator: "equals",
-                    values: ["COOKING"],
-                  },
-                  {
-                    member: "SOAKING_CLOSED.freezing_status",
-                    operator: "equals",
-                    values: ["1"],
-                  },
-                  {
-                    member: "SOAKING_CLOSED.created_at",
-                    operator: "inDateRange",
-                    values: ["{{globalTimePeriod}}"],
-                  },
-                ],
-                timeDimensions: [],
-                order: {},
-                limit: 5000,
-                dataElement: "mainValue",
-              },
-            },
-          ],
-        },
-        position: {
-          x: 7.2,
-          y: 0,
-          width: 2.4,
-          height: 1.04,
-        },
-        isResizable: true,
-        isDraggable: true,
-        isEditable: true,
-      },
-      {
-        id: "chart-1753948677196",
-        type: "number",
-        title: "Soaking Weight Sent FOR Freezing (RAW)",
-        description: "Total Soaking Weight Sent for Freezing",
-        config: {
-          hideTitle: false,
-          appearance: {
-            style: "seamless",
-            borderStyle: "curved",
-          },
-          numberConfig: {
-            title: "Soaking Weight Sent For Freezing (RAW)",
-            subtitle: "Total Soaking Weight Sent for Freezing",
-            prefix: "",
-            suffix: "",
-            unit: " tonnes",
-            decimalPlaces: 0,
-            showTrend: false,
-            size: "md",
-            alignment: "left",
-            color: "#1CDBC7",
-            backgroundColor: "#ffffff",
-            borderColor: "hsl(var(--border))",
-            borderRadius: 8,
-            titleFontSize: "14px",
-            valueFontSize: "28px",
-            subtitleFontSize: "13px",
-            fontWeight: "bold",
-            icon: {
-              name: "package",
-              position: "top-right",
-              size: 28,
-              color: "#1CDBC7",
-            },
-            animateOnLoad: true,
-            animationDuration: 800,
-            padding: "1.25rem",
-            margin: "0",
-            width: "100%",
-            height: "100%",
-          },
-          drilldownConfig: {
-            enabled: true,
-            title: "Soaking Weight Sent For Freezing (RAW)",
-            description:
-              "Detailed view of lots with soaking weight Sent for Freezing",
-            chartType: "data-table",
-            config: {
-              dataTableConfig: {
-                title: "Soaking Weight Sent For Freezing (RAW)",
-                subtitle:
-                  "Detailed view of lots with soaking weight Sent for Freezing",
                 columns: [
                   {
                     key: "lot_number",
@@ -3333,338 +3874,9 @@ const mockDashboards: Dashboard[] = [
                     type: "text",
                     sortable: true,
                     filterable: true,
-                    multiSelect: true,
-                    width: "150px",
-                    filterQuery: {
-                      source: "cube",
-                      cubeQuery: {
-                        measures: ["SOAKING_CLOSED.total_records"],
-                        dimensions: ["SOAKING_CLOSED.lot_number"],
-                        filters: [],
-                        timeDimensions: [],
-                        order: {
-                          "SOAKING_CLOSED.lot_number": "asc",
-                        },
-                        limit: 1000,
-                      },
-                    },
-                  },
-                  {
-                    key: "unit_name",
-                    title: "Unit Name",
-                    type: "text",
-                    sortable: true,
-                    filterable: true,
-                    multiSelect: true,
-                    width: "150px",
-                    filterQuery: {
-                      source: "cube",
-                      cubeQuery: {
-                        measures: ["SOAKING_CLOSED.total_records"],
-                        dimensions: ["SOAKING_CLOSED.unit_name"],
-                        filters: [],
-                        timeDimensions: [],
-                        order: {
-                          "SOAKING_CLOSED.unit_name": "asc",
-                        },
-                        limit: 1000,
-                      },
-                    },
-                  },
-                  {
-                    key: "sale_orders",
-                    title: "Customer PO",
-                    type: "text",
-                    sortable: true,
-                    filterable: true,
-                    multiSelect: true,
-                    width: "150px",
                     expandable: true,
-                    maxLength: 25,
-                    expandButtonSize: "sm",
-                    filterQuery: {
-                      source: "cube",
-                      cubeQuery: {
-                        measures: ["SOAKING_CLOSED.total_records"],
-                        dimensions: ["SOAKING_CLOSED.sale_orders"],
-                        filters: [],
-                        timeDimensions: [],
-                        order: {
-                          "SOAKING_CLOSED.sale_orders": "asc",
-                        },
-                        limit: 1000,
-                      },
-                    },
-                  },
-                  {
-                    key: "soaking_cnt",
-                    title: "Soaking Count",
-                    type: "number",
-                    sortable: true,
-                    filterable: true,
                     multiSelect: true,
-                    width: "120px",
-                    filterQuery: {
-                      source: "cube",
-                      cubeQuery: {
-                        measures: ["SOAKING_CLOSED.total_records"],
-                        dimensions: ["SOAKING_CLOSED.soaking_cnt"],
-                        filters: [],
-                        timeDimensions: [],
-                        order: {
-                          "SOAKING_CLOSED.soaking_cnt": "asc",
-                        },
-                        limit: 1000,
-                      },
-                    },
-                  },
-                  {
-                    key: "created_at",
-                    title: "Created Date",
-                    type: "date",
-                    sortable: true,
-                    filterable: true,
-                    multiSelect: true,
-                    width: "150px",
-                    filterQuery: {
-                      source: "cube",
-                      cubeQuery: {
-                        measures: ["SOAKING_CLOSED.total_records"],
-                        dimensions: ["SOAKING_CLOSED.created_at"],
-                        filters: [],
-                        timeDimensions: [],
-                        order: {
-                          "SOAKING_CLOSED.created_at": "asc",
-                        },
-                        limit: 1000,
-                      },
-                    },
-                  },
-                  {
-                    key: "sku",
-                    title: "Product SKU",
-                    type: "number",
-                    sortable: true,
-                    filterable: true,
-                    multiSelect: true,
-                    width: "120px",
-                    filterQuery: {
-                      source: "cube",
-                      cubeQuery: {
-                        measures: ["SOAKING_CLOSED.total_records"],
-                        dimensions: ["SOAKING_CLOSED.sku"],
-                        filters: [],
-                        timeDimensions: [],
-                        order: {
-                          "SOAKING_CLOSED.sku": "asc",
-                        },
-                        limit: 1000,
-                      },
-                    },
-                  },
-                  {
-                    key: "tub_number",
-                    title: "Tub Number",
-                    type: "number",
-                    sortable: true,
-                    filterable: true,
-                    multiSelect: true,
-                    width: "120px",
-                    filterQuery: {
-                      source: "cube",
-                      cubeQuery: {
-                        measures: ["SOAKING_CLOSED.total_records"],
-                        dimensions: ["SOAKING_CLOSED.tub_number"],
-                        filters: [],
-                        timeDimensions: [],
-                        order: {
-                          "SOAKING_CLOSED.tub_number": "asc",
-                        },
-                        limit: 1000,
-                      },
-                    },
-                  },
-                  {
-                    key: "soaking_weight",
-                    title: "Soaking Weight",
-                    type: "number",
-                    sortable: true,
-                    filterable: true,
-                    multiSelect: true,
-                    width: "120px",
-                    filterQuery: {
-                      source: "cube",
-                      cubeQuery: {
-                        measures: ["SOAKING_CLOSED.total_records"],
-                        dimensions: ["SOAKING_CLOSED.soaking_weight"],
-                        filters: [],
-                        timeDimensions: [],
-                        order: {
-                          "SOAKING_CLOSED.soaking_weight": "asc",
-                        },
-                        limit: 1000,
-                      },
-                    },
-                  },
-                ],
-                data: [],
-                sortable: true,
-                filterable: true,
-                pagination: {
-                  enabled: true,
-                  pageSize: 10,
-                  pageSizeOptions: [5, 10, 25, 50],
-                },
-                emptyMessage: "No active lot data found",
-              },
-            },
-            data: [
-              {
-                source: "cube",
-                cubeQuery: {
-                  measures: ["SOAKING_CLOSED.soaking_weight"],
-                  dimensions: [
-                    "SOAKING_CLOSED.lot_number",
-                    "SOAKING_CLOSED.unit_name",
-                    "SOAKING_CLOSED.soaking_cnt",
-                    "SOAKING_CLOSED.sale_orders",
-                    "SOAKING_CLOSED.created_at",
-                    "SOAKING_CLOSED.sku",
-                    "SOAKING_CLOSED.tub_number",
-                  ],
-                  filters: [
-                    {
-                      member: "SOAKING_CLOSED.process_type",
-                      operator: "equals",
-                      values: ["RAW"],
-                    },
-                    {
-                      member: "SOAKING_CLOSED.freezing_status",
-                      operator: "equals",
-                      values: ["1"],
-                    },
-                    {
-                      member: "SOAKING_CLOSED.created_at",
-                      operator: "inDateRange",
-                      values: ["{{globalTimePeriod}}"],
-                    },
-                  ],
-                  order: {
-                    "SOAKING_CLOSED.created_at": "desc",
-                  },
-                  timeDimensions: [
-                    {
-                      dimension: "SOAKING_CLOSED.created_at",
-                    },
-                  ],
-                  limit: 5000,
-                },
-              },
-            ],
-          },
-          data: [
-            {
-              source: "cube",
-              cubeQuery: {
-                measures: ["SOAKING_CLOSED.soaking_weight_in_tonnes"],
-                dimensions: [],
-                filters: [
-                  {
-                    member: "SOAKING_CLOSED.process_type",
-                    operator: "equals",
-                    values: ["RAW"],
-                  },
-                  {
-                    member: "SOAKING_CLOSED.freezing_status",
-                    operator: "equals",
-                    values: ["1"],
-                  },
-                  {
-                    member: "SOAKING_CLOSED.created_at",
-                    operator: "inDateRange",
-                    values: ["{{globalTimePeriod}}"],
-                  },
-                ],
-                timeDimensions: [],
-                order: {},
-                limit: 5000,
-                dataElement: "mainValue",
-              },
-            },
-          ],
-        },
-        position: {
-          x: 10.2,
-          y: 0,
-          width: 2.4,
-          height: 1.04,
-        },
-        isResizable: true,
-        isDraggable: true,
-        isEditable: true,
-      },
-      {
-        id: "chart-1753948677777",
-        type: "number",
-        title: "Lots with Deviation in Soaking Time",
-        description: "Total number of lots with Deviation in Soaking Time",
-        config: {
-          hideTitle: false,
-          appearance: {
-            style: "seamless",
-            borderStyle: "curved",
-          },
-          numberConfig: {
-            title: "Lots with Deviation in Soaking Time",
-            subtitle: "Total number of lots with Deviation in Soaking Time",
-            prefix: "",
-            suffix: "",
-            unit: " lots",
-            decimalPlaces: 0,
-            showTrend: false,
-            size: "md",
-            alignment: "left",
-            color: "#1CDBC7",
-            backgroundColor: "#ffffff",
-            borderColor: "hsl(var(--border))",
-            borderRadius: 8,
-            titleFontSize: "14px",
-            valueFontSize: "28px",
-            subtitleFontSize: "13px",
-            fontWeight: "bold",
-            icon: {
-              name: "package",
-              position: "top-right",
-              size: 28,
-              color: "#1CDBC7",
-            },
-            animateOnLoad: true,
-            animationDuration: 800,
-            padding: "1.25rem",
-            margin: "0",
-            width: "100%",
-            height: "100%",
-          },
-          drilldownConfig: {
-            enabled: true,
-            title: "Lots with Deviation in Soaking Time",
-            description:
-              "Detailed view of number of lots with Deviation in Soaking Time",
-            chartType: "data-table",
-            config: {
-              dataTableConfig: {
-                title: "Lots with Deviation in Soaking Time",
-                subtitle:
-                  "Detailed view of number of lots with Deviation in Soaking Time",
-                columns: [
-                  {
-                    key: "lot_number",
-                    title: "Lot Name",
-                    type: "text",
-                    sortable: true,
-                    filterable: true,
-                    multiSelect: true,
-                    width: "150px",
+
                     filterQuery: {
                       source: "cube",
                       cubeQuery: {
@@ -3685,8 +3897,9 @@ const mockDashboards: Dashboard[] = [
                     type: "text",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
-                    width: "150px",
+
                     filterQuery: {
                       source: "cube",
                       cubeQuery: {
@@ -3707,9 +3920,9 @@ const mockDashboards: Dashboard[] = [
                     type: "text",
                     sortable: true,
                     filterable: true,
-                    multiSelect: true,
-                    width: "150px",
                     expandable: true,
+                    multiSelect: true,
+
                     maxLength: 25,
                     expandButtonSize: "sm",
                     filterQuery: {
@@ -3732,6 +3945,7 @@ const mockDashboards: Dashboard[] = [
                     type: "number",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
                     width: "120px",
                     filterQuery: {
@@ -3754,8 +3968,9 @@ const mockDashboards: Dashboard[] = [
                     type: "date",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
-                    width: "150px",
+
                     filterQuery: {
                       source: "cube",
                       cubeQuery: {
@@ -3776,6 +3991,7 @@ const mockDashboards: Dashboard[] = [
                     type: "number",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
                     width: "120px",
                     filterQuery: {
@@ -3798,6 +4014,1092 @@ const mockDashboards: Dashboard[] = [
                     type: "number",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+                    width: "120px",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["SOAKING_DEVIATION.total_records"],
+                        dimensions: ["SOAKING_DEVIATION.tub_number"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "SOAKING_DEVIATION.tub_number": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "temperature",
+                    title: "Soaking Temperature",
+                    type: "number",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+                    width: "120px",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["SOAKING_DEVIATION.total_records"],
+                        dimensions: ["SOAKING_DEVIATION.temperature"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "SOAKING_DEVIATION.soak_time": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                ],
+                data: [],
+                sortable: true,
+                filterable: true,
+                pagination: {
+                  enabled: true,
+                  pageSize: 10,
+                  pageSizeOptions: [5, 10, 25, 50],
+                },
+                emptyMessage: "No active lot data found",
+              },
+            },
+            data: [
+              {
+                source: "cube",
+                cubeQuery: {
+                  measures: [],
+                  dimensions: [
+                    "SOAKING_DEVIATION.created_at_formatted",
+                    "SOAKING_DEVIATION.lot_number",
+                    "SOAKING_DEVIATION.unit_name",
+                    "SOAKING_DEVIATION.soaking_cnt",
+                    "SOAKING_DEVIATION.sale_orders",
+                    "SOAKING_DEVIATION.created_at",
+                    "SOAKING_DEVIATION.sku",
+                    "SOAKING_DEVIATION.tub_number",
+                    "SOAKING_DEVIATION.temperature",
+                  ],
+                  filters: [
+                    {
+                      member: "SOAKING_DEVIATION.soak_temp_deviation",
+                      operator: "equals",
+                      values: ["1"],
+                    },
+                    {
+                      member: "SOAKING_DEVIATION.created_at",
+                      operator: "inDateRange",
+                      values: ["{{globalTimePeriod}}"],
+                    },
+                  ],
+                  order: {
+                    "SOAKING_DEVIATION.created_at_formatted": "desc",
+                    "SOAKING_DEVIATION.unit_name": "desc",
+                    "SOAKING_DEVIATION.created_at": "desc",
+                  },
+                  timeDimensions: [
+                    {
+                      dimension: "SOAKING_DEVIATION.created_at",
+                    },
+                  ],
+                  limit: 5000,
+                },
+              },
+            ],
+          },
+          data: [
+            {
+              source: "cube",
+              cubeQuery: {
+                measures: [
+                  "SOAKING_DEVIATION.total_soaking_temperature_deviation",
+                ],
+                dimensions: [],
+                filters: [
+                  {
+                    member: "SOAKING_DEVIATION.created_at",
+                    operator: "inDateRange",
+                    values: ["{{globalTimePeriod}}"],
+                  },
+                ],
+                timeDimensions: [],
+                order: {},
+                limit: 5000,
+                dataElement: "mainValue",
+              },
+            },
+            {
+              source: "cube",
+              cubeQuery: {
+                measures: [
+                  "SOAKING_DEVIATION.percentage_of_soaking_temperature_deviation",
+                ],
+                dimensions: [],
+                filters: [
+                  {
+                    member: "SOAKING_DEVIATION.created_at",
+                    operator: "inDateRange",
+                    values: ["{{globalTimePeriod}}"],
+                  },
+                ],
+                timeDimensions: [],
+                order: {},
+                limit: 5000,
+                dataElement: "percentValue",
+              },
+            },
+          ],
+        },
+        position: {
+          x: 4.8,
+          y: 0,
+          width: 2.4,
+          height: 1.04,
+        },
+        isResizable: true,
+        isDraggable: true,
+        isEditable: true,
+      },
+      {
+        id: "chart-1753948677196",
+        type: "number",
+        title: "Soaking Weight Sent FOR Freezing (RAW)",
+        infoTag: "soaking-weight-sent-for-freezing-raw",
+        category: "soaking",
+        description:
+          "Lots with recorded soaking weight sent to freezing process",
+        config: {
+          hideTitle: false,
+          appearance: {
+            style: "seamless",
+            borderStyle: "curved",
+          },
+          numberConfig: {
+            title: "Soaking Weight Sent For Freezing (RAW)",
+            subtitle:
+              "Lots with recorded soaking weight sent to freezing process",
+            prefix: "",
+            suffix: "",
+            unit: " T",
+            decimalPlaces: 0,
+            showTrend: false,
+            size: "md",
+            alignment: "left",
+            color: "#1CDBC7",
+            backgroundColor: "#ffffff",
+            borderColor: "hsl(var(--border))",
+            borderRadius: 8,
+            titleFontSize: "14px",
+            valueFontSize: "28px",
+            subtitleFontSize: "13px",
+            fontWeight: "bold",
+            icon: {
+              name: "package",
+              position: "top-right",
+              size: 28,
+              color: "#1CDBC7",
+            },
+            animateOnLoad: true,
+            animationDuration: 800,
+            padding: "1.25rem",
+            margin: "0",
+            width: "100%",
+            height: "100%",
+          },
+          drilldownConfig: {
+            enabled: true,
+            title: "Soaking Weight Sent For Freezing (RAW)",
+            description:
+              "Detailed view of Lots with recorded soaking weight sent to freezing process",
+            chartType: "data-table",
+            config: {
+              dataTableConfig: {
+                title: "Soaking Weight Sent For Freezing (RAW)",
+                subtitle:
+                  "Detailed view of lots with soaking weight Sent for Freezing",
+                pdfExportConfig: {
+                  enabled: true,
+                },
+                columns: [
+                  {
+                    key: "lot_number",
+                    title: "Lot Name",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["SOAKING_CLOSED.total_records"],
+                        dimensions: ["SOAKING_CLOSED.lot_number"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "SOAKING_CLOSED.lot_number": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "unit_name",
+                    title: "Unit Name",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["SOAKING_CLOSED.total_records"],
+                        dimensions: ["SOAKING_CLOSED.unit_name"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "SOAKING_CLOSED.unit_name": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "sale_orders",
+                    title: "Customer PO",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+
+                    maxLength: 25,
+                    expandButtonSize: "sm",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["SOAKING_CLOSED.total_records"],
+                        dimensions: ["SOAKING_CLOSED.sale_orders"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "SOAKING_CLOSED.sale_orders": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "soaking_cnt",
+                    title: "Soaking Count",
+                    type: "number",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+                    width: "120px",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["SOAKING_CLOSED.total_records"],
+                        dimensions: ["SOAKING_CLOSED.soaking_cnt"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "SOAKING_CLOSED.soaking_cnt": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "created_at",
+                    title: "Created Date",
+                    type: "date",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["SOAKING_CLOSED.total_records"],
+                        dimensions: ["SOAKING_CLOSED.created_at"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "SOAKING_CLOSED.created_at": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "sku",
+                    title: "Product SKU",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+                    width: "120px",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["SOAKING_CLOSED.total_records"],
+                        dimensions: ["SOAKING_CLOSED.sku"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "SOAKING_CLOSED.sku": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "tub_number",
+                    title: "Tub Number",
+                    type: "number",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+                    width: "120px",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["SOAKING_CLOSED.total_records"],
+                        dimensions: ["SOAKING_CLOSED.tub_number"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "SOAKING_CLOSED.tub_number": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "soaking_weight",
+                    title: "Soaking Weight(KG)",
+                    type: "number",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+                    width: "120px",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["SOAKING_CLOSED.total_records"],
+                        dimensions: ["SOAKING_CLOSED.soaking_weight"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "SOAKING_CLOSED.soaking_weight": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                ],
+                data: [],
+                sortable: true,
+                filterable: true,
+                pagination: {
+                  enabled: true,
+                  pageSize: 10,
+                  pageSizeOptions: [5, 10, 25, 50],
+                },
+                emptyMessage: "No active lot data found",
+              },
+            },
+            data: [
+              {
+                source: "cube",
+                cubeQuery: {
+                  measures: ["SOAKING_CLOSED.soaking_weight"],
+                  dimensions: [
+                    "SOAKING_CLOSED.created_at_formatted",
+                    "SOAKING_CLOSED.lot_number",
+                    "SOAKING_CLOSED.unit_name",
+                    "SOAKING_CLOSED.soaking_cnt",
+                    "SOAKING_CLOSED.sale_orders",
+                    "SOAKING_CLOSED.created_at",
+                    "SOAKING_CLOSED.sku",
+                    "SOAKING_CLOSED.tub_number",
+                  ],
+                  filters: [
+                    {
+                      member: "SOAKING_CLOSED.process_type",
+                      operator: "equals",
+                      values: ["RAW"],
+                    },
+                    {
+                      member: "SOAKING_CLOSED.freezing_status",
+                      operator: "equals",
+                      values: ["1"],
+                    },
+                    {
+                      member: "SOAKING_CLOSED.created_at",
+                      operator: "inDateRange",
+                      values: ["{{globalTimePeriod}}"],
+                    },
+                  ],
+                  order: {
+                    "SOAKING_CLOSED.created_at_formatted": "desc",
+                    "SOAKING_CLOSED.unit_name": "desc",
+                    "SOAKING_CLOSED.created_at": "desc",
+                  },
+                  timeDimensions: [
+                    {
+                      dimension: "SOAKING_CLOSED.created_at",
+                    },
+                  ],
+                  limit: 5000,
+                },
+              },
+            ],
+          },
+          data: [
+            {
+              source: "cube",
+              cubeQuery: {
+                measures: ["SOAKING_CLOSED.soaking_weight_in_tonnes"],
+                dimensions: [],
+                filters: [
+                  {
+                    member: "SOAKING_CLOSED.process_type",
+                    operator: "equals",
+                    values: ["RAW"],
+                  },
+                  {
+                    member: "SOAKING_CLOSED.freezing_status",
+                    operator: "equals",
+                    values: ["1"],
+                  },
+                  {
+                    member: "SOAKING_CLOSED.created_at",
+                    operator: "inDateRange",
+                    values: ["{{globalTimePeriod}}"],
+                  },
+                ],
+                timeDimensions: [],
+                order: {},
+                limit: 5000,
+                dataElement: "mainValue",
+              },
+            },
+            {
+              source: "cube",
+              cubeQuery: {
+                measures: ["SOAKING_CLOSED.percentage_filtered_raw"],
+                dimensions: [],
+                filters: [
+                  {
+                    member: "SOAKING_CLOSED.created_at",
+                    operator: "inDateRange",
+                    values: ["{{globalTimePeriod}}"],
+                  },
+                ],
+                timeDimensions: [],
+                order: {},
+                limit: 5000,
+                dataElement: "percentValue",
+              },
+            },
+          ],
+        },
+        position: {
+          x: 7.2,
+          y: 0,
+          width: 2.4,
+          height: 1.04,
+        },
+        isResizable: true,
+        isDraggable: true,
+        isEditable: true,
+      },
+      {
+        id: "chart-1753948146196",
+        type: "number",
+        title: "Soaking Weight Sent FOR Freezing (COOKING)",
+        description:
+          "Lots with recorded soaking weight sent to freezing process",
+        infoTag: "soaking-weight-sent-for-freezing-cooking",
+        category: "soaking",
+        config: {
+          hideTitle: false,
+          appearance: {
+            style: "seamless",
+            borderStyle: "curved",
+          },
+          numberConfig: {
+            title: "Soaking Weight Sent For Freezing (COOKING)",
+            subtitle:
+              "Lots with recorded soaking weight sent to freezing process",
+            prefix: "",
+            suffix: "",
+            unit: " T",
+            decimalPlaces: 0,
+            showTrend: false,
+            size: "md",
+            alignment: "left",
+            color: "#1CDBC7",
+            backgroundColor: "#ffffff",
+            borderColor: "hsl(var(--border))",
+            borderRadius: 8,
+            titleFontSize: "14px",
+            valueFontSize: "28px",
+            subtitleFontSize: "13px",
+            fontWeight: "bold",
+            icon: {
+              name: "package",
+              position: "top-right",
+              size: 28,
+              color: "#1CDBC7",
+            },
+            animateOnLoad: true,
+            animationDuration: 800,
+            padding: "1.25rem",
+            margin: "0",
+            width: "100%",
+            height: "100%",
+          },
+          drilldownConfig: {
+            enabled: true,
+            title: "Soaking Weight Sent For Freezing (COOKING)",
+            description:
+              "Detailed view of Lots with recorded soaking weight sent to freezing process",
+            chartType: "data-table",
+            config: {
+              dataTableConfig: {
+                title: "Soaking Weight Sent For Freezing (COOKING)",
+                subtitle:
+                  "Detailed view of Lots with recorded soaking weight sent to freezing process",
+                pdfExportConfig: {
+                  enabled: true,
+                },
+                columns: [
+                  {
+                    key: "lot_number",
+                    title: "Lot Name",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["SOAKING_CLOSED.total_records"],
+                        dimensions: ["SOAKING_CLOSED.lot_number"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "SOAKING_CLOSED.lot_number": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "unit_name",
+                    title: "Unit Name",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["SOAKING_CLOSED.total_records"],
+                        dimensions: ["SOAKING_CLOSED.unit_name"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "SOAKING_CLOSED.unit_name": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "sale_orders",
+                    title: "Customer PO",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+
+                    maxLength: 25,
+                    expandButtonSize: "sm",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["SOAKING_CLOSED.total_records"],
+                        dimensions: ["SOAKING_CLOSED.sale_orders"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "SOAKING_CLOSED.sale_orders": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "soaking_cnt",
+                    title: "Soaking Count",
+                    type: "number",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+                    width: "120px",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["SOAKING_CLOSED.total_records"],
+                        dimensions: ["SOAKING_CLOSED.soaking_cnt"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "SOAKING_CLOSED.soaking_cnt": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "created_at",
+                    title: "Created Date",
+                    type: "date",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["SOAKING_CLOSED.total_records"],
+                        dimensions: ["SOAKING_CLOSED.created_at"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "SOAKING_CLOSED.created_at": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "sku",
+                    title: "Product SKU",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+                    width: "120px",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["SOAKING_CLOSED.total_records"],
+                        dimensions: ["SOAKING_CLOSED.sku"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "SOAKING_CLOSED.sku": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "tub_number",
+                    title: "Tub Number",
+                    type: "number",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+                    width: "120px",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["SOAKING_CLOSED.total_records"],
+                        dimensions: ["SOAKING_CLOSED.tub_number"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "SOAKING_CLOSED.tub_number": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "soaking_weight",
+                    title: "Soaking Weight(KG)",
+                    type: "number",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+                    width: "120px",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["SOAKING_CLOSED.total_records"],
+                        dimensions: ["SOAKING_CLOSED.soaking_weight"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "SOAKING_CLOSED.soaking_weight": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                ],
+                data: [],
+                sortable: true,
+                filterable: true,
+                pagination: {
+                  enabled: true,
+                  pageSize: 10,
+                  pageSizeOptions: [5, 10, 25, 50],
+                },
+                emptyMessage: "No active lot data found",
+              },
+            },
+            data: [
+              {
+                source: "cube",
+                cubeQuery: {
+                  measures: ["SOAKING_CLOSED.soaking_weight"],
+                  dimensions: [
+                    "SOAKING_CLOSED.created_at_formatted",
+                    "SOAKING_CLOSED.lot_number",
+                    "SOAKING_CLOSED.unit_name",
+                    "SOAKING_CLOSED.soaking_cnt",
+                    "SOAKING_CLOSED.sale_orders",
+                    "SOAKING_CLOSED.created_at",
+                    "SOAKING_CLOSED.sku",
+                    "SOAKING_CLOSED.tub_number",
+                  ],
+                  filters: [
+                    {
+                      member: "SOAKING_CLOSED.process_type",
+                      operator: "equals",
+                      values: ["COOKING"],
+                    },
+                    {
+                      member: "SOAKING_CLOSED.freezing_status",
+                      operator: "equals",
+                      values: ["1"],
+                    },
+                    {
+                      member: "SOAKING_CLOSED.created_at",
+                      operator: "inDateRange",
+                      values: ["{{globalTimePeriod}}"],
+                    },
+                  ],
+                  order: {
+                    "SOAKING_CLOSED.created_at_formatted": "desc",
+                    "SOAKING_CLOSED.unit_name": "desc",
+                    "SOAKING_CLOSED.created_at": "desc",
+                  },
+                  timeDimensions: [
+                    {
+                      dimension: "SOAKING_CLOSED.created_at",
+                    },
+                  ],
+                  limit: 5000,
+                },
+              },
+            ],
+          },
+          data: [
+            {
+              source: "cube",
+              cubeQuery: {
+                measures: ["SOAKING_CLOSED.soaking_weight_in_tonnes"],
+                dimensions: [],
+                filters: [
+                  {
+                    member: "SOAKING_CLOSED.process_type",
+                    operator: "equals",
+                    values: ["COOKING"],
+                  },
+                  {
+                    member: "SOAKING_CLOSED.freezing_status",
+                    operator: "equals",
+                    values: ["1"],
+                  },
+                  {
+                    member: "SOAKING_CLOSED.created_at",
+                    operator: "inDateRange",
+                    values: ["{{globalTimePeriod}}"],
+                  },
+                ],
+                timeDimensions: [],
+                order: {},
+                limit: 5000,
+                dataElement: "mainValue",
+              },
+            },
+            {
+              source: "cube",
+              cubeQuery: {
+                measures: ["SOAKING_CLOSED.percentage_filtered_cooked"],
+                dimensions: [],
+                filters: [
+                  {
+                    member: "SOAKING_CLOSED.created_at",
+                    operator: "inDateRange",
+                    values: ["{{globalTimePeriod}}"],
+                  },
+                ],
+                timeDimensions: [],
+                order: {},
+                limit: 5000,
+                dataElement: "percentValue",
+              },
+            },
+          ],
+        },
+        position: {
+          x: 10.2,
+          y: 0,
+          width: 2.4,
+          height: 1.04,
+        },
+        isResizable: true,
+        isDraggable: true,
+        isEditable: true,
+      },
+      {
+        id: "chart-1753948677777",
+        type: "number",
+        title: "Soaking Time Deviations",
+        description:
+          "Number of lots showing deviation from standard soaking time",
+        infoTag: "lots-with-soaking-time-deviation",
+        category: "soaking",
+        config: {
+          hideTitle: false,
+          appearance: {
+            style: "seamless",
+            borderStyle: "curved",
+          },
+          numberConfig: {
+            title: "Soaking Time Deviations",
+            subtitle:
+              "Number of lots showing deviation from standard soaking time",
+            prefix: "",
+            suffix: "",
+            unit: "",
+            decimalPlaces: 0,
+            showTrend: false,
+            size: "md",
+            alignment: "left",
+            color: "#1CDBC7",
+            backgroundColor: "#ffffff",
+            borderColor: "hsl(var(--border))",
+            borderRadius: 8,
+            titleFontSize: "14px",
+            valueFontSize: "28px",
+            subtitleFontSize: "13px",
+            fontWeight: "bold",
+            icon: {
+              name: "package",
+              position: "top-right",
+              size: 28,
+              color: "#1CDBC7",
+            },
+            animateOnLoad: true,
+            animationDuration: 800,
+            padding: "1.25rem",
+            margin: "0",
+            width: "100%",
+            height: "100%",
+          },
+          drilldownConfig: {
+            enabled: true,
+            title: "Soaking Time Deviations",
+            description:
+              "Detailed view of Number of lots showing deviation from standard soaking time",
+            chartType: "data-table",
+            config: {
+              dataTableConfig: {
+                title: "Lots with Soaking Time Deviation",
+                subtitle:
+                  "Detailed view of Number of lots showing deviation from standard soaking time",
+                pdfExportConfig: {
+                  enabled: true,
+                },
+                columns: [
+                  {
+                    key: "lot_number",
+                    title: "Lot Name",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["SOAKING_DEVIATION.total_records"],
+                        dimensions: ["SOAKING_DEVIATION.lot_number"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "SOAKING_DEVIATION.lot_number": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "unit_name",
+                    title: "Unit Name",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["SOAKING_DEVIATION.total_records"],
+                        dimensions: ["SOAKING_DEVIATION.unit_name"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "SOAKING_DEVIATION.unit_name": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "sale_orders",
+                    title: "Customer PO",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+
+                    maxLength: 25,
+                    expandButtonSize: "sm",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["SOAKING_DEVIATION.total_records"],
+                        dimensions: ["SOAKING_DEVIATION.sale_orders"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "SOAKING_DEVIATION.sale_orders": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "soaking_cnt",
+                    title: "Soaking Count",
+                    type: "number",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+                    width: "120px",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["SOAKING_DEVIATION.total_records"],
+                        dimensions: ["SOAKING_DEVIATION.soaking_cnt"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "SOAKING_DEVIATION.soaking_cnt": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "created_at",
+                    title: "Created Date",
+                    type: "date",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["SOAKING_DEVIATION.total_records"],
+                        dimensions: ["SOAKING_DEVIATION.created_at"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "SOAKING_DEVIATION.created_at": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "sku",
+                    title: "Product SKU",
+                    type: "number",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+                    width: "120px",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["SOAKING_DEVIATION.total_records"],
+                        dimensions: ["SOAKING_DEVIATION.sku"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "SOAKING_DEVIATION.sku": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "tub_number",
+                    title: "Tub Number",
+                    type: "number",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
                     multiSelect: true,
                     width: "120px",
                     filterQuery: {
@@ -3820,6 +5122,7 @@ const mockDashboards: Dashboard[] = [
                     type: "number",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
                     width: "120px",
                     filterQuery: {
@@ -3838,10 +5141,11 @@ const mockDashboards: Dashboard[] = [
                   },
                   {
                     key: "time_minutes",
-                    title: "Actual Soaking Time",
+                    title: "Actual Soaking Time (Hrs)",
                     type: "number",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
                     width: "120px",
                     filterQuery: {
@@ -3876,6 +5180,7 @@ const mockDashboards: Dashboard[] = [
                 cubeQuery: {
                   measures: [],
                   dimensions: [
+                    "SOAKING_DEVIATION.created_at_formatted",
                     "SOAKING_DEVIATION.lot_number",
                     "SOAKING_DEVIATION.unit_name",
                     "SOAKING_DEVIATION.soaking_cnt",
@@ -3899,6 +5204,8 @@ const mockDashboards: Dashboard[] = [
                     },
                   ],
                   order: {
+                    "SOAKING_DEVIATION.created_at_formatted": "desc",
+                    "SOAKING_DEVIATION.unit_name": "desc",
                     "SOAKING_DEVIATION.created_at": "desc",
                   },
                   timeDimensions: [
@@ -3915,14 +5222,9 @@ const mockDashboards: Dashboard[] = [
             {
               source: "cube",
               cubeQuery: {
-                measures: ["SOAKING_DEVIATION.distinct_lots"],
+                measures: ["SOAKING_DEVIATION.total_records_filtered"],
                 dimensions: [],
                 filters: [
-                  {
-                    member: "SOAKING_DEVIATION.soak_deviation",
-                    operator: "equals",
-                    values: ["1"],
-                  },
                   {
                     member: "SOAKING_DEVIATION.created_at",
                     operator: "inDateRange",
@@ -3933,6 +5235,24 @@ const mockDashboards: Dashboard[] = [
                 order: {},
                 limit: 5000,
                 dataElement: "mainValue",
+              },
+            },
+            {
+              source: "cube",
+              cubeQuery: {
+                measures: ["SOAKING_DEVIATION.percentage_of_records_filtered"],
+                dimensions: [],
+                filters: [
+                  {
+                    member: "SOAKING_DEVIATION.created_at",
+                    operator: "inDateRange",
+                    values: ["{{globalTimePeriod}}"],
+                  },
+                ],
+                timeDimensions: [],
+                order: {},
+                limit: 5000,
+                dataElement: "percentValue",
               },
             },
           ],
@@ -3950,8 +5270,10 @@ const mockDashboards: Dashboard[] = [
       {
         id: "chart-1753948673333",
         type: "number",
-        title: "Graded Not Soaked Over a week",
-        description: "Total lots graded but not soaked over a week",
+        title: "Graded but Not Soaked (Over 2 Days)",
+        description: "Lots pending soaking for over two days after grading",
+        infoTag: "graded-but-not-soaked-over-2-days",
+        category: "soaking",
         config: {
           hideTitle: false,
           appearance: {
@@ -3959,8 +5281,8 @@ const mockDashboards: Dashboard[] = [
             borderStyle: "curved",
           },
           numberConfig: {
-            title: "Graded Not Soaked Over a week",
-            subtitle: "Total lots graded but not soaked over a week",
+            title: "Graded but Not Soaked (Over 2 Days)",
+            subtitle: "Lots pending soaking for over two days after grading",
             prefix: "",
             suffix: "",
             unit: " lots",
@@ -3991,15 +5313,18 @@ const mockDashboards: Dashboard[] = [
           },
           drilldownConfig: {
             enabled: true,
-            title: "Graded Not Soaked Over a week",
+            title: "Graded but Not Soaked (Over 2 Days)",
             description:
-              "Detailed view of lots graded but not soaked over a week",
+              "Detailed view of Lots pending soaking for over two days after grading",
             chartType: "data-table",
             config: {
               dataTableConfig: {
-                title: "Graded Not Soaked Over a week",
+                title: "Graded but Not Soaked (Over 2 Days)",
                 subtitle:
-                  "Detailed view of lots graded but not soaked over a week",
+                  "Detailed view of Lots pending soaking for over two days after grading",
+                pdfExportConfig: {
+                  enabled: true,
+                },
                 columns: [
                   {
                     key: "lot_name",
@@ -4007,8 +5332,9 @@ const mockDashboards: Dashboard[] = [
                     type: "text",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
-                    width: "150px",
+
                     filterQuery: {
                       source: "cube",
                       cubeQuery: {
@@ -4029,8 +5355,9 @@ const mockDashboards: Dashboard[] = [
                     type: "text",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
-                    width: "150px",
+
                     filterQuery: {
                       source: "cube",
                       cubeQuery: {
@@ -4051,9 +5378,9 @@ const mockDashboards: Dashboard[] = [
                     type: "text",
                     sortable: true,
                     filterable: true,
-                    multiSelect: true,
-                    width: "150px",
                     expandable: true,
+                    multiSelect: true,
+
                     maxLength: 25,
                     expandButtonSize: "sm",
                     filterQuery: {
@@ -4076,6 +5403,7 @@ const mockDashboards: Dashboard[] = [
                     type: "number",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
                     width: "120px",
                     filterQuery: {
@@ -4098,8 +5426,9 @@ const mockDashboards: Dashboard[] = [
                     type: "date",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
-                    width: "150px",
+
                     filterQuery: {
                       source: "cube",
                       cubeQuery: {
@@ -4120,8 +5449,9 @@ const mockDashboards: Dashboard[] = [
                     type: "date",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
-                    width: "150px",
+
                     filterQuery: {
                       source: "cube",
                       cubeQuery: {
@@ -4142,6 +5472,7 @@ const mockDashboards: Dashboard[] = [
                     type: "number",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
                     width: "120px",
                     filterQuery: {
@@ -4164,6 +5495,7 @@ const mockDashboards: Dashboard[] = [
                     type: "number",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
                     width: "120px",
                     filterQuery: {
@@ -4175,6 +5507,29 @@ const mockDashboards: Dashboard[] = [
                         timeDimensions: [],
                         order: {
                           "GRADED_NOT_SOAKED.grading_weight": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "lifecycle_days",
+                    title: "Lifecycle Days",
+                    type: "number",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+                    width: "120px",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["GRADED_NOT_SOAKED.total_records"],
+                        dimensions: ["GRADED_NOT_SOAKED.lifecycle_days"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "GRADED_NOT_SOAKED.lifecycle_days": "asc",
                         },
                         limit: 1000,
                       },
@@ -4198,6 +5553,7 @@ const mockDashboards: Dashboard[] = [
                 cubeQuery: {
                   measures: [],
                   dimensions: [
+                    "GRADED_NOT_SOAKED.grading_created_at_formatted",
                     "GRADED_NOT_SOAKED.lot_name",
                     "GRADED_NOT_SOAKED.unit_name",
                     "GRADED_NOT_SOAKED.sale_order",
@@ -4206,6 +5562,7 @@ const mockDashboards: Dashboard[] = [
                     "GRADED_NOT_SOAKED.soaking_created_at",
                     "GRADED_NOT_SOAKED.product_sku",
                     "GRADED_NOT_SOAKED.grading_weight",
+                    "GRADED_NOT_SOAKED.lifecycle_days",
                   ],
                   filters: [
                     {
@@ -4213,8 +5570,15 @@ const mockDashboards: Dashboard[] = [
                       operator: "inDateRange",
                       values: ["{{globalTimePeriod}}"],
                     },
+                    {
+                      member: "GRADED_NOT_SOAKED.is_flagged",
+                      operator: "equals",
+                      values: ["1"],
+                    },
                   ],
                   order: {
+                    "GRADED_NOT_SOAKED.grading_created_at_formatted": "desc",
+                    "GRADED_NOT_SOAKED.unit_name": "desc",
                     "GRADED_NOT_SOAKED.grading_created_at": "desc",
                   },
                   timeDimensions: [
@@ -4231,7 +5595,7 @@ const mockDashboards: Dashboard[] = [
             {
               source: "cube",
               cubeQuery: {
-                measures: ["GRADED_NOT_SOAKED.distinct_lots"],
+                measures: ["GRADED_NOT_SOAKED.total_records_filtered"],
                 dimensions: [],
                 filters: [
                   {
@@ -4244,6 +5608,24 @@ const mockDashboards: Dashboard[] = [
                 order: {},
                 limit: 5000,
                 dataElement: "mainValue",
+              },
+            },
+            {
+              source: "cube",
+              cubeQuery: {
+                measures: ["GRADED_NOT_SOAKED.percentage_filtered"],
+                dimensions: [],
+                filters: [
+                  {
+                    member: "GRADED_NOT_SOAKED.grading_created_at",
+                    operator: "inDateRange",
+                    values: ["{{globalTimePeriod}}"],
+                  },
+                ],
+                timeDimensions: [],
+                order: {},
+                limit: 5000,
+                dataElement: "percentValue",
               },
             },
           ],
@@ -4261,8 +5643,11 @@ const mockDashboards: Dashboard[] = [
       {
         id: "chart-1753948674444",
         type: "number",
-        title: "Lots with Deviation in Cooking Temp",
-        description: "Total number of lots with Deviation in Cooking Temp",
+        title: "Cooking Temp Deviations",
+        description:
+          "Number of lots showing deviation from standard soaking time",
+        infoTag: "cooking-temp-deviations",
+        category: "cooking",
         config: {
           hideTitle: false,
           appearance: {
@@ -4270,11 +5655,12 @@ const mockDashboards: Dashboard[] = [
             borderStyle: "curved",
           },
           numberConfig: {
-            title: "Lots with Deviation in Cooking Temp",
-            subtitle: "Total number of lots with Deviation in Cooking Temp",
+            title: "Cooking Temp Deviations",
+            subtitle:
+              "Number of lots showing deviation from standard cooking temperature",
             prefix: "",
             suffix: "",
-            unit: " lots",
+            unit: "",
             decimalPlaces: 0,
             showTrend: false,
             size: "md",
@@ -4302,15 +5688,18 @@ const mockDashboards: Dashboard[] = [
           },
           drilldownConfig: {
             enabled: true,
-            title: "Lots with Deviation in Cooking Temp",
+            title: "Cooking Temp Deviations",
             description:
-              "Detailed view of number of lots with Deviation in Cooking Temp",
+              "Detailed view of Number of lots showing deviation from standard cooking temperature",
             chartType: "data-table",
             config: {
               dataTableConfig: {
-                title: "Lots with Deviation in Cooking Temp",
+                title: "Cooking Temp Deviations",
                 subtitle:
-                  "Detailed view of number of lots with Deviation in Cooking Temp",
+                  "Detailed view of Number of lots showing deviation from standard cooking temperature",
+                pdfExportConfig: {
+                  enabled: true,
+                },
                 columns: [
                   {
                     key: "lot_number",
@@ -4318,8 +5707,9 @@ const mockDashboards: Dashboard[] = [
                     type: "text",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
-                    width: "150px",
+
                     filterQuery: {
                       source: "cube",
                       cubeQuery: {
@@ -4340,8 +5730,9 @@ const mockDashboards: Dashboard[] = [
                     type: "text",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
-                    width: "150px",
+
                     filterQuery: {
                       source: "cube",
                       cubeQuery: {
@@ -4362,9 +5753,9 @@ const mockDashboards: Dashboard[] = [
                     type: "text",
                     sortable: true,
                     filterable: true,
-                    multiSelect: true,
-                    width: "150px",
                     expandable: true,
+                    multiSelect: true,
+
                     maxLength: 25,
                     expandButtonSize: "sm",
                     filterQuery: {
@@ -4387,6 +5778,7 @@ const mockDashboards: Dashboard[] = [
                     type: "number",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
                     width: "120px",
                     filterQuery: {
@@ -4409,8 +5801,9 @@ const mockDashboards: Dashboard[] = [
                     type: "date",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
-                    width: "150px",
+
                     filterQuery: {
                       source: "cube",
                       cubeQuery: {
@@ -4431,6 +5824,7 @@ const mockDashboards: Dashboard[] = [
                     type: "number",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
                     width: "120px",
                     filterQuery: {
@@ -4453,6 +5847,7 @@ const mockDashboards: Dashboard[] = [
                     type: "number",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
                     width: "120px",
                     filterQuery: {
@@ -4475,6 +5870,7 @@ const mockDashboards: Dashboard[] = [
                     type: "number",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
                     width: "120px",
                     filterQuery: {
@@ -4497,6 +5893,7 @@ const mockDashboards: Dashboard[] = [
                     type: "number",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
                     width: "120px",
                     filterQuery: {
@@ -4531,6 +5928,7 @@ const mockDashboards: Dashboard[] = [
                 cubeQuery: {
                   measures: [],
                   dimensions: [
+                    "COOKING_DEVIATION.created_at_formatted",
                     "COOKING_DEVIATION.lot_number",
                     "COOKING_DEVIATION.unit_name",
                     "COOKING_DEVIATION.cooking_count",
@@ -4554,6 +5952,8 @@ const mockDashboards: Dashboard[] = [
                     },
                   ],
                   order: {
+                    "COOKING_DEVIATION.created_at_formatted": "desc",
+                    "COOKING_DEVIATION.unit_name": "desc",
                     "COOKING_DEVIATION.created_at": "desc",
                   },
                   timeDimensions: [
@@ -4570,14 +5970,9 @@ const mockDashboards: Dashboard[] = [
             {
               source: "cube",
               cubeQuery: {
-                measures: ["COOKING_DEVIATION.distinct_lots"],
+                measures: ["COOKING_DEVIATION.total_records_filtered"],
                 dimensions: [],
                 filters: [
-                  {
-                    member: "COOKING_DEVIATION.cooking_deviation",
-                    operator: "equals",
-                    values: ["1"],
-                  },
                   {
                     member: "COOKING_DEVIATION.created_at",
                     operator: "inDateRange",
@@ -4588,6 +5983,24 @@ const mockDashboards: Dashboard[] = [
                 order: {},
                 limit: 5000,
                 dataElement: "mainValue",
+              },
+            },
+            {
+              source: "cube",
+              cubeQuery: {
+                measures: ["COOKING_DEVIATION.percentage_of_records_filtered"],
+                dimensions: [],
+                filters: [
+                  {
+                    member: "COOKING_DEVIATION.created_at",
+                    operator: "inDateRange",
+                    values: ["{{globalTimePeriod}}"],
+                  },
+                ],
+                timeDimensions: [],
+                order: {},
+                limit: 5000,
+                dataElement: "percentValue",
               },
             },
           ],
@@ -4605,8 +6018,10 @@ const mockDashboards: Dashboard[] = [
       {
         id: "chart-1753948142525",
         type: "number",
-        title: "Avg Lifecycle Time",
-        description: "Average lifecycle time from GRN to Packing",
+        title: "GRN to Soaking Delay > 3 Days",
+        description: "Lots exceeding 3-day threshold from GRN to Soaking",
+        infoTag: "grn-to-soaking-delay-greater-than-3-days",
+        category: "soaking",
         config: {
           hideTitle: false,
           appearance: {
@@ -4614,8 +6029,8 @@ const mockDashboards: Dashboard[] = [
             borderStyle: "curved",
           },
           numberConfig: {
-            title: "Avg Lifecycle Time",
-            subtitle: "GRN to Soaking (As Of Today)",
+            title: "GRN to Soaking Delay > 3 Days",
+            subtitle: "Lots exceeding 3-day threshold from GRN to Soaking",
             prefix: "",
             suffix: "",
             unit: " lots",
@@ -4646,15 +6061,18 @@ const mockDashboards: Dashboard[] = [
           },
           drilldownConfig: {
             enabled: true,
-            title: "Lots with Avg Lifecycle Time More than 3 Hrs",
+            title: "GRN to Soaking Delay > 3 Days",
             description:
-              "Detailed view of number of Lots with Avg Lifecycle Time More than 3 Hrs",
+              "Detailed view of Lots exceeding 3-day threshold from GRN to Soaking",
             chartType: "data-table",
             config: {
               dataTableConfig: {
-                title: "Lots with Avg Lifecycle Time More than 3 Hrs",
+                title: "GRN to Soaking Delay > 3 Days",
                 subtitle:
-                  "Detailed view of number of Lots with Avg Lifecycle Time More than 3 Hrs",
+                  "Detailed view of Lots exceeding 3-day threshold from GRN to Soaking",
+                pdfExportConfig: {
+                  enabled: true,
+                },
                 columns: [
                   {
                     key: "plant_lot_number",
@@ -4662,8 +6080,9 @@ const mockDashboards: Dashboard[] = [
                     type: "text",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
-                    width: "150px",
+
                     filterQuery: {
                       source: "cube",
                       cubeQuery: {
@@ -4679,13 +6098,106 @@ const mockDashboards: Dashboard[] = [
                     },
                   },
                   {
+                    key: "soaking_count",
+                    title: "Soaking Count",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["AVERAGE_LIFECYCLE.total_records"],
+                        dimensions: ["AVERAGE_LIFECYCLE.soaking_count"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "AVERAGE_LIFECYCLE.soaking_count": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "tub_number",
+                    title: "Tub Number",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["AVERAGE_LIFECYCLE.total_records"],
+                        dimensions: ["AVERAGE_LIFECYCLE.tub_number"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "AVERAGE_LIFECYCLE.tub_number": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "unit_name",
+                    title: "Unit Name",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["AVERAGE_LIFECYCLE.total_records"],
+                        dimensions: ["AVERAGE_LIFECYCLE.unit_name"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "AVERAGE_LIFECYCLE.unit_name": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "soaking_weight",
+                    title: "Soaking Weight(KG)",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["AVERAGE_LIFECYCLE.total_records"],
+                        dimensions: ["AVERAGE_LIFECYCLE.soaking_weight"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "AVERAGE_LIFECYCLE.soaking_weight": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
                     key: "grn_date",
                     title: "GRN Date",
                     type: "date",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
-                    width: "150px",
+
                     filterQuery: {
                       source: "cube",
                       cubeQuery: {
@@ -4706,8 +6218,9 @@ const mockDashboards: Dashboard[] = [
                     type: "date",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
-                    width: "150px",
+
                     filterQuery: {
                       source: "cube",
                       cubeQuery: {
@@ -4728,6 +6241,7 @@ const mockDashboards: Dashboard[] = [
                     type: "number",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
                     width: "120px",
                     filterQuery: {
@@ -4762,8 +6276,13 @@ const mockDashboards: Dashboard[] = [
                 cubeQuery: {
                   measures: [],
                   dimensions: [
+                    "AVERAGE_LIFECYCLE.grn_date_formatted",
                     "AVERAGE_LIFECYCLE.plant_lot_number",
+                    "AVERAGE_LIFECYCLE.soaking_count",
+                    "AVERAGE_LIFECYCLE.tub_number",
+                    "AVERAGE_LIFECYCLE.unit_name",
                     "AVERAGE_LIFECYCLE.grn_date",
+                    "AVERAGE_LIFECYCLE.soaking_weight",
                     "AVERAGE_LIFECYCLE.soaking_closed",
                     "AVERAGE_LIFECYCLE.lifecycle_hours",
                   ],
@@ -4773,8 +6292,15 @@ const mockDashboards: Dashboard[] = [
                       operator: "inDateRange",
                       values: ["{{globalTimePeriod}}"],
                     },
+                    {
+                      member: "AVERAGE_LIFECYCLE.is_flagged",
+                      operator: "equals",
+                      values: ["1"],
+                    },
                   ],
                   order: {
+                    "AVERAGE_LIFECYCLE.grn_date_formatted": "desc",
+                    "AVERAGE_LIFECYCLE.unit_name": "desc",
                     "AVERAGE_LIFECYCLE.grn_date": "desc",
                   },
                   timeDimensions: [
@@ -4791,7 +6317,7 @@ const mockDashboards: Dashboard[] = [
             {
               source: "cube",
               cubeQuery: {
-                measures: ["AVERAGE_LIFECYCLE.distinct_lots"],
+                measures: ["AVERAGE_LIFECYCLE.total_records_filtered"],
                 dimensions: [],
                 filters: [
                   {
@@ -4810,6 +6336,24 @@ const mockDashboards: Dashboard[] = [
                 dataElement: "mainValue",
               },
             },
+            {
+              source: "cube",
+              cubeQuery: {
+                measures: ["AVERAGE_LIFECYCLE.percentage_filtered"],
+                dimensions: [],
+                filters: [
+                  {
+                    member: "AVERAGE_LIFECYCLE.grn_date",
+                    operator: "inDateRange",
+                    values: ["{{globalTimePeriod}}"],
+                  },
+                ],
+                timeDimensions: [],
+                order: {},
+                limit: 5000,
+                dataElement: "percentValue",
+              },
+            },
           ],
         },
         position: {
@@ -4825,8 +6369,10 @@ const mockDashboards: Dashboard[] = [
       {
         id: "chart-1753948142342",
         type: "number",
-        title: "Unassigned Packing SKUs",
+        title: "Dummy Packing",
         description: "Total number of unassigned packing SKUs",
+        infoTag: "dummy-packing",
+        category: "packing",
         config: {
           hideTitle: false,
           appearance: {
@@ -4834,11 +6380,11 @@ const mockDashboards: Dashboard[] = [
             borderStyle: "curved",
           },
           numberConfig: {
-            title: "Unassigned Packing SKUs",
+            title: "Dummy Packing",
             subtitle: "Ready for Customer PO",
             prefix: "",
             suffix: "",
-            unit: "",
+            unit: " T",
             decimalPlaces: 0,
             showTrend: false,
             size: "md",
@@ -4866,13 +6412,16 @@ const mockDashboards: Dashboard[] = [
           },
           drilldownConfig: {
             enabled: true,
-            title: "Unassigned Packing SKUs",
+            title: "Dummy Packing",
             description: "Detailed view of unassigned packing SKUs",
             chartType: "data-table",
             config: {
               dataTableConfig: {
-                title: "Unassigned Packing SKUs",
+                title: "Dummy Packing",
                 subtitle: "Ready for Customer PO",
+                pdfExportConfig: {
+                  enabled: true,
+                },
                 columns: [
                   {
                     key: "sku",
@@ -4880,6 +6429,7 @@ const mockDashboards: Dashboard[] = [
                     type: "text",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
                     width: "120px",
                     filterQuery: {
@@ -4902,6 +6452,7 @@ const mockDashboards: Dashboard[] = [
                     type: "text",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
                     width: "120px",
                     filterQuery: {
@@ -4913,6 +6464,32 @@ const mockDashboards: Dashboard[] = [
                         timeDimensions: [],
                         order: {
                           "UNASSIGNED_PACKING.unit_name": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "UNASSIGNED_PACKING.created_at",
+                    title: "Date",
+                    type: "date",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+                    width: "90px",
+                    style: {
+                      fontSize: "12px",
+                    },
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["UNASSIGNED_PACKING.total_records"],
+                        dimensions: ["UNASSIGNED_PACKING.created_at"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "UNASSIGNED_PACKING.created_at": "desc",
                         },
                         limit: 1000,
                       },
@@ -4933,6 +6510,7 @@ const mockDashboards: Dashboard[] = [
                     type: "number",
                     sortable: true,
                     filterable: true,
+                    expandable: true,
                     multiSelect: true,
                     width: "140px",
                     filterQuery: {
@@ -4960,7 +6538,7 @@ const mockDashboards: Dashboard[] = [
                 },
                 emptyMessage: "No unassigned packing SKUs data found",
                 actions: {
-                  enabled: true,
+                  enabled: false,
                   title: "Actions",
                   width: "120px",
                   buttons: [
@@ -5007,9 +6585,11 @@ const mockDashboards: Dashboard[] = [
                 cubeQuery: {
                   measures: ["UNASSIGNED_PACKING.total_packing_weight"],
                   dimensions: [
+                    "UNASSIGNED_PACKING.created_at_formatted",
                     "UNASSIGNED_PACKING.sku",
                     "UNASSIGNED_PACKING.unit_name",
                     "UNASSIGNED_PACKING.pack_sale_order",
+                    "UNASSIGNED_PACKING.created_at",
                   ],
                   filters: [
                     {
@@ -5024,6 +6604,9 @@ const mockDashboards: Dashboard[] = [
                     },
                   ],
                   order: {
+                    "UNASSIGNED_PACKING.created_at_formatted": "desc",
+                    "UNASSIGNED_PACKING.unit_name": "desc",
+                    "UNASSIGNED_PACKING.created_at": "desc",
                     "UNASSIGNED_PACKING.sku": "asc",
                   },
                   limit: 5000,
@@ -5035,14 +6618,9 @@ const mockDashboards: Dashboard[] = [
             {
               source: "cube",
               cubeQuery: {
-                measures: ["UNASSIGNED_PACKING.count_of_distict_skus"],
+                measures: ["UNASSIGNED_PACKING.total_packing_weight_filtered"],
                 dimensions: [],
                 filters: [
-                  {
-                    member: "UNASSIGNED_PACKING.pack_sale_order",
-                    operator: "equals",
-                    values: ["Dummy"],
-                  },
                   {
                     member: "UNASSIGNED_PACKING.created_at",
                     operator: "inDateRange",
@@ -5053,6 +6631,26 @@ const mockDashboards: Dashboard[] = [
                 order: {},
                 limit: 5000,
                 dataElement: "mainValue",
+              },
+            },
+            {
+              source: "cube",
+              cubeQuery: {
+                measures: [
+                  "UNASSIGNED_PACKING.percentage_of_packing_weight_filtered",
+                ],
+                dimensions: [],
+                filters: [
+                  {
+                    member: "UNASSIGNED_PACKING.created_at",
+                    operator: "inDateRange",
+                    values: ["{{globalTimePeriod}}"],
+                  },
+                ],
+                timeDimensions: [],
+                order: {},
+                limit: 5000,
+                dataElement: "percentValue",
               },
             },
           ],
@@ -5068,18 +6666,1014 @@ const mockDashboards: Dashboard[] = [
         isEditable: true,
       },
       {
-        id: "chart-1753948142590",
-        type: "data-table",
-        title: "Abnormal Yield Analysis",
-        description:
-          "Production lots with significant deviations from target yield",
+        id: "chart-1753948611111",
+        type: "number",
+        title: "Total Weight Packed (RAW)",
+        description: "Total Weight Packed (RAW)",
+        infoTag: "total-weight-packed-raw",
+        category: "packing",
         config: {
           hideTitle: false,
           appearance: {
             style: "seamless",
             borderStyle: "curved",
           },
-          globalFilterInsensitive: true,
+          numberConfig: {
+            title: "Total Weight Packed (RAW)",
+            subtitle: "Total Weight Packed (RAW)",
+            prefix: "",
+            suffix: "",
+            unit: " T",
+            decimalPlaces: 0,
+            showTrend: false,
+            size: "md",
+            alignment: "left",
+            color: "#1CDBC7",
+            backgroundColor: "#ffffff",
+            borderColor: "hsl(var(--border))",
+            borderRadius: 8,
+            titleFontSize: "14px",
+            valueFontSize: "28px",
+            subtitleFontSize: "13px",
+            fontWeight: "bold",
+            icon: {
+              name: "package",
+              position: "top-right",
+              size: 28,
+              color: "#1CDBC7",
+            },
+            animateOnLoad: true,
+            animationDuration: 800,
+            padding: "1.25rem",
+            margin: "0",
+            width: "100%",
+            height: "100%",
+          },
+          drilldownConfig: {
+            enabled: true,
+            title: "Total Weight Packed (RAW)",
+            description: "Detailed Of Total Weight Packed (RAW)",
+            chartType: "data-table",
+            config: {
+              dataTableConfig: {
+                title: "Total Weight Packed (RAW)",
+                subtitle: "Detailed Of Total Weight Packed (RAW)",
+                pdfExportConfig: {
+                  enabled: true,
+                },
+                columns: [
+                  {
+                    key: "session_id",
+                    title: "Session Id",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["PACKING_WEIGHT.total_records"],
+                        dimensions: ["PACKING_WEIGHT.session_id"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "PACKING_WEIGHT.session_id": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "lot_name",
+                    title: "Lot Name",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["PACKING_WEIGHT.total_records"],
+                        dimensions: ["PACKING_WEIGHT.lot_name"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "PACKING_WEIGHT.lot_name": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "unit_name",
+                    title: "Unit Name",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["PACKING_WEIGHT.total_records"],
+                        dimensions: ["PACKING_WEIGHT.unit_name"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "PACKING_WEIGHT.unit_name": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "sku",
+                    title: "SKU",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["PACKING_WEIGHT.total_records"],
+                        dimensions: ["PACKING_WEIGHT.sku"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "PACKING_WEIGHT.sku": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "customer_po",
+                    title: "Customer PO",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+
+                    maxLength: 25,
+                    expandButtonSize: "sm",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["PACKING_WEIGHT.total_records"],
+                        dimensions: ["PACKING_WEIGHT.customer_po"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "PACKING_WEIGHT.customer_po": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "pak_wt",
+                    title: "Packing Weight",
+                    type: "number",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+                    width: "120px",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["PACKING_WEIGHT.total_records"],
+                        dimensions: ["PACKING_WEIGHT.pak_wt"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "PACKING_WEIGHT.pak_wt": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "created_at",
+                    title: "Created Date",
+                    type: "date",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["PACKING_WEIGHT.total_records"],
+                        dimensions: ["PACKING_WEIGHT.created_at"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "PACKING_WEIGHT.created_at": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                ],
+                data: [],
+                sortable: true,
+                filterable: true,
+                pagination: {
+                  enabled: true,
+                  pageSize: 10,
+                  pageSizeOptions: [5, 10, 25, 50],
+                },
+                emptyMessage: "No active lot data found",
+              },
+            },
+            data: [
+              {
+                source: "cube",
+                cubeQuery: {
+                  measures: [],
+                  dimensions: [
+                    "PACKING_WEIGHT.created_at_formatted",
+                    "PACKING_WEIGHT.session_id",
+                    "PACKING_WEIGHT.lot_name",
+                    "PACKING_WEIGHT.unit_name",
+                    "PACKING_WEIGHT.sku",
+                    "PACKING_WEIGHT.status",
+                    "PACKING_WEIGHT.customer_po",
+                    "PACKING_WEIGHT.created_at",
+                    "PACKING_WEIGHT.pak_wt",
+                  ],
+                  filters: [
+                    {
+                      member: "PACKING_WEIGHT.packing_line",
+                      operator: "equals",
+                      values: ["RAW"],
+                    },
+                    {
+                      member: "PACKING_WEIGHT.created_at",
+                      operator: "inDateRange",
+                      values: ["{{globalTimePeriod}}"],
+                    },
+                  ],
+                  order: {
+                    "PACKING_WEIGHT.created_at_formatted": "desc",
+                    "PACKING_WEIGHT.unit_name": "desc",
+                    "PACKING_WEIGHT.created_at": "desc",
+                  },
+                  timeDimensions: [
+                    {
+                      dimension: "PACKING_WEIGHT.created_at",
+                    },
+                  ],
+                  limit: 5000,
+                },
+              },
+            ],
+          },
+          data: [
+            {
+              source: "cube",
+              cubeQuery: {
+                measures: ["PACKING_WEIGHT.total_packing_weight_raw"],
+                dimensions: [],
+                filters: [
+                  {
+                    member: "PACKING_WEIGHT.created_at",
+                    operator: "inDateRange",
+                    values: ["{{globalTimePeriod}}"],
+                  },
+                ],
+                timeDimensions: [],
+                order: {},
+                limit: 5000,
+                dataElement: "mainValue",
+              },
+            },
+            {
+              source: "cube",
+              cubeQuery: {
+                measures: ["PACKING_WEIGHT.percentage_of_packing_weight_raw"],
+                dimensions: [],
+                filters: [
+                  {
+                    member: "PACKING_WEIGHT.created_at",
+                    operator: "inDateRange",
+                    values: ["{{globalTimePeriod}}"],
+                  },
+                ],
+                timeDimensions: [],
+                order: {},
+                limit: 5000,
+                dataElement: "percentValue",
+              },
+            },
+          ],
+        },
+        position: {
+          x: 0,
+          y: 0,
+          width: 2.4,
+          height: 1.04,
+        },
+        isResizable: true,
+        isDraggable: true,
+        isEditable: true,
+      },
+      {
+        id: "chart-1753948622222",
+        type: "number",
+        title: "Total Weight Packed (COOKING)",
+        description: "Total Weight Packed (COOKING)",
+        infoTag: "total-weight-packed-cooking",
+        category: "packing",
+        config: {
+          hideTitle: false,
+          appearance: {
+            style: "seamless",
+            borderStyle: "curved",
+          },
+          numberConfig: {
+            title: "Total Weight Packed (COOKING)",
+            subtitle: "Total Weight Packed (COOKING)",
+            prefix: "",
+            suffix: "",
+            unit: " T",
+            decimalPlaces: 0,
+            showTrend: false,
+            size: "md",
+            alignment: "left",
+            color: "#1CDBC7",
+            backgroundColor: "#ffffff",
+            borderColor: "hsl(var(--border))",
+            borderRadius: 8,
+            titleFontSize: "14px",
+            valueFontSize: "28px",
+            subtitleFontSize: "13px",
+            fontWeight: "bold",
+            icon: {
+              name: "package",
+              position: "top-right",
+              size: 28,
+              color: "#1CDBC7",
+            },
+            animateOnLoad: true,
+            animationDuration: 800,
+            padding: "1.25rem",
+            margin: "0",
+            width: "100%",
+            height: "100%",
+          },
+          drilldownConfig: {
+            enabled: true,
+            title: "Total Weight Packed (COOKING)",
+            description: "Detailed Of Total Weight Packed (COOKING)",
+            chartType: "data-table",
+            config: {
+              dataTableConfig: {
+                title: "Total Weight Packed (COOKING)",
+                subtitle: "Detailed Total Weight Packed (COOKING)",
+                pdfExportConfig: {
+                  enabled: true,
+                },
+                columns: [
+                  {
+                    key: "session_id",
+                    title: "Session Id",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["PACKING_WEIGHT.total_records"],
+                        dimensions: ["PACKING_WEIGHT.session_id"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "PACKING_WEIGHT.session_id": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "lot_name",
+                    title: "Lot Name",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["PACKING_WEIGHT.total_records"],
+                        dimensions: ["PACKING_WEIGHT.lot_name"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "PACKING_WEIGHT.lot_name": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "unit_name",
+                    title: "Unit Name",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["PACKING_WEIGHT.total_records"],
+                        dimensions: ["PACKING_WEIGHT.unit_name"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "PACKING_WEIGHT.unit_name": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "sku",
+                    title: "SKU",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["PACKING_WEIGHT.total_records"],
+                        dimensions: ["PACKING_WEIGHT.sku"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "PACKING_WEIGHT.sku": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "customer_po",
+                    title: "Customer PO",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+
+                    maxLength: 25,
+                    expandButtonSize: "sm",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["PACKING_WEIGHT.total_records"],
+                        dimensions: ["PACKING_WEIGHT.customer_po"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "PACKING_WEIGHT.customer_po": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "pak_wt",
+                    title: "Packing Weight",
+                    type: "number",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+                    width: "120px",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["PACKING_WEIGHT.total_records"],
+                        dimensions: ["PACKING_WEIGHT.pak_wt"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "PACKING_WEIGHT.pak_wt": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "created_at",
+                    title: "Created Date",
+                    type: "date",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["PACKING_WEIGHT.total_records"],
+                        dimensions: ["PACKING_WEIGHT.created_at"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "PACKING_WEIGHT.created_at": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                ],
+                data: [],
+                sortable: true,
+                filterable: true,
+                pagination: {
+                  enabled: true,
+                  pageSize: 10,
+                  pageSizeOptions: [5, 10, 25, 50],
+                },
+                emptyMessage: "No active lot data found",
+              },
+            },
+            data: [
+              {
+                source: "cube",
+                cubeQuery: {
+                  measures: [],
+                  dimensions: [
+                    "PACKING_WEIGHT.created_at_formatted",
+                    "PACKING_WEIGHT.session_id",
+                    "PACKING_WEIGHT.lot_name",
+                    "PACKING_WEIGHT.unit_name",
+                    "PACKING_WEIGHT.sku",
+                    "PACKING_WEIGHT.status",
+                    "PACKING_WEIGHT.customer_po",
+                    "PACKING_WEIGHT.created_at",
+                    "PACKING_WEIGHT.pak_wt",
+                  ],
+                  filters: [
+                    {
+                      member: "PACKING_WEIGHT.packing_line",
+                      operator: "equals",
+                      values: ["COOKING"],
+                    },
+                    {
+                      member: "PACKING_WEIGHT.created_at",
+                      operator: "inDateRange",
+                      values: ["{{globalTimePeriod}}"],
+                    },
+                  ],
+                  order: {
+                    "PACKING_WEIGHT.created_at_formatted": "desc",
+                    "PACKING_WEIGHT.unit_name": "desc",
+                    "PACKING_WEIGHT.created_at": "desc",
+                  },
+                  timeDimensions: [
+                    {
+                      dimension: "PACKING_WEIGHT.created_at",
+                    },
+                  ],
+                  limit: 5000,
+                },
+              },
+            ],
+          },
+          data: [
+            {
+              source: "cube",
+              cubeQuery: {
+                measures: ["PACKING_WEIGHT.total_packing_weight_cooked"],
+                dimensions: [],
+                filters: [
+                  {
+                    member: "PACKING_WEIGHT.created_at",
+                    operator: "inDateRange",
+                    values: ["{{globalTimePeriod}}"],
+                  },
+                ],
+                timeDimensions: [],
+                order: {},
+                limit: 5000,
+                dataElement: "mainValue",
+              },
+            },
+            {
+              source: "cube",
+              cubeQuery: {
+                measures: [
+                  "PACKING_WEIGHT.percentage_of_packing_weight_cooked",
+                ],
+                dimensions: [],
+                filters: [
+                  {
+                    member: "PACKING_WEIGHT.created_at",
+                    operator: "inDateRange",
+                    values: ["{{globalTimePeriod}}"],
+                  },
+                ],
+                timeDimensions: [],
+                order: {},
+                limit: 5000,
+                dataElement: "percentValue",
+              },
+            },
+          ],
+        },
+        position: {
+          x: 2.4,
+          y: 0,
+          width: 2.4,
+          height: 1.04,
+        },
+        isResizable: true,
+        isDraggable: true,
+        isEditable: true,
+      },
+      {
+        id: "chart-1753948696969",
+        type: "number",
+        title: "ERP-IOT Reconciliation",
+        description: "ERP-IOT Reconciliation",
+        infoTag: "iot-erp-reconciliation",
+        category: "packing",
+        config: {
+          hideTitle: false,
+          appearance: {
+            style: "seamless",
+            borderStyle: "curved",
+          },
+          numberConfig: {
+            title: "ERP-IOT Reconciliation",
+            subtitle: "ERP-IOT Reconciliation",
+            prefix: "",
+            suffix: "",
+            unit: " items",
+            decimalPlaces: 0,
+            showTrend: false,
+            size: "md",
+            alignment: "left",
+            color: "#1CDBC7",
+            backgroundColor: "#ffffff",
+            borderColor: "hsl(var(--border))",
+            borderRadius: 8,
+            titleFontSize: "14px",
+            valueFontSize: "28px",
+            subtitleFontSize: "13px",
+            fontWeight: "bold",
+            icon: {
+              name: "package",
+              position: "top-right",
+              size: 28,
+              color: "#1CDBC7",
+            },
+            animateOnLoad: true,
+            animationDuration: 800,
+            padding: "1.25rem",
+            margin: "0",
+            width: "100%",
+            height: "100%",
+          },
+          drilldownConfig: {
+            enabled: true,
+            title: "ERP-IOT Reconciliation",
+            description: "Detailed ERP-IOT Reconciliation",
+            chartType: "data-table",
+            config: {
+              dataTableConfig: {
+                title: "ERP-IOT Reconciliation",
+                subtitle: "Detailed ERP-IOT Reconciliation",
+                pdfExportConfig: {
+                  enabled: true,
+                },
+                columns: [
+                  {
+                    key: "unit_name",
+                    title: "Unit Name",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["IOT_ERP_RECONCILE.total_records"],
+                        dimensions: ["IOT_ERP_RECONCILE.unit_name"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "IOT_ERP_RECONCILE.unit_name": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "brand_name",
+                    title: "Brand Name",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["IOT_ERP_RECONCILE.total_records"],
+                        dimensions: ["IOT_ERP_RECONCILE.brand_name"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "IOT_ERP_RECONCILE.brand_name": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "end_customer_name",
+                    title: "End Customer Name",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["IOT_ERP_RECONCILE.total_records"],
+                        dimensions: ["IOT_ERP_RECONCILE.end_customer_name"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "IOT_ERP_RECONCILE.end_customer_name": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "po_number",
+                    title: "PO Number",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["IOT_ERP_RECONCILE.total_records"],
+                        dimensions: ["IOT_ERP_RECONCILE.po_number"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "IOT_ERP_RECONCILE.po_number": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "sku",
+                    title: "SKU",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+
+                    maxLength: 25,
+                    expandButtonSize: "sm",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["IOT_ERP_RECONCILE.total_records"],
+                        dimensions: ["IOT_ERP_RECONCILE.sku"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "IOT_ERP_RECONCILE.sku": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "pack_style",
+                    title: "Pack Style",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+
+                    maxLength: 25,
+                    expandButtonSize: "sm",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["IOT_ERP_RECONCILE.total_records"],
+                        dimensions: ["IOT_ERP_RECONCILE.pack_style"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "IOT_ERP_RECONCILE.pack_style": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "erp_cases",
+                    title: "ERP Cases",
+                    type: "number",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+                    width: "120px",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["IOT_ERP_RECONCILE.total_records"],
+                        dimensions: ["IOT_ERP_RECONCILE.erp_cases"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "IOT_ERP_RECONCILE.erp_cases": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "iot_cases",
+                    title: "IOT Cases",
+                    type: "number",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+                    width: "120px",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["IOT_ERP_RECONCILE.total_records"],
+                        dimensions: ["IOT_ERP_RECONCILE.iot_cases"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "IOT_ERP_RECONCILE.iot_cases": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "reported_date_string",
+                    title: "Reporting Date",
+                    type: "string",
+                    sortable: true,
+                    filterable: true,
+                    expandable: true,
+                    multiSelect: true,
+                    width: "120px",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["IOT_ERP_RECONCILE.total_records"],
+                        dimensions: ["IOT_ERP_RECONCILE.reporting_date"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "IOT_ERP_RECONCILE.reporting_date": "desc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                ],
+                data: [],
+                sortable: true,
+                filterable: true,
+                pagination: {
+                  enabled: true,
+                  pageSize: 10,
+                  pageSizeOptions: [5, 10, 25, 50],
+                },
+                emptyMessage: "No active lot data found",
+              },
+            },
+            data: [
+              {
+                source: "cube",
+                cubeQuery: {
+                  measures: [],
+                  dimensions: [
+                    "IOT_ERP_RECONCILE.unit_name",
+                    "IOT_ERP_RECONCILE.brand_name",
+                    "IOT_ERP_RECONCILE.end_customer_name",
+                    "IOT_ERP_RECONCILE.po_number",
+                    "IOT_ERP_RECONCILE.sku",
+                    "IOT_ERP_RECONCILE.pack_style",
+                    "IOT_ERP_RECONCILE.erp_cases",
+                    "IOT_ERP_RECONCILE.iot_cases",
+                    "IOT_ERP_RECONCILE.reporting_date",
+                    "IOT_ERP_RECONCILE.reported_date_string",
+                  ],
+                  filters: [
+                    {
+                      member: "IOT_ERP_RECONCILE.reporting_date",
+                      operator: "inDateRange",
+                      values: ["{{globalTimePeriod}}"],
+                    },
+                  ],
+                  order: {
+                    "IOT_ERP_RECONCILE.reported_date_string": "desc",
+                    "IOT_ERP_RECONCILE.unit_name": "asc",
+                    "IOT_ERP_RECONCILE.sku": "desc",
+                  },
+                  timeDimensions: [],
+                  limit: 5000,
+                },
+              },
+            ],
+          },
+          data: [
+            {
+              source: "cube",
+              cubeQuery: {
+                measures: ["IOT_ERP_RECONCILE.total_records"],
+                dimensions: [],
+                filters: [
+                  {
+                    member: "IOT_ERP_RECONCILE.reporting_date",
+                    operator: "inDateRange",
+                    values: ["{{globalTimePeriod}}"],
+                  },
+                ],
+                timeDimensions: [],
+                order: {},
+                limit: 5000,
+                dataElement: "mainValue",
+              },
+            },
+          ],
+        },
+        position: {
+          x: 4.8,
+          y: 0,
+          width: 2.4,
+          height: 1.04,
+        },
+        isResizable: true,
+        isDraggable: true,
+        isEditable: true,
+      },
+      {
+        id: "chart-1753948142590",
+        type: "data-table",
+        title: "Abnormal Yield Analysis",
+        description:
+          "Production lots with significant deviations from target yield",
+        infoTag: "total-lots-graded-with-yield-deviation",
+        config: {
+          hideTitle: false,
+          appearance: {
+            style: "seamless",
+            borderStyle: "curved",
+          },
           dataTableConfig: {
             title: "Lots with Abnormal Yield Performance",
             subtitle:
@@ -5161,7 +7755,10 @@ const mockDashboards: Dashboard[] = [
                 sortable: true,
                 filterable: true,
                 multiSelect: true,
-                width: "120px",
+                expandable: true,
+                maxLength: 20,
+                expandButtonSize: "sm",
+                width: "180px",
                 filterQuery: {
                   source: "cube",
                   cubeQuery: {
@@ -5233,7 +7830,7 @@ const mockDashboards: Dashboard[] = [
                 sortable: true,
                 filterable: true,
                 multiSelect: true,
-                width: "150px",
+
                 filterQuery: {
                   source: "cube",
                   cubeQuery: {
@@ -5331,7 +7928,7 @@ const mockDashboards: Dashboard[] = [
                 filters: [],
                 timeDimensions: [],
                 order: {
-                  "ABNORMAL_YIELD.lot_number": "asc",
+                  "LOTS_WITH_ABNORMAL_YIELD.lot_number": "asc",
                 },
                 limit: 5000,
                 dataElement: "tableData",
@@ -5355,8 +7952,10 @@ const mockDashboards: Dashboard[] = [
         title: "Production Lifecycle Overview",
         description:
           "Complete view of production stages with individual metrics",
+        infoTag: "production-lifecycle-overview",
         config: {
           hideTitle: false,
+          globalFilterInsensitive: true,
           appearance: {
             style: "seamless",
             borderStyle: "curved",
@@ -5483,6 +8082,7 @@ const mockDashboards: Dashboard[] = [
                   description: "Detailed breakdown of indent data",
                   chartType: "data-table",
                   config: {
+                    globalFilterInsensitive: true,
                     dataTableConfig: {
                       title: "Indent Details",
                       subtitle: "Detailed breakdown of indent data",
@@ -5493,17 +8093,17 @@ const mockDashboards: Dashboard[] = [
                           type: "text",
                           sortable: true,
                           filterable: true,
+                          expandable: true,
                           multiSelect: true,
-                          width: "150px",
                         },
                         {
                           key: "indent_created_at",
                           title: "Indent Created At",
-                          type: "text",
+                          type: "date",
                           sortable: true,
                           filterable: true,
+                          expandable: true,
                           multiSelect: true,
-                          width: "150px",
                         },
                         {
                           key: "indent_count",
@@ -5511,34 +8111,41 @@ const mockDashboards: Dashboard[] = [
                           type: "text",
                           sortable: true,
                           filterable: true,
+                          expandable: true,
                           multiSelect: true,
-                          width: "150px",
                         },
                         {
                           key: "species",
                           title: "Species",
                           type: "text",
                           sortable: true,
-                          width: "150px",
+                          filterable: true,
+                          expandable: true,
+                          multiSelect: true,
                         },
                         {
                           key: "unit_name",
                           title: "Unit Name",
                           type: "text",
                           sortable: true,
-                          width: "150px",
+                          filterable: true,
+                          expandable: true,
+                          multiSelect: true,
                         },
                         {
                           key: "indent_quantity",
                           title: "Indent Quantity",
                           type: "text",
                           sortable: true,
-                          width: "150px",
+                          filterable: true,
+                          expandable: true,
+                          multiSelect: true,
                         },
                       ],
                       data: [],
                       sortable: true,
                       filterable: true,
+                      expandable: true,
                       pagination: {
                         enabled: true,
                         pageSize: 10,
@@ -5564,7 +8171,7 @@ const mockDashboards: Dashboard[] = [
                           {
                             member: "INDENT_GRN.grn_created_at",
                             operator: "inDateRange",
-                            values: ["{{globalTimePeriod}}"],
+                            values: ["{{timePeriod}}"],
                           },
                           {
                             member: "INDENT_GRN.plant_lot_number",
@@ -5582,7 +8189,6 @@ const mockDashboards: Dashboard[] = [
                             values: ["{{sku}}"],
                           },
                         ],
-
                         order: {
                           "INDENT_GRN.plant_lot_number": "asc",
                         },
@@ -5610,7 +8216,7 @@ const mockDashboards: Dashboard[] = [
                         {
                           member: "INDENT_GRN.grn_created_at",
                           operator: "inDateRange",
-                          values: ["{{globalTimePeriod}}"],
+                          values: ["{{timePeriod}}"],
                         },
                         {
                           member: "INDENT_GRN.plant_lot_number",
@@ -5656,6 +8262,7 @@ const mockDashboards: Dashboard[] = [
                   description: "Detailed breakdown of grn data",
                   chartType: "data-table",
                   config: {
+                    globalFilterInsensitive: true,
                     dataTableConfig: {
                       title: "GRN Details",
                       subtitle: "Detailed breakdown of GRN data",
@@ -5666,57 +8273,68 @@ const mockDashboards: Dashboard[] = [
                           type: "text",
                           sortable: true,
                           filterable: true,
+                          expandable: true,
                           multiSelect: true,
-                          width: "150px",
                         },
                         {
                           key: "grn_created_at",
                           title: "GRN Created At",
-                          type: "text",
+                          type: "date",
                           sortable: true,
                           filterable: true,
+                          expandable: true,
                           multiSelect: true,
-                          width: "150px",
                         },
                         {
                           key: "grn_count",
                           title: "GRN Count",
                           type: "text",
                           sortable: true,
-                          width: "150px",
+                          filterable: true,
+                          expandable: true,
+                          multiSelect: true,
                         },
                         {
                           key: "species",
                           title: "Species",
                           type: "text",
                           sortable: true,
-                          width: "150px",
+                          filterable: true,
+                          expandable: true,
+                          multiSelect: true,
                         },
                         {
                           key: "unit_name",
                           title: "Unit Name",
                           type: "text",
                           sortable: true,
-                          width: "150px",
+                          filterable: true,
+                          expandable: true,
+                          multiSelect: true,
                         },
                         {
                           key: "grn_quantity",
                           title: "GRN Quantity",
-                          type: "text",
+                          type: "number",
                           sortable: true,
-                          width: "150px",
+                          filterable: true,
+                          expandable: true,
+                          multiSelect: true,
                         },
                         {
                           key: "grn_yield",
                           title: "GRN Yield",
-                          type: "text",
+                          type: "number",
                           sortable: true,
-                          width: "150px",
+                          filterable: true,
+                          expandable: true,
+                          multiSelect: true,
                         },
                       ],
                       data: [],
                       sortable: true,
                       filterable: true,
+                      expandable: true,
                       pagination: {
                         enabled: true,
                         pageSize: 10,
@@ -5739,7 +8357,28 @@ const mockDashboards: Dashboard[] = [
                           "INDENT_GRN.grn_quantity",
                           "INDENT_GRN.grn_yield",
                         ],
-                        filters: [],
+                        filters: [
+                          {
+                            member: "INDENT_GRN.grn_created_at",
+                            operator: "inDateRange",
+                            values: ["{{timePeriod}}"],
+                          },
+                          {
+                            member: "INDENT_GRN.plant_lot_number",
+                            operator: "contains",
+                            values: ["{{lotNumber}}"],
+                          },
+                          {
+                            member: "INDENT_GRN.grading_sale_order",
+                            operator: "contains",
+                            values: ["{{customerPO}}"],
+                          },
+                          {
+                            member: "GRADING.product_sku",
+                            operator: "contains",
+                            values: ["{{sku}}"],
+                          },
+                        ],
                         order: {
                           "INDENT_GRN.plant_lot_number": "asc",
                         },
@@ -5767,7 +8406,7 @@ const mockDashboards: Dashboard[] = [
                         {
                           member: "INDENT_GRN.grn_created_at",
                           operator: "inDateRange",
-                          values: ["{{globalTimePeriod}}"],
+                          values: ["{{timePeriod}}"],
                         },
                         {
                           member: "INDENT_GRN.plant_lot_number",
@@ -5800,87 +8439,207 @@ const mockDashboards: Dashboard[] = [
                   },
                 },
                 labelOverrides: {
-                  "GRADING.total_grading_weight": "Total Grading Weight",
-                  "INDENT_GRN.avg_grading_yield": "Average Grading Yield",
+                  "GRADING_V2.total_grading_weight": "Total Grading Weight",
+                  "GRADING_V2.total_yield": "Average Grading Yield",
                 },
                 unitOverrides: {
-                  "GRADING.total_grading_weight": "kg",
-                  "INDENT_GRN.avg_grading_yield": "%",
+                  "GRADING_V2.total_grading_weight": "kg",
+                  "GRADING_V2.total_yield": "%",
                 },
                 drilldownConfig: {
                   enabled: true,
-                  title: "GRN Details",
-                  description: "Detailed breakdown of grn data",
+                  title: "Grading Details",
+                  description: "Detailed breakdown of Grading Data",
                   chartType: "data-table",
                   config: {
+                    globalFilterInsensitive: true,
                     dataTableConfig: {
-                      title: "GRN Details",
-                      subtitle: "Detailed breakdown of GRN data",
+                      title: "Grading Details",
+                      subtitle: "Detailed breakdown of Grading Data",
                       columns: [
                         {
-                          key: "plant_lot_number",
+                          key: "lot_name",
                           title: "Lot Number",
                           type: "text",
                           sortable: true,
                           filterable: true,
+                          expandable: true,
                           multiSelect: true,
-                          width: "150px",
+
+                          filterQuery: {
+                            source: "cube",
+                            cubeQuery: {
+                              measures: ["GRADING_V2.total_records"],
+                              dimensions: ["GRADING_V2.lot_name"],
+                              filters: [],
+                              timeDimensions: [],
+                              order: {
+                                "GRADING_V2.lot_name": "asc",
+                              },
+                              limit: 1000,
+                            },
+                          },
+                        },
+                        {
+                          key: "grading_count",
+                          title: "Grading Count",
+                          type: "number",
+                          sortable: true,
+                          filterable: true,
+                          expandable: true,
+                          multiSelect: true,
+                        },
+                        {
+                          key: "sale_order",
+                          title: "Sale Order",
+                          type: "text",
+                          sortable: true,
+                          filterable: true,
+                          expandable: true,
+                          multiSelect: true,
+
+                          filterQuery: {
+                            source: "cube",
+                            cubeQuery: {
+                              measures: ["GRADING_V2.total_records"],
+                              dimensions: ["GRADING_V2.sale_order"],
+                              filters: [],
+                              timeDimensions: [],
+                              order: {
+                                "GRADING_V2.sale_order": "asc",
+                              },
+                              limit: 1000,
+                            },
+                          },
+                        },
+                        {
+                          key: "product_sku",
+                          title: "Product SKU",
+                          type: "text",
+                          sortable: true,
+                          filterable: true,
+                          expandable: true,
+                          multiSelect: true,
+
+                          filterQuery: {
+                            source: "cube",
+                            cubeQuery: {
+                              measures: ["GRADING_V2.total_records"],
+                              dimensions: ["GRADING_V2.product_sku"],
+                              filters: [],
+                              timeDimensions: [],
+                              order: {
+                                "GRADING_V2.product_sku": "asc",
+                              },
+                              limit: 1000,
+                            },
+                          },
+                        },
+                        {
+                          key: "created_at",
+                          title: "Grading Created At",
+                          type: "date",
+                          sortable: true,
+                          filterable: true,
+                          expandable: true,
+                          multiSelect: true,
                         },
                         {
                           key: "grn_created_at",
                           title: "GRN Created At",
-                          type: "text",
+                          type: "date",
                           sortable: true,
                           filterable: true,
+                          expandable: true,
                           multiSelect: true,
-                          width: "150px",
                         },
                         {
                           key: "grn_count",
                           title: "GRN Count",
                           type: "text",
                           sortable: true,
-                          width: "150px",
-                        },
-                        {
-                          key: "species",
-                          title: "Species",
-                          type: "text",
-                          sortable: true,
-                          width: "150px",
+                          filterable: true,
+                          expandable: true,
+                          multiSelect: true,
+
+                          filterQuery: {
+                            source: "cube",
+                            cubeQuery: {
+                              measures: ["GRADING_V2.total_records"],
+                              dimensions: ["GRADING_V2.grn_count"],
+                              filters: [],
+                              timeDimensions: [],
+                              order: {
+                                "GRADING_V2.grn_count": "asc",
+                              },
+                              limit: 1000,
+                            },
+                          },
                         },
                         {
                           key: "unit_name",
                           title: "Unit Name",
                           type: "text",
                           sortable: true,
-                          width: "150px",
+                          filterable: true,
+                          expandable: true,
+                          multiSelect: true,
+
+                          filterQuery: {
+                            source: "cube",
+                            cubeQuery: {
+                              measures: ["GRADING_V2.total_records"],
+                              dimensions: ["GRADING_V2.unit_name"],
+                              filters: [],
+                              timeDimensions: [],
+                              order: {
+                                "GRADING_V2.unit_name": "asc",
+                              },
+                              limit: 1000,
+                            },
+                          },
                         },
                         {
                           key: "grn_quantity",
                           title: "GRN Quantity",
-                          type: "text",
+                          type: "number",
                           sortable: true,
-                          width: "150px",
+                          filterable: true,
+                          expandable: true,
+                          multiSelect: true,
                         },
                         {
-                          key: "hl_weight",
+                          key: "grading_weight",
+                          title: "Grading Weight",
+                          type: "number",
+                          sortable: true,
+                          filterable: true,
+                          expandable: true,
+                          multiSelect: true,
+                        },
+                        {
+                          key: "total_grading_weight_by_lot",
                           title: "HL Weight",
-                          type: "text",
+                          type: "number",
                           sortable: true,
-                          width: "150px",
+                          filterable: true,
+                          expandable: true,
+                          multiSelect: true,
                         },
                         {
-                          key: "grading_yield",
+                          key: "yield",
                           title: "Grading Yield",
-                          type: "text",
+                          type: "number",
                           sortable: true,
-                          width: "150px",
+                          filterable: true,
+                          expandable: true,
+                          multiSelect: true,
                         },
                       ],
                       data: [],
                       sortable: true,
                       filterable: true,
+                      expandable: true,
                       pagination: {
                         enabled: true,
                         pageSize: 10,
@@ -5895,18 +8654,43 @@ const mockDashboards: Dashboard[] = [
                       cubeQuery: {
                         measures: [],
                         dimensions: [
-                          "INDENT_GRN.plant_lot_number",
-                          "INDENT_GRN.grn_created_at",
-                          "INDENT_GRN.grn_count",
-                          "INDENT_GRN.species",
-                          "INDENT_GRN.unit_name",
-                          "INDENT_GRN.grn_quantity",
-                          "INDENT_GRN.hl_weight",
-                          "INDENT_GRN.grading_yield",
+                          "GRADING_V2.lot_name",
+                          "GRADING_V2.grading_count",
+                          "GRADING_V2.sale_order",
+                          "GRADING_V2.product_sku",
+                          "GRADING_V2.created_at",
+                          "GRADING_V2.grn_created_at",
+                          "GRADING_V2.grn_count",
+                          "GRADING_V2.unit_name",
+                          "GRADING_V2.grn_quantity",
+                          "GRADING_V2.grading_weight",
+                          "GRADING_V2.total_grading_weight_by_lot",
+                          "GRADING_V2.yield",
                         ],
-                        filters: [],
+                        filters: [
+                          {
+                            member: "GRADING_V2.created_at",
+                            operator: "inDateRange",
+                            values: ["{{timePeriod}}"],
+                          },
+                          {
+                            member: "GRADING_V2.lot_name",
+                            operator: "contains",
+                            values: ["{{lotNumber}}"],
+                          },
+                          {
+                            member: "GRADING_V2.sale_order",
+                            operator: "contains",
+                            values: ["{{customerPO}}"],
+                          },
+                          {
+                            member: "GRADING_V2.product_sku",
+                            operator: "contains",
+                            values: ["{{sku}}"],
+                          },
+                        ],
                         order: {
-                          "INDENT_GRN.grn_created_at": "desc",
+                          "GRADING_V2.created_at": "desc",
                         },
                         limit: 5000,
                       },
@@ -5919,33 +8703,33 @@ const mockDashboards: Dashboard[] = [
                     cubeQuery: {
                       limit: 5000,
                       measures: [
-                        "GRADING.total_grading_weight",
-                        "INDENT_GRN.avg_grading_yield",
+                        "GRADING_V2.total_grading_weight",
+                        "GRADING_V2.total_yield",
                       ],
                       dimensions: [],
                       timeDimensions: [
                         {
-                          dimension: "GRADING.created_at",
+                          dimension: "GRADING_V2.created_at",
                         },
                       ],
                       filters: [
                         {
-                          member: "GRADING.created_at",
+                          member: "GRADING_V2.created_at",
                           operator: "inDateRange",
-                          values: ["{{globalTimePeriod}}"],
+                          values: ["{{timePeriod}}"],
                         },
                         {
-                          member: "GRADING.lot_name",
+                          member: "GRADING_V2.lot_name",
                           operator: "contains",
                           values: ["{{lotNumber}}"],
                         },
                         {
-                          member: "GRADING.sale_order",
+                          member: "GRADING_V2.sale_order",
                           operator: "contains",
                           values: ["{{customerPO}}"],
                         },
                         {
-                          member: "GRADING.product_sku",
+                          member: "GRADING_V2.product_sku",
                           operator: "contains",
                           values: ["{{sku}}"],
                         },
@@ -5965,80 +8749,180 @@ const mockDashboards: Dashboard[] = [
                   },
                 },
                 labelOverrides: {
-                  "SOAKING.total_soaking_weight": "Total Soaking Weight",
-                  "GRADING.avg_soaking_yield": "Average Soaking Yield",
+                  "SOAKING_V2.total_soaking_weight": "Total Soaking Weight",
+                  "SOAKING_V2.total_yield": "Average Soaking Yield",
                 },
                 unitOverrides: {
-                  "SOAKING.total_soaking_weight": "kg",
-                  "GRADING.avg_soaking_yield": "%",
+                  "SOAKING_V2.total_soaking_weight": "kg",
+                  "SOAKING_V2.total_yield": "%",
                 },
                 drilldownConfig: {
                   enabled: true,
-                  title: "GRN Details",
-                  description: "Detailed breakdown of grn data",
+                  title: "Soaking Details",
+                  description: "Detailed breakdown of Soaking Data",
                   chartType: "data-table",
                   config: {
+                    globalFilterInsensitive: true,
                     dataTableConfig: {
-                      title: "GRN Details",
-                      subtitle: "Detailed breakdown of GRN data",
+                      title: "Soaking Details",
+                      subtitle: "Detailed breakdown of Soaking Data",
                       columns: [
                         {
-                          key: "plant_lot_number",
+                          key: "lot_name",
                           title: "Lot Number",
                           type: "text",
                           sortable: true,
                           filterable: true,
+                          expandable: true,
                           multiSelect: true,
-                          width: "150px",
+
+                          filterQuery: {
+                            source: "cube",
+                            cubeQuery: {
+                              measures: ["SOAKING_V2.total_records"],
+                              dimensions: ["SOAKING_V2.lot_name"],
+                              filters: [],
+                              timeDimensions: [],
+                              order: {
+                                "SOAKING_V2.lot_name": "asc",
+                              },
+                              limit: 1000,
+                            },
+                          },
                         },
                         {
-                          key: "grading_created_at",
-                          title: "Grading Created At",
+                          key: "product_sku",
+                          title: "SKU",
                           type: "text",
                           sortable: true,
                           filterable: true,
+                          expandable: true,
                           multiSelect: true,
-                          width: "150px",
+
+                          filterQuery: {
+                            source: "cube",
+                            cubeQuery: {
+                              measures: ["SOAKING_V2.total_records"],
+                              dimensions: ["SOAKING_V2.product_sku"],
+                              filters: [],
+                              timeDimensions: [],
+                              order: {
+                                "SOAKING_V2.product_sku": "asc",
+                              },
+                              limit: 1000,
+                            },
+                          },
                         },
                         {
-                          key: "grading_count",
-                          title: "Grading Count",
+                          key: "sale_order",
+                          title: "Sale Order",
                           type: "text",
                           sortable: true,
-                          width: "150px",
+                          filterable: true,
+                          expandable: true,
+                          multiSelect: true,
+
+                          filterQuery: {
+                            source: "cube",
+                            cubeQuery: {
+                              measures: ["SOAKING_V2.total_records"],
+                              dimensions: ["SOAKING_V2.sale_order"],
+                              filters: [],
+                              timeDimensions: [],
+                              order: {
+                                "SOAKING_V2.sale_order": "asc",
+                              },
+                              limit: 1000,
+                            },
+                          },
+                        },
+                        {
+                          key: "soaking_started_at",
+                          title: "Soak Started At",
+                          type: "date",
+                          sortable: true,
+                          filterable: true,
+                          expandable: true,
+                          multiSelect: true,
+                        },
+                        {
+                          key: "soaking_cnt",
+                          title: "Soaking Count",
+                          type: "text",
+                          sortable: true,
+                          filterable: true,
+                          expandable: true,
+                          multiSelect: true,
+
+                          filterQuery: {
+                            source: "cube",
+                            cubeQuery: {
+                              measures: ["SOAKING_V2.total_records"],
+                              dimensions: ["SOAKING_V2.soaking_cnt"],
+                              filters: [],
+                              timeDimensions: [],
+                              order: {
+                                "SOAKING_V2.soaking_cnt": "asc",
+                              },
+                              limit: 1000,
+                            },
+                          },
                         },
                         {
                           key: "unit_name",
                           title: "Unit Name",
                           type: "text",
+                          filterable: true,
+                          expandable: true,
+                          multiSelect: true,
                           sortable: true,
-                          width: "150px",
+
+                          filterQuery: {
+                            source: "cube",
+                            cubeQuery: {
+                              measures: ["SOAKING_V2.total_records"],
+                              dimensions: ["SOAKING_V2.unit_name"],
+                              filters: [],
+                              timeDimensions: [],
+                              order: {
+                                "SOAKING_V2.unit_name": "asc",
+                              },
+                              limit: 1000,
+                            },
+                          },
                         },
                         {
                           key: "grading_weight",
                           title: "Grading Weight",
-                          type: "text",
+                          type: "number",
                           sortable: true,
-                          width: "150px",
+                          filterable: true,
+                          expandable: true,
+                          multiSelect: true,
                         },
                         {
                           key: "soaking_weight",
-                          title: "Soaking Weight",
-                          type: "text",
+                          title: "Soaking Weight(KG)",
+                          type: "number",
                           sortable: true,
-                          width: "150px",
+                          filterable: true,
+                          expandable: true,
+                          multiSelect: true,
                         },
                         {
-                          key: "avg_soaking_yield",
+                          key: "yield",
                           title: "Soaking Yield",
-                          type: "text",
+                          type: "number",
                           sortable: true,
-                          width: "150px",
+                          filterable: true,
+                          expandable: true,
+                          multiSelect: true,
                         },
                       ],
                       data: [],
                       sortable: true,
                       filterable: true,
+                      expandable: true,
                       pagination: {
                         enabled: true,
                         pageSize: 10,
@@ -6051,19 +8935,42 @@ const mockDashboards: Dashboard[] = [
                     {
                       source: "cube",
                       cubeQuery: {
-                        measures: ["GRADING.avg_soaking_yield"],
+                        measures: ["SOAKING_V2.total_yield"],
                         dimensions: [
-                          "GRADING.plant_lot_number",
-                          "GRADING.sku",
-                          "GRADING.grading_created_at",
-                          "GRADING.grading_count",
-                          "GRADING.unit_name",
-                          "GRADING.grading_weight",
-                          "SOAKING.soaking_weight",
+                          "SOAKING_V2.lot_name",
+                          "SOAKING_V2.product_sku",
+                          "SOAKING_V2.sale_order",
+                          "SOAKING_V2.soaking_started_at",
+                          "SOAKING_V2.soaking_cnt",
+                          "SOAKING_V2.unit_name",
+                          "SOAKING_V2.grading_weight",
+                          "SOAKING_V2.soaking_weight",
+                          "SOAKING_V2.yield",
                         ],
-                        filters: [],
+                        filters: [
+                          {
+                            member: "SOAKING_V2.created_at",
+                            operator: "inDateRange",
+                            values: ["{{timePeriod}}"],
+                          },
+                          {
+                            member: "SOAKING_V2.lot_name",
+                            operator: "contains",
+                            values: ["{{lotNumber}}"],
+                          },
+                          {
+                            member: "SOAKING_V2.sale_order",
+                            operator: "contains",
+                            values: ["{{customerPO}}"],
+                          },
+                          {
+                            member: "SOAKING_V2.product_sku",
+                            operator: "contains",
+                            values: ["{{sku}}"],
+                          },
+                        ],
                         order: {
-                          "GRADING.grading_created_at": "desc",
+                          "SOAKING_V2.created_at": "desc",
                         },
                         limit: 5000,
                       },
@@ -6076,33 +8983,33 @@ const mockDashboards: Dashboard[] = [
                     cubeQuery: {
                       limit: 5000,
                       measures: [
-                        "SOAKING.total_soaking_weight",
-                        "GRADING.avg_soaking_yield",
+                        "SOAKING_V2.total_soaking_weight",
+                        "SOAKING_V2.total_yield",
                       ],
                       dimensions: [],
                       timeDimensions: [
                         {
-                          dimension: "SOAKING.created_at",
+                          dimension: "SOAKING_V2.created_at",
                         },
                       ],
                       filters: [
                         {
-                          member: "SOAKING.created_at",
+                          member: "SOAKING_V2.created_at",
                           operator: "inDateRange",
-                          values: ["{{globalTimePeriod}}"],
+                          values: ["{{timePeriod}}"],
                         },
                         {
-                          member: "SOAKING.lot_number",
+                          member: "SOAKING_V2.lot_name",
                           operator: "contains",
                           values: ["{{lotNumber}}"],
                         },
                         {
-                          member: "SOAKING.soaking_sale_orders",
+                          member: "SOAKING_V2.sale_order",
                           operator: "contains",
                           values: ["{{customerPO}}"],
                         },
                         {
-                          member: "SOAKING.sku",
+                          member: "SOAKING_V2.product_sku",
                           operator: "contains",
                           values: ["{{sku}}"],
                         },
@@ -6131,13 +9038,14 @@ const mockDashboards: Dashboard[] = [
                 },
                 drilldownConfig: {
                   enabled: true,
-                  title: "GRN Details",
-                  description: "Detailed breakdown of grn data",
+                  title: "Cooking Details",
+                  description: "Detailed breakdown of Cooking Data",
                   chartType: "data-table",
                   config: {
+                    globalFilterInsensitive: true,
                     dataTableConfig: {
-                      title: "GRN Details",
-                      subtitle: "Detailed breakdown of GRN data",
+                      title: "Cooking Details",
+                      subtitle: "Detailed breakdown of Cooking Data",
                       columns: [
                         {
                           key: "plant_lot_number",
@@ -6145,8 +9053,22 @@ const mockDashboards: Dashboard[] = [
                           type: "text",
                           sortable: true,
                           filterable: true,
+                          expandable: true,
                           multiSelect: true,
-                          width: "150px",
+
+                          filterQuery: {
+                            source: "cube",
+                            cubeQuery: {
+                              measures: ["COOKING.total_records"],
+                              dimensions: ["COOKING.plant_lot_number"],
+                              filters: [],
+                              timeDimensions: [],
+                              order: {
+                                "COOKING.plant_lot_number": "asc",
+                              },
+                              limit: 1000,
+                            },
+                          },
                         },
                         {
                           key: "sale_order",
@@ -6154,57 +9076,124 @@ const mockDashboards: Dashboard[] = [
                           type: "text",
                           sortable: true,
                           filterable: true,
+                          expandable: true,
                           multiSelect: true,
-                          width: "150px",
+
+                          filterQuery: {
+                            source: "cube",
+                            cubeQuery: {
+                              measures: ["COOKING.total_records"],
+                              dimensions: ["COOKING.sale_order"],
+                              filters: [],
+                              timeDimensions: [],
+                              order: {
+                                "COOKING.sale_order": "asc",
+                              },
+                              limit: 1000,
+                            },
+                          },
                         },
                         {
                           key: "created_at",
                           title: "Created At",
-                          type: "text",
+                          type: "date",
                           sortable: true,
                           filterable: true,
+                          expandable: true,
                           multiSelect: true,
-                          width: "150px",
+
+                          filterQuery: {
+                            source: "cube",
+                            cubeQuery: {
+                              measures: ["COOKING.total_records"],
+                              dimensions: ["COOKING.created_at"],
+                              filters: [],
+                              timeDimensions: [],
+                              order: {
+                                "COOKING.created_at": "asc",
+                              },
+                              limit: 1000,
+                            },
+                          },
                         },
                         {
                           key: "cooking_count",
                           title: "Cooking Count",
                           type: "text",
                           sortable: true,
-                          width: "150px",
+                          filterable: true,
+                          expandable: true,
+                          multiSelect: true,
+
+                          filterQuery: {
+                            source: "cube",
+                            cubeQuery: {
+                              measures: ["COOKING.total_records"],
+                              dimensions: ["COOKING.cooking_count"],
+                              filters: [],
+                              timeDimensions: [],
+                              order: {
+                                "COOKING.cooking_count": "asc",
+                              },
+                              limit: 1000,
+                            },
+                          },
                         },
                         {
                           key: "unit_name",
                           title: "Unit Name",
                           type: "text",
                           sortable: true,
-                          width: "150px",
+                          filterable: true,
+                          expandable: true,
+                          multiSelect: true,
+
+                          filterQuery: {
+                            source: "cube",
+                            cubeQuery: {
+                              measures: ["COOKING.total_records"],
+                              dimensions: ["COOKING.unit_name"],
+                              filters: [],
+                              timeDimensions: [],
+                              order: {
+                                "COOKING.unit_name": "asc",
+                              },
+                              limit: 1000,
+                            },
+                          },
                         },
                         {
                           key: "max_cooking_temp",
                           title: "Cooking Temperature",
                           type: "text",
                           sortable: true,
-                          width: "150px",
+                          filterable: true,
+                          expandable: true,
+                          multiSelect: true,
                         },
                         {
                           key: "max_chilling_temp",
                           title: "Chilling Temp",
                           type: "text",
                           sortable: true,
-                          width: "150px",
+                          filterable: true,
+                          expandable: true,
+                          multiSelect: true,
                         },
                         {
                           key: "max_water_zone_temp",
                           title: "Water Zone Temp",
                           type: "text",
                           sortable: true,
-                          width: "150px",
+                          filterable: true,
+                          expandable: true,
+                          multiSelect: true,
                         },
                       ],
                       data: [],
                       sortable: true,
                       filterable: true,
+                      expandable: true,
                       pagination: {
                         enabled: true,
                         pageSize: 10,
@@ -6229,7 +9218,28 @@ const mockDashboards: Dashboard[] = [
                           "COOKING.max_chilling_temp",
                           "COOKING.max_water_zone_temp",
                         ],
-                        filters: [],
+                        filters: [
+                          {
+                            member: "COOKING.created_at",
+                            operator: "inDateRange",
+                            values: ["{{timePeriod}}"],
+                          },
+                          {
+                            member: "COOKING.lot_number",
+                            operator: "contains",
+                            values: ["{{lotNumber}}"],
+                          },
+                          {
+                            member: "COOKING.sale_order",
+                            operator: "contains",
+                            values: ["{{customerPO}}"],
+                          },
+                          {
+                            member: "COOKING.sku",
+                            operator: "contains",
+                            values: ["{{sku}}"],
+                          },
+                        ],
                         order: {
                           "COOKING.created_at": "desc",
                         },
@@ -6257,7 +9267,7 @@ const mockDashboards: Dashboard[] = [
                         {
                           member: "COOKING.created_at",
                           operator: "inDateRange",
-                          values: ["{{globalTimePeriod}}"],
+                          values: ["{{timePeriod}}"],
                         },
                         {
                           member: "COOKING.lot_number",
@@ -6303,28 +9313,57 @@ const mockDashboards: Dashboard[] = [
                   description: "Detailed breakdown of packing and pouches data",
                   chartType: "data-table",
                   config: {
+                    globalFilterInsensitive: true,
                     dataTableConfig: {
                       title: "Packing & Pouches Details",
                       subtitle:
                         "Comprehensive view of packing weights and yields",
                       columns: [
                         {
-                          key: "lot_number",
-                          title: "Lot Number",
-                          type: "text",
-                          sortable: true,
-                          filterable: true,
-                          multiSelect: true,
-                          width: "150px",
-                        },
-                        {
                           key: "pack_sale_order",
                           title: "Customer PO",
                           type: "text",
                           sortable: true,
                           filterable: true,
+                          expandable: true,
                           multiSelect: true,
-                          width: "150px",
+
+                          filterQuery: {
+                            source: "cube",
+                            cubeQuery: {
+                              measures: ["PACKING_YIELD.total_records"],
+                              dimensions: ["PACKING_YIELD.pack_sale_order"],
+                              filters: [],
+                              timeDimensions: [],
+                              order: {
+                                "PACKING_YIELD.pack_sale_order": "asc",
+                              },
+                              limit: 1000,
+                            },
+                          },
+                        },
+                        {
+                          key: "lot_number",
+                          title: "Lot Number",
+                          type: "text",
+                          sortable: true,
+                          filterable: true,
+                          expandable: true,
+                          multiSelect: true,
+
+                          filterQuery: {
+                            source: "cube",
+                            cubeQuery: {
+                              measures: ["PACKING_YIELD.total_records"],
+                              dimensions: ["PACKING_YIELD.lot_number"],
+                              filters: [],
+                              timeDimensions: [],
+                              order: {
+                                "PACKING_YIELD.lot_number": "asc",
+                              },
+                              limit: 1000,
+                            },
+                          },
                         },
                         {
                           key: "sku",
@@ -6332,27 +9371,110 @@ const mockDashboards: Dashboard[] = [
                           type: "text",
                           sortable: true,
                           filterable: true,
+                          expandable: true,
                           multiSelect: true,
-                          width: "150px",
+
+                          filterQuery: {
+                            source: "cube",
+                            cubeQuery: {
+                              measures: ["PACKING_YIELD.total_records"],
+                              dimensions: ["PACKING_YIELD.sku"],
+                              filters: [],
+                              timeDimensions: [],
+                              order: {
+                                "PACKING_YIELD.sku": "asc",
+                              },
+                              limit: 1000,
+                            },
+                          },
                         },
                         {
-                          key: "total_packing_weight",
+                          key: "created_at",
+                          title: "Created At",
+                          type: "date",
+                          sortable: true,
+                          filterable: true,
+                          expandable: true,
+                          multiSelect: true,
+
+                          filterQuery: {
+                            source: "cube",
+                            cubeQuery: {
+                              measures: ["PACKING_YIELD.total_records"],
+                              dimensions: ["PACKING_YIELD.created_at"],
+                              filters: [],
+                              timeDimensions: [],
+                              order: {
+                                "PACKING_YIELD.created_at": "asc",
+                              },
+                              limit: 1000,
+                            },
+                          },
+                        },
+                        {
+                          key: "working_day",
+                          title: "Working Day",
+                          type: "string",
+                          sortable: true,
+                          filterable: true,
+                          expandable: true,
+                          multiSelect: true,
+
+                          filterQuery: {
+                            source: "cube",
+                            cubeQuery: {
+                              measures: ["PACKING_YIELD.total_records"],
+                              dimensions: ["PACKING_YIELD.working_day"],
+                              filters: [],
+                              timeDimensions: [],
+                              order: {
+                                "PACKING_YIELD.working_day": "asc",
+                              },
+                              limit: 1000,
+                            },
+                          },
+                        },
+                        {
+                          key: "total_soaking_weight",
+                          title: "Soaking Weight(KG)",
+                          type: "number",
+                          sortable: true,
+                          filterable: true,
+                          expandable: true,
+                          multiSelect: true,
+                        },
+                        {
+                          key: "pak_wt",
                           title: "Packing Weight",
-                          type: "text",
+                          type: "number",
                           sortable: true,
-                          width: "150px",
+                          filterable: true,
+                          expandable: true,
+                          multiSelect: true,
                         },
                         {
-                          key: "avg_packing_yield",
-                          title: "Packing Yield",
-                          type: "text",
+                          key: "distributed_packing_weight",
+                          title: "Distributed Packing Weight",
+                          type: "number",
                           sortable: true,
-                          width: "150px",
+                          filterable: true,
+                          expandable: true,
+                          multiSelect: true,
+                        },
+                        {
+                          key: "pack_yield",
+                          title: "Packing Yield",
+                          type: "number",
+                          sortable: true,
+                          filterable: true,
+                          expandable: true,
+                          multiSelect: true,
                         },
                       ],
                       data: [],
                       sortable: true,
                       filterable: true,
+                      expandable: true,
                       pagination: {
                         enabled: true,
                         pageSize: 10,
@@ -6367,14 +9489,41 @@ const mockDashboards: Dashboard[] = [
                       cubeQuery: {
                         measures: [
                           "PACKING_YIELD.total_packing_weight",
+                          "PACKING_YIELD.total_soaking_weight",
                           "PACKING_YIELD.avg_packing_yield",
                         ],
                         dimensions: [
                           "PACKING_YIELD.lot_number",
                           "PACKING_YIELD.pack_sale_order",
                           "PACKING_YIELD.sku",
+                          "PACKING_YIELD.created_at",
+                          "PACKING_YIELD.working_day",
+                          "PACKING_YIELD.pak_wt",
+                          "PACKING_YIELD.distributed_packing_weight",
+                          "PACKING_YIELD.pack_yield",
                         ],
-                        filters: [],
+                        filters: [
+                          {
+                            member: "PACKING_YIELD.adjusted_created_at",
+                            operator: "inDateRange",
+                            values: ["{{timePeriod}}"],
+                          },
+                          {
+                            member: "PACKING_YIELD.lot_number",
+                            operator: "contains",
+                            values: ["{{lotNumber}}"],
+                          },
+                          {
+                            member: "PACKING_YIELD.pack_sale_order",
+                            operator: "contains",
+                            values: ["{{customerPO}}"],
+                          },
+                          {
+                            member: "PACKING_YIELD.sku",
+                            operator: "contains",
+                            values: ["{{sku}}"],
+                          },
+                        ],
                         order: {
                           "PACKING_YIELD.lot_number": "asc",
                         },
@@ -6400,9 +9549,9 @@ const mockDashboards: Dashboard[] = [
                       ],
                       filters: [
                         {
-                          member: "PACKING_YIELD.created_at",
+                          member: "PACKING_YIELD.adjusted_created_at",
                           operator: "inDateRange",
-                          values: ["{{globalTimePeriod}}"],
+                          values: ["{{timePeriod}}"],
                         },
                         {
                           member: "PACKING_YIELD.lot_number",
@@ -6496,13 +9645,14 @@ const mockDashboards: Dashboard[] = [
         title: "Farmer Performance Rankings",
         description:
           "Comprehensive ranking of farmers based on performance metrics",
+        infoTag: "farmer-performance-rankings",
         config: {
           hideTitle: false,
+          globalFilterInsensitive: true,
           appearance: {
             style: "seamless",
             borderStyle: "curved",
           },
-          globalFilterInsensitive: true,
           dataTableConfig: {
             title: "Farmer Performance Rankings",
             subtitle:
@@ -6654,7 +9804,7 @@ const mockDashboards: Dashboard[] = [
                 sortable: true,
                 filterable: true,
                 multiSelect: true,
-                width: "150px",
+
                 filterQuery: {
                   source: "cube",
                   cubeQuery: {
@@ -6847,6 +9997,8 @@ const mockDashboards: Dashboard[] = [
           poAssignmentConfig: {
             title: "Customer PO Assignment",
             placeholder: "Enter Customer PO Number (e.g., PO-2024-001)",
+            brand_name: "Brand Name",
+            end_customer_name: "End Customer Name",
             searchResults: [],
             loading: false,
           },
@@ -6881,7 +10033,7 @@ export interface DashboardManifest {
       description: string;
       manifest_json: Dashboard;
       is_active: boolean;
-    }
+    },
   ];
 }
 

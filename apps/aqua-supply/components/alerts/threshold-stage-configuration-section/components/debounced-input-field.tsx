@@ -5,6 +5,7 @@ import InputWithLabel, {
   InputType,
 } from "@workspace/ui/components/input-with-label";
 import { memo, useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "@workspace/ui/hooks/use-translation";
 
 // Custom hook for debounced onChange
 const useDebouncedCallback = (
@@ -60,7 +61,7 @@ const DebouncedInputField = memo(
   }: DebouncedInputFieldProps) => {
     const [localValue, setLocalValue] = useState(value || "");
     const debouncedOnChange = useDebouncedCallback(onChange, 500);
-
+    const { t } = useTranslation();
     // Update local value when external value changes
     useEffect(() => {
       setLocalValue(value);
@@ -77,7 +78,7 @@ const DebouncedInputField = memo(
     return (
       <div className="space-y-2">
         <InputWithLabel
-          label={field.label}
+          label={t(field.label)}
           type={field.inputType as InputType}
           isRequired={field.required}
           value={localValue}

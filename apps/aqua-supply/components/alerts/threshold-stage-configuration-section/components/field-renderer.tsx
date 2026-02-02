@@ -7,6 +7,7 @@ import InputWithLabel, {
 import { memo } from "react";
 import DebouncedInputField from "./debounced-input-field";
 import DynamicFieldWithOptions from "./dynamic-field-with-options";
+import { useTranslation } from "@workspace/ui/hooks/use-translation";
 
 interface FieldRendererProps {
   field: Field;
@@ -24,6 +25,7 @@ const FieldRenderer = memo(
     error,
     showLabel = false,
   }: FieldRendererProps) => {
+    const { t } = useTranslation();
     // Use dynamic component for dropdown fields (with or without queries)
     if (field.inputType === "dropdown") {
       return (
@@ -58,7 +60,7 @@ const FieldRenderer = memo(
     return (
       <div className="space-y-2">
         <InputWithLabel
-          label={field.label}
+          label={t(field.label)}
           type={field.inputType as InputType}
           isRequired={field.required}
           value={value}
