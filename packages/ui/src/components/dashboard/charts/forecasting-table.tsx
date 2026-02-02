@@ -142,6 +142,7 @@ const WeekDataCell: React.FC<WeekDataCellProps> = ({
       whi_quantity: "whi_quantity",
       weekly_receipts: "weekly_receipts",
       on_water_receipts: "on_water_receipts",
+      on_hold_quantity: "on_hold_quantity",
       net_quantity: "net_quantity",
       wos: "wos",
       wos_status: "wos_status",
@@ -762,21 +763,135 @@ const ExportButton: React.FC<{
             Object.keys(row).forEach((key) => allKeys.add(key));
           });
 
-          // Create columns based on the data keys
-          const exportColumns = Array.from(allKeys).map((key) => ({
-            key,
-            title:
-              key
-                .split(".")
-                .pop()
-                ?.replace(/_/g, " ")
-                .replace(/\b\w/g, (l) => l.toUpperCase()) || key,
-            type: "text" as const,
-          }));
+          // Get dimensions and measures from export query for ordering
+          const dimensions = config.exportQuery.cubeQuery.dimensions || [];
+          const measures = config.exportQuery.cubeQuery.measures || [];
+          const timeDimensions =
+            config.exportQuery.cubeQuery.timeDimensions || [];
 
+          // Create ordered column keys: dimensions first, then measures, then timeDimensions
+          const orderedKeys: string[] = [];
+
+          // Add dimensions in order
+          dimensions.forEach((dim: string) => {
+            // Try exact match first, then try to find matching key
+            if (allKeys.has(dim)) {
+              orderedKeys.push(dim);
+            } else {
+              // Try to find key that ends with the dimension field name
+              const dimField = dim.split(".").pop();
+              const matchingKey = Array.from(allKeys).find(
+                (key) =>
+                  key === dim ||
+                  key.endsWith(`.${dimField}`) ||
+                  key === dimField
+              );
+              if (matchingKey && !orderedKeys.includes(matchingKey)) {
+                orderedKeys.push(matchingKey);
+              }
+            }
+          });
+
+          // Add measures in order
+          measures.forEach((measure: string) => {
+            if (allKeys.has(measure) && !orderedKeys.includes(measure)) {
+              orderedKeys.push(measure);
+            } else {
+              // Try to find matching key
+              const measureField = measure.split(".").pop();
+              const matchingKey = Array.from(allKeys).find(
+                (key) =>
+                  (key === measure ||
+                    key.endsWith(`.${measureField}`) ||
+                    key === measureField) &&
+                  !orderedKeys.includes(key)
+              );
+              if (matchingKey) {
+                orderedKeys.push(matchingKey);
+              }
+            }
+          });
+
+          // Add timeDimensions in order
+          timeDimensions.forEach((timeDim: any) => {
+            const dim = timeDim.dimension;
+            if (allKeys.has(dim) && !orderedKeys.includes(dim)) {
+              orderedKeys.push(dim);
+            } else {
+              const dimField = dim.split(".").pop();
+              const matchingKey = Array.from(allKeys).find(
+                (key) =>
+                  (key === dim ||
+                    key.endsWith(`.${dimField}`) ||
+                    key === dimField) &&
+                  !orderedKeys.includes(key)
+              );
+              if (matchingKey) {
+                orderedKeys.push(matchingKey);
+              }
+            }
+          });
+
+          // Create column definitions in the order specified by dimensions/measures
+          const exportColumns = orderedKeys.map((key) => {
+            // Try to find matching column from props for title/type
+            const matchingCol = columns.find((col) => col.key === key);
+            return {
+              key,
+              title:
+                matchingCol?.title ||
+                key
+                  .split(".")
+                  .pop()
+                  ?.replace(/_/g, " ")
+                  .replace(/\b\w/g, (l) => l.toUpperCase()) ||
+                key,
+              type: (matchingCol?.type || "text") as
+                | "text"
+                | "number"
+                | "percentage"
+                | "status"
+                | "badge"
+                | "date"
+                | "rank"
+                | "nested",
+            };
+          });
+
+          // Add any remaining columns that weren't in dimensions/measures
+          const remainingKeys = Array.from(allKeys).filter(
+            (key) => !orderedKeys.includes(key)
+          );
+          const additionalColumns = remainingKeys.map((key) => {
+            const matchingCol = columns.find((col) => col.key === key);
+            return {
+              key,
+              title:
+                matchingCol?.title ||
+                key
+                  .split(".")
+                  .pop()
+                  ?.replace(/_/g, " ")
+                  .replace(/\b\w/g, (l) => l.toUpperCase()) ||
+                key,
+              type: (matchingCol?.type || "text") as
+                | "text"
+                | "number"
+                | "percentage"
+                | "status"
+                | "badge"
+                | "date"
+                | "rank"
+                | "nested",
+            };
+          });
+
+          // Combine ordered columns with additional columns
+          const finalExportColumns = [...exportColumns, ...additionalColumns];
+        
           const csvContent = convertToCSV(
             exportData,
-            exportColumns as any[],
+            finalExportColumns as any[],
             true
           );
           const filename = `${config.filename || "export"}.${config.fileFormat || "csv"}`;
@@ -833,6 +948,7 @@ const ExportButton: React.FC<{
           type: "text" as const,
         })),
       ];
+      console.log("before final", allColumns, columns, weekNumbers);
 
       const csvContent = convertToCSV(flatData, allColumns as any[], true);
       const filename = `${config.filename || "export"}.${config.fileFormat || "csv"}`;
@@ -851,6 +967,7 @@ const ExportButton: React.FC<{
           type: "text" as const,
         })),
       ];
+      console.log("before final", allColumns, columns, weekNumbers);
       const csvContent = convertToCSV(flatData, allColumns as any[], true);
       const filename = `${config.filename || "export"}.${config.fileFormat || "csv"}`;
       const contentType =
@@ -1311,7 +1428,6 @@ export const ForecastingTable = ({
     },
     [config, onDrilldown]
   );
-
 
   // Filter and sort data with cache restoration
   const filteredAndSortedData = useMemo(() => {
@@ -1795,7 +1911,7 @@ export const ForecastingTable = ({
 
   // Get all columns for export/copy - only main columns (week columns removed)
   const allColumns = config.mainColumns;
-
+  console.log("config==>", config);
   return (
     <div
       className={cn(
@@ -2070,7 +2186,8 @@ export const ForecastingTable = ({
                       >
                         <div className="flex items-center gap-2">
                           {column.key === config.mainColumns[0]?.key &&
-                            config.expandable && (() => {
+                            config.expandable &&
+                            (() => {
                               const rowKey = getRowCacheKey(row, index);
                               return (
                                 <button
@@ -2190,6 +2307,8 @@ export const ForecastingTable = ({
                           "WEEKWISE_CAL.total_container_on_water_receipts"
                         ] ||
                         weekData?.["total_container_on_water_receipts"] ||
+                        weekData?.["WEEKWISE_CAL.on_hold_quantity"] ||
+                        weekData?.["on_hold_quantity"] ||
                         weekData?.[
                           "WEEKWISE_CAL.total_container_incoming_recommendation_measure"
                         ] ||
@@ -2278,307 +2397,337 @@ export const ForecastingTable = ({
                   {/* Expanded content rows */}
                   {(() => {
                     const rowKey = getRowCacheKey(row, index);
-                    return expandedRows.has(rowKey) && (
-                      <>
-                        {loadingExpandedRows.has(rowKey) ||
-                        row.isLoadingExpanded ? (
-                        // Show skeleton loader while loading - multiple rows for different dimensions
+                    return (
+                      expandedRows.has(rowKey) && (
                         <>
-                          {[...Array(8)].map((_, skelIndex) => (
-                            <tr
-                              key={`skeleton-row-${skelIndex}`}
-                              className={cn(
-                                "h-10",
-                                skelIndex % 2 === 0 ? "bg-gray-50" : "bg-white"
-                              )}
-                            >
-                              {config.mainColumns.map((column, colIndex) => (
-                                <td
-                                  key={column.key}
+                          {loadingExpandedRows.has(rowKey) ||
+                          row.isLoadingExpanded ? (
+                            // Show skeleton loader while loading - multiple rows for different dimensions
+                            <>
+                              {[...Array(8)].map((_, skelIndex) => (
+                                <tr
+                                  key={`skeleton-row-${skelIndex}`}
                                   className={cn(
-                                    "p-2 align-middle sticky z-10 bg-inherit",
-                                    column.align === "center" && "text-center",
-                                    column.align === "right" && "text-right",
-                                    column.align === "left" && "text-left"
+                                    "h-10",
+                                    skelIndex % 2 === 0
+                                      ? "bg-gray-50"
+                                      : "bg-white"
                                   )}
-                                  style={{
-                                    textAlign: column.align || "left",
-                                    width: column.width || "auto",
-                                    minWidth: column.width || "150px",
-                                    left: config.mainColumns
-                                      .slice(0, colIndex)
-                                      .reduce(
-                                        (acc, col) =>
-                                          acc +
-                                          parseInt(
-                                            col.width?.replace("px", "") ||
-                                              "150"
-                                          ),
-                                        0
-                                      ),
-                                  }}
                                 >
-                                  <div className="flex items-center gap-2">
-                                    {column.key ===
-                                    config.mainColumns[0]?.key ? (
-                                      <div className="flex items-center gap-2 pl-8 min-w-0">
-                                        <div className="h-3 bg-gray-200 dark:bg-gray-700 rounded animate-pulse w-24"></div>
-                                      </div>
-                                    ) : (
-                                      <div className="h-3 bg-gray-200 dark:bg-gray-700 rounded animate-pulse w-16"></div>
-                                    )}
-                                  </div>
-                                </td>
-                              ))}
-                              {/* Skeleton for week columns */}
-                              {allWeekNumbers.map((weekNum) => (
-                                <td
-                                  key={`skeleton-week-${weekNum}`}
-                                  className="p-2 align-middle bg-inherit border-l border-gray-200 text-center"
-                                >
-                                  <div className="h-3 bg-gray-200 dark:bg-gray-700 rounded animate-pulse w-12 mx-auto"></div>
-                                </td>
-                              ))}
-                            </tr>
-                          ))}
-                        </>
-                      ) : row.expandedData && row.expandedData.length > 0 ? (
-                        // Show dynamic dimension rows with week columns based on the query data
-                        (() => {
-                          // Extract unique week numbers from the expanded data
-                          const weekNumbers = new Set<string>();
-                          row.expandedData.forEach((expandedRow: any) => {
-                            const weekKey =
-                              expandedRow["WEEKWISE_CAL.wm_yr_wk_nbr"] ||
-                              expandedRow["wm_yr_wk_nbr"];
-                            if (weekKey) {
-                              weekNumbers.add(weekKey);
-                            }
-                          });
-
-                          // Sort week numbers
-                          const sortedWeeks = Array.from(weekNumbers).sort();
-
-                          // Extract unique dimensions from the expanded data
-                          const dimensions = new Set<string>();
-                          const dimensionMap = new Map<string, string>(); // Map normalized key to actual key
-
-                          row.expandedData.forEach((expandedRow: any) => {
-                            Object.keys(expandedRow).forEach((key) => {
-                              // Exclude non-dimension fields and status (moved to parent row)
-                              const isExcluded =
-                                [
-                                  "wm_item_nbr",
-                                  "wm_yr_wk_nbr",
-                                  "vendor_id",
-                                  "WEEKWISE_CAL.wm_item_nbr",
-                                  "WEEKWISE_CAL.wm_yr_wk_nbr",
-                                  "WEEKWISE_CAL.vendor_id",
-                                  "WEEKWISE_CAL.wos_status", // Exclude status from detailed view
-                                  "wos_status", // Exclude status from detailed view
-                                ].includes(key) ||
-                                key.includes("wm_yr_wk_nbr") ||
-                                key.includes("wos_status") || // Exclude any wos_status variation
-                                /^\d{6}$/.test(key) ||
-                                /^20\d{4}$/.test(key);
-
-                              if (!isExcluded) {
-                                // Normalize key by removing WEEKWISE_CAL prefix for deduplication
-                                const normalizedKey = key.replace(
-                                  "WEEKWISE_CAL.",
-                                  ""
-                                );
-
-                                // Only add if we haven't seen this normalized key before
-                                // Prefer the prefixed version (WEEKWISE_CAL.xxx) for consistency
-                                if (!dimensionMap.has(normalizedKey)) {
-                                  dimensionMap.set(
-                                    normalizedKey,
-                                    key.startsWith("WEEKWISE_CAL.")
-                                      ? key
-                                      : `WEEKWISE_CAL.${key}`
-                                  );
-                                }
-                              }
-                            });
-                          });
-
-                          // Use the deduplicated dimensions
-                          dimensionMap.forEach((value) =>
-                            dimensions.add(value)
-                          );
-
-                          // Create dimension configs with label mapping
-                          const labelMap: Record<string, string> = {
-                            "WEEKWISE_CAL.forecast": "Forecast",
-                            "WEEKWISE_CAL.open_order_quantity": "Open Orders",
-                            "WEEKWISE_CAL.whi_quantity": "WHI Quantity",
-                            "WEEKWISE_CAL.weekly_receipts": "Weekly Receipts",
-                            "WEEKWISE_CAL.on_water_receipts":
-                              "On Water Receipts",
-                            "WEEKWISE_CAL.total_container_on_water_receipts":
-                              "Container On Water",
-                            "WEEKWISE_CAL.total_container_weekly_receipts":
-                              "Container Weekly",
-                            "WEEKWISE_CAL.incoming_recommendation":
-                              "Incoming Recommendation",
-                            "WEEKWISE_CAL.total_container_incoming_recommendation":
-                              "Container Incoming Recommendation",
-                            "WEEKWISE_CAL.total_container_weekly_receipts_measure":
-                              "Total Container (Recommendation)",
-                            "WEEKWISE_CAL.total_container_on_water_receipts_measure":
-                              "Total Container (On Water)",
-                            "WEEKWISE_CAL.net_quantity": "Net Quantity",
-                            "WEEKWISE_CAL.wos": "WOS",
-                            "WEEKWISE_CAL.wos_status": "Status",
-                            forecast: "Forecast",
-                            open_order_quantity: "Open Orders",
-                            whi_quantity: "WHI Quantity",
-                            weekly_receipts: "Weekly Receipts",
-                            on_water_receipts: "On Water Receipts",
-                            total_container_on_water_receipts:
-                              "Container On Water",
-                            total_container_weekly_receipts: "Container Weekly",
-                            incoming_recommendation: "Incoming Recommendation",
-                            total_container_incoming_recommendation:
-                              "Container Incoming Recommendation",
-                            total_container_weekly_receipts_measure:
-                              "Total Container (Recommendation)",
-                            total_container_on_water_receipts_measure:
-                              "Total Container (On Water)",
-                            net_quantity: "Net Quantity",
-                            wos: "WOS",
-                            wos_status: "Status",
-                          };
-
-                          const dimensionConfigs = Array.from(dimensions).map(
-                            (dimKey) => ({
-                              key: dimKey,
-                              label:
-                                labelMap[dimKey] ||
-                                dimKey
-                                  .replace(/_/g, " ")
-                                  .replace(/\b\w/g, (l) => l.toUpperCase()),
-                              type: dimKey.includes("wos_status")
-                                ? "status"
-                                : "number",
-                            })
-                          );
-
-                          // Create a map for quick lookup: weekNumber -> data object
-                          const weekDataMap = new Map<string, any>();
-                          row.expandedData.forEach((expandedRow: any) => {
-                            const weekKey =
-                              expandedRow["WEEKWISE_CAL.wm_yr_wk_nbr"] ||
-                              expandedRow["wm_yr_wk_nbr"];
-                            if (weekKey) {
-                              weekDataMap.set(weekKey, expandedRow);
-                            }
-                          });
-
-                          // Render dimension rows with week data
-                          return dimensionConfigs.map((dimension, dimIndex) => (
-                            <tr
-                              key={`${index}-${dimension.key}`}
-                              className={cn(
-                                "h-10",
-                                dimIndex % 2 === 0 ? "bg-gray-50" : "bg-white"
-                              )}
-                            >
-                              {/* First column: dimension label with indentation */}
-                              <td
-                                className="p-2 pl-8 align-middle text-xs text-gray-600 font-medium sticky z-10 bg-inherit"
-                                style={{ left: 0 }}
-                              >
-                                {dimension.label}
-                              </td>
-
-                              {/* Empty cells for remaining main columns */}
-                              {config.mainColumns
-                                .slice(1)
-                                .map((column, idx) => (
-                                  <td
-                                    key={column.key}
-                                    className="p-2 align-middle sticky z-10 bg-inherit"
-                                    style={{
-                                      left: config.mainColumns
-                                        .slice(0, idx + 1)
-                                        .reduce(
-                                          (acc, col) =>
-                                            acc +
-                                            parseInt(
-                                              col.width?.replace("px", "") ||
-                                                "150"
+                                  {config.mainColumns.map(
+                                    (column, colIndex) => (
+                                      <td
+                                        key={column.key}
+                                        className={cn(
+                                          "p-2 align-middle sticky z-10 bg-inherit",
+                                          column.align === "center" &&
+                                            "text-center",
+                                          column.align === "right" &&
+                                            "text-right",
+                                          column.align === "left" && "text-left"
+                                        )}
+                                        style={{
+                                          textAlign: column.align || "left",
+                                          width: column.width || "auto",
+                                          minWidth: column.width || "150px",
+                                          left: config.mainColumns
+                                            .slice(0, colIndex)
+                                            .reduce(
+                                              (acc, col) =>
+                                                acc +
+                                                parseInt(
+                                                  col.width?.replace(
+                                                    "px",
+                                                    ""
+                                                  ) || "150"
+                                                ),
+                                              0
                                             ),
-                                          0
-                                        ),
-                                    }}
-                                  ></td>
-                                ))}
+                                        }}
+                                      >
+                                        <div className="flex items-center gap-2">
+                                          {column.key ===
+                                          config.mainColumns[0]?.key ? (
+                                            <div className="flex items-center gap-2 pl-8 min-w-0">
+                                              <div className="h-3 bg-gray-200 dark:bg-gray-700 rounded animate-pulse w-24"></div>
+                                            </div>
+                                          ) : (
+                                            <div className="h-3 bg-gray-200 dark:bg-gray-700 rounded animate-pulse w-16"></div>
+                                          )}
+                                        </div>
+                                      </td>
+                                    )
+                                  )}
+                                  {/* Skeleton for week columns */}
+                                  {allWeekNumbers.map((weekNum) => (
+                                    <td
+                                      key={`skeleton-week-${weekNum}`}
+                                      className="p-2 align-middle bg-inherit border-l border-gray-200 text-center"
+                                    >
+                                      <div className="h-3 bg-gray-200 dark:bg-gray-700 rounded animate-pulse w-12 mx-auto"></div>
+                                    </td>
+                                  ))}
+                                </tr>
+                              ))}
+                            </>
+                          ) : row.expandedData &&
+                            row.expandedData.length > 0 ? (
+                            // Show dynamic dimension rows with week columns based on the query data
+                            (() => {
+                              // Extract unique week numbers from the expanded data
+                              const weekNumbers = new Set<string>();
+                              row.expandedData.forEach((expandedRow: any) => {
+                                const weekKey =
+                                  expandedRow["WEEKWISE_CAL.wm_yr_wk_nbr"] ||
+                                  expandedRow["wm_yr_wk_nbr"];
+                                if (weekKey) {
+                                  weekNumbers.add(weekKey);
+                                }
+                              });
 
-                              {/* Week value columns */}
-                              {allWeekNumbers.map((weekNum) => {
-                                const weekData = weekDataMap.get(weekNum);
-                                const value = weekData?.[dimension.key];
+                              // Sort week numbers
+                              const sortedWeeks =
+                                Array.from(weekNumbers).sort();
 
-                                return (
-                                  <td
-                                    key={weekNum}
-                                    className="p-2 align-middle text-center text-xs border-l border-gray-200"
-                                  >
-                                    {dimension.type === "status" ? (
-                                      value === "RED" ? (
-                                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-red-100 text-red-800">
-                                          RED
-                                        </span>
-                                      ) : value === "ORANGE" ? (
-                                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-orange-100 text-orange-800">
-                                          ORANGE
-                                        </span>
-                                      ) : value ===
-                                        "BELOW CUSTOMER RECOMMENDATION" ? (
-                                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-yellow-100 text-yellow-800">
-                                          BELOW REC
-                                        </span>
-                                      ) : value === "OKAY" ? (
-                                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-green-100 text-green-800">
-                                          OKAY
-                                        </span>
-                                      ) : (
-                                        <span className="text-gray-400">0</span>
-                                      )
-                                    ) : value != null ? (
-                                      <span className="text-gray-700 font-medium">
-                                        {formatNumber(value, 2)}
-                                      </span>
-                                    ) : (
-                                      <span className="text-gray-400">0</span>
+                              // Extract unique dimensions from the expanded data
+                              const dimensions = new Set<string>();
+                              const dimensionMap = new Map<string, string>(); // Map normalized key to actual key
+
+                              row.expandedData.forEach((expandedRow: any) => {
+                                Object.keys(expandedRow).forEach((key) => {
+                                  // Exclude non-dimension fields and status (moved to parent row)
+                                  const isExcluded =
+                                    [
+                                      "wm_item_nbr",
+                                      "wm_yr_wk_nbr",
+                                      "vendor_id",
+                                      "WEEKWISE_CAL.wm_item_nbr",
+                                      "WEEKWISE_CAL.wm_yr_wk_nbr",
+                                      "WEEKWISE_CAL.vendor_id",
+                                      "WEEKWISE_CAL.wos_status", // Exclude status from detailed view
+                                      "wos_status", // Exclude status from detailed view
+                                    ].includes(key) ||
+                                    key.includes("wm_yr_wk_nbr") ||
+                                    key.includes("wos_status") || // Exclude any wos_status variation
+                                    /^\d{6}$/.test(key) ||
+                                    /^20\d{4}$/.test(key);
+
+                                  if (!isExcluded) {
+                                    // Normalize key by removing WEEKWISE_CAL prefix for deduplication
+                                    const normalizedKey = key.replace(
+                                      "WEEKWISE_CAL.",
+                                      ""
+                                    );
+
+                                    // Only add if we haven't seen this normalized key before
+                                    // Prefer the prefixed version (WEEKWISE_CAL.xxx) for consistency
+                                    if (!dimensionMap.has(normalizedKey)) {
+                                      dimensionMap.set(
+                                        normalizedKey,
+                                        key.startsWith("WEEKWISE_CAL.")
+                                          ? key
+                                          : `WEEKWISE_CAL.${key}`
+                                      );
+                                    }
+                                  }
+                                });
+                              });
+
+                              // Use the deduplicated dimensions
+                              dimensionMap.forEach((value) =>
+                                dimensions.add(value)
+                              );
+
+                              // Create dimension configs with label mapping
+                              const labelMap: Record<string, string> = {
+                                "WEEKWISE_CAL.forecast": "Forecast",
+                                "WEEKWISE_CAL.open_order_quantity":
+                                  "Open Orders",
+                                "WEEKWISE_CAL.whi_quantity": "WHI Quantity",
+                                "WEEKWISE_CAL.weekly_receipts":
+                                  "Weekly Receipts",
+                                "WEEKWISE_CAL.on_water_receipts":
+                                  "On Water Receipts",
+                                "WEEKWISE_CAL.on_hold_quantity":
+                                  "On Hold Quantity",
+                                "WEEKWISE_CAL.total_container_on_water_receipts":
+                                  "Container On Water",
+                                "WEEKWISE_CAL.total_container_weekly_receipts":
+                                  "Container Weekly",
+                                "WEEKWISE_CAL.incoming_recommendation":
+                                  "Incoming Recommendation",
+                                "WEEKWISE_CAL.total_container_incoming_recommendation":
+                                  "Container Incoming Recommendation",
+                                "WEEKWISE_CAL.total_container_weekly_receipts_measure":
+                                  "Total Container (Recommendation)",
+                                "WEEKWISE_CAL.total_container_on_water_receipts_measure":
+                                  "Total Container (On Water)",
+                                "WEEKWISE_CAL.net_quantity": "Net Quantity",
+                                "WEEKWISE_CAL.wos": "WOS",
+                                "WEEKWISE_CAL.wos_status": "Status",
+                                forecast: "Forecast",
+                                open_order_quantity: "Open Orders",
+                                whi_quantity: "WHI Quantity",
+                                weekly_receipts: "Weekly Receipts",
+                                on_water_receipts: "On Water Receipts",
+                                on_hold_quantity: "On Hold Quantity",
+                                total_container_on_water_receipts:
+                                  "Container On Water",
+                                total_container_weekly_receipts:
+                                  "Container Weekly",
+                                incoming_recommendation:
+                                  "Incoming Recommendation",
+                                total_container_incoming_recommendation:
+                                  "Container Incoming Recommendation",
+                                total_container_weekly_receipts_measure:
+                                  "Total Container (Recommendation)",
+                                total_container_on_water_receipts_measure:
+                                  "Total Container (On Water)",
+                                net_quantity: "Net Quantity",
+                                wos: "WOS",
+                                wos_status: "Status",
+                              };
+
+                              const dimensionConfigs = Array.from(
+                                dimensions
+                              ).map((dimKey) => ({
+                                key: dimKey,
+                                label:
+                                  labelMap[dimKey] ||
+                                  dimKey
+                                    .replace(/_/g, " ")
+                                    .replace(/\b\w/g, (l) => l.toUpperCase()),
+                                type: dimKey.includes("wos_status")
+                                  ? "status"
+                                  : "number",
+                              }));
+
+                              // Create a map for quick lookup: weekNumber -> data object
+                              const weekDataMap = new Map<string, any>();
+                              row.expandedData.forEach((expandedRow: any) => {
+                                const weekKey =
+                                  expandedRow["WEEKWISE_CAL.wm_yr_wk_nbr"] ||
+                                  expandedRow["wm_yr_wk_nbr"];
+                                if (weekKey) {
+                                  weekDataMap.set(weekKey, expandedRow);
+                                }
+                              });
+
+                              // Render dimension rows with week data
+                              return dimensionConfigs.map(
+                                (dimension, dimIndex) => (
+                                  <tr
+                                    key={`${index}-${dimension.key}`}
+                                    className={cn(
+                                      "h-10",
+                                      dimIndex % 2 === 0
+                                        ? "bg-gray-50"
+                                        : "bg-white"
                                     )}
-                                  </td>
-                                );
-                              })}
+                                  >
+                                    {/* First column: dimension label with indentation */}
+                                    <td
+                                      className="p-2 pl-8 align-middle text-xs text-gray-600 font-medium sticky z-10 bg-inherit"
+                                      style={{ left: 0 }}
+                                    >
+                                      {dimension.label}
+                                    </td>
+
+                                    {/* Empty cells for remaining main columns */}
+                                    {config.mainColumns
+                                      .slice(1)
+                                      .map((column, idx) => (
+                                        <td
+                                          key={column.key}
+                                          className="p-2 align-middle sticky z-10 bg-inherit"
+                                          style={{
+                                            left: config.mainColumns
+                                              .slice(0, idx + 1)
+                                              .reduce(
+                                                (acc, col) =>
+                                                  acc +
+                                                  parseInt(
+                                                    col.width?.replace(
+                                                      "px",
+                                                      ""
+                                                    ) || "150"
+                                                  ),
+                                                0
+                                              ),
+                                          }}
+                                        ></td>
+                                      ))}
+
+                                    {/* Week value columns */}
+                                    {allWeekNumbers.map((weekNum) => {
+                                      const weekData = weekDataMap.get(weekNum);
+                                      const value = weekData?.[dimension.key];
+
+                                      return (
+                                        <td
+                                          key={weekNum}
+                                          className="p-2 align-middle text-center text-xs border-l border-gray-200"
+                                        >
+                                          {dimension.type === "status" ? (
+                                            value === "RED" ? (
+                                              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-red-100 text-red-800">
+                                                RED
+                                              </span>
+                                            ) : value === "ORANGE" ? (
+                                              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-orange-100 text-orange-800">
+                                                ORANGE
+                                              </span>
+                                            ) : value ===
+                                              "BELOW CUSTOMER RECOMMENDATION" ? (
+                                              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-yellow-100 text-yellow-800">
+                                                BELOW REC
+                                              </span>
+                                            ) : value === "OKAY" ? (
+                                              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-green-100 text-green-800">
+                                                OKAY
+                                              </span>
+                                            ) : (
+                                              <span className="text-gray-400">
+                                                0
+                                              </span>
+                                            )
+                                          ) : value != null ? (
+                                            <span className="text-gray-700 font-medium">
+                                              {formatNumber(value, 2)}
+                                            </span>
+                                          ) : (
+                                            <span className="text-gray-400">
+                                              0
+                                            </span>
+                                          )}
+                                        </td>
+                                      );
+                                    })}
+                                  </tr>
+                                )
+                              );
+                            })()
+                          ) : (
+                            // Show "No data available" when no expanded data
+                            <tr className="bg-muted/20 h-12">
+                              <td
+                                colSpan={
+                                  config.mainColumns.length +
+                                  allWeekNumbers.length
+                                }
+                                className="p-3 align-middle bg-muted/20 text-center text-muted-foreground"
+                              >
+                                <div className="flex items-center justify-center h-full">
+                                  <span className="text-sm">
+                                    No detailed data available
+                                  </span>
+                                </div>
+                              </td>
                             </tr>
-                          ));
-                        })()
-                      ) : (
-                        // Show "No data available" when no expanded data
-                        <tr className="bg-muted/20 h-12">
-                          <td
-                            colSpan={
-                              config.mainColumns.length + allWeekNumbers.length
-                            }
-                            className="p-3 align-middle bg-muted/20 text-center text-muted-foreground"
-                          >
-                            <div className="flex items-center justify-center h-full">
-                              <span className="text-sm">
-                                No detailed data available
-                              </span>
-                            </div>
-                          </td>
-                        </tr>
-                      )}
-                    </>
-                  );
+                          )}
+                        </>
+                      )
+                    );
                   })()}
                 </React.Fragment>
               ))

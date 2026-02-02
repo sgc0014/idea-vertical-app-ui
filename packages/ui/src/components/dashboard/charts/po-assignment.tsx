@@ -17,11 +17,14 @@ import {
 } from "@workspace/ui/components/popover";
 import { Button } from "@workspace/ui/components/button";
 import { InfoIcon } from "../info-icon";
+import { useTranslation } from "react-i18next";
 
 export interface POAssignmentConfig {
   title?: string;
   infoTag?: string;
   placeholder?: string;
+  brand_name: string;
+  end_customer_name: string;
   searchResults?: Array<{
     po_end_date: string;
     po_start_date: string;
@@ -52,12 +55,15 @@ export const POAssignment: React.FC<POAssignmentProps> = ({
   className,
   style,
 }) => {
+  const { t } = useTranslation();
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState(
     config.searchResults || []
   );
   const [hasSearched, setHasSearched] = useState(false);
   const [stage, setStage] = useState("");
+  const [brandName, setBrandName] = useState("");
+  const [endCustomerName, setEndCustomerName] = useState("");
   const [suggestedPO, setSuggestedPO] = useState(false);
   const {
     searchPO,
@@ -108,6 +114,8 @@ export const POAssignment: React.FC<POAssignmentProps> = ({
       if (response.success && response.data && response.data.data) {
         setSearchResults(response.data.data);
         setStage(response.data.stage);
+        setBrandName(response.data.brand_name);
+        setEndCustomerName(response.data.end_customer_name);
         setSuggestedPO(response.data.suggested);
       } else {
         // If API fails, show empty results
@@ -186,9 +194,8 @@ export const POAssignment: React.FC<POAssignmentProps> = ({
   const stageMeta = getStageMeta(stage);
   const StageIcon = stageMeta.icon;
   const suggestionCopy = suggestedPO
-    ? `Suggested from ${stageMeta.label}`
-    : `PO present in ${stageMeta.label}`;
-
+    ? `${t('Suggested')} ${t('from')} ${stageMeta.label}`
+    : `${t('PO')} ${t('present')} ${t('in')} ${stageMeta.label}`;
   // Calculate dynamic height based on search results
   const getContainerHeight = () => {
     const baseHeight = 120; // Base height for input and title
@@ -215,7 +222,7 @@ export const POAssignment: React.FC<POAssignmentProps> = ({
       <div className="flex items-center gap-2 mb-4">
         <Package className="w-5 h-5 text-muted-foreground" />
         <h3 className="text-lg font-semibold text-text">
-          {config.title || "Customer PO Assignment"}
+          {t(config.title || "Customer PO Assignment")}
         </h3>
         {config?.infoTag && <InfoIcon infoTag={config?.infoTag} />}
       </div>
@@ -226,8 +233,7 @@ export const POAssignment: React.FC<POAssignmentProps> = ({
           <input
             type="text"
             placeholder={
-              config.placeholder ||
-              "Enter Customer PO Number (e.g., PO-2024-001)"
+              t(config.placeholder ||"Enter Customer PO Number (e.g., PO-2024-001)" ) 
             }
             value={searchQuery}
             onChange={handleInputChange}
@@ -240,7 +246,7 @@ export const POAssignment: React.FC<POAssignmentProps> = ({
           className="px-4 py-2 bg-primary text-white dark:text-black rounded-md hover:bg-primary/80 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 transition-colors"
         >
           <Search className="w-4 h-4" />
-          {isSearching ? "Searching..." : "Search"}
+          {isSearching ? t("Searching...") : t("Search")}
         </button>
       </div>
 
@@ -252,7 +258,7 @@ export const POAssignment: React.FC<POAssignmentProps> = ({
           <div className="flex items-center justify-center py-8">
             <div className="text-center text-red-500">
               <Package className="w-8 h-8 mx-auto mb-2 opacity-50" />
-              <p>Search failed: {searchError}</p>
+              <p>{t("Search failed:")} {searchError}</p>
             </div>
           </div>
         ) : searchResults.length > 0 ? (
@@ -270,7 +276,7 @@ export const POAssignment: React.FC<POAssignmentProps> = ({
                   </div>
                   <div>
                     <p className="text-xs uppercase tracking-wide text-muted-foreground">
-                      Current Stage
+                      {t("Current Stage")}
                     </p>
                     <h4 className="text-base font-semibold text-foreground">
                       {stageMeta.label}
@@ -313,25 +319,25 @@ export const POAssignment: React.FC<POAssignmentProps> = ({
                           getStatusColor(result.status)
                         )}
                       >
-                        {result.status}
+                        {t(result.status)}
                       </span>
                     </div>
                     <div className="grid grid-cols-2 gap-3 text-sm">
                       <div>
-                        <span className="text-muted-foreground">Species:</span>
+                        <span className="text-muted-foreground">{t("Species:")}</span>
                         <span className="ml-2 font-medium text-foreground">
                           {result.species}
                         </span>
                       </div>
                       <div>
-                        <span className="text-muted-foreground">Grade:</span>
+                        <span className="text-muted-foreground">{t("Grade:")}</span>
                         <span className="ml-2 font-medium text-foreground">
                           {result.grade}
                         </span>
                       </div>
                       <div>
                         <span className="text-muted-foreground">
-                          {stageMeta?.label ?? ""} Weight:
+                          {t(stageMeta?.label ?? "")} {t("Weight:")}
                         </span>
                         <span className="ml-2 font-medium text-foreground">
                           {result.total_weight} kg
@@ -339,21 +345,21 @@ export const POAssignment: React.FC<POAssignmentProps> = ({
                       </div>
 
                       <div>
-                        <span className="text-muted-foreground">Location:</span>
+                        <span className="text-muted-foreground">{t("Location:")}</span>
                         <span className="ml-2 font-medium text-foreground">
                           {result.location}
                         </span>
                       </div>
                       <div>
                         <span className="text-muted-foreground">
-                          Last Updated Date:
+                          {t("Last Updated Date:")}
                         </span>
                         <span className="ml-2 font-medium text-foreground">
                           {result.ready_date}
                         </span>
                       </div>
                       <div>
-                        <span className="text-muted-foreground">Variant:</span>
+                        <span className="text-muted-foreground">{t("Variant:")}</span>
                         <span className="ml-2 font-medium text-foreground">
                           {result.variant_code}
                         </span>
@@ -361,7 +367,23 @@ export const POAssignment: React.FC<POAssignmentProps> = ({
 
                       <div>
                         <span className="text-muted-foreground">
-                          PO Start Date:
+                          {t("Brand Name:")}
+                        </span>
+                        <span className="ml-2 font-medium text-foreground">
+                          {brandName || "-"}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-muted-foreground">
+                          {t("End Customer:")}
+                        </span>
+                        <span className="ml-2 font-medium text-foreground">
+                          {endCustomerName || "-"}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-muted-foreground">
+                          {t("PO Start Date:")}
                         </span>
                         <span className="ml-2 font-medium text-foreground">
                           {result?.po_start_date}
@@ -369,7 +391,7 @@ export const POAssignment: React.FC<POAssignmentProps> = ({
                       </div>
                       <div>
                         <span className="text-muted-foreground">
-                          PO End Date:
+                          {t("PO End Date:")}
                         </span>
                         <span className="ml-2 font-medium text-foreground">
                           {result?.po_end_date}
@@ -387,23 +409,23 @@ export const POAssignment: React.FC<POAssignmentProps> = ({
                             size="sm"
                           >
                             <Weight className="w-4 h-4" />
-                            Lot Weights
+                            {t("Lot Weights")}
                           </Button>
                         </PopoverTrigger>
                         <PopoverContent className="w-96 max-h-96 overflow-y-auto">
                           <div className="space-y-2">
                             <h4 className="font-semibold text-sm text-foreground mb-3">
-                              Lot-wise Weight Distribution
+                              {t("Lot-wise Weight Distribution")}
                             </h4>
                             <div className="border border-border rounded-md overflow-hidden">
                               <table className="w-full text-sm">
                                 <thead className="bg-muted/50">
                                   <tr>
                                     <th className="text-left px-3 py-2 font-medium text-foreground">
-                                      Lot Number
+                                      {t("Lot Number")}
                                     </th>
                                     <th className="text-right px-3 py-2 font-medium text-foreground">
-                                      Weight (kg)
+                                      {t("Weight (kg)")}
                                     </th>
                                   </tr>
                                 </thead>
@@ -418,10 +440,12 @@ export const POAssignment: React.FC<POAssignmentProps> = ({
                                           {lot}
                                         </td>
                                         <td className="px-3 py-2 text-right font-medium text-foreground">
-                                          {weight.toLocaleString(undefined, {
-                                            minimumFractionDigits: 2,
-                                            maximumFractionDigits: 2,
-                                          })}
+                                          {weight
+                                            ? weight.toLocaleString(undefined, {
+                                                minimumFractionDigits: 2,
+                                                maximumFractionDigits: 2,
+                                              })
+                                            : "-"}
                                         </td>
                                       </tr>
                                     )
@@ -430,7 +454,7 @@ export const POAssignment: React.FC<POAssignmentProps> = ({
                                 <tfoot className="bg-muted/50 border-t-2 border-border">
                                   <tr>
                                     <td className="px-3 py-2 font-semibold text-foreground">
-                                      Total
+                                      {t("Total")}
                                     </td>
                                     <td className="px-3 py-2 text-right font-semibold text-foreground">
                                       {Object.values(result.lot_wise_weight)
@@ -456,14 +480,14 @@ export const POAssignment: React.FC<POAssignmentProps> = ({
           <div className="flex items-center justify-center py-8">
             <div className="text-center text-muted-foreground">
               <Package className="w-8 h-8 mx-auto mb-2 opacity-50" />
-              <p>{`No lots found matching "${searchQuery}"`}</p>
+              <p>{`${t("No lots found matching")} "${searchQuery}"`}</p>
             </div>
           </div>
         ) : (
           <div className="flex items-center justify-center py-8">
             <div className="text-center text-muted-foreground">
               <Package className="w-8 h-8 mx-auto mb-2 opacity-50" />
-              <p>{`Enter a PO number to search`}</p>
+              <p>{`${t("Enter a PO number to search")}`}</p>
             </div>
           </div>
         )}

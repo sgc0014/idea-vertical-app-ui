@@ -7,6 +7,7 @@ import {
   SelectValue,
 } from "../components/select/select";
 import { Tooltip } from "../components/tooltip";
+import { Switch } from "../components/switch";
 import { Eye, EyeOff, Info } from "lucide-react";
 import { useState } from "react";
 import { MultiSelect } from "./multi-select";
@@ -20,6 +21,7 @@ export type InputType =
   | "number"
   | "dropdown"
   | "multi_select"
+  | "toggle"
   | "user_config_properties";
 interface InputWithLabelProps {
   label: string;
@@ -72,6 +74,7 @@ const InputWithLabel = ({
             onChange={(e) => onChange?.(e.target.value)}
             min={min}
             max={max}
+            disabled={isDisabled}
           />
         );
       case "password":
@@ -111,6 +114,7 @@ const InputWithLabel = ({
             onChange={onChange}
             min={min}
             max={max}
+            disabled={isDisabled}
           />
         );
       case "textarea":
@@ -121,6 +125,7 @@ const InputWithLabel = ({
             required={isRequired}
             value={value || ""}
             onChange={(e) => onChange?.(e.target.value)}
+            disabled={isDisabled}
           />
         );
       case "dropdown":
@@ -129,6 +134,7 @@ const InputWithLabel = ({
             required={isRequired}
             onValueChange={onChange}
             value={value || ""}
+            disabled={isDisabled}
           >
             <SelectTrigger className={className || ""}>
               <SelectValue
@@ -163,12 +169,47 @@ const InputWithLabel = ({
             placeholder={placeholder || `Select ${label.toLowerCase()}`}
             maxCount={3}
             value={value}
+            disabled={isDisabled}
+          />
+        );
+      case "toggle":
+        return (
+          <Switch
+            checked={value ?? false}
+            onCheckedChange={onChange}
+            disabled={isDisabled}
           />
         );
       default:
         return null;
     }
   };
+  // For toggle type, render with label on the left and switch on the right
+  if (type === "toggle") {
+    return (
+      <div className="flex items-center justify-between py-2">
+        <div className="flex items-center gap-2">
+          {showLabel && (
+            <label className="text-sm font-medium text-text flex">
+              {label}
+              {isRequired && (
+                <span className="text-error text-xl ml-0.5 leading-none">
+                  *
+                </span>
+              )}
+            </label>
+          )}
+          {tooltip && (
+            <Tooltip message={<p>{tooltip}</p>}>
+              <Info className="text-gray-500 w-4 h-4 hover:cursor-pointer hover:text-primary" />
+            </Tooltip>
+          )}
+        </div>
+        {renderInput()}
+      </div>
+    );
+  }
+
   return (
     <div className={`${isFullHeight ? "flex flex-col h-full" : "space-y-2"}`}>
       <div className="flex items-center gap-2">

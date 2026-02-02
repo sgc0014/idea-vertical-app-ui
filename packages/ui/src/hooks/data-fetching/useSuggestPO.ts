@@ -36,6 +36,8 @@ export interface SearchPOResponse {
     Message: string;
     suggested: boolean;
     stage: string;
+    brand_name: string;
+    end_customer_name: string;
     data: Array<{
       lot_number: string;
       variant_code: string;

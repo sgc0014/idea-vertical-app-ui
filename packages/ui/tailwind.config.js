@@ -38,6 +38,8 @@ export default {
         gradient: "linear-gradient(90deg, hsl(236 84% 57%), hsl(195 99% 55%))",
         "gradient-ocean": "var(--gradient-ocean)",
         "gradient-surface": "var(--gradient-surface)",
+        "sidebar-gradient": "var(--sidebar-gradient)",
+        "fade-gradient": "var(--fade-gradient)",
       },
       colors: {
         border: "hsl(var(--border))",

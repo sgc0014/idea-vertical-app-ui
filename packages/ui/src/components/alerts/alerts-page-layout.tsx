@@ -10,6 +10,7 @@ import {
   PopoverTrigger,
 } from "@radix-ui/react-popover";
 import { InfoIcon } from "../dashboard/info-icon";
+import { useTranslation } from "react-i18next";
 
 type RenderSettings = (close: () => void) => React.ReactNode;
 type RenderSection = () => React.ReactNode;
@@ -55,6 +56,7 @@ export function AlertsPageLayout({
   settingsPanelClassName,
   settingsDialogSize = "lg",
 }: AlertsPageLayoutProps) {
+  const { t } = useTranslation();
   const [isSettingsCollapsed, setIsSettingsCollapsed] = useState(true);
   const [isSettingsDialogOpen, setIsSettingsDialogOpen] = useState(false);
 
@@ -80,11 +82,12 @@ export function AlertsPageLayout({
   }: {
     ActionComponent?: React.ReactNode;
   }) => {
+
     return (
       <div className="flex justify-between items-center">
         <div className="flex items-center gap-2">
           <h2 className="text-xl font-semibold text-foreground dark:text-text">
-            System Alerts
+            {t("System Alerts")}
           </h2>
           <InfoIcon infoTag="system-alerts" />
         </div>

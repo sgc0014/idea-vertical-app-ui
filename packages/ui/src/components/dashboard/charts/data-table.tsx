@@ -33,6 +33,7 @@ import { ColumnFilter } from "./column-filter";
 import ExpandableCell from "./expandable-cell";
 import SuggestPODialog from "./suggest-po-dialog";
 import { InfoIcon } from "@workspace/ui/components/dashboard/info-icon";
+import { useTranslation } from "react-i18next";
 
 // Types for nested table support
 export interface NestedTableData {
@@ -1053,6 +1054,7 @@ const SortableContent: React.FC<{
   currentSort?: { column: string; direction: "asc" | "desc" };
   onSort?: (column: string, direction: "asc" | "desc") => void;
 }> = ({ column, currentSort, onSort }) => {
+  const { t } = useTranslation();
   const isSorted = currentSort?.column === column.key;
   const sortDirection = isSorted ? currentSort.direction : null;
 
@@ -1102,7 +1104,7 @@ const SortableContent: React.FC<{
           />
         </svg>
       </div>
-      Sort
+      {t("Sort")}
     </button>
   ) : null;
 };
@@ -1113,6 +1115,7 @@ const SortableHeader: React.FC<{
   currentSort?: { column: string; direction: "asc" | "desc" };
   onSort?: (column: string, direction: "asc" | "desc") => void;
 }> = ({ column, currentSort, onSort }) => {
+  const { t } = useTranslation();
   const isSorted = currentSort?.column === column.key;
   const sortDirection = isSorted ? currentSort.direction : null;
 
@@ -1133,7 +1136,7 @@ const SortableHeader: React.FC<{
         !column.sortable && "cursor-default"
       )}
     >
-      {column.title}
+      {t(column.title)}
       {column.sortable && (
         <div className="flex flex-col">
           <svg
@@ -1176,13 +1179,14 @@ const MobileHeader: React.FC<{
   currentSort?: { column: string; direction: "asc" | "desc" };
   onSort?: (column: string, direction: "asc" | "desc") => void;
 }> = ({ column }) => {
+  const { t } = useTranslation();
   return (
     <button
       className={cn(
         "flex items-center gap-1 text-xs font-medium text-text uppercase tracking-wider"
       )}
     >
-      {column.title}
+      {t(column.title)}
     </button>
   );
 };
@@ -1358,6 +1362,7 @@ const NestedTableRow: React.FC<{
   onRowClick?: (row: any, index: number) => void;
   tableStyle?: DataTableConfig["tableStyle"];
 }> = ({ row, columns, index, onRowClick, tableStyle }) => {
+  const { t } = useTranslation();
   const renderNestedTable = () => {
     if (!row.subtableData.length) return null;
 
@@ -1384,7 +1389,7 @@ const NestedTableRow: React.FC<{
                       }}
                     >
                       <div className="text-xs font-medium text-muted-foreground uppercase tracking-wider w-full">
-                        {col.title}
+                        {t(col.title)}
                       </div>
                     </th>
                   ))}
@@ -1412,7 +1417,7 @@ const NestedTableRow: React.FC<{
                       }}
                     >
                       <div className="flex items-center gap-2 w-full">
-                        <span className="text-sm">{subRow[col.key]}</span>
+                        <span className="text-sm">{t(subRow[col.key])}</span>
                       </div>
                     </td>
                   ))}
@@ -1457,7 +1462,7 @@ const NestedTableRow: React.FC<{
                 <div className="w-full">
                   {row.subtableConfig?.title && (
                     <div className="text-sm font-semibold text-foreground mb-2">
-                      {row.subtableConfig.title}
+                      {t(row.subtableConfig.title)}
                     </div>
                   )}
                   {renderNestedTable()}
@@ -1484,6 +1489,7 @@ const TableCell: React.FC<{
   row: any;
   index: number;
 }> = ({ column, value, row, index }) => {
+  const { t } = useTranslation();
   const isNumberValue = isNumber(value);
 
   // Helper function to evaluate conditional styles
@@ -1690,9 +1696,9 @@ const TableCell: React.FC<{
         return (
           <span
             className="text-sm text-text truncate block"
-            title={String(value || "")}
+            title={String(t(value || ""))}
           >
-            {value || "-"}
+            {t(value || "-")}
           </span>
         );
     }
@@ -1789,6 +1795,7 @@ export const DataTable: React.FC<DataTableProps> = ({
   pageSize: externalPageSize,
   onPageChange,
 }) => {
+  const { t } = useTranslation();
   // Use passed columnFilters if available, otherwise use local state
   const [localColumnFilters, setLocalColumnFilters] = useState<
     Record<
@@ -1921,10 +1928,13 @@ export const DataTable: React.FC<DataTableProps> = ({
   const filteredAndSortedData = useMemo(() => {
     const filteredData = config.data;
 
-    // Server-side filtering is now handled in DynamicChartRenderer
-    // Only apply sorting here
+    // Server-side filtering and sorting is now handled in DynamicChartRenderer
+    // Skip client-side sorting when server-side pagination is enabled
+    if (serverSidePaginationEnabled) {
+      return filteredData;
+    }
 
-    // Apply sorting
+    // Apply client-side sorting only when server-side pagination is disabled
     if (!sortConfig) return filteredData;
 
     return [...config.data].sort((a, b) => {
@@ -1936,7 +1946,7 @@ export const DataTable: React.FC<DataTableProps> = ({
       const comparison = aValue < bValue ? -1 : 1;
       return sortConfig.direction === "asc" ? comparison : -comparison;
     });
-  }, [config.data, sortConfig]);
+  }, [config.data, sortConfig, serverSidePaginationEnabled]);
 
   // Paginate data - skip client-side pagination if server-side is enabled
   const paginatedData = useMemo(() => {
@@ -1961,7 +1971,9 @@ export const DataTable: React.FC<DataTableProps> = ({
       : Math.ceil(filteredAndSortedData.length / pageSize);
 
   const handleSort = (column: string, direction: "asc" | "desc") => {
+    // Update local sort config for UI state (sort indicators)
     setSortConfig({ column, direction });
+    // Call the callback to trigger server-side sorting
     config.onSort?.(column, direction);
   };
 
@@ -2055,14 +2067,16 @@ export const DataTable: React.FC<DataTableProps> = ({
               )}
               {config.title && (
                 <h3 className="text-lg font-semibold text-text flex items-center gap-2">
-                  <span>{config.title}</span>
-                  <InfoIcon infoTag={config.infoTag} />
+                  <span>{t(config.title)}</span>
+                  <InfoIcon infoTag={t(config.infoTag || "")} />
                 </h3>
               )}
             </div>
             {config.subtitle && (
               <p className="text-sm text-muted-foreground mt-1">
-                <span dangerouslySetInnerHTML={{ __html: config.subtitle }} />
+                <span
+                  dangerouslySetInnerHTML={{ __html: t(config.subtitle) }}
+                />
               </p>
             )}
           </div>
@@ -2110,12 +2124,7 @@ export const DataTable: React.FC<DataTableProps> = ({
           {/* Single Horizontal Scroll Container for Header and Body */}
           <div className={cn("flex-1 min-h-0 overflow-auto scrollbarStyle")}>
             <div className="min-w-full">
-              <table
-                className="w-full bg-background table-fixed"
-                style={{
-                  minWidth: `${Math.max(1200, config.columns.length * 150)}px`,
-                }}
-              >
+              <table className="w-full bg-background ">
                 <thead className="bg-muted/30 sticky top-0 z-10">
                   {/* Column Title Row */}
                   <tr className="bg-gray-200">
@@ -2140,6 +2149,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                             config.tableStyle?.headerStyle?.fontWeight,
                           textAlign: column.align || "left",
                           width: column.width || "auto",
+                          minWidth: column.width || "auto",
                         }}
                       >
                         {column.sortable ? (
@@ -2236,7 +2246,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                                 "text-xs font-medium text-text uppercase tracking-wider"
                               )}
                             >
-                              {column.title}
+                              {t(column.title)}
                             </div>
                           </div>
                         )}
@@ -2258,7 +2268,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                         }}
                       >
                         <div className="text-xs font-medium text-muted-foreground uppercase tracking-wider w-full text-center">
-                          {config.actions.title || "Actions"}
+                          {t(config.actions.title || "Actions")}
                         </div>
                       </th>
                     )}
@@ -2306,7 +2316,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                         }
                         className="h-24 px-4 text-center text-muted-foreground bg-background-second"
                       >
-                        {config.emptyMessage || "No data available"}
+                        {t(config.emptyMessage || "No data available")}
                       </td>
                     </tr>
                   ) : (
@@ -2374,11 +2384,11 @@ export const DataTable: React.FC<DataTableProps> = ({
               <span>
                 {serverSidePaginationEnabled && totalCount !== undefined
                   ? totalPages > 1
-                    ? `Showing ${(currentPage - 1) * pageSize + 1} to ${Math.min(currentPage * pageSize, totalCount)} of ${totalCount} results`
-                    : `Showing ${totalCount} results`
+                    ? `${t("Showing")} ${(currentPage - 1) * pageSize + 1} ${t("to")} ${Math.min(currentPage * pageSize, totalCount)} ${t("of")} ${totalCount} ${t("results")}`
+                    : `${t("Showing")} ${totalCount} ${t("results")}`
                   : totalPages > 1
-                    ? `Showing ${(currentPage - 1) * pageSize + 1} to ${Math.min(currentPage * pageSize, filteredAndSortedData.length)} of ${filteredAndSortedData.length} results`
-                    : `Showing ${filteredAndSortedData.length} results`}
+                    ? `${t("Showing")} ${(currentPage - 1) * pageSize + 1} ${t("to")} ${Math.min(currentPage * pageSize, filteredAndSortedData.length)} ${t("of")} ${filteredAndSortedData.length} ${t("results")}`
+                    : `${t("Showing")} ${filteredAndSortedData.length} ${t("results")}`}
               </span>
               {config.pagination?.pageSizeOptions &&
                 !serverSidePaginationEnabled && (

@@ -294,10 +294,7 @@ export const SupportDialog: React.FC<SupportDialogProps> = ({
         console.error(error);
         onToast({
           title: "Unable to submit request",
-          description:
-            error instanceof Error
-              ? error.message
-              : "Please try again. If this continues, contact us via email.",
+          description:"Please try again. If this continues, contact us via email.",
           variant: "destructive",
         });
       } finally {

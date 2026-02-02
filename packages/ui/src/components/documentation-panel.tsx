@@ -186,9 +186,7 @@ export const DocumentationPanel = ({
               <div className="py-12">
                 <p className="text-xs text-destructive">
                   Error:{" "}
-                  {error instanceof Error
-                    ? error.message
-                    : "Failed to fetch documentation"}
+                  {"Failed to fetch documentation"}
                 </p>
               </div>
             )}
