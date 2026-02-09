@@ -14,6 +14,7 @@ import {
   Loader2,
   ChevronDown,
   ChevronRight,
+  Edit,
 } from "lucide-react";
 import { executeCubeQuery } from "@workspace/ui/lib/api/cubeApi";
 import { InfoIcon } from "@workspace/ui/components/dashboard/info-icon";
@@ -94,6 +95,80 @@ const SupplierDropdown: React.FC<SupplierDropdownProps> = ({
         </option>
       ))}
     </select>
+  );
+};
+
+// Editable Weekly Receipts Cell Component
+interface EditableWeeklyReceiptsCellProps {
+  value: number;
+  weekData?: Record<string, any>;
+  weekNumber: string;
+  weekIndex: number;
+  allWeekNumbers: string[];
+  weekDataMap: Map<string, any>;
+  row: ExpandableForecastingData;
+  rowIndex: number;
+  onValueChange: (newValue: number) => void;
+}
+
+const EditableWeeklyReceiptsCell: React.FC<EditableWeeklyReceiptsCellProps> = ({
+  value,
+ 
+  onValueChange,
+}) => {
+  const [isEditing, setIsEditing] = useState(false);
+  const [inputValue, setInputValue] = useState<string>(String(value || 0));
+
+  const handleBlur = () => {
+    setIsEditing(false);
+    const numValue = parseFloat(inputValue);
+    // Check if the value actually changed (handle NaN and empty strings)
+    if (!isNaN(numValue) && numValue !== Number(value)) {
+      onValueChange(numValue);
+    } else {
+      // Reset to original value if invalid
+      setInputValue(String(value || 0));
+    }
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter") {
+      handleBlur();
+    } else if (e.key === "Escape") {
+      setIsEditing(false);
+      setInputValue(String(value || 0));
+    }
+  };
+
+  useEffect(() => {
+    setInputValue(String(value || 0));
+  }, [value]);
+
+  if (isEditing) {
+    return (
+      <input
+        type="number"
+        value={inputValue}
+        onChange={(e) => setInputValue(e.target.value)}
+        onBlur={handleBlur}
+        onKeyDown={handleKeyDown}
+        onClick={(e) => e.stopPropagation()}
+        className="w-full px-2 py-1 text-xs text-center border border-blue-500 rounded focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+        autoFocus
+      />
+    );
+  }
+
+  return (
+    <span
+      className="text-gray-700 font-medium cursor-pointer hover:bg-blue-50 px-2 py-1 rounded transition-colors"
+      onClick={(e) => {
+        e.stopPropagation();
+        setIsEditing(true);
+      }}
+    >
+      {formatNumber(value, 2)}
+    </span>
   );
 };
 
@@ -256,7 +331,7 @@ const SortableHeader: React.FC<{
         column.align === "left" && "justify-start text-left",
         !column.align && "justify-start text-left",
         column.sortable && "hover:text-text cursor-pointer",
-        !column.sortable && "cursor-default"
+        !column.sortable && "cursor-default",
       )}
     >
       {column.title}
@@ -265,7 +340,7 @@ const SortableHeader: React.FC<{
           <svg
             className={cn(
               "w-3 h-3",
-              sortDirection === "asc" ? "text-blue-600" : "text-text"
+              sortDirection === "asc" ? "text-blue-600" : "text-text",
             )}
             fill="currentColor"
             viewBox="0 0 20 20"
@@ -279,7 +354,7 @@ const SortableHeader: React.FC<{
           <svg
             className={cn(
               "w-3 h-3 -mt-1",
-              sortDirection === "desc" ? "text-blue-600" : "text-text"
+              sortDirection === "desc" ? "text-blue-600" : "text-text",
             )}
             fill="currentColor"
             viewBox="0 0 20 20"
@@ -424,7 +499,7 @@ export interface ForecastingTableConfig {
   onSupplierChange?: (
     row: ExpandableForecastingData,
     index: number,
-    supplier: { name: string; vendor_id: string; moq?: number }
+    supplier: { name: string; vendor_id: string; moq?: number },
   ) => void;
   // Query configuration for dynamic data fetching
   queries?: {
@@ -494,7 +569,7 @@ export interface ForecastingTableConfig {
   // Callback when row is expanded
   onRowExpand?: (
     row: ExpandableForecastingData,
-    index: number
+    index: number,
   ) => Promise<void>;
   // Callback when visible rows change (pagination, initial load)
   onVisibleRowsChange?: (rows: ExpandableForecastingData[]) => Promise<void>;
@@ -610,7 +685,7 @@ export interface ForecastingTableConfig {
     columnKey: string,
     page: number,
     limit: number,
-    searchTerm?: string
+    searchTerm?: string,
   ) => Promise<{
     options: Array<{ label: string; value: string | number }>;
     hasMore: boolean;
@@ -621,11 +696,11 @@ export interface ForecastingTableConfig {
     string | number | Array<string | number> | null
   >;
   onColumnFilterChange?: (
-    filters: Record<string, string | number | Array<string | number> | null>
+    filters: Record<string, string | number | Array<string | number> | null>,
   ) => void;
   onFilterOptionsUpdate?: (
     columnKey: string,
-    options: Array<{ label: string; value: string | number }>
+    options: Array<{ label: string; value: string | number }>,
   ) => void;
   // Drilldown configuration for cell clicks
   drilldownConfig?: {
@@ -683,7 +758,7 @@ export interface ForecastingTableConfig {
     row: ExpandableForecastingData,
     columnKey: string,
     value: any,
-    weekNumber?: string
+    weekNumber?: string,
   ) => void;
 }
 
@@ -691,7 +766,7 @@ export interface ForecastingTableConfig {
 const flattenForecastingData = (
   data: ExpandableForecastingData[],
   mainColumns: ForecastingTableColumn[],
-  weekNumbers: string[]
+  weekNumbers: string[],
 ): any[] => {
   return data.map((row) => {
     const flatRow: any = {};
@@ -706,7 +781,7 @@ const flattenForecastingData = (
       const weekData = row.expandedData?.find(
         (expRow: any) =>
           (expRow["WEEKWISE_CAL.wm_yr_wk_nbr"] || expRow["wm_yr_wk_nbr"]) ===
-          weekNum
+          weekNum,
       );
 
       // Check for status or measure value
@@ -784,7 +859,7 @@ const ExportButton: React.FC<{
                 (key) =>
                   key === dim ||
                   key.endsWith(`.${dimField}`) ||
-                  key === dimField
+                  key === dimField,
               );
               if (matchingKey && !orderedKeys.includes(matchingKey)) {
                 orderedKeys.push(matchingKey);
@@ -804,7 +879,7 @@ const ExportButton: React.FC<{
                   (key === measure ||
                     key.endsWith(`.${measureField}`) ||
                     key === measureField) &&
-                  !orderedKeys.includes(key)
+                  !orderedKeys.includes(key),
               );
               if (matchingKey) {
                 orderedKeys.push(matchingKey);
@@ -824,7 +899,7 @@ const ExportButton: React.FC<{
                   (key === dim ||
                     key.endsWith(`.${dimField}`) ||
                     key === dimField) &&
-                  !orderedKeys.includes(key)
+                  !orderedKeys.includes(key),
               );
               if (matchingKey) {
                 orderedKeys.push(matchingKey);
@@ -860,7 +935,7 @@ const ExportButton: React.FC<{
 
           // Add any remaining columns that weren't in dimensions/measures
           const remainingKeys = Array.from(allKeys).filter(
-            (key) => !orderedKeys.includes(key)
+            (key) => !orderedKeys.includes(key),
           );
           const additionalColumns = remainingKeys.map((key) => {
             const matchingCol = columns.find((col) => col.key === key);
@@ -888,11 +963,11 @@ const ExportButton: React.FC<{
 
           // Combine ordered columns with additional columns
           const finalExportColumns = [...exportColumns, ...additionalColumns];
-        
+
           const csvContent = convertToCSV(
             exportData,
             finalExportColumns as any[],
-            true
+            true,
           );
           const filename = `${config.filename || "export"}.${config.fileFormat || "csv"}`;
           const contentType =
@@ -1020,7 +1095,7 @@ const CopyButton: React.FC<{
     const csvContent = convertToCSV(
       flatData,
       allColumns as any[],
-      config.includeHeaders !== false
+      config.includeHeaders !== false,
     );
     const success = await copyToClipboard(csvContent);
 
@@ -1054,7 +1129,7 @@ const TableCell: React.FC<{
   onSupplierChange?: (
     row: any,
     index: number,
-    supplier: { name: string; vendor_id: string; moq?: number }
+    supplier: { name: string; vendor_id: string; moq?: number },
   ) => void;
 }> = ({ column, value, row, index, onSupplierChange }) => {
   const isNumberValue = isNumber(value);
@@ -1149,7 +1224,7 @@ const TableCell: React.FC<{
               "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium",
               badgeStyle === "pill" && "rounded-full",
               badgeStyle === "rounded" && "rounded-md",
-              badgeStyle === "square" && "rounded-none"
+              badgeStyle === "square" && "rounded-none",
             )}
             style={{
               backgroundColor: badgeColor,
@@ -1214,7 +1289,7 @@ export const ForecastingTable = ({
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
   // Loading state for expanded data
   const [loadingExpandedRows, setLoadingExpandedRows] = useState<Set<string>>(
-    new Set()
+    new Set(),
   );
   // Ref for scroll container to auto-scroll to current week
   const scrollContainerRef = React.useRef<HTMLDivElement>(null);
@@ -1250,7 +1325,7 @@ export const ForecastingTable = ({
       // Fallback to index-based key (less reliable but better than nothing)
       return `row-${index}`;
     },
-    []
+    [],
   );
 
   // Handle row expansion
@@ -1279,7 +1354,7 @@ export const ForecastingTable = ({
         });
       }
     },
-    [config, getRowCacheKey]
+    [config, getRowCacheKey],
   );
 
   // Handle row click for side panel
@@ -1292,7 +1367,245 @@ export const ForecastingTable = ({
         config.onRowClick(row, index);
       }
     },
-    [config]
+    [config],
+  );
+
+  // Helper function to safely convert value to number
+  const toNumber = (value: any): number => {
+    if (value === null || value === undefined || value === "") return 0;
+    const num = typeof value === "number" ? value : parseFloat(String(value));
+    return isNaN(num) ? 0 : num;
+  };
+
+  // Calculate WOS status based on WOS value
+  const calculateWosStatus = (wos: number): string => {
+    if (wos <= 3) return "RED";
+    if (wos <= 7) return "ORANGE";
+    if (wos <= 12) return "BELOW CUSTOMER RECOMMENDATION";
+    return "OKAY";
+  };
+
+  // Handle weekly receipts change and recalculate dependent fields
+  const handleWeeklyReceiptsChange = useCallback(
+    (
+      row: any,
+      rowIndex: number,
+      weekNumber: string,
+      weekIndex: number,
+      newWeeklyReceipts: number,
+      allWeekNumbers: string[],
+      weekDataMap: Map<string, any>,
+    ) => {
+      // Get current week data
+      const currentWeekData = weekDataMap.get(weekNumber);
+      if (!currentWeekData) return;
+
+      // Get values from current week and convert to numbers
+      const whiQuantity = toNumber(
+        currentWeekData["WEEKWISE_CAL.whi_quantity"] ||
+          currentWeekData["whi_quantity"] ||
+          0,
+      );
+      const openOrderQuantity = toNumber(
+        currentWeekData["WEEKWISE_CAL.open_order_quantity"] ||
+          currentWeekData["open_order_quantity"] ||
+          0,
+      );
+      const forecast = toNumber(
+        currentWeekData["WEEKWISE_CAL.forecast"] ||
+          currentWeekData["forecast"] ||
+          0,
+      );
+
+      // Ensure newWeeklyReceipts is a number
+      const weeklyReceiptsNum = toNumber(newWeeklyReceipts);
+
+      // Calculate net_quantity = WHI Quantity + Weekly Receipts - (Open Orders or Forecast)
+      const netQuantity =
+        whiQuantity + weeklyReceiptsNum - (openOrderQuantity || forecast);
+
+      // Calculate WOS = Net Quantity / Forecast
+      const wos = forecast > 0 ? netQuantity / forecast : 0;
+
+      // Calculate WOS status
+      const wosStatus = calculateWosStatus(wos);
+
+      // Update current week data
+      const updatedCurrentWeekData = {
+        ...currentWeekData,
+        "WEEKWISE_CAL.weekly_receipts": weeklyReceiptsNum,
+        weekly_receipts: weeklyReceiptsNum,
+        "WEEKWISE_CAL.net_quantity": netQuantity,
+        net_quantity: netQuantity,
+        "WEEKWISE_CAL.wos": wos,
+        wos: wos,
+        "WEEKWISE_CAL.wos_status": wosStatus,
+        wos_status: wosStatus,
+      };
+
+      // Update weekDataMap
+      weekDataMap.set(weekNumber, updatedCurrentWeekData);
+
+      // Update the expandedData array
+      if (row.expandedData) {
+        const expandedDataIndex = row.expandedData.findIndex(
+          (expRow: any) =>
+            (expRow["WEEKWISE_CAL.wm_yr_wk_nbr"] || expRow["wm_yr_wk_nbr"]) ===
+            weekNumber,
+        );
+        if (expandedDataIndex !== -1) {
+          row.expandedData[expandedDataIndex] = updatedCurrentWeekData;
+        }
+      }
+
+      // Cascade to next week: Update next week's WHI Quantity = current week's Net Quantity
+      if (weekIndex < allWeekNumbers.length - 1) {
+        const nextWeekNumber = allWeekNumbers[weekIndex + 1];
+        const nextWeekData = weekDataMap.get(nextWeekNumber);
+        if (nextWeekData) {
+          const nextWeekForecast = toNumber(
+            nextWeekData["WEEKWISE_CAL.forecast"] ||
+              nextWeekData["forecast"] ||
+              0,
+          );
+          const nextWeekOpenOrderQuantity = toNumber(
+            nextWeekData["WEEKWISE_CAL.open_order_quantity"] ||
+              nextWeekData["open_order_quantity"] ||
+              0,
+          );
+          const nextWeekWeeklyReceipts = toNumber(
+            nextWeekData["WEEKWISE_CAL.weekly_receipts"] ||
+              nextWeekData["weekly_receipts"] ||
+              0,
+          );
+
+          // Next week's WHI Quantity = current week's Net Quantity
+          const nextWeekWhiQuantity = netQuantity;
+
+          // Recalculate next week's net_quantity
+          const nextWeekNetQuantity =
+            nextWeekWhiQuantity +
+            nextWeekWeeklyReceipts -
+            (nextWeekOpenOrderQuantity || nextWeekForecast);
+
+          // Recalculate next week's WOS
+          const nextWeekWos =
+            nextWeekForecast > 0 ? nextWeekNetQuantity / nextWeekForecast : 0;
+
+          // Recalculate next week's WOS status
+          const nextWeekWosStatus = calculateWosStatus(nextWeekWos);
+
+          // Update next week data
+          const updatedNextWeekData = {
+            ...nextWeekData,
+            "WEEKWISE_CAL.whi_quantity": nextWeekWhiQuantity,
+            whi_quantity: nextWeekWhiQuantity,
+            "WEEKWISE_CAL.net_quantity": nextWeekNetQuantity,
+            net_quantity: nextWeekNetQuantity,
+            "WEEKWISE_CAL.wos": nextWeekWos,
+            wos: nextWeekWos,
+            "WEEKWISE_CAL.wos_status": nextWeekWosStatus,
+            wos_status: nextWeekWosStatus,
+          };
+
+          weekDataMap.set(nextWeekNumber, updatedNextWeekData);
+
+          // Update the expandedData array for next week
+          if (row.expandedData) {
+            const nextExpandedDataIndex = row.expandedData.findIndex(
+              (expRow: any) =>
+                (expRow["WEEKWISE_CAL.wm_yr_wk_nbr"] ||
+                  expRow["wm_yr_wk_nbr"]) === nextWeekNumber,
+            );
+            if (nextExpandedDataIndex !== -1) {
+              row.expandedData[nextExpandedDataIndex] = updatedNextWeekData;
+            }
+          }
+
+          // Recursively cascade to subsequent weeks
+          for (let i = weekIndex + 2; i < allWeekNumbers.length; i++) {
+            const subsequentWeekNumber = allWeekNumbers[i];
+            const subsequentWeekData = weekDataMap.get(subsequentWeekNumber);
+            if (subsequentWeekData) {
+              const prevWeekNumber = allWeekNumbers[i - 1];
+              const prevWeekData = weekDataMap.get(prevWeekNumber);
+              const prevNetQuantity = toNumber(
+                prevWeekData?.["WEEKWISE_CAL.net_quantity"] ||
+                  prevWeekData?.["net_quantity"] ||
+                  0,
+              );
+
+              const subsequentWeekForecast = toNumber(
+                subsequentWeekData["WEEKWISE_CAL.forecast"] ||
+                  subsequentWeekData["forecast"] ||
+                  0,
+              );
+              const subsequentWeekOpenOrderQuantity = toNumber(
+                subsequentWeekData["WEEKWISE_CAL.open_order_quantity"] ||
+                  subsequentWeekData["open_order_quantity"] ||
+                  0,
+              );
+              const subsequentWeekWeeklyReceipts = toNumber(
+                subsequentWeekData["WEEKWISE_CAL.weekly_receipts"] ||
+                  subsequentWeekData["weekly_receipts"] ||
+                  0,
+              );
+
+              // Update WHI Quantity from previous week's net quantity
+              const subsequentWeekWhiQuantity = prevNetQuantity;
+
+              // Recalculate net_quantity
+              const subsequentWeekNetQuantity =
+                subsequentWeekWhiQuantity +
+                subsequentWeekWeeklyReceipts -
+                (subsequentWeekOpenOrderQuantity || subsequentWeekForecast);
+
+              // Recalculate WOS
+              const subsequentWeekWos =
+                subsequentWeekForecast > 0
+                  ? subsequentWeekNetQuantity / subsequentWeekForecast
+                  : 0;
+
+              // Recalculate WOS status
+              const subsequentWeekWosStatus =
+                calculateWosStatus(subsequentWeekWos);
+
+              // Update subsequent week data
+              const updatedSubsequentWeekData = {
+                ...subsequentWeekData,
+                "WEEKWISE_CAL.whi_quantity": subsequentWeekWhiQuantity,
+                whi_quantity: subsequentWeekWhiQuantity,
+                "WEEKWISE_CAL.net_quantity": subsequentWeekNetQuantity,
+                net_quantity: subsequentWeekNetQuantity,
+                "WEEKWISE_CAL.wos": subsequentWeekWos,
+                wos: subsequentWeekWos,
+                "WEEKWISE_CAL.wos_status": subsequentWeekWosStatus,
+                wos_status: subsequentWeekWosStatus,
+              };
+
+              weekDataMap.set(subsequentWeekNumber, updatedSubsequentWeekData);
+
+              // Update the expandedData array
+              if (row.expandedData) {
+                const subsequentExpandedDataIndex = row.expandedData.findIndex(
+                  (expRow: any) =>
+                    (expRow["WEEKWISE_CAL.wm_yr_wk_nbr"] ||
+                      expRow["wm_yr_wk_nbr"]) === subsequentWeekNumber,
+                );
+                if (subsequentExpandedDataIndex !== -1) {
+                  row.expandedData[subsequentExpandedDataIndex] =
+                    updatedSubsequentWeekData;
+                }
+              }
+            }
+          }
+        }
+      }
+
+      // Trigger re-render
+      setDataUpdateTrigger((prev) => prev + 1);
+    },
+    [],
   );
 
   const handleRowCollapse = useCallback(
@@ -1311,7 +1624,7 @@ export const ForecastingTable = ({
       });
       config.onRowCollapse?.(row, index);
     },
-    [config, getRowCacheKey]
+    [config, getRowCacheKey],
   );
 
   // Handle cell click for drilldown
@@ -1320,7 +1633,7 @@ export const ForecastingTable = ({
       row: ExpandableForecastingData,
       columnKey: string,
       value: any,
-      weekNumber?: string
+      weekNumber?: string,
     ) => {
       // Call the config's onCellClick if provided
       if (config.onCellClick) {
@@ -1378,7 +1691,7 @@ export const ForecastingTable = ({
             ) {
               // Check if filter doesn't already exist
               const existingFilter = filters.find(
-                (f) => f.member === dimension
+                (f) => f.member === dimension,
               );
               if (!existingFilter) {
                 filters.push({
@@ -1426,7 +1739,7 @@ export const ForecastingTable = ({
         onDrilldown(drilldown);
       }
     },
-    [config, onDrilldown]
+    [config, onDrilldown],
   );
 
   // Filter and sort data with cache restoration
@@ -1480,7 +1793,7 @@ export const ForecastingTable = ({
   // Pagination (client-side)
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [pageSize, setPageSize] = useState<number>(
-    Math.max(1, config.pagination?.pageSize || 10)
+    Math.max(1, config.pagination?.pageSize || 10),
   );
 
   useEffect(() => {
@@ -1600,17 +1913,17 @@ export const ForecastingTable = ({
       const currentYear = now.getFullYear();
       const startOfYear = new Date(currentYear, 0, 1);
       const daysSinceStartOfYear = Math.floor(
-        (now.getTime() - startOfYear.getTime()) / (1000 * 60 * 60 * 24)
+        (now.getTime() - startOfYear.getTime()) / (1000 * 60 * 60 * 24),
       );
       const currentWeekNumber = Math.ceil(
-        (daysSinceStartOfYear + startOfYear.getDay() + 1) / 7
+        (daysSinceStartOfYear + startOfYear.getDay() + 1) / 7,
       );
 
       // Apply week offset (e.g., -5 to show 5 weeks before current)
       const weekOffset = config.weekOffset || 0;
       const targetWeekNumber = Math.max(
         1,
-        Math.min(52, currentWeekNumber + weekOffset)
+        Math.min(52, currentWeekNumber + weekOffset),
       );
       const targetWeekString = `${currentYear}${targetWeekNumber.toString().padStart(2, "0")}`;
 
@@ -1644,17 +1957,17 @@ export const ForecastingTable = ({
     const now = new Date();
     const startOfYear = new Date(now.getFullYear(), 0, 1);
     const daysSinceStartOfYear = Math.floor(
-      (now.getTime() - startOfYear.getTime()) / (1000 * 60 * 60 * 24)
+      (now.getTime() - startOfYear.getTime()) / (1000 * 60 * 60 * 24),
     );
     const currentWeekNumber = Math.ceil(
-      (daysSinceStartOfYear + startOfYear.getDay() + 1) / 7
+      (daysSinceStartOfYear + startOfYear.getDay() + 1) / 7,
     );
 
     // Apply week offset (e.g., -5 to show 5 weeks before current)
     const weekOffset = config.weekOffset || 0;
     const targetWeekNumber = Math.max(
       1,
-      Math.min(52, currentWeekNumber + weekOffset)
+      Math.min(52, currentWeekNumber + weekOffset),
     );
 
     // Filter to show only 2 weeks before target week and 12 weeks from target onward
@@ -1709,7 +2022,7 @@ export const ForecastingTable = ({
     // Only fetch if rows need data (don't have expandedData or it's empty)
     // OR if this is a forced update (supplier change)
     const needsData = paginatedData.some(
-      (row) => !row.expandedData || row.expandedData.length === 0
+      (row) => !row.expandedData || row.expandedData.length === 0,
     );
 
     if (!needsData && !isForcedUpdate) {
@@ -1784,17 +2097,17 @@ export const ForecastingTable = ({
     const now = new Date();
     const startOfYear = new Date(now.getFullYear(), 0, 1);
     const daysSinceStartOfYear = Math.floor(
-      (now.getTime() - startOfYear.getTime()) / (1000 * 60 * 60 * 24)
+      (now.getTime() - startOfYear.getTime()) / (1000 * 60 * 60 * 24),
     );
     const currentWeekNumber = Math.ceil(
-      (daysSinceStartOfYear + startOfYear.getDay() + 1) / 7
+      (daysSinceStartOfYear + startOfYear.getDay() + 1) / 7,
     );
 
     // Apply week offset (e.g., -5 to show 5 weeks before current)
     const weekOffset = config.weekOffset || 0;
     const targetWeekNumber = Math.max(
       1,
-      Math.min(52, currentWeekNumber + weekOffset)
+      Math.min(52, currentWeekNumber + weekOffset),
     );
     const currentYear = new Date().getFullYear();
     const targetWeekString = `${currentYear}${targetWeekNumber.toString().padStart(2, "0")}`;
@@ -1824,7 +2137,7 @@ export const ForecastingTable = ({
 
     // Helper to parse week number
     const parseWeek = (
-      weekNum: string
+      weekNum: string,
     ): { year: number; week: number } | null => {
       if (weekNum.length !== 6) return null;
       const year = parseInt(weekNum.slice(0, 4));
@@ -1916,7 +2229,7 @@ export const ForecastingTable = ({
     <div
       className={cn(
         "rounded-lg border border-border shadow-sm h-full flex flex-col",
-        className
+        className,
       )}
       style={style}
     >
@@ -2009,43 +2322,7 @@ export const ForecastingTable = ({
         <table className="border-collapse w-full">
           {/* Table Header */}
           <thead className="bg-muted/30 sticky top-0 z-10">
-            {/* Month header row */}
-            <tr className="bg-gray-200 h-10">
-              {/* Empty space for main columns */}
-              {config.mainColumns.map((column, index) => (
-                <th
-                  key={`month-${column.key}`}
-                  className="px-3 bg-gray-200 align-middle border-b border-gray-300 sticky z-20"
-                  style={{
-                    left: config.mainColumns
-                      .slice(0, index)
-                      .reduce(
-                        (acc, col) =>
-                          acc + parseInt(col.width?.replace("px", "") || "150"),
-                        0
-                      ),
-                    minWidth: column.width || "150px",
-                  }}
-                />
-              ))}
-              {/* Month headers */}
-              {monthWeekMapping.map((monthGroup) => {
-                return (
-                  <th
-                    key={monthGroup.month}
-                    colSpan={monthGroup.weekCount}
-                    className="px-2 bg-gray-200 align-middle font-semibold text-center border-l border-r border-b border-gray-300"
-                    style={{
-                      fontSize: "11px",
-                    }}
-                  >
-                    <div className="text-xs font-semibold text-gray-700 uppercase tracking-wide">
-                      {monthGroup.month}
-                    </div>
-                  </th>
-                );
-              })}
-            </tr>
+           
             {/* Column headers row */}
             <tr className="bg-gray-200 h-12">
               {config.mainColumns.map((column, index) => (
@@ -2057,7 +2334,7 @@ export const ForecastingTable = ({
                     column.align === "right" && "text-right",
                     column.align === "left" && "text-left",
                     !column.align && "text-left",
-                    index === 0 && "rounded-tl-md"
+                    index === 0 && "rounded-tl-md",
                   )}
                   style={{
                     color: config.tableStyle?.headerStyle?.textColor,
@@ -2071,7 +2348,7 @@ export const ForecastingTable = ({
                       .reduce(
                         (acc, col) =>
                           acc + parseInt(col.width?.replace("px", "") || "150"),
-                        0
+                        0,
                       ),
                   }}
                 >
@@ -2088,7 +2365,7 @@ export const ForecastingTable = ({
                         column.align === "center" && "text-center",
                         column.align === "right" && "text-right",
                         column.align === "left" && "text-left",
-                        !column.align && "text-left"
+                        !column.align && "text-left",
                       )}
                     >
                       {column.title}
@@ -2157,7 +2434,7 @@ export const ForecastingTable = ({
                   <tr
                     className={cn(
                       "bg-background transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted h-12 border-b-2 border-gray-300",
-                      config.onRowClick && "cursor-pointer"
+                      config.onRowClick && "cursor-pointer",
                     )}
                     onClick={() => handleRowClick(row, index)}
                   >
@@ -2168,7 +2445,7 @@ export const ForecastingTable = ({
                           "p-3 align-middle bg-background [&:has([role=checkbox])]:pr-0 max-w-0 h-12 sticky z-10",
                           column.align === "center" && "text-center",
                           column.align === "right" && "text-right",
-                          column.align === "left" && "text-left"
+                          column.align === "left" && "text-left",
                         )}
                         style={{
                           textAlign: column.align || "left",
@@ -2180,7 +2457,7 @@ export const ForecastingTable = ({
                               (acc, col) =>
                                 acc +
                                 parseInt(col.width?.replace("px", "") || "150"),
-                              0
+                              0,
                             ),
                         }}
                       >
@@ -2231,7 +2508,7 @@ export const ForecastingTable = ({
                                     await config.onSupplierChange!(
                                       row,
                                       idx,
-                                      supplier
+                                      supplier,
                                     );
 
                                     // Reset loading flag after data is fetched
@@ -2279,7 +2556,7 @@ export const ForecastingTable = ({
                       const weekData = row.expandedData?.find(
                         (expRow: any) =>
                           (expRow["WEEKWISE_CAL.wm_yr_wk_nbr"] ||
-                            expRow["wm_yr_wk_nbr"]) === weekNum
+                            expRow["wm_yr_wk_nbr"]) === weekNum,
                       );
 
                       // Check for status value
@@ -2336,7 +2613,7 @@ export const ForecastingTable = ({
                           className={cn(
                             "p-2 align-middle bg-background border-l border-gray-200 text-center",
                             isClickable &&
-                              "cursor-pointer hover:bg-muted/50 transition-colors"
+                              "cursor-pointer hover:bg-muted/50 transition-colors",
                           )}
                           onClick={(e) => {
                             if (isClickable) {
@@ -2345,7 +2622,7 @@ export const ForecastingTable = ({
                                 row,
                                 `week-${weekNum}`,
                                 cellValue,
-                                weekNum
+                                weekNum,
                               );
                             }
                           }}
@@ -2411,7 +2688,7 @@ export const ForecastingTable = ({
                                     "h-10",
                                     skelIndex % 2 === 0
                                       ? "bg-gray-50"
-                                      : "bg-white"
+                                      : "bg-white",
                                   )}
                                 >
                                   {config.mainColumns.map(
@@ -2424,7 +2701,8 @@ export const ForecastingTable = ({
                                             "text-center",
                                           column.align === "right" &&
                                             "text-right",
-                                          column.align === "left" && "text-left"
+                                          column.align === "left" &&
+                                            "text-left",
                                         )}
                                         style={{
                                           textAlign: column.align || "left",
@@ -2438,10 +2716,10 @@ export const ForecastingTable = ({
                                                 parseInt(
                                                   col.width?.replace(
                                                     "px",
-                                                    ""
-                                                  ) || "150"
+                                                    "",
+                                                  ) || "150",
                                                 ),
-                                              0
+                                              0,
                                             ),
                                         }}
                                       >
@@ -2456,7 +2734,7 @@ export const ForecastingTable = ({
                                           )}
                                         </div>
                                       </td>
-                                    )
+                                    ),
                                   )}
                                   {/* Skeleton for week columns */}
                                   {allWeekNumbers.map((weekNum) => (
@@ -2516,7 +2794,7 @@ export const ForecastingTable = ({
                                     // Normalize key by removing WEEKWISE_CAL prefix for deduplication
                                     const normalizedKey = key.replace(
                                       "WEEKWISE_CAL.",
-                                      ""
+                                      "",
                                     );
 
                                     // Only add if we haven't seen this normalized key before
@@ -2526,7 +2804,7 @@ export const ForecastingTable = ({
                                         normalizedKey,
                                         key.startsWith("WEEKWISE_CAL.")
                                           ? key
-                                          : `WEEKWISE_CAL.${key}`
+                                          : `WEEKWISE_CAL.${key}`,
                                       );
                                     }
                                   }
@@ -2535,7 +2813,7 @@ export const ForecastingTable = ({
 
                               // Use the deduplicated dimensions
                               dimensionMap.forEach((value) =>
-                                dimensions.add(value)
+                                dimensions.add(value),
                               );
 
                               // Create dimension configs with label mapping
@@ -2589,7 +2867,7 @@ export const ForecastingTable = ({
                               };
 
                               const dimensionConfigs = Array.from(
-                                dimensions
+                                dimensions,
                               ).map((dimKey) => ({
                                 key: dimKey,
                                 label:
@@ -2622,15 +2900,16 @@ export const ForecastingTable = ({
                                       "h-10",
                                       dimIndex % 2 === 0
                                         ? "bg-gray-50"
-                                        : "bg-white"
+                                        : "bg-white",
                                     )}
                                   >
                                     {/* First column: dimension label with indentation */}
                                     <td
-                                      className="p-2 pl-8 align-middle text-xs text-gray-600 font-medium sticky z-10 bg-inherit"
+                                      className="flex items-center gap-1 p-2 pl-8 align-middle text-xs text-gray-600 font-medium sticky z-10 bg-inherit"
                                       style={{ left: 0 }}
                                     >
                                       {dimension.label}
+                                      {dimension.label.includes("Weekly Receipts") && <Edit className="w-3 h-3" />}
                                     </td>
 
                                     {/* Empty cells for remaining main columns */}
@@ -2649,62 +2928,93 @@ export const ForecastingTable = ({
                                                   parseInt(
                                                     col.width?.replace(
                                                       "px",
-                                                      ""
-                                                    ) || "150"
+                                                      "",
+                                                    ) || "150",
                                                   ),
-                                                0
+                                                0,
                                               ),
                                           }}
                                         ></td>
                                       ))}
 
                                     {/* Week value columns */}
-                                    {allWeekNumbers.map((weekNum) => {
-                                      const weekData = weekDataMap.get(weekNum);
-                                      const value = weekData?.[dimension.key];
+                                    {allWeekNumbers.map(
+                                      (weekNum, weekIndex) => {
+                                        const weekData =
+                                          weekDataMap.get(weekNum);
+                                        const value = weekData?.[dimension.key];
+                                        const isWeeklyReceipts =
+                                          dimension.key ===
+                                            "WEEKWISE_CAL.weekly_receipts" ||
+                                          dimension.key === "weekly_receipts";
 
-                                      return (
-                                        <td
-                                          key={weekNum}
-                                          className="p-2 align-middle text-center text-xs border-l border-gray-200"
-                                        >
-                                          {dimension.type === "status" ? (
-                                            value === "RED" ? (
-                                              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-red-100 text-red-800">
-                                                RED
-                                              </span>
-                                            ) : value === "ORANGE" ? (
-                                              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-orange-100 text-orange-800">
-                                                ORANGE
-                                              </span>
-                                            ) : value ===
-                                              "BELOW CUSTOMER RECOMMENDATION" ? (
-                                              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-yellow-100 text-yellow-800">
-                                                BELOW REC
-                                              </span>
-                                            ) : value === "OKAY" ? (
-                                              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-green-100 text-green-800">
-                                                OKAY
+                                        return (
+                                          <td
+                                            key={weekNum}
+                                            className="p-2 align-middle text-center text-xs border-l border-gray-200"
+                                          >
+                                            {dimension.type === "status" ? (
+                                              value === "RED" ? (
+                                                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-red-100 text-red-800">
+                                                  RED
+                                                </span>
+                                              ) : value === "ORANGE" ? (
+                                                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-orange-100 text-orange-800">
+                                                  ORANGE
+                                                </span>
+                                              ) : value ===
+                                                "BELOW CUSTOMER RECOMMENDATION" ? (
+                                                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-yellow-100 text-yellow-800">
+                                                  BELOW REC
+                                                </span>
+                                              ) : value === "OKAY" ? (
+                                                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-green-100 text-green-800">
+                                                  OKAY
+                                                </span>
+                                              ) : (
+                                                <span className="text-gray-400">
+                                                  0
+                                                </span>
+                                              )
+                                            ) : isWeeklyReceipts ? (
+                                              <EditableWeeklyReceiptsCell
+                                                value={value || 0}
+                                                weekData={weekData}
+                                                weekNumber={weekNum}
+                                                weekIndex={weekIndex}
+                                                allWeekNumbers={allWeekNumbers}
+                                                weekDataMap={weekDataMap}
+                                                row={row}
+                                                rowIndex={index}
+                                                onValueChange={(
+                                                  newWeeklyReceipts: number,
+                                                ) => {
+                                                  handleWeeklyReceiptsChange(
+                                                    row,
+                                                    index,
+                                                    weekNum,
+                                                    weekIndex,
+                                                    newWeeklyReceipts,
+                                                    allWeekNumbers,
+                                                    weekDataMap,
+                                                  );
+                                                }}
+                                              />
+                                            ) : value != null ? (
+                                              <span className="text-gray-700 font-medium">
+                                                {formatNumber(value, 2)}
                                               </span>
                                             ) : (
                                               <span className="text-gray-400">
                                                 0
                                               </span>
-                                            )
-                                          ) : value != null ? (
-                                            <span className="text-gray-700 font-medium">
-                                              {formatNumber(value, 2)}
-                                            </span>
-                                          ) : (
-                                            <span className="text-gray-400">
-                                              0
-                                            </span>
-                                          )}
-                                        </td>
-                                      );
-                                    })}
+                                            )}
+                                          </td>
+                                        );
+                                      },
+                                    )}
                                   </tr>
-                                )
+                                ),
                               );
                             })()
                           ) : (

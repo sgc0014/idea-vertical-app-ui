@@ -26,7 +26,6 @@ import {
   ChevronUp,
   X,
 } from "lucide-react";
-import { toast } from "../hooks/use-toast";
 import { useTranslation } from "react-i18next";
 
 export interface DateRangePickerProps {
@@ -363,15 +362,6 @@ export const DateRangePicker: FC<DateRangePickerProps> = ({
       modal={true}
       open={isOpen}
       onOpenChange={(open: boolean) => {
-        // Only allow closing if both from and to dates are selected
-        if (!open && (!range.from || !range.to)) {
-          toast({
-            title: "Error",
-            description: t("Please select a date range"),
-            variant: "destructive",
-          });
-          return; // Prevent closing if range is incomplete
-        }
         setIsOpen(open);
       }}
     >
@@ -573,7 +563,7 @@ export const DateRangePicker: FC<DateRangePickerProps> = ({
                   buttonVariant="outline"
                   className={`bg-transparent border-gray-100 border rounded-md shadow-md ${className}`}
                   onSelect={(value: { from?: Date; to?: Date } | undefined) => {
-                    setRange((prev): any => {
+                    setRange((prev): DateRange => {
                       // If both from and to are already selected, treat any new date click as starting a new range
                       if (prev?.from && prev?.to) {
                         setJustCompletedSelection(false);

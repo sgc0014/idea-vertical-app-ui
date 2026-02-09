@@ -425,12 +425,10 @@ export const ColumnFilter: React.FC<ColumnFilterProps> = ({
       setTempSelectedValues([]);
       // Immediately apply cleared selection without requiring Apply
       onFilterChange(column.key, null);
-      // Close the filter panel after clearing all selections
-      setIsOpen(false);
+      // Keep the dialog open so user can continue selecting
     } else {
-      // For single-select, clear the filter and close the dropdown
+      // For single-select, clear the filter but keep dropdown open
       onFilterChange(column.key, null);
-      setIsOpen(false);
     }
   };
 
@@ -471,8 +469,8 @@ export const ColumnFilter: React.FC<ColumnFilterProps> = ({
   const handleResetDateFilter = () => {
     setTempDateRange(null);
     setIsDatePickerActive(false);
-    setIsOpen(false);
     onFilterChange(column.key, null);
+    // Keep the dialog open so user can continue selecting
   };
 
   // Render filter content (reusable for both dropdown and drawer)
@@ -707,7 +705,8 @@ export const ColumnFilter: React.FC<ColumnFilterProps> = ({
             pagination.total > 0 && (
               <div className="px-3 py-2 text-xs text-muted-foreground border-t border-border bg-muted/20">
                 <span>
-                  {t("Showing")} {filterOptions.length} {t("of")} {pagination.total} {t("options")}
+                  {t("Showing")} {filterOptions.length} {t("of")}{" "}
+                  {pagination.total} {t("options")}
                 </span>
               </div>
             )}
@@ -745,7 +744,8 @@ export const ColumnFilter: React.FC<ColumnFilterProps> = ({
             pagination.total > 0 && (
               <div className="px-3 py-2 text-xs text-muted-foreground border-t border-border bg-muted/20">
                 <span>
-                  {t("Showing")} {filterOptions.length} {t("of")} {pagination.total} {t("options")}
+                  {t("Showing")} {filterOptions.length} {t("of")}{" "}
+                  {pagination.total} {t("options")}
                 </span>
               </div>
             )}

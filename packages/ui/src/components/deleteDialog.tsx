@@ -1,5 +1,5 @@
-import { Button } from '@/components/button';
-import { Dialog, DialogContent, DialogTitle } from '@/components/dialog';
+import { Button } from "./button";
+import { Dialog, DialogContent, DialogTitle } from "./dialog";
 
 interface Props {
   tableContentName: string;
@@ -18,14 +18,16 @@ const DeleteDialog = ({
   setIsDeleteDialogOpen,
   handleDelete,
   isDeleting,
-  customMessage = '',
+  customMessage = "",
 }: Props) => {
   return (
     <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
       <DialogContent size="sm" className="flex flex-col items-center ">
         <DialogTitle>Delete {tableContentName}?</DialogTitle>
         {customMessage && !!customMessage.length ? (
-          <p className="text-sm text-muted-foreground text-center">{customMessage}</p>
+          <p className="text-sm text-muted-foreground text-center">
+            {customMessage}
+          </p>
         ) : (
           <div className="text-sm text-muted-foreground text-center">
             Are you sure you want to delete the
@@ -42,7 +44,11 @@ const DeleteDialog = ({
           <Button variant="ghost" onClick={() => setIsDeleteDialogOpen(false)}>
             Cancel
           </Button>
-          <Button variant="destructive" onClick={handleDelete} isLoading={isDeleting}>
+          <Button
+            variant="destructive"
+            onClick={handleDelete}
+            isLoading={isDeleting}
+          >
             Delete
           </Button>
         </div>
