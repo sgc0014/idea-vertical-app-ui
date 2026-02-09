@@ -1,0 +1,319 @@
+{
+  "status": 200,
+  "message": "Manifests retrieved successfully.",
+  "data": {
+    "manifests": [
+      {
+        "id": "source-manifest-001",
+        "name": "source_setting",
+        "description": "Demand source configuration for demand planning",
+        "source_manifest_json": {
+          "source_setup_screen": {
+            "title": "Demand Source Configuration",
+            "icon": "https://ideaboxai-public-assets.s3.us-east-1.amazonaws.com/supply-chain-icons/settings.svg",
+            "sections": [
+              {
+                "type": "section",
+                "title": "Demand Source Setup",
+                "tool_tip": "Configure basic demand source information",
+                "fields": [
+                  {
+                    "id": "name",
+                    "type": "text",
+                    "label": "Demand Source Name",
+                    "description": "Enter a unique name for this demand source",
+                    "placeholder": "Enter demand source name",
+                    "default": "New Demand Source",
+                    "required": true
+                  },
+                  {
+                    "id": "description",
+                    "type": "text",
+                    "label": "Description",
+                    "description": "Enter a description for this demand source",
+                    "placeholder": "Enter description",
+                    "default": "",
+                    "required": false
+                  },
+                  {
+                    "id": "data_source_id",
+                    "type": "dropdown",
+                    "label": "Data Source",
+                    "description": "Select the data source for this demand source",
+                    "placeholder": "Select a data source",
+                    "required": true,
+                    "options": []
+                  },
+                  {
+                    "id": "type",
+                    "type": "dropdown",
+                    "label": "Type",
+                    "description": "Select the type of demand source",
+                    "default": "Channel",
+                    "required": true,
+                    "options": [
+                      {
+                        "value": "Channel",
+                        "label": "Channel"
+                      },
+                      {
+                        "value": "Warehouse",
+                        "label": "Warehouse"
+                      },
+                      {
+                        "value": "Store",
+                        "label": "Store"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "planning_bucket",
+                    "type": "dropdown",
+                    "label": "Planning Bucket",
+                    "description": "Select the planning time bucket",
+                    "default": "Weekly",
+                    "required": true,
+                    "options": [
+                      {
+                        "value": "Weekly",
+                        "label": "Weekly"
+                      },
+                      {
+                        "value": "Daily",
+                        "label": "Daily"
+                      },
+                      {
+                        "value": "Monthly",
+                        "label": "Monthly"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "section",
+                "title": "Planning Flags",
+                "tool_tip": "Configure planning behavior flags",
+                "fields": [
+                  {
+                    "id": "include_for_demand_planning",
+                    "type": "toggle",
+                    "label": "Include for Demand Planning",
+                    "description": "Include this source in demand planning calculations",
+                    "tool_tip": "Include this source in demand planning calculations",
+                    "default": true
+                  },
+                  {
+                    "id": "consolidate_at_publish",
+                    "type": "toggle",
+                    "label": "Consolidate at Publish",
+                    "description": "Consolidate data when publishing",
+                    "tool_tip": "Consolidate data when publishing",
+                    "default": false
+                  },
+                  {
+                    "id": "consolidate_during_load",
+                    "type": "toggle",
+                    "label": "Consolidate during Load",
+                    "description": "Consolidate data during loading",
+                    "tool_tip": "Consolidate data during loading",
+                    "default": false
+                  },
+                  {
+                    "id": "generate_forecast",
+                    "type": "toggle",
+                    "label": "Generate Forecast",
+                    "description": "Enable forecast generation for this source",
+                    "tool_tip": "Enable forecast generation for this source",
+                    "default": true
+                  },
+                  {
+                    "id": "use_seasonality",
+                    "type": "toggle",
+                    "label": "Use Seasonality",
+                    "description": "Apply seasonality adjustments",
+                    "tool_tip": "Apply seasonality adjustments",
+                    "default": true
+                  }
+                ]
+              },
+              {
+                "type": "section",
+                "title": "Forecasting Parameters",
+                "tool_tip": "Configure forecasting calculation parameters",
+                "fields": [
+                  {
+                    "id": "rolling_window_length",
+                    "type": "number",
+                    "label": "Rolling Window Length",
+                    "description": "Length of the rolling window for calculations",
+                    "default": "52",
+                    "min": 1,
+                    "max": 365,
+                    "required": true
+                  },
+                  {
+                    "id": "planning_horizon",
+                    "type": "number",
+                    "label": "Planning Horizon",
+                    "description": "Number of periods for planning horizon",
+                    "default": "26",
+                    "min": 1,
+                    "max": 104,
+                    "required": true
+                  },
+                  {
+                    "id": "future_forecast_period",
+                    "type": "number",
+                    "label": "Future Forecast Period",
+                    "description": "Number of periods to forecast into the future",
+                    "default": "12",
+                    "min": 0,
+                    "max": 52,
+                    "required": true
+                  },
+                  {
+                    "id": "freeze_window_length",
+                    "type": "number",
+                    "label": "Freeze Window Length",
+                    "description": "Length of the freeze window",
+                    "default": "4",
+                    "min": 0,
+                    "max": 52,
+                    "required": true
+                  }
+                ]
+              },
+              {
+                "type": "section",
+                "title": "Adjustment Settings",
+                "tool_tip": "Configure adjustment factors and safety stock",
+                "fields": [
+                  {
+                    "id": "holiday_impact_factor",
+                    "type": "number",
+                    "label": "Holiday Impact Factor",
+                    "description": "Multiplier for holiday impact on demand",
+                    "default": "1.2",
+                    "min": 0.1,
+                    "max": 5.0,
+                    "step": 0.1,
+                    "required": true
+                  },
+                  {
+                    "id": "safety_stock",
+                    "type": "number",
+                    "label": "Safety Stock (units)",
+                    "description": "Minimum stock level to maintain",
+                    "default": "100",
+                    "min": 0,
+                    "required": true
+                  }
+                ]
+              },
+              {
+                "type": "section",
+                "title": "Select Forecasting Models",
+                "tool_tip": "Select multiple forecasting models including Statistical, Machine Learning, and Hybrid models.",
+                "fields": [
+                  {
+                    "id": "forecasting_models",
+                    "type": "forecasting_models_selector",
+                    "label": "Forecasting Models",
+                    "description": "Select multiple forecasting models including Statistical, Machine Learning, and Hybrid models.",
+                    "required": false,
+                    "models": [
+                      {
+                        "id": "arima",
+                        "name": "ARIMA",
+                        "category": "Statistical"
+                      },
+                      {
+                        "id": "exponential_smoothing",
+                        "name": "Exponential Smoothing",
+                        "category": "Statistical"
+                      },
+                      {
+                        "id": "holt_winters",
+                        "name": "Holt-Winters",
+                        "category": "Statistical"
+                      },
+                      {
+                        "id": "random_forest",
+                        "name": "Random Forest",
+                        "category": "ML"
+                      },
+                      {
+                        "id": "xgboost",
+                        "name": "XGBoost",
+                        "category": "ML"
+                      },
+                      {
+                        "id": "neural_networks",
+                        "name": "Neural Networks",
+                        "category": "ML"
+                      },
+                      {
+                        "id": "ensemble_statistical_ml",
+                        "name": "Ensemble (Statistical + ML)",
+                        "category": "Hybrid"
+                      },
+                      {
+                        "id": "stacking_model",
+                        "name": "Stacking Model",
+                        "category": "Hybrid"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "section",
+                "title": "Model Configuration",
+                "tool_tip": "Configure parameters for each selected model.",
+                "fields": [
+                  {
+                    "id": "model_configurations",
+                    "type": "model_configuration",
+                    "label": "Model Configuration",
+                    "description": "Configure parameters for each selected model.",
+                    "required": false
+                  }
+                ]
+              },
+              {
+                "type": "section",
+                "title": "Select Accuracy Metrics",
+                "tool_tip": "Choose which accuracy metrics to use for model evaluation.",
+                "fields": [
+                  {
+                    "id": "accuracy_metrics",
+                    "type": "multi_select",
+                    "label": "Accuracy Metrics",
+                    "description": "Choose which accuracy metrics to use for model evaluation.",
+                    "required": false,
+                    "options": [
+                      {
+                        "value": "mape",
+                        "label": "MAPE (Mean Absolute Percentage Error)"
+                      },
+                      {
+                        "value": "bias",
+                        "label": "Bias"
+                      },
+                      {
+                        "value": "rmse",
+                        "label": "RMSE (Root Mean Square Error)"
+                      }
+                    ],
+                    "default": ["mape", "rmse"]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

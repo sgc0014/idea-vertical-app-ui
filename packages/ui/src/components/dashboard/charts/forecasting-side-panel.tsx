@@ -161,11 +161,6 @@ export const ForecastingSidePanel: React.FC<ForecastingSidePanelProps> = ({
         const itemInfoFields = [
           { label: "Customer Name", keys: ["customer_name", "customerName"] },
           { label: "Item Type", keys: ["item_type", "itemType", "type"] },
-          { label: "Target WOS", keys: ["target_wos", "targetWos"] },
-          {
-            label: "Supplier",
-            keys: ["vendor_name", "supplier", "supplierName", "vendor_id"],
-          },
           {
             label: "MOQ/Container",
             keys: ["moq", "moqContainer", "moq_container"],
@@ -324,7 +319,7 @@ export const useForecastingSidePanel = (panelDataQuery?: any) => {
             filters: [
               ...(panelDataQuery.cubeQuery.filters || []),
               {
-                member: "SIDE_PANEL.wm_item_nbr",
+                member: "CURRENT_WEEKWISE_CAL_W0_FILTER.wm_item_nbr",
                 operator: "equals",
                 values: [String(itemNumber)],
               },

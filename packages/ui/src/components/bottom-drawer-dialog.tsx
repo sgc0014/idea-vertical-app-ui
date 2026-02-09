@@ -77,7 +77,7 @@ export const BottomDrawerDialog: React.FC<BottomDrawerDialogProps> = ({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent
-        className={`!fixed !bottom-0 !left-0 !right-0 !top-auto !translate-y-0 !translate-x-0 rounded-t-2xl rounded-b-none w-full max-w-none p-0 flex flex-col border-t border-l border-r border-b-0 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom ${className || ""}`}
+        className={`!fixed !bottom-0 !left-0 !right-0 !top-auto !translate-y-0 !translate-x-0 rounded-t-2xl rounded-b-none w-full max-w-none p-0 flex flex-col border-t border-l border-r border-b-0 overflow-visible data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom ${className || ""}`}
         style={{ maxHeight }}
         hasClose={false}
         onInteractOutside={
@@ -87,7 +87,10 @@ export const BottomDrawerDialog: React.FC<BottomDrawerDialogProps> = ({
           disableDismiss ? (event) => event.preventDefault() : undefined
         }
       >
-        <div className="flex flex-col h-full" style={{ maxHeight }}>
+        <div
+          className="flex flex-col h-full overflow-visible"
+          style={{ maxHeight }}
+        >
           {/* Drag handle indicator */}
           {showDragHandle && (
             <div className="flex justify-center pt-2 pb-1">
@@ -126,10 +129,10 @@ export const BottomDrawerDialog: React.FC<BottomDrawerDialogProps> = ({
           ) : null}
 
           {/* Content */}
-          <div
-            className={`flex-1 overflow-y-auto px-4 py-4 ${contentClassName || ""}`}
-          >
-            {children}
+          <div className="flex-1 overflow-visible px-4 py-4">
+            <div className={`h-full overflow-y-auto ${contentClassName || ""}`}>
+              {children}
+            </div>
           </div>
 
           {/* Footer */}
@@ -145,4 +148,3 @@ export const BottomDrawerDialog: React.FC<BottomDrawerDialogProps> = ({
 };
 
 export default BottomDrawerDialog;
-
