@@ -81,12 +81,14 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
   const [drilldownData, setDrilldownData] = useState<any>(null);
   const [isDrilldownOpen, setIsDrilldownOpen] = useState(false);
   const [isTabletOrBelow, setIsTabletOrBelow] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
   const [isTimeFilterOpen, setIsTimeFilterOpen] = useState(false);
   const [layoutMode, setLayoutMode] = useState<"column" | "tab">("tab");
   const [selectedCategory, setSelectedCategory] = useState<string | "all">(
     "all"
   );
   const timeFilterRef = useRef<HTMLDivElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
   const {
     lifecycleAnomaliesAccordionOpen,
     setLifecycleAnomaliesAccordionOpen,
@@ -158,21 +160,24 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
   }, [setLifecycleAnomaliesAccordionOpen]);
 
   useEffect(() => {
-    if (typeof window === "undefined") {
+    if (typeof window === "undefined" || !containerRef.current) {
       return;
     }
 
     const tabletBreakpoint = 1150;
-    const updateViewportState = () => {
-      setIsTabletOrBelow(window.innerWidth <= tabletBreakpoint);
-    };
+    const mobileBreakpoint = 640;
+    const observer = new ResizeObserver((entries) => {
+      const entry = entries[0];
+      if (entry) {
+        const width = entry.contentRect.width;
+        setIsTabletOrBelow(width <= tabletBreakpoint);
+        setIsMobile(width <= mobileBreakpoint);
+      }
+    });
 
-    updateViewportState();
+    observer.observe(containerRef.current);
 
-    window.addEventListener("resize", updateViewportState);
-    return () => {
-      window.removeEventListener("resize", updateViewportState);
-    };
+    return () => observer.disconnect();
   }, []);
 
   // Separate number widgets from other widgets
@@ -236,7 +241,7 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
       return { widget, uniqueId, height, index };
     });
 
-    const columns = isTabletOrBelow ? 3 : 5;
+    const columns = isMobile ? 2 : isTabletOrBelow ? 4 : 5;
     const layout: Layout[] = [];
     let cumulativeY = 0;
 
@@ -264,7 +269,7 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
     }
 
     return layout;
-  }, [layoutMode, filteredNumberWidgets, isTabletOrBelow]);
+  }, [layoutMode, filteredNumberWidgets, isTabletOrBelow, isMobile]);
 
   // Create layout for other widgets
   const otherLayout = useMemo<Layout[]>(() => {
@@ -535,7 +540,7 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
   };
 
   return (
-    <div className={cn("w-full", className)}>
+    <div ref={containerRef} className={cn("w-full", className)}>
       {/* Dashboard Header */}
       {isEditable && (
         <div className="flex items-center justify-between mb-6">
@@ -761,18 +766,21 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
                       }}
                       breakpoints={{
                         lg: 1200,
-                        md: 992,
+                        md: 996,
                         sm: 768,
-                        xs: 576,
+                        xs: 480,
                         xxs: 0,
                       }}
-                      cols={{
-                        lg: isTabletOrBelow ? 3 : 5,
-                        md: isTabletOrBelow ? 3 : 4,
-                        sm: 3,
-                        xs: 2,
-                        xxs: 2,
-                      }}
+                      cols={(() => {
+                        const activeColumns = isMobile ? 2 : isTabletOrBelow ? 4 : 5;
+                        return {
+                          lg: activeColumns,
+                          md:  activeColumns,
+                          sm: activeColumns,
+                          xs: activeColumns,
+                          xxs: activeColumns,
+                        };
+                      })()}
                       isDraggable={false}
                       isResizable={false}
                       preventCollision={true}
