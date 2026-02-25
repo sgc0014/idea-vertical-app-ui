@@ -165,7 +165,7 @@ export const DashboardGrid: React.FC<DashboardGridProps> = ({
     }
 
     const tabletBreakpoint = 1150;
-    const mobileBreakpoint = 640;
+    const mobileBreakpoint = 740;
     const observer = new ResizeObserver((entries) => {
       const entry = entries[0];
       if (entry) {
