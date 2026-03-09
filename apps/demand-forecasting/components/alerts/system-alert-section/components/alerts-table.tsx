@@ -19,12 +19,14 @@ import {
   Sparkles,
   ChevronDown,
   ChevronRight,
+  Loader2,
 } from "lucide-react";
 import { ReactNode, useState } from "react";
 import { Tooltip } from "@workspace/ui/components/tooltip";
 import { ColumnFilter } from "@workspace/ui/components/dashboard/charts/column-filter";
 
 interface AlertsTableProps {
+  loading?: boolean;
   alerts: Alert[];
   alertStageOptions: AlertStageOptionsType[];
   actionButtons?: (alert: Alert) => ReactNode;
@@ -242,6 +244,7 @@ const ExpandableCell = ({
 };
 
 export default function AlertsTable({
+  loading=false,
   alerts,
   alertStageOptions,
   actionButtons,
@@ -660,7 +663,18 @@ export default function AlertsTable({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {sortedAlerts.length === 0 ? (
+              {loading ? (
+                <TableRow>
+                  <TableCell
+                    style={{ height: "350px", verticalAlign: "middle" }}
+                  
+                  colSpan={9} className="text-center text-muted-foreground">
+                    <Loader2 className="h-12 rounded-full w-12 mx-auto mb-3 opacity-50 animate-spin" />
+                   
+                    <p className="text-sm">Loading alerts...</p>
+                  </TableCell>
+                </TableRow>
+              ) : sortedAlerts.length === 0 ? (
                 <TableRow>
                   <TableCell
                     colSpan={9}
@@ -771,7 +785,7 @@ export default function AlertsTable({
                         <TableCell className="py-0.5 px-1.5 text-xs text-muted-foreground">
                           {alert.time}
                         </TableCell>
-                        <TableCell className="py-0.5 px-1.5 sticky right-0 z-40 bg-white dark:bg-gray-900">
+                        <TableCell className="py-0.5 px-1.5 sticky right-0 z-1 bg-white dark:bg-gray-900">
                           <div className="flex flex-col gap-1">
                             <Tooltip
                               message={

@@ -29,11 +29,16 @@ export default function ForgotPassword() {
     forgotPassword(
       { email },
       {
-        onSuccess: () => {
-          router.push({
-            pathname: "/auth/verify-code",
-            query: { email },
-          });
+        onSuccess: (response) => {
+          if (response && response.status_code === 200) {
+            localStorage.removeItem("reset_token");
+            router.push({
+              pathname: "/auth/verify-code",
+              query: { email },
+            });
+          } else {
+            setError(response.message);
+          }
         },
         onError: (error) => {
           setError(error.message);

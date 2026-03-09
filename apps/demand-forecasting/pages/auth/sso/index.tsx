@@ -1,7 +1,7 @@
 import * as React from "react";
 import { useSSOCallback } from "@/hooks/data-fetching/useAuth";
 import { toast } from "@/hooks/use-toast";
-import Cookies from "js-cookie";
+import { setAuthTokens } from "@workspace/shared-lib/auth";
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "next/router";
 import { useEffect } from "react";
@@ -33,11 +33,7 @@ export default function SSO() {
         },
         {
           onSuccess: (response) => {
-            Cookies.set("auth_token", response.data.token, {
-              expires: 7,
-              secure: true,
-              sameSite: "strict",
-            });
+            setAuthTokens(response.data.token, response.data.refresh_token);
 
             router.push(`/`).then(() =>
               toast({

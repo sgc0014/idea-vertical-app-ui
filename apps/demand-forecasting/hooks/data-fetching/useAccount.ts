@@ -50,7 +50,7 @@ export function useAccountDetails() {
     queryKey: ["account", "details"],
     queryFn: async () => {
       try {
-        return await get<AccountResponse>("/account/details");
+        return await get<AccountResponse>("users/me");
       } catch (error) {
         // For now, return mock data when API is not available
         console.warn("Account API not available, using mock data", error);

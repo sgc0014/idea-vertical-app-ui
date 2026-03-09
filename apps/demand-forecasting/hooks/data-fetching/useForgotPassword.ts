@@ -1,19 +1,19 @@
 import { useMutation } from "@tanstack/react-query";
 import { NoDataResponse } from "@/hooks/data-fetching/types";
 import { post } from "@/lib/http-client";
+import { MainResponse } from "@workspace/shared-lib/auth";
 
 interface ForgotPasswordData {
   email: string;
 }
-
 interface VerifyCodeData {
   email: string;
   code: string;
 }
-
 interface ResetPasswordData {
   username: string;
   new_password: string;
+  reset_token: string;
 }
 
 export const useForgotPassword = () => {
@@ -23,7 +23,11 @@ export const useForgotPassword = () => {
 };
 
 export const useVerifyCode = () => {
-  return useMutation<NoDataResponse, Error, VerifyCodeData>({
+  return useMutation<
+    MainResponse<{ reset_token: string }>,
+    Error,
+    VerifyCodeData
+  >({
     mutationFn: (data) => post("/auth/verify-reset-code", data),
   });
 };

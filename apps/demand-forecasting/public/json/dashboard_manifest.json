@@ -3,6 +3,37 @@
   "name": "Supply Chain Dashboard",
   "enableAutoRefresh": true,
   "refreshInterval": 300000,
+  "globalFilters": [
+    {
+      "label": "Demand Source",
+      "value": "3fe30236-caa1-4d62-8243-12a32a919fd3",
+      "data": [
+        {
+          "source": "cube",
+          "cubeQuery": {
+            "dimensions": [
+              "DEMAND_CUSTOMER_MAPPING.demand_source_id",
+              "DEMAND_CUSTOMER_MAPPING.demand_source_name",
+              "DEMAND_CUSTOMER_MAPPING.customer_name",
+              "DEMAND_CUSTOMER_MAPPING.id",
+              "DEMAND_CUSTOMER_MAPPING.updated_at"
+            ],
+            "measures": ["DEMAND_CUSTOMER_MAPPING.total_records"],
+            "filters": [],
+            "timeDimensions": [],
+            "order": {
+              "DEMAND_CUSTOMER_MAPPING.demand_source_id": "asc"
+            },
+            "limit": 100,
+            "dataElement": "DEMAND_CUSTOMER_MAPPING.demand_source_id",
+            "labelDimension": "DEMAND_CUSTOMER_MAPPING.demand_source_name",
+            "valueDimension": "DEMAND_CUSTOMER_MAPPING.demand_source_id"
+          },
+          "filterMember": "DEMAND_CUSTOMER_MAPPING.demand_source_id"
+        }
+      ]
+    }
+  ],
   "items": [
     {
       "id": "chart-current-wos-alert",

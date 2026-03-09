@@ -63,14 +63,19 @@ export default function ResetPassword() {
     const formData = new FormData(event.currentTarget);
     const new_password = formData.get("newPassword") as string;
     const username = router.query.email as string;
+    const reset_token = (localStorage.getItem("reset_token") as string) || "";
 
     resetPassword(
-      { username, new_password },
+      { username, new_password, reset_token },
       {
-        onSuccess: () => {
-          router.push({
-            pathname: "/auth/password-reset-successful",
-          });
+        onSuccess: (response) => {
+          if (response && response.status_code === 200) {
+            router.push({
+              pathname: "/auth/password-reset-successful",
+            });
+          } else {
+            setError(response.message);
+          }
         },
         onError: (error) => {
           setError(error.message);

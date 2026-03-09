@@ -6,6 +6,8 @@ import { useToast } from "@/hooks/use-toast";
 import { getInitials } from "@/lib/utils";
 import { decode_auth_token } from "@/utilities/decode_auth_token";
 import { SupportDialog } from "@workspace/ui/components/support-dialog";
+import { removeAuthTokens } from "@workspace/shared-lib/auth";
+import { useAuthToken } from "@/hooks/useAuthToken";
 import {
   AlertTriangle,
   BarChart3,
@@ -113,10 +115,13 @@ const UserDropdown: React.FC = () => {
     tenant: string;
   } | null>(null);
 
+  // Watch for token changes to re-decode user details
+  const authToken = useAuthToken();
+
   React.useEffect(() => {
     const user = decode_auth_token();
     setUserDetails(user);
-  }, []);
+  }, [authToken]); // Re-run when token changes
   const username = userDetails?.email || userDetails?.name || "Demo User";
 
   const supportRequestMutation = useSubmitSupportRequest();
@@ -218,9 +223,8 @@ const UserDropdown: React.FC = () => {
               useDashboardStore.getState().resetDashboardStore();
               queryClient.clear(); // Clear React Query cache
 
-              // Clear auth and redirect
-              document.cookie =
-                "auth_token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+              // Clear all auth tokens (access token and refresh token)
+              removeAuthTokens();
               localStorage.removeItem("selected_project_id");
               router.push(`/auth/login/?realm=${userDetails?.tenant}`);
             }}
