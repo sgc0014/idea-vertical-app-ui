@@ -1,9 +1,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { post, get } from "@/lib/http-client";
 import { MainResponse } from "./types";
-import { useState, useEffect } from "react";
-
-const WORKFLOW_BASE_URL = "https://dev-demand-planning.ideaboxai.com";
+import React, { useState, useEffect, useRef } from "react";
 
 interface WorkflowInvokeResponse {
   workflow_id: string;
@@ -47,43 +45,6 @@ interface CreateWorkflowResponse {
   };
 }
 
-// Helper function to make API calls with custom base URL
-async function httpClientWithCustomBaseURL<T>(
-  endpoint: string,
-  baseURL: string,
-  options: RequestInit = {}
-): Promise<T> {
-  const token = getAuthToken();
-  const url = new URL(endpoint, baseURL);
-
-  const headers: HeadersInit = {
-    "Content-Type": "application/json",
-    ...(token && { Authorization: `Bearer ${token}` }),
-    ...(options.headers as HeadersInit),
-  };
-
-  const response = await fetch(url.toString(), {
-    ...options,
-    headers,
-  });
-
-  if (!response.ok) {
-    const error = await response.json().catch(() => ({}));
-    throw new Error(error.message || `HTTP error! status: ${response.status}`);
-  }
-
-  return response.json();
-}
-
-function getAuthToken(): string | undefined {
-  if (typeof window === "undefined") return undefined;
-  const cookies = document.cookie.split(";");
-  const tokenCookie = cookies.find((cookie) =>
-    cookie.trim().startsWith("auth_token=")
-  );
-  return tokenCookie?.split("=")[1];
-}
-
 interface CreateWorkflowApiResponse {
   status: number;
   message: string;
@@ -94,14 +55,7 @@ export const useCreateWorkflow = () => {
   return useMutation<CreateWorkflowApiResponse, Error, CreateWorkflowPayload>({
     mutationFn: async (payload) => {
       // Using custom base URL for workflow/create endpoint
-      return await httpClientWithCustomBaseURL<CreateWorkflowApiResponse>(
-        "/workflow/create",
-        WORKFLOW_BASE_URL,
-        {
-          method: "POST",
-          body: JSON.stringify(payload),
-        }
-      );
+      return await post<CreateWorkflowApiResponse>("/workflow/create", payload);
     },
   });
 };
@@ -110,13 +64,22 @@ export const useInvokeWorkflow = () => {
   return useMutation<
     MainResponse<WorkflowInvokeResponse>,
     Error,
-    { workflowId: string }
+    { workflowId: string, invokingFromWorkbench?: boolean }
   >({
-    mutationFn: async ({ workflowId }) => {
+    mutationFn: async ({ workflowId, invokingFromWorkbench }) => {
+      const payload = {
+        workflow_id: workflowId,
+        workflow_data:{}
+      };
+      if (invokingFromWorkbench) {
+        payload.workflow_data =  {
+          components_run: ["ML Training Component", "ML Inference Component"],
+        };
+      }
       // Using HORIZON_BASE_URL (api-dev.ideaboxai.com) for workflow endpoints
       return await post<MainResponse<WorkflowInvokeResponse>>(
         `/workflow/invoke/${workflowId}`,
-        { workflow_id: workflowId },
+       payload,
         { useHorizonUrl: true }
       );
     },
@@ -199,62 +162,72 @@ export const useWorkflowStatusPolling = (
   });
 };
 
-// Combined hook for invoke and polling
-export const useInvokeWorkflowWithPolling = () => {
-  const [mlBuilderId, setMlBuilderId] = useState<string | null>(null);
-  const [shouldPoll, setShouldPoll] = useState(false);
+const TERMINAL_STATUSES = [
+  "COMPLETED",
+  "SUCCESS",
+  "completed",
+  "success",
+  "FAILED",
+  "ERROR",
+  "failed",
+  "error",
+];
+
+function isTerminalStatus(status: string | null | undefined): boolean {
+  return !!status && TERMINAL_STATUSES.includes(status);
+}
+
+export interface UseInvokeWorkflowWithPollingOptions {
+  onTerminal?: (builderId: string, status: PollingStatusResponse) => void;
+}
+
+// Combined hook for invoke and polling (supports multiple parallel invocations)
+export const useInvokeWorkflowWithPolling = (
+  options?: UseInvokeWorkflowWithPollingOptions
+) => {
+  const [invokingBuilderIds, setInvokingBuilderIds] = useState<string[]>([]);
+  const [pollingBuilderIds, setPollingBuilderIds] = useState<string[]>([]);
+  const [statusByBuilderId, setStatusByBuilderId] = useState<
+    Record<string, PollingStatusResponse>
+  >({});
 
   const createWorkflowMutation = useCreateWorkflow();
   const invokeMutation = useInvokeWorkflow();
-  const statusQuery = useWorkflowStatusPolling(mlBuilderId, shouldPoll);
+  const onTerminalRef = React.useRef(options?.onTerminal);
+  onTerminalRef.current = options?.onTerminal;
 
-  const invoke = async (builderId: string, sourceName: string) => {
-    // Reset any previous state
-    setShouldPoll(false);
-    setMlBuilderId(null);
-
+  const runInvokeForBuilder = async (
+    builderId: string,
+    sourceName: string,
+    invokingFromWorkbench?: boolean
+  ) => {
     try {
-      setMlBuilderId(builderId);
-
-      // Step 1: Check polling status first (reuse shared function)
       let statusResponse: MainResponse<PollingStatusResponse> | null = null;
       try {
         statusResponse = await fetchWorkflowStatus(builderId);
       } catch {
-        // If status check fails (404, etc.), treat as no workflow exists
         statusResponse = null;
       }
 
       let workflowId: string | null = null;
 
-      // Step 2: Check if status has workflow_id
-      // workflow_id is now at data.workflow_id (not data.result.workflow_id)
       if (statusResponse?.data?.workflow_id) {
-        // Workflow exists, use the workflow_id from status
         workflowId = statusResponse.data.workflow_id;
       } else {
-        // Step 3: Workflow doesn't exist, create it first
         const createResponse = await createWorkflowMutation.mutateAsync({
           title: sourceName || `Workflow for ${builderId}`,
           builder_id: builderId,
         });
 
-        // Check if workflow creation was successful
-        // The create response has structure: { status: 200, message: "...", data: { data: { id: ... } } }
         if (createResponse.status && createResponse.status !== 200) {
-          setShouldPoll(false);
-          setMlBuilderId(null);
           throw new Error(createResponse.message || "Workflow creation failed");
         }
 
-        // Check inner data structure
         if (
           createResponse.data?.code &&
           createResponse.data.code !== 0 &&
           createResponse.data.code !== 200
         ) {
-          setShouldPoll(false);
-          setMlBuilderId(null);
           throw new Error(
             createResponse.data.message || "Workflow creation failed"
           );
@@ -262,80 +235,115 @@ export const useInvokeWorkflowWithPolling = () => {
 
         workflowId = createResponse.data?.data?.id || null;
         if (!workflowId) {
-          setShouldPoll(false);
-          setMlBuilderId(null);
           throw new Error("Failed to get workflow_id from create response");
         }
       }
 
-      // Step 4: Invoke the workflow with the workflow_id
       const invokeResult = await invokeMutation.mutateAsync({
-        workflowId: workflowId,
+        workflowId,
+        invokingFromWorkbench,
       });
 
-      // Check if response indicates an error (non-zero code or error status)
       if (
         invokeResult.code &&
         invokeResult.code !== 0 &&
         invokeResult.code !== 200
       ) {
-        setShouldPoll(false);
-        setMlBuilderId(null);
-        throw new Error(invokeResult.message || "Workflow invocation failed");
+        throw new Error(
+          invokeResult.message || "Forecast failed. Please try again."
+        );
       }
 
-      // Step 5: Start polling after successful invocation
-      setShouldPoll(true);
+      setInvokingBuilderIds((prev) => prev.filter((id) => id !== builderId));
+      setPollingBuilderIds((prev) =>
+        prev.includes(builderId) ? prev : [...prev, builderId]
+      );
       return invokeResult;
     } catch (error) {
-      // Ensure polling is stopped and state is reset on error
-      setShouldPoll(false);
-      setMlBuilderId(null);
+      setInvokingBuilderIds((prev) => prev.filter((id) => id !== builderId));
       throw error;
     }
   };
 
-  // Stop polling when status indicates completion or error
-  useEffect(() => {
-    const executionStatus = statusQuery.data?.data?.workflow_execution_status;
+  const invoke = async (
+    builderId: string,
+    sourceName: string,
+    opts?: { invokingFromWorkbench?: boolean }
+  ) => {
+    setInvokingBuilderIds((prev) =>
+      prev.includes(builderId) ? prev : [...prev, builderId]
+    );
+    await runInvokeForBuilder(
+      builderId,
+      sourceName,
+      opts?.invokingFromWorkbench
+    );
+  };
 
-    if (executionStatus) {
-      if (
-        executionStatus === "COMPLETED" ||
-        executionStatus === "SUCCESS" ||
-        executionStatus === "FAILED" ||
-        executionStatus === "ERROR" ||
-        executionStatus === "completed" ||
-        executionStatus === "success" ||
-        executionStatus === "failed" ||
-        executionStatus === "error"
-      ) {
-        setShouldPoll(false);
+  // Poll all active builder IDs
+  const pollingKey = pollingBuilderIds.slice().sort().join(",");
+  useEffect(() => {
+    if (pollingBuilderIds.length === 0) return;
+
+    const interval = setInterval(async () => {
+      const ids = [...pollingBuilderIds];
+      for (const id of ids) {
+        try {
+          const res = await fetchWorkflowStatus(id);
+          const data = res?.data;
+          if (!data) continue;
+
+          setStatusByBuilderId((prev) => ({ ...prev, [id]: data }));
+
+          const status = data.workflow_execution_status;
+          if (isTerminalStatus(status)) {
+            setPollingBuilderIds((prev) => prev.filter((bid) => bid !== id));
+            onTerminalRef.current?.(id, data);
+          }
+        } catch {
+          setPollingBuilderIds((prev) => prev.filter((bid) => bid !== id));
+        }
       }
-    }
-  }, [statusQuery.data?.data?.workflow_execution_status]);
+    }, 2000);
 
-  // Stop polling if there's an error in the query
-  useEffect(() => {
-    if (statusQuery.error) {
-      setShouldPoll(false);
+    return () => clearInterval(interval);
+  }, [pollingKey]);
+
+  const isInvoking = (builderId: string) => invokingBuilderIds.includes(builderId);
+  const isPolling = (builderId: string) => pollingBuilderIds.includes(builderId);
+  const getStatus = (builderId: string) => statusByBuilderId[builderId];
+  const isAnyLoading =
+    invokingBuilderIds.length > 0 || pollingBuilderIds.length > 0;
+
+  const reset = (builderId?: string) => {
+    if (builderId) {
+      setInvokingBuilderIds((prev) => prev.filter((id) => id !== builderId));
+      setPollingBuilderIds((prev) => prev.filter((id) => id !== builderId));
+      setStatusByBuilderId((prev) => {
+        const next = { ...prev };
+        delete next[builderId];
+        return next;
+      });
+    } else {
+      setInvokingBuilderIds([]);
+      setPollingBuilderIds([]);
+      setStatusByBuilderId({});
     }
-  }, [statusQuery.error]);
+  };
 
   return {
     invoke,
-    isLoading:
-      createWorkflowMutation.isPending ||
-      invokeMutation.isPending ||
-      (shouldPoll && statusQuery.isFetching),
-    error:
-      createWorkflowMutation.error || invokeMutation.error || statusQuery.error,
-    status: statusQuery.data?.data,
-    isPolling: shouldPoll,
-    invokingBuilderId: mlBuilderId,
-    reset: () => {
-      setShouldPoll(false);
-      setMlBuilderId(null);
-    },
+    isLoading: isAnyLoading,
+    error: createWorkflowMutation.error || invokeMutation.error,
+    statusByBuilderId,
+    isInvoking,
+    isPolling,
+    getStatus,
+    invokingBuilderIds,
+    pollingBuilderIds,
+    reset,
+    // Legacy single-invocation shape for consumers that expect it
+    status: undefined as PollingStatusResponse | undefined,
+    invokingBuilderId: invokingBuilderIds[0] ?? pollingBuilderIds[0] ?? null,
   };
 };

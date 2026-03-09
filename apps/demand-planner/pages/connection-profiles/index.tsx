@@ -111,12 +111,12 @@ export default function ConnectionProfilesPage() {
 
       {/* Table Section */}
       {isLoading ? (
-        <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 shadow-sm p-12 text-center">
-          <div className="text-gray-500">Loading connection profiles...</div>
+        <div className="bg-white dark:bg-background rounded-xl border border-gray-200 dark:border-gray-800 shadow-sm p-12 text-center">
+          <div className="dark:text-white text-gray-500">Loading connection profiles...</div>
         </div>
       ) : error ? (
-        <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 shadow-sm p-12 text-center">
-          <div className="text-red-500">
+        <div className="bg-white dark:bg-background rounded-xl border border-gray-200 dark:border-gray-800 shadow-sm p-12 text-center">
+          <div className="dark:text-white text-red-500">
             Error loading connection profiles. Please try again.
           </div>
         </div>

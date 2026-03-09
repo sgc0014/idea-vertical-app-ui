@@ -1,11 +1,32 @@
+import {
+  createRefreshTokenApi,
+  retryWithRefresh,
+  getAuthToken as getAuthTokenFromLib,
+} from "@workspace/shared-lib/auth";
+
 // Dedicated Cube API HTTP client to handle cross-origin requests
 interface CubeRequestOptions extends RequestInit {
   params?: Record<string, string>;
 }
 
+const BASE_URL =
+  process.env.NEXT_PUBLIC_API_BASE_URL || "https://api.ideaboxai.com";
+const refreshTokenApi = createRefreshTokenApi(BASE_URL);
+
+function isUnauthorizedError(status: number, errorBody: { message?: string; error?: string }): boolean {
+  if (status === 401) return true;
+  const msg = (errorBody?.message ?? errorBody?.error ?? "").toString();
+  return (
+    msg.includes("Unauthorized") ||
+    msg.includes("No valid Bearer token") ||
+    msg.includes("Bearer token")
+  );
+}
+
 async function cubeHttpClient<T>(
   endpoint: string,
-  options: CubeRequestOptions = {}
+  options: CubeRequestOptions = {},
+  isRetryAfterRefresh = false
 ): Promise<T> {
   const { params, headers: customHeaders, ...rest } = options;
 
@@ -27,8 +48,8 @@ async function cubeHttpClient<T>(
     url = urlObj.toString();
   }
 
-  // Get the auth token from cookies
-  const token = getAuthToken();
+  // Prefer shared-lib token (stays in sync after refresh); fallback to cookie for SSR/cross-package
+  const token = getAuthTokenFromLib() ?? getAuthToken();
 
   // Merge custom headers with default headers for Cube API
   const headers = {
@@ -44,8 +65,22 @@ async function cubeHttpClient<T>(
   });
 
   if (!response.ok) {
-    const error = await response.json().catch(() => ({}));
-    throw new Error(error.message || `HTTP error! status: ${response.status}`);
+    const errorBody = await response.json().catch(() => ({})) as { message?: string; error?: string };
+    const message = errorBody?.message ?? errorBody?.error ?? `HTTP error! status: ${response.status}`;
+
+    // On unauthorized, attempt token refresh and retry once (only if we haven't already retried)
+    if (!isRetryAfterRefresh && isUnauthorizedError(response.status, errorBody)) {
+      try {
+        return await retryWithRefresh(
+          () => cubeHttpClient<T>(endpoint, options, true),
+          refreshTokenApi
+        );
+      } catch {
+        // Refresh failed or retry failed; throw original error
+      }
+    }
+
+    throw new Error(message);
   }
 
   return response.json();

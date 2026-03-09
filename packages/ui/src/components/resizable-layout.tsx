@@ -15,6 +15,8 @@ export interface ResizableLayoutProps {
   minPanelWidth?: number;
   maxPanelWidth?: number;
   defaultPanelWidth?: number;
+  /** When true, always uses the Sheet (drawer) layout instead of the fixed side panel */
+  forceSheet?: boolean;
   documentationData?: {
     data?: unknown;
     isLoading?: boolean;
@@ -34,10 +36,12 @@ export const ResizableLayout = ({
   minPanelWidth = MIN_PANEL_WIDTH,
   maxPanelWidth = MAX_PANEL_WIDTH,
   defaultPanelWidth = DEFAULT_PANEL_WIDTH,
+  forceSheet = false,
   documentationData,
 }: ResizableLayoutProps) => {
   const { isOpen, isEnabled, closePanel } = useDocumentationPanel();
-  const isMobile = useIsMobile({ customBreakpoint: 1024 });
+  const isMobileDetected = useIsMobile({ customBreakpoint: 1024 });
+  const isMobile = isMobileDetected || forceSheet;
   const [panelWidth, setPanelWidth] = useState(defaultPanelWidth);
   const [isResizing, setIsResizing] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);

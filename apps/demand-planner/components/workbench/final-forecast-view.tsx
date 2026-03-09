@@ -14,6 +14,7 @@ import { Upload } from "lucide-react";
 import {
   usePublishForecast,
   usePublishStatus,
+  useUnpublishForecast,
 } from "@/hooks/data-fetching/usePublishForecast";
 import {
   Dialog,
@@ -23,6 +24,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@workspace/ui/components/dialog";
+import { useRBAC } from "@/contexts/rbac-context";
+import { hasPermission } from "@/utils/rbac-utils";
 
 interface FinalForecastViewProps {
   isLoading: boolean;
@@ -35,6 +38,8 @@ interface FinalForecastViewProps {
   versions?: ForecastVersion[];
   selectedVersion?: number;
   onVersionChange?: (version: number) => void;
+  /** When false, demand source was modified but generate forecast was not triggered */
+  isExecuted?: boolean;
 }
 
 export default function FinalForecastView({
@@ -48,14 +53,71 @@ export default function FinalForecastView({
   versions,
   selectedVersion,
   onVersionChange,
+  isExecuted = true,
 }: FinalForecastViewProps) {
   const { toast } = useToast();
+  const { roles } = useRBAC();
+  const hasWorkbenchPublishPermission = hasPermission(
+    roles,
+    "workbench",
+    "publish",
+  );
+  const hasWorkbenchUnpublishPermission = hasPermission(
+    roles,
+    "workbench",
+    "unpublish",
+  );
+
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
+  const [showUnpublishDialog, setShowUnpublishDialog] = useState(false);
 
   const { data: publishStatusResponse } = usePublishStatus(mlBuilderId);
   const isPublished = publishStatusResponse?.data?.is_published ?? false;
 
   const publishMutation = usePublishForecast();
+  const unpublishMutation = useUnpublishForecast();
+
+  const handleUnpublishClick = () => {
+    if (!demandSource) {
+      toast({
+        title: "No Demand Source Selected",
+        description: "Please select a demand source to unpublish",
+        variant: "destructive",
+      });
+      return;
+    }
+    setShowUnpublishDialog(true);
+  };
+
+  const handleConfirmUnpublish = async () => {
+    if (!demandSource) return;
+
+    try {
+      const response = await unpublishMutation.mutateAsync({
+        demandSourceId: demandSource,
+      });
+      setShowUnpublishDialog(false);
+      if (response.status === 200) {
+        toast({
+          title: "Unpublished Successfully",
+          description: "Forecast data has been unpublished successfully",
+        });
+      } else {
+        toast({
+          title: "Unpublish Failed",
+          description: "Failed to unpublish forecast data",
+          variant: "destructive",
+        });
+      }
+    } catch (error: any) {
+      console.error("Error unpublishing forecast data:", error);
+      toast({
+        title: "Unpublish Failed",
+        description: error?.message || "Failed to unpublish forecast data",
+        variant: "destructive",
+      });
+    }
+  };
 
   const handlePublishClick = () => {
     if (!mlBuilderId) {
@@ -174,25 +236,40 @@ export default function FinalForecastView({
   return (
     <>
       <div className="space-y-4">
-        <div className="flex items-center justify-end gap-4 flex-wrap">
-         
-          <Button
-            onClick={handlePublishClick}
-            disabled={
-              !mlBuilderId ||
-              isPublished ||
-              publishMutation.isPending ||
-              data.length == 0
-            }
-            title={isPublished ? "Forecast is already published" : ""}
+        {isExecuted === false && (
+          <div
+            className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200"
+            role="alert"
           >
-            <Upload className="h-4 w-4 mr-2" />
-            {isPublished
-              ? "Publish"
-              : publishMutation.isPending
-                ? "Publishing..."
-                : "Publish"}
-          </Button>
+            Demand Source is modified but generate forecast was not triggered on
+            latest modified demand source.
+          </div>
+        )}
+        <div className="flex items-center justify-end gap-4 flex-wrap">
+          {hasWorkbenchUnpublishPermission && isPublished && (
+            <Button
+              variant="destructive"
+              onClick={handleUnpublishClick}
+              disabled={unpublishMutation.isPending}
+            >
+              {unpublishMutation.isPending ? "Unpublishing..." : "Unpublish"}
+            </Button>
+          )}
+          {hasWorkbenchPublishPermission && !isPublished && (
+            <Button
+              onClick={handlePublishClick}
+              disabled={
+                !mlBuilderId ||
+                isPublished ||
+                publishMutation.isPending ||
+                data.length == 0
+              }
+              title={isPublished ? "Forecast is already published" : ""}
+            >
+              <Upload className="h-4 w-4 mr-2" />
+              {publishMutation.isPending ? "Publishing..." : "Publish"}
+            </Button>
+          )}
         </div>
         <ForecastingTable
           weeks={weeks}
@@ -202,33 +279,60 @@ export default function FinalForecastView({
           isPublished={isPublished}
           renderMiddleContent={() => (
             <div className="flex items-center gap-4 min-w-0">
-            {onDemandSourceChange && (
-              <DemandSourceSelector
-                selectedSourceId={demandSource}
-                onSourceChange={onDemandSourceChange}
-                className="space-y-1 flex items-center"
+              {onDemandSourceChange && (
+                <DemandSourceSelector
+                  selectedSourceId={demandSource}
+                  onSourceChange={onDemandSourceChange}
+                  className="space-y-1 flex items-center"
+                  infoTag="demand-source"
+                />
+              )}
+              <VersionSelector
+                versions={versions}
+                selectedVersion={selectedVersion}
+                onVersionChange={onVersionChange}
+                label="Version"
+                className="flex-row items-center"
+                selectWidth="w-20"
+                infoTag="forecast-version"
               />
-            )}
-            <VersionSelector
-              versions={versions}
-              selectedVersion={selectedVersion}
-              onVersionChange={onVersionChange}
-              label="Version"
-              className="flex-row items-center"
-              selectWidth="w-20"
-            />
-          </div>
+            </div>
           )}
         />
       </div>
+
+      <Dialog open={showUnpublishDialog} onOpenChange={setShowUnpublishDialog}>
+        <DialogContent size="sm">
+          <DialogHeader>
+            <DialogTitle>Confirm Unpublish</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to unpublish this forecast?
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setShowUnpublishDialog(false)}
+              disabled={unpublishMutation.isPending}
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleConfirmUnpublish}
+              disabled={unpublishMutation.isPending}
+            >
+              {unpublishMutation.isPending ? "Unpublishing..." : "Unpublish"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
         <DialogContent size="sm">
           <DialogHeader>
             <DialogTitle>Confirm Publish</DialogTitle>
             <DialogDescription>
-              Are you sure you want to publish this forecast? This action cannot
-              be undone.
+              Are you sure you want to publish this forecast?
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

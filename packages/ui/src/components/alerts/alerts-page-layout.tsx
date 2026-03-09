@@ -97,7 +97,7 @@ export function AlertsPageLayout({
   };
 
   return (
-    <div className={cn("space-y-6 pb-8 w-full", className)}>
+    <div className={cn("space-y-2 pb-8 w-full", className)}>
       {/* Mobile Settings Dialog */}
       <div className="space-y-4  sm:flex md:hidden">
         <div

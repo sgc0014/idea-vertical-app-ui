@@ -10,7 +10,8 @@ export type FieldType =
   | "toggle"
   | "multi_select"
   | "forecasting_models_selector"
-  | "model_configuration";
+  | "model_configuration"
+  | "table_config";
 
 // Field definition
 export interface Field {
@@ -20,7 +21,11 @@ export interface Field {
   description?: string;
   tool_tip?: string;
   placeholder?: string;
-  default?: string | boolean | string[];
+  default?:
+    | string
+    | boolean
+    | string[]
+    | Record<string, Record<string, string>>;
   required?: boolean;
   min?: number;
   max?: number;
@@ -45,6 +50,16 @@ export interface Field {
       operator: string;
     }>;
   };
+  adjustment_config?: {
+    key_prefix?: string;
+    add_button_label?: string;
+    remove_button_label?: string;
+    min_count?: number;
+    section_label: string;
+    default_new_label: string;
+  };
+  /** Whether changing this field requires re-execution. Defaults to true if omitted. */
+  re_execution?: boolean;
 }
 
 // Section definition

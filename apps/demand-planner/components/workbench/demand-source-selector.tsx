@@ -1,6 +1,9 @@
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { useDemandSources } from "@/hooks/data-fetching/useDemandSources";
+import {
+  useDemandSourcesInfinite,
+  useGetDemandSource,
+} from "@/hooks/data-fetching/useDemandSources";
 import { Database, ChevronDown, Check } from "lucide-react";
 import { useMemo, useState } from "react";
 import {
@@ -16,6 +19,8 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
+import Loader from "@workspace/ui/components/loader";
+import { InfoIcon } from "@workspace/ui/components/dashboard/info-icon";
 
 interface DemandSourceSelectorProps {
   selectedSourceId: string;
@@ -23,6 +28,7 @@ interface DemandSourceSelectorProps {
   label?: string;
   className?: string;
   disabled?: boolean;
+  infoTag?: string;
 }
 
 export default function DemandSourceSelector({
@@ -31,28 +37,50 @@ export default function DemandSourceSelector({
   label = "Demand Source",
   className,
   disabled = false,
+  infoTag,
 }: DemandSourceSelectorProps) {
   const [open, setOpen] = useState(false);
-  const { data: demandSourcesResponse, isLoading: isLoadingDemandSources } =
-    useDemandSources();
 
-  // Extract demand sources from response - handle both array and single object
+  const {
+    data,
+    isLoading: isLoadingDemandSources,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useDemandSourcesInfinite({
+    enabled: open,
+    pageSize: 10,
+  });
+
   const demandSources = useMemo(() => {
-    if (!demandSourcesResponse?.data) return [];
-    const data = demandSourcesResponse.data;
-    return Array.isArray(data) ? data : [data];
-  }, [demandSourcesResponse]);
+    if (!data?.pages) return [];
+    return data.pages.flatMap((p) => p.data.builders ?? []);
+  }, [data?.pages]);
 
-  // Get selected source name
-  const selectedSource = demandSources.find(
+  const selectedSourceFromList = demandSources.find(
     (source) => source.id === selectedSourceId,
   );
+  const { data: selectedSourceResponse } = useGetDemandSource(
+    selectedSourceId && !selectedSourceFromList ? selectedSourceId : null,
+  );
+  const selectedSource =
+    selectedSourceFromList ?? selectedSourceResponse?.data ?? null;
+
+  const handleListScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    const el = e.currentTarget;
+    const nearBottom =
+      el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+    if (nearBottom && hasNextPage && !isFetchingNextPage) {
+      fetchNextPage();
+    }
+  };
 
   return (
     <div className={cn("space-y-2", className)}>
       <div className="flex whitespace-nowrap items-center mr-2 gap-2 text-sm font-medium text-gray-700 dark:text-gray-300">
         <Database className="h-4 w-4 text-gray-500 dark:text-gray-400" />
         {label}:
+        <InfoIcon infoTag={infoTag} size={12} />
       </div>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
@@ -67,7 +95,7 @@ export default function DemandSourceSelector({
               {isLoadingDemandSources
                 ? "Loading..."
                 : selectedSource
-                  ? selectedSource.name
+                  ? selectedSource.display_name
                   : demandSources.length === 0
                     ? "No sources"
                     : "Select source..."}
@@ -78,11 +106,16 @@ export default function DemandSourceSelector({
         <PopoverContent className="w-[200px] p-0" align="end">
           <Command>
             <CommandInput placeholder="Search sources..." />
-            <CommandList>
-              <CommandEmpty>
-                {demandSources.length === 0
-                  ? "No demand sources available"
-                  : "No sources found."}
+            <CommandList
+              className="max-h-[300px] overflow-y-auto"
+              onScroll={handleListScroll}
+            >
+              <CommandEmpty className="flex items-center justify-center gap-2 py-2 text-sm text-gray-500">
+                {isLoadingDemandSources
+                  ? <Loader size={14} />
+                  : demandSources.length === 0
+                    ? "No demand sources available"
+                    : "No sources found."}
               </CommandEmpty>
               <CommandGroup>
                 {demandSources
@@ -90,7 +123,7 @@ export default function DemandSourceSelector({
                   .map((source) => (
                     <CommandItem
                       key={source.id}
-                      value={source.name}
+                      value={source.display_name}
                       onSelect={() => {
                         onSourceChange(source.id);
                         setOpen(false);
@@ -104,10 +137,15 @@ export default function DemandSourceSelector({
                             : "opacity-0",
                         )}
                       />
-                      {source.name}
+                      {source.display_name}
                     </CommandItem>
                   ))}
               </CommandGroup>
+              {isFetchingNextPage && (
+                <div className="flex items-center justify-center gap-2 py-2 text-sm text-gray-500">
+                  <Loader size={14} />
+                </div>
+              )}
             </CommandList>
           </Command>
         </PopoverContent>

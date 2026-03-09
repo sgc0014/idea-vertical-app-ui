@@ -23,7 +23,7 @@ export default function ConnectionProfilesTable({
 }: ConnectionProfilesTableProps) {
   if (profiles.length === 0) {
     return (
-      <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 shadow-sm p-12 text-center">
+      <div className="bg-white dark:bg-background rounded-xl border border-gray-200 dark:border-gray-800 shadow-sm p-12 text-center">
         <div className="max-w-md mx-auto space-y-3">
           <div className="w-16 h-16 mx-auto rounded-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center">
             <svg
@@ -53,10 +53,10 @@ export default function ConnectionProfilesTable({
   }
 
   return (
-    <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 shadow-sm overflow-hidden">
+    <div className="bg-white dark:bg-background rounded-xl border border-gray-200 dark:border-gray-800 shadow-sm overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full">
-          <thead className="bg-gray-50 dark:bg-gray-800/50 border-b border-gray-200 dark:border-gray-700">
+          <thead className="bg-gray-50 dark:bg-background border-b border-gray-200 dark:border-gray-700">
             <tr>
               <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wider">
                 Profile Name
@@ -75,14 +75,14 @@ export default function ConnectionProfilesTable({
               </th>
             </tr>
           </thead>
-          <tbody className="bg-white dark:bg-gray-900 divide-y divide-gray-200 dark:divide-gray-800">
+          <tbody className="bg-white dark:bg-background divide-y divide-gray-200 dark:divide-gray-800">
             {profiles.map((profile) => (
               <tr
                 key={profile.id}
                 className="hover:bg-gray-50/50 dark:hover:bg-gray-800/30 transition-colors duration-150 group"
               >
                 <td className="px-6 py-4 whitespace-nowrap">
-                  <div className="text-sm font-medium text-gray-900 dark:text-gray-100">
+                  <div className="text-sm font-medium dark:text-white text-gray-900 dark:text-gray-100">
                     {profile.name}
                   </div>
                 </td>

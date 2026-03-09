@@ -4,6 +4,7 @@ import queryClient from "@/lib/query-client";
 import { MainResponse } from "./types";
 
 export interface  ForecastDataItem {
+  historical_forecast?: number;
   source_forecast?: number;
   customer_item_number: number;
   item_name: string;
@@ -19,7 +20,18 @@ export interface  ForecastDataItem {
   is_frozen: boolean;
   notes: string;
   batch_group_identifier: string;
-  forcasted_week_number: number;
+  forcasted_week_number: number;  
+  Seasonality: number;
+  Replenishment: number;
+  avg_13_week_sales: number;
+  avg_52_week_fcst: number;
+  store_count: number;
+  avg_u_s_wk: number;
+  adj_u_s_wk: number;
+  holiday_weights: number;
+  number_of_holidays: number;
+  promotion_weights: number;
+
 }
 
 interface UseForecastDataParams {

@@ -475,14 +475,13 @@ export default function InlineComparison({
     }
 
     const modelColors = [
-      "#10b981", // green
-      "#3b82f6", // blue
       "#f59e0b", // amber
       "#ef4444", // red
       "#8b5cf6", // purple
       "#06b6d4", // cyan
       "#ec4899", // pink
-      "#14b8a6", // teal
+      "#14b8a6", // teal,
+      "#3541ED", // blue,
     ];
 
     const series: any[] = [];

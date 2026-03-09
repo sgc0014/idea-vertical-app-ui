@@ -1,6 +1,7 @@
 import React, { useState, useCallback } from "react";
 import { SidePanel } from "@workspace/ui/components/side-panel";
 import { executeCubeQuery } from "@workspace/ui/lib/api/cubeApi";
+import { useDashboardStore } from "@workspace/ui/context/dashboard-context";
 
 interface ForecastingSidePanelProps {
   isOpen: boolean;
@@ -276,6 +277,9 @@ export const useForecastingSidePanel = (panelDataQuery?: any) => {
   const [panelData, setPanelData] = useState<any>(null);
   const [loadingPanelData, setLoadingPanelData] = useState(false);
 
+  const { globalFilterValues, globalFilterConfigs, globalFilterOptions } =
+    useDashboardStore();
+
   const handleRowClick = useCallback(
     async (row: any, index: number) => {
       console.log("Forecasting side panel handleRowClick called:", {
@@ -313,7 +317,66 @@ export const useForecastingSidePanel = (panelDataQuery?: any) => {
             row.mainData.vendorId ||
             row.mainData.supplier_id;
 
-          // Create a modified query with row-specific filter
+          // Derive cube name from the first dimension of the panel query
+          const firstDimension = panelDataQuery.cubeQuery.dimensions?.[0] as
+            | string
+            | undefined;
+          const cubeName = firstDimension
+            ? firstDimension.split(".")[0]
+            : "CURRENT_WEEKWISE_CAL_W0_FILTER";
+
+          // Build global filter additions for the panel query
+          const globalFilters: Array<{
+            member: string;
+            operator: string;
+            values: string[];
+          }> = [];
+          Object.entries(globalFilterValues).forEach(
+            ([filterLabel, filterValue]) => {
+              const availableOptions = globalFilterOptions[filterLabel] || [];
+              let filterValuesToApply: string[] = [];
+              if (
+                !filterValue ||
+                String(filterValue).trim() === "" ||
+                String(filterValue).toLowerCase() === "all"
+              ) {
+                if (availableOptions.length > 0) {
+                  filterValuesToApply = availableOptions.map(
+                    (opt: { value: string }) => opt.value
+                  );
+                } else {
+                  return;
+                }
+              } else {
+                filterValuesToApply = [String(filterValue)];
+              }
+              const filterConfig = globalFilterConfigs.find(
+                (f: any) => f.label === filterLabel
+              );
+              if (!filterConfig) return;
+              const dataItem = filterConfig.data?.[0] as any;
+              const cubeDim = dataItem?.cubeQuery?.dimensions?.[0] as
+                | string
+                | undefined;
+              const filterMember = dataItem?.filterMember as string | undefined;
+              let dim: string | null = null;
+              if (cubeDim) {
+                const fieldName = cubeDim.split(".")[1];
+                dim = `${cubeName}.${fieldName}`;
+              } else {
+                dim = filterMember ?? null;
+              }
+              if (dim) {
+                globalFilters.push({
+                  member: dim,
+                  operator: "equals",
+                  values: filterValuesToApply,
+                });
+              }
+            }
+          );
+
+          // Create a modified query with row-specific filter and global filters
           const filteredQuery = {
             ...panelDataQuery.cubeQuery,
             filters: [
@@ -323,6 +386,7 @@ export const useForecastingSidePanel = (panelDataQuery?: any) => {
                 operator: "equals",
                 values: [String(itemNumber)],
               },
+              ...globalFilters,
             ],
           };
 
@@ -425,7 +489,7 @@ export const useForecastingSidePanel = (panelDataQuery?: any) => {
         setLoadingPanelData(false);
       }
     },
-    [panelDataQuery]
+    [panelDataQuery, globalFilterValues, globalFilterConfigs, globalFilterOptions]
   );
 
   const onClose = useCallback(() => {

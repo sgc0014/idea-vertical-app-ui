@@ -15,6 +15,8 @@ import {
   ChevronDown,
   ChevronRight,
   Edit,
+  PanelLeft,
+  PanelLeftClose,
 } from "lucide-react";
 import { executeCubeQuery } from "@workspace/ui/lib/api/cubeApi";
 import { InfoIcon } from "@workspace/ui/components/dashboard/info-icon";
@@ -485,6 +487,8 @@ export interface ForecastingTableConfig {
   weekOffset?: number;
   // Filter past weeks - if true, only show 2 weeks before target week
   filterPastWeeks?: boolean;
+  /** When true, the main (sticky left) columns section can be collapsed/expanded via a sidebar-style toggle. Default true. */
+  mainColumnsCollapsible?: boolean;
   // Main columns (sticky left side)
   mainColumns: ForecastingTableColumn[];
   // Week columns (horizontally scrollable right side)
@@ -1307,6 +1311,8 @@ export const ForecastingTable = ({
   const fetchingPagesRef = React.useRef<Set<string>>(new Set());
   // State to trigger re-render when fetching starts/stops
   const [fetchingState, setFetchingState] = useState<number>(0);
+  // Main columns section collapsed (sidebar-style) - when true, only toggle strip is visible
+  const [mainColumnsCollapsed, setMainColumnsCollapsed] = useState<boolean>(false);
 
   // Helper function to generate a unique key for each row
   // Must be defined before handleRowExpand and handleRowCollapse
@@ -1993,6 +1999,35 @@ export const ForecastingTable = ({
     }
   }, [dataUpdateTrigger]);
 
+  // Generate a stable fingerprint for the current data set so we detect when
+  // config.data changes (e.g. after global filters are applied) and re-fetch
+  // expanded data for the new rows instead of reusing stale page guards.
+  const dataFingerprint = useMemo(() => {
+    if (!paginatedData || paginatedData.length === 0) return "";
+    return paginatedData
+      .map(
+        (row) =>
+          row.rowId ||
+          row.mainData?.customer_item_number ||
+          row.mainData?.vendor_id ||
+          "",
+      )
+      .join("|");
+  }, [paginatedData]);
+
+  // Clear page-tracking refs when the underlying data identity changes
+  const prevDataFingerprintRef = React.useRef(dataFingerprint);
+  useEffect(() => {
+    if (
+      prevDataFingerprintRef.current !== dataFingerprint &&
+      dataFingerprint !== ""
+    ) {
+      prevDataFingerprintRef.current = dataFingerprint;
+      loadedPagesRef.current.clear();
+      fetchingPagesRef.current.clear();
+    }
+  }, [dataFingerprint]);
+
   // Pre-fetch expanded data for visible rows when pagination changes
   useEffect(() => {
     if (
@@ -2003,8 +2038,8 @@ export const ForecastingTable = ({
       return;
     }
 
-    // Create a unique key for this page state
-    const pageKey = `${currentPage}-${pageSize}-${dataUpdateTrigger}`;
+    // Create a unique key for this page state (includes data identity)
+    const pageKey = `${currentPage}-${pageSize}-${dataUpdateTrigger}-${dataFingerprint}`;
 
     // Check if this page is currently being fetched
     if (fetchingPagesRef.current.has(pageKey)) {
@@ -2085,6 +2120,7 @@ export const ForecastingTable = ({
     currentPage,
     pageSize,
     dataUpdateTrigger,
+    dataFingerprint,
     getRowCacheKey,
     config.pagination?.enabled,
   ]);
@@ -2224,18 +2260,37 @@ export const ForecastingTable = ({
 
   // Get all columns for export/copy - only main columns (week columns removed)
   const allColumns = config.mainColumns;
-  console.log("config==>", config);
+  const mainColumnsCollapsibleEnabled = config.mainColumnsCollapsible;
+  const MAIN_COLUMNS_TOGGLE_WIDTH = 40;
+  const mainColumnsTotalWidth = useMemo(
+    () =>
+      config.mainColumns.reduce(
+        (acc, col) =>
+          acc + parseInt(col.width?.replace("px", "") || "150", 10),
+        0,
+      ),
+    [config.mainColumns],
+  );
+  // Width of the sku column (stays visible when collapsed)
+  const skuColumnWidth = useMemo(() => {
+    const skuCol = config.mainColumns.find((col) => col.key === "sku");
+    return skuCol ? parseInt(skuCol.width?.replace("px", "") || "0", 10) : 0;
+  }, [config.mainColumns]);
+  const mainColumnsToggleLeft = mainColumnsCollapsed ? skuColumnWidth : mainColumnsTotalWidth;
+  const toggleColumnCount = mainColumnsCollapsibleEnabled ? 1 : 0;
+
   return (
     <div
       className={cn(
-        "rounded-lg border border-border shadow-sm h-full flex flex-col",
+        "rounded-lg border border-border shadow-sm h-full flex flex-col p-1 bg-background-second",
         className,
       )}
       style={style}
     >
+      <div className="flex items-center justify-between ">
       {/* Header */}
       {(config.title || config.subtitle) && (
-        <div className="px-4 py-3 rounded-lg border-b border-border bg-background-second">
+        <div className="px-4 py-3   ">
           <div className="flex items-center gap-2">
             {config.titleIcon ? (
               (() => {
@@ -2284,11 +2339,7 @@ export const ForecastingTable = ({
               </h3>
             )}
           </div>
-          {config.subtitle && (
-            <div className="flex items-center gap-2 mt-2 text-sm text-muted-foreground">
-              <span dangerouslySetInnerHTML={{ __html: config.subtitle }} />
-            </div>
-          )}
+        
         </div>
       )}
 
@@ -2313,7 +2364,12 @@ export const ForecastingTable = ({
           )}
         </div>
       )}
-
+      </div>
+      {config.subtitle && (
+            <div className="flex items-center gap-2 mt-2 text-sm text-muted-foreground">
+              <div className="w-full px-4 pb-3" dangerouslySetInnerHTML={{ __html: config.subtitle }} />
+            </div>
+          )}
       {/* Table Container - Single table with sticky columns */}
       <div
         ref={scrollContainerRef}
@@ -2329,27 +2385,45 @@ export const ForecastingTable = ({
                 <th
                   key={column.key}
                   className={cn(
-                    "px-3 pt-3 pb-2 bg-gray-200 align-top font-medium text-muted-foreground sticky z-20",
+                    "px-3 pt-3 pb-2 bg-gray-200 align-top font-medium text-muted-foreground sticky z-20 transition-[width,min-width,max-width] duration-200",
                     column.align === "center" && "text-center",
                     column.align === "right" && "text-right",
                     column.align === "left" && "text-left",
                     !column.align && "text-left",
                     index === 0 && "rounded-tl-md",
+                    mainColumnsCollapsibleEnabled &&
+                      mainColumnsCollapsed &&
+                      column.key !== "sku" &&
+                      "overflow-hidden border-0 p-0",
                   )}
                   style={{
                     color: config.tableStyle?.headerStyle?.textColor,
                     fontSize: config.tableStyle?.headerStyle?.fontSize,
                     fontWeight: config.tableStyle?.headerStyle?.fontWeight,
                     textAlign: column.align || "left",
-                    width: column.width || "auto",
-                    minWidth: column.width || "150px",
-                    left: config.mainColumns
-                      .slice(0, index)
-                      .reduce(
-                        (acc, col) =>
-                          acc + parseInt(col.width?.replace("px", "") || "150"),
-                        0,
-                      ),
+                    width:
+                      mainColumnsCollapsibleEnabled && mainColumnsCollapsed && column.key !== "sku"
+                        ? 0
+                        : column.width || "auto",
+                    minWidth:
+                      mainColumnsCollapsibleEnabled && mainColumnsCollapsed && column.key !== "sku"
+                        ? 0
+                        : column.width || "150px",
+                    maxWidth:
+                      mainColumnsCollapsibleEnabled && mainColumnsCollapsed && column.key !== "sku"
+                        ? 0
+                        : undefined,
+                    left:
+                      mainColumnsCollapsibleEnabled && mainColumnsCollapsed
+                        ? column.key === "sku" ? 0 : undefined
+                        : config.mainColumns
+                            .slice(0, index)
+                            .reduce(
+                              (acc, col) =>
+                                acc +
+                                parseInt(col.width?.replace("px", "") || "150"),
+                              0,
+                            ),
                   }}
                 >
                   {column.sortable ? (
@@ -2373,6 +2447,32 @@ export const ForecastingTable = ({
                   )}
                 </th>
               ))}
+              {mainColumnsCollapsibleEnabled && (
+                <>
+                  {/* Toggle column - collapse/expand main columns sidebar */}
+                  <th
+                    className="sticky z-20 bg-gray-200 border-l border-gray-300 align-middle"
+                    style={{
+                      left: mainColumnsToggleLeft,
+                      width: MAIN_COLUMNS_TOGGLE_WIDTH,
+                      minWidth: MAIN_COLUMNS_TOGGLE_WIDTH,
+                    }}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setMainColumnsCollapsed((c) => !c)}
+                      className="flex items-center justify-center w-full h-12 text-muted-foreground hover:text-foreground hover:bg-gray-300 rounded transition-colors"
+                      title={mainColumnsCollapsed ? "Expand main columns" : "Collapse main columns"}
+                    >
+                      {mainColumnsCollapsed ? (
+                        <PanelLeft className="w-5 h-5" />
+                      ) : (
+                        <PanelLeftClose className="w-5 h-5" />
+                      )}
+                    </button>
+                  </th>
+                </>
+              )}
               {/* Week headers */}
               {allWeekNumbers.map((weekNum) => (
                 <th
@@ -2398,7 +2498,11 @@ export const ForecastingTable = ({
             {config.loading ? (
               <tr>
                 <td
-                  colSpan={config.mainColumns.length + allWeekNumbers.length}
+                  colSpan={
+                    config.mainColumns.length +
+                    toggleColumnCount +
+                    allWeekNumbers.length
+                  }
                   className="h-32 text-center"
                 >
                   <div className="flex items-center justify-center">
@@ -2410,7 +2514,11 @@ export const ForecastingTable = ({
             ) : config.error ? (
               <tr>
                 <td
-                  colSpan={config.mainColumns.length + allWeekNumbers.length}
+                  colSpan={
+                    config.mainColumns.length +
+                    toggleColumnCount +
+                    allWeekNumbers.length
+                  }
                   className="h-32 text-center text-destructive"
                 >
                   {config.error}
@@ -2419,7 +2527,11 @@ export const ForecastingTable = ({
             ) : filteredAndSortedData.length === 0 ? (
               <tr>
                 <td
-                  colSpan={config.mainColumns.length + allWeekNumbers.length}
+                  colSpan={
+                    config.mainColumns.length +
+                    toggleColumnCount +
+                    allWeekNumbers.length
+                  }
                   className="h-32 text-center text-muted-foreground"
                 >
                   {config.emptyMessage || "No data available"}
@@ -2433,7 +2545,7 @@ export const ForecastingTable = ({
                   {/* Main row - Item header with expand button */}
                   <tr
                     className={cn(
-                      "bg-background transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted h-12 border-b-2 border-gray-300",
+                      "bg-background transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted h-12 border-b-[1px] border-gray-300",
                       config.onRowClick && "cursor-pointer",
                     )}
                     onClick={() => handleRowClick(row, index)}
@@ -2442,23 +2554,42 @@ export const ForecastingTable = ({
                       <td
                         key={column.key}
                         className={cn(
-                          "p-3 align-middle bg-background [&:has([role=checkbox])]:pr-0 max-w-0 h-12 sticky z-10",
+                          "p-3 align-middle bg-background [&:has([role=checkbox])]:pr-0 max-w-0 h-12 sticky z-10 transition-[width,min-width,max-width] duration-200",
                           column.align === "center" && "text-center",
                           column.align === "right" && "text-right",
                           column.align === "left" && "text-left",
+                          mainColumnsCollapsibleEnabled &&
+                            mainColumnsCollapsed &&
+                            column.key !== "sku" &&
+                            "overflow-hidden border-0 p-0",
                         )}
                         style={{
                           textAlign: column.align || "left",
-                          width: column.width || "auto",
-                          minWidth: column.width || "150px",
-                          left: config.mainColumns
-                            .slice(0, colIndex)
-                            .reduce(
-                              (acc, col) =>
-                                acc +
-                                parseInt(col.width?.replace("px", "") || "150"),
-                              0,
-                            ),
+                          width:
+                            mainColumnsCollapsibleEnabled && mainColumnsCollapsed && column.key !== "sku"
+                              ? 0
+                              : column.width || "auto",
+                          minWidth:
+                            mainColumnsCollapsibleEnabled && mainColumnsCollapsed && column.key !== "sku"
+                              ? 0
+                              : column.width || "150px",
+                          maxWidth:
+                            mainColumnsCollapsibleEnabled && mainColumnsCollapsed && column.key !== "sku"
+                              ? 0
+                              : undefined,
+                          left:
+                            mainColumnsCollapsibleEnabled && mainColumnsCollapsed
+                              ? column.key === "sku" ? 0 : undefined
+                              : config.mainColumns
+                                  .slice(0, colIndex)
+                                  .reduce(
+                                    (acc, col) =>
+                                      acc +
+                                      parseInt(
+                                        col.width?.replace("px", "") || "150",
+                                      ),
+                                    0,
+                                  ),
                         }}
                       >
                         <div className="flex items-center gap-2">
@@ -2522,14 +2653,25 @@ export const ForecastingTable = ({
                         </div>
                       </td>
                     ))}
+                    {mainColumnsCollapsibleEnabled && (
+                      <td
+                        className="sticky z-10 bg-background border-l border-gray-200 align-middle p-0 w-0"
+                        style={{
+                          left: mainColumnsToggleLeft,
+                          width: MAIN_COLUMNS_TOGGLE_WIDTH,
+                          minWidth: MAIN_COLUMNS_TOGGLE_WIDTH,
+                        }}
+                      />
+                    )}
                     {/* Week columns - show status badges or measure values */}
                     {allWeekNumbers.map((weekNum) => {
                       // Check if page is currently being fetched or not loaded yet
-                      const pageKey = `${currentPage}-${pageSize}-${dataUpdateTrigger}`;
+                      const pageKey = `${currentPage}-${pageSize}-${dataUpdateTrigger}-${dataFingerprint}`;
                       const isPageFetching =
                         fetchingPagesRef.current.has(pageKey);
                       const pageNotLoaded =
-                        !loadedPagesRef.current.has(pageKey);
+                        !loadedPagesRef.current.has(pageKey) &&
+                        !isPageFetching;
 
                       // Show skeleton if:
                       // 1. Row is explicitly loading (supplier change or row expansion)
@@ -2611,10 +2753,22 @@ export const ForecastingTable = ({
                         <td
                           key={`week-${weekNum}`}
                           className={cn(
-                            "p-2 align-middle bg-background border-l border-gray-200 text-center",
+                            "p-2 align-middle border-l border-gray-300  text-center",
                             isClickable &&
-                              "cursor-pointer hover:bg-muted/50 transition-colors",
+                              "cursor-pointer hover:opacity-80 transition-opacity",
                           )}
+                          style={{
+                            backgroundColor:
+                              statusValue === "RED"
+                                ? "#F5BEBE"
+                                : statusValue === "ORANGE"
+                                  ? "#FFCFB3"
+                                  : statusValue === "BELOW CUSTOMER RECOMMENDATION"
+                                    ? "#FFEEB5"
+                                    : statusValue === "OKAY"
+                                      ? "#B7EAD9"
+                                      : undefined,
+                          }}
                           onClick={(e) => {
                             if (isClickable) {
                               e.stopPropagation();
@@ -2635,29 +2789,7 @@ export const ForecastingTable = ({
                             }
                             show={isClickable}
                           >
-                            {statusValue ? (
-                              // Show status badge if available
-                              statusValue === "RED" ? (
-                                <span className="inline-flex items-center justify-center px-2 py-1 rounded text-[11px] font-semibold bg-red-500 text-white">
-                                  RED
-                                </span>
-                              ) : statusValue === "ORANGE" ? (
-                                <span className="inline-flex items-center justify-center px-2 py-1 rounded text-[11px] font-semibold bg-orange-500 text-white">
-                                  ORANGE
-                                </span>
-                              ) : statusValue ===
-                                "BELOW CUSTOMER RECOMMENDATION" ? (
-                                <span className="inline-flex items-center justify-center px-2 py-1 rounded text-[11px] font-semibold bg-yellow-500 text-white">
-                                  BELOW REC
-                                </span>
-                              ) : statusValue === "OKAY" ? (
-                                <span className="inline-flex items-center justify-center px-2 py-1 rounded text-[11px] font-semibold bg-green-500 text-white">
-                                  OKAY
-                                </span>
-                              ) : (
-                                <span className="text-gray-400 text-xs">0</span>
-                              )
-                            ) : measureValue != null ? (
+                            {statusValue ? null : measureValue != null ? (
                               // Show measure value if no status
                               <span className="text-gray-700 font-medium text-xs">
                                 {formatNumber(measureValue, 0)}
@@ -2696,31 +2828,55 @@ export const ForecastingTable = ({
                                       <td
                                         key={column.key}
                                         className={cn(
-                                          "p-2 align-middle sticky z-10 bg-inherit",
+                                          "p-2 align-middle sticky z-10 bg-inherit transition-[width,min-width,max-width] duration-200",
                                           column.align === "center" &&
                                             "text-center",
                                           column.align === "right" &&
                                             "text-right",
                                           column.align === "left" &&
                                             "text-left",
+                                          mainColumnsCollapsibleEnabled &&
+                                            mainColumnsCollapsed &&
+                                            column.key !== "sku" &&
+                                            "overflow-hidden border-0 p-0",
                                         )}
                                         style={{
                                           textAlign: column.align || "left",
-                                          width: column.width || "auto",
-                                          minWidth: column.width || "150px",
-                                          left: config.mainColumns
-                                            .slice(0, colIndex)
-                                            .reduce(
-                                              (acc, col) =>
-                                                acc +
-                                                parseInt(
-                                                  col.width?.replace(
-                                                    "px",
-                                                    "",
-                                                  ) || "150",
-                                                ),
-                                              0,
-                                            ),
+                                          width:
+                                            mainColumnsCollapsibleEnabled &&
+                                            mainColumnsCollapsed &&
+                                            column.key !== "sku"
+                                              ? 0
+                                              : column.width || "auto",
+                                          minWidth:
+                                            mainColumnsCollapsibleEnabled &&
+                                            mainColumnsCollapsed &&
+                                            column.key !== "sku"
+                                              ? 0
+                                              : column.width || "150px",
+                                          maxWidth:
+                                            mainColumnsCollapsibleEnabled &&
+                                            mainColumnsCollapsed &&
+                                            column.key !== "sku"
+                                              ? 0
+                                              : undefined,
+                                          left:
+                                            mainColumnsCollapsibleEnabled &&
+                                            mainColumnsCollapsed
+                                              ? column.key === "sku" ? 0 : undefined
+                                              : config.mainColumns
+                                                  .slice(0, colIndex)
+                                                  .reduce(
+                                                    (acc, col) =>
+                                                      acc +
+                                                      parseInt(
+                                                        col.width?.replace(
+                                                          "px",
+                                                          "",
+                                                        ) || "150",
+                                                    ),
+                                                  0,
+                                                  ),
                                         }}
                                       >
                                         <div className="flex items-center gap-2">
@@ -2735,6 +2891,16 @@ export const ForecastingTable = ({
                                         </div>
                                       </td>
                                     ),
+                                  )}
+                                  {mainColumnsCollapsibleEnabled && (
+                                    <td
+                                      className="sticky z-10 bg-inherit border-l border-gray-200 p-0 w-0"
+                                      style={{
+                                        left: mainColumnsToggleLeft,
+                                        width: MAIN_COLUMNS_TOGGLE_WIDTH,
+                                        minWidth: MAIN_COLUMNS_TOGGLE_WIDTH,
+                                      }}
+                                    />
                                   )}
                                   {/* Skeleton for week columns */}
                                   {allWeekNumbers.map((weekNum) => (
@@ -2905,8 +3071,34 @@ export const ForecastingTable = ({
                                   >
                                     {/* First column: dimension label with indentation */}
                                     <td
-                                      className="flex items-center gap-1 p-2 pl-8 align-middle text-xs text-gray-600 font-medium sticky z-10 bg-inherit"
-                                      style={{ left: 0 }}
+                                      className={cn(
+                                        "flex items-center gap-1 p-2 pl-8 align-middle text-xs text-gray-600 font-medium sticky z-10 bg-inherit transition-[width,min-width,max-width] duration-200",
+                                        mainColumnsCollapsibleEnabled &&
+                                          mainColumnsCollapsed &&
+                                          "overflow-hidden border-0 p-0",
+                                      )}
+                                      style={{
+                                        left:
+                                          mainColumnsCollapsibleEnabled &&
+                                          mainColumnsCollapsed
+                                            ? undefined
+                                            : 0,
+                                        width:
+                                          mainColumnsCollapsibleEnabled &&
+                                          mainColumnsCollapsed
+                                            ? 0
+                                            : undefined,
+                                        minWidth:
+                                          mainColumnsCollapsibleEnabled &&
+                                          mainColumnsCollapsed
+                                            ? 0
+                                            : undefined,
+                                        maxWidth:
+                                          mainColumnsCollapsibleEnabled &&
+                                          mainColumnsCollapsed
+                                            ? 0
+                                            : undefined,
+                                      }}
                                     >
                                       {dimension.label}
                                       {dimension.label.includes("Weekly Receipts") && <Edit className="w-3 h-3" />}
@@ -2918,24 +3110,63 @@ export const ForecastingTable = ({
                                       .map((column, idx) => (
                                         <td
                                           key={column.key}
-                                          className="p-2 align-middle sticky z-10 bg-inherit"
+                                          className={cn(
+                                            "p-2 align-middle sticky z-10 bg-inherit transition-[width,min-width,max-width] duration-200",
+                                            mainColumnsCollapsibleEnabled &&
+                                              mainColumnsCollapsed &&
+                                              column.key !== "sku" &&
+                                              "overflow-hidden border-0 p-0",
+                                          )}
                                           style={{
-                                            left: config.mainColumns
-                                              .slice(0, idx + 1)
-                                              .reduce(
-                                                (acc, col) =>
-                                                  acc +
-                                                  parseInt(
-                                                    col.width?.replace(
-                                                      "px",
-                                                      "",
-                                                    ) || "150",
-                                                  ),
-                                                0,
-                                              ),
+                                            left:
+                                              mainColumnsCollapsibleEnabled &&
+                                              mainColumnsCollapsed
+                                                ? column.key === "sku" ? 0 : undefined
+                                                : config.mainColumns
+                                                    .slice(0, idx + 1)
+                                                    .reduce(
+                                                      (acc, col) =>
+                                                        acc +
+                                                        parseInt(
+                                                          col.width?.replace(
+                                                            "px",
+                                                            "",
+                                                          ) || "150",
+                                                        ),
+                                                      0,
+                                                    ),
+                                            width:
+                                              mainColumnsCollapsibleEnabled &&
+                                              mainColumnsCollapsed &&
+                                              column.key !== "sku"
+                                                ? 0
+                                                : undefined,
+                                            minWidth:
+                                              mainColumnsCollapsibleEnabled &&
+                                              mainColumnsCollapsed &&
+                                              column.key !== "sku"
+                                                ? 0
+                                                : undefined,
+                                            maxWidth:
+                                              mainColumnsCollapsibleEnabled &&
+                                              mainColumnsCollapsed &&
+                                              column.key !== "sku"
+                                                ? 0
+                                                : undefined,
                                           }}
                                         ></td>
                                       ))}
+
+                                    {mainColumnsCollapsibleEnabled && (
+                                      <td
+                                        className="sticky z-10 bg-inherit border-l border-gray-200 p-0 w-0"
+                                        style={{
+                                          left: mainColumnsToggleLeft,
+                                          width: MAIN_COLUMNS_TOGGLE_WIDTH,
+                                          minWidth: MAIN_COLUMNS_TOGGLE_WIDTH,
+                                        }}
+                                      />
+                                    )}
 
                                     {/* Week value columns */}
                                     {allWeekNumbers.map(
@@ -2952,31 +3183,22 @@ export const ForecastingTable = ({
                                           <td
                                             key={weekNum}
                                             className="p-2 align-middle text-center text-xs border-l border-gray-200"
+                                            style={{
+                                              backgroundColor:
+                                                dimension.type === "status"
+                                                  ? value === "RED"
+                                                    ? "#F5BEBE"
+                                                    : value === "ORANGE"
+                                                      ? "#FFCFB3"
+                                                      : value === "BELOW CUSTOMER RECOMMENDATION"
+                                                        ? "#FFEEB5"
+                                                        : value === "OKAY"
+                                                          ? "#B7EAD9"
+                                                          : undefined
+                                                  : undefined,
+                                            }}
                                           >
-                                            {dimension.type === "status" ? (
-                                              value === "RED" ? (
-                                                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-red-100 text-red-800">
-                                                  RED
-                                                </span>
-                                              ) : value === "ORANGE" ? (
-                                                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-orange-100 text-orange-800">
-                                                  ORANGE
-                                                </span>
-                                              ) : value ===
-                                                "BELOW CUSTOMER RECOMMENDATION" ? (
-                                                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-yellow-100 text-yellow-800">
-                                                  BELOW REC
-                                                </span>
-                                              ) : value === "OKAY" ? (
-                                                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-green-100 text-green-800">
-                                                  OKAY
-                                                </span>
-                                              ) : (
-                                                <span className="text-gray-400">
-                                                  0
-                                                </span>
-                                              )
-                                            ) : isWeeklyReceipts ? (
+                                            {dimension.type === "status" ? null : isWeeklyReceipts ? (
                                               <EditableWeeklyReceiptsCell
                                                 value={value || 0}
                                                 weekData={weekData}
@@ -3023,6 +3245,7 @@ export const ForecastingTable = ({
                               <td
                                 colSpan={
                                   config.mainColumns.length +
+                                  toggleColumnCount +
                                   allWeekNumbers.length
                                 }
                                 className="p-3 align-middle bg-muted/20 text-center text-muted-foreground"

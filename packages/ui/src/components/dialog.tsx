@@ -17,7 +17,7 @@ const DialogClose = DialogPrimitive.Close;
 const DialogOverlay = React.forwardRef<
   React.ComponentRef<typeof DialogPrimitive.Overlay>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Overlay>
->(({ className, ...props }, ref) => (
+>(({ className, children, ...props }, ref) => (
   <DialogPrimitive.Overlay
     ref={ref}
     className={cn(
@@ -26,7 +26,9 @@ const DialogOverlay = React.forwardRef<
       className
     )}
     {...props}
-  />
+  >
+    {children}
+  </DialogPrimitive.Overlay>
 ));
 DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
 
@@ -48,6 +50,8 @@ const DialogContent = React.forwardRef<
      * while retaining the regular centered dialog experience on larger screens.
      */
     mobileFullscreen?: boolean;
+    /** When false, prevents closing the dialog when clicking outside. Default: true */
+    closeOnClickOutside?: boolean;
   }
 >(
   (
@@ -57,6 +61,7 @@ const DialogContent = React.forwardRef<
       hasClose = true,
       size = "md",
       mobileFullscreen = false,
+      closeOnClickOutside = true,
       ...props
     },
     ref
@@ -90,35 +95,42 @@ const DialogContent = React.forwardRef<
 
     return (
       <DialogPortal>
-        <DialogOverlay />
-        <DialogPrimitive.Content
-          aria-describedby={undefined}
-          ref={ref}
-          className={cn(
-            sharedClasses,
-            mobileFullscreen
-              ? fullscreenPositionClasses
-              : defaultPositionClasses,
-            inter.className,
-            getSizeClasses(size),
-            className
-          )}
-          {...props}
-        >
-          {children}
-          {hasClose && (
-            <DialogPrimitive.Close
-              className={cn(
-                mobileFullscreen ? "hidden md:flex" : "",
-                "absolute right-4 top-4 rounded-sm   ring-offset-background transition-opacity hover:opacity-100",
-                "focus:outline-none hover:text-primary focus:ring-2 focus:ring-primary hover:bg-background-hover focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent text-text"
-              )}
-            >
-              <X className="h-6 w-6 lg:h-4 lg:w-4" />
-              <span className="sr-only">Close</span>
-            </DialogPrimitive.Close>
-          )}
-        </DialogPrimitive.Content>
+        <DialogOverlay>
+          <DialogPrimitive.Content
+            aria-describedby={undefined}
+            ref={ref}
+            onPointerDownOutside={
+              !closeOnClickOutside ? (e) => e.preventDefault() : undefined
+            }
+            onInteractOutside={
+              !closeOnClickOutside ? (e) => e.preventDefault() : undefined
+            }
+            className={cn(
+              sharedClasses,
+              mobileFullscreen
+                ? fullscreenPositionClasses
+                : defaultPositionClasses,
+              inter.className,
+              getSizeClasses(size),
+              className
+            )}
+            {...props}
+          >
+            {children}
+            {hasClose && (
+              <DialogPrimitive.Close
+                className={cn(
+                  mobileFullscreen ? "hidden md:flex" : "",
+                  "absolute right-4 top-4 rounded-sm   ring-offset-background transition-opacity hover:opacity-100",
+                  "focus:outline-none hover:text-primary focus:ring-2 focus:ring-primary hover:bg-background-hover focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent text-text"
+                )}
+              >
+                <X className="h-6 w-6 lg:h-4 lg:w-4" />
+                <span className="sr-only">Close</span>
+              </DialogPrimitive.Close>
+            )}
+          </DialogPrimitive.Content>
+        </DialogOverlay>
       </DialogPortal>
     );
   }

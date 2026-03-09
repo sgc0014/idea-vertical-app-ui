@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { parseInsightsText, Insight } from "@/utilities/parse-insights";
 import InlineComparison from "./inline-comparison";
+import { InfoIcon } from "@workspace/ui/components/dashboard/info-icon";
 
 export type { Insight };
 
@@ -94,6 +95,7 @@ export default function InsightsRecommendations({
           <h2 className="text-base font-semibold text-gray-900 dark:text-text">
             Insights & Recommendations
           </h2>
+          <InfoIcon infoTag="insights-recommendations" size={14} />
           <Badge variant="default" className="bg-blue-500 text-white border-0">
             {visibleInsights.length}
           </Badge>

@@ -1,9 +1,10 @@
-import { useEffect } from "react";
+import { useCallback } from "react";
 import {
   useInvokeWorkflowWithPolling,
   type PollingStatusResponse,
 } from "@/hooks/data-fetching/useWorkflowInvoke";
 import { useToast } from "@/hooks/use-toast";
+import queryClient from "@/lib/query-client";
 
 interface UseWorkflowInvocationOptions {
   onSuccess?: () => void;
@@ -12,19 +13,16 @@ interface UseWorkflowInvocationOptions {
 }
 
 /**
- * Reusable hook for workflow invocation with toast notifications
- * Handles workflow invocation, polling, and status updates with user feedback
+ * Reusable hook for workflow invocation with toast notifications.
+ * Supports multiple parallel invocations; each completion/failure shows its own toast.
  */
 export const useWorkflowInvocation = (
   options?: UseWorkflowInvocationOptions
 ) => {
   const { toast } = useToast();
-  const { invoke, isLoading, status, isPolling, invokingBuilderId, reset } =
-    useInvokeWorkflowWithPolling();
 
-  // Show status updates when polling
-  useEffect(() => {
-    if (isPolling && status) {
+  const handleTerminal = useCallback(
+    (builderId: string, status: PollingStatusResponse) => {
       const executionStatus = status.workflow_execution_status;
 
       if (
@@ -37,7 +35,7 @@ export const useWorkflowInvocation = (
           title: "Workflow completed",
           description: "Workflow execution completed successfully.",
         });
-        reset();
+        queryClient.invalidateQueries({ queryKey: ["demand-sources-list"] });
         options?.onComplete?.();
       } else if (
         executionStatus === "FAILED" ||
@@ -46,43 +44,69 @@ export const useWorkflowInvocation = (
         executionStatus === "error"
       ) {
         toast({
-          title: "Workflow failed",
-          description: "Workflow execution failed.",
+          title: "Forecast failed",
+          description: "Forecast failed. Please try again.",
           variant: "destructive",
         });
-        reset();
+        queryClient.invalidateQueries({ queryKey: ["demand-sources-list"] });
         options?.onFailure?.();
       }
-    }
-  }, [status, isPolling, toast, reset, options]);
+    },
+    [toast, options]
+  );
 
-  const handleInvoke = async (builderId: string, sourceName: string) => {
-    try {
-      toast({
-        title: "Workflow invoking",
-        description: "Workflow execution has been started successfully.",
-      });
-      await invoke(builderId, sourceName);
+  const {
+    invoke,
+    isLoading,
+    statusByBuilderId,
+    isInvoking,
+    isPolling,
+    getStatus,
+    reset,
+    invokingBuilderId,
+  } = useInvokeWorkflowWithPolling({ onTerminal: handleTerminal });
 
-      options?.onSuccess?.();
-    } catch (err: any) {
-      reset();
-      toast({
-        title: "Error",
-        description:
-          err?.message || "Failed to invoke workflow. Please try again.",
-        variant: "destructive",
-      });
-      options?.onFailure?.();
-    }
-  };
+  const handleInvoke = useCallback(
+    async (
+      builderId: string,
+      sourceName: string,
+      extraConfig?: { invokingFromWorkbench?: boolean }
+    ) => {
+      try {
+        toast({
+          title: "Running forecast",
+          description: "Forecast is running. Please wait for it to complete.",
+        });
+        await invoke(builderId, sourceName, {
+          invokingFromWorkbench: extraConfig?.invokingFromWorkbench ?? false,
+        });
+        options?.onSuccess?.();
+      } catch (err: unknown) {
+        reset(builderId);
+        const message =
+          err instanceof Error ? err.message : "Failed to run forecast. Please try again.";
+        toast({
+          title: "Error",
+          description: message,
+          variant: "destructive",
+        });
+        options?.onFailure?.();
+      }
+    },
+    [invoke, reset, toast, options]
+  );
 
   return {
     invokeWorkflow: handleInvoke,
-    isLoading: isLoading || isPolling,
+    isLoading,
+    isInvoking,
     isPolling,
+    getStatus,
+    statusByBuilderId,
     invokingSourceId: invokingBuilderId,
-    workflowStatus: status as PollingStatusResponse | undefined,
+    workflowStatus: invokingBuilderId
+      ? (getStatus(invokingBuilderId) as PollingStatusResponse | undefined)
+      : undefined,
     reset,
   };
 };

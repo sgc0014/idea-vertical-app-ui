@@ -18,6 +18,7 @@ export interface FilterConfig {
   value: string;
   onChange?: (value: string) => void;
   type?: string;
+  multiSelect?: boolean; // Allow selecting multiple values (stored as JSON array string)
   options?: Array<{ label: string; value: string }>;
   // Filter dependency configuration
   dependsOn?: {
@@ -42,6 +43,8 @@ export interface FilterConfig {
       order?: Record<string, "asc" | "desc">;
       limit?: number;
       dataElement?: string;
+      labelDimension?: string;
+      valueDimension?: string;
     };
     apiEndpoint?: string;
     staticData?: Array<{ label: string; value: string }>;
@@ -60,7 +63,7 @@ export interface FilterPanelProps {
     filterLabel: string,
     page: number,
     limit: number,
-    searchTerm?: string
+    searchTerm?: string,
   ) => Promise<{
     options: Array<{ label: string; value: string }>;
     hasMore: boolean;
@@ -68,7 +71,7 @@ export interface FilterPanelProps {
   }>;
   onFilterOptionsUpdate?: (
     filterLabel: string,
-    options: Array<{ label: string; value: string }>
+    options: Array<{ label: string; value: string }>,
   ) => void;
   loading?: boolean;
   // Individual filter loading states
@@ -105,7 +108,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
   const { t } = useTranslation();
   const { isOpen } = useDocumentationPanel();
   const [openDropdowns, setOpenDropdowns] = useState<Record<string, boolean>>(
-    {}
+    {},
   );
   const [isPopoverOpen, setIsPopoverOpen] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -467,9 +470,18 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
   const loadMoreFilterOptions = async (
     filterLabel: string,
     resetPagination: boolean = false,
-    searchTermOverride?: string
+    searchTermOverride?: string,
   ) => {
     if (!onLoadMoreFilterOptions) {
+      setFilterPagination((prev) => ({
+        ...prev,
+        [filterLabel]: {
+          page: 1,
+          hasMore: false,
+          loading: false,
+          total: undefined,
+        },
+      }));
       return;
     }
 
@@ -513,7 +525,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
         filterLabel,
         resetPagination ? 1 : currentPagination.page,
         limit,
-        searchTerm
+        searchTerm,
       );
 
       setFilterPagination((prev) => ({
@@ -542,7 +554,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
       // Remove duplicates based on value
       const uniqueOptions = newOptions.filter(
         (option, index, self) =>
-          index === self.findIndex((o) => o.value === option.value)
+          index === self.findIndex((o) => o.value === option.value),
       );
 
       // Clear search loading state
@@ -573,7 +585,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
   // Handle scroll in filter dropdown for lazy loading
   const handleFilterDropdownScroll = (
     filterLabel: string,
-    event: React.UIEvent<HTMLDivElement>
+    event: React.UIEvent<HTMLDivElement>,
   ) => {
     const target = event.target as HTMLDivElement;
     const { scrollTop, scrollHeight, clientHeight } = target;
@@ -764,7 +776,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                           isValid(values.range.to)
                         ) {
                           const stringArray = convertDateRangeToStringArray(
-                            values.range
+                            values.range,
                           );
                           // Validate the formatted string array
                           if (
@@ -776,7 +788,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                           ) {
                             handleFilterSelect(
                               filter.label,
-                              stringArray.join(",")
+                              stringArray.join(","),
                             );
                           }
                         }
@@ -825,27 +837,51 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                           ? t("Select Customer PO first")
                           : (() => {
                               // Use currentFilterValues as source of truth for display
-                              // filter.value prop might be stale after clearing, so we prioritize currentFilterValues
                               const currentValue =
                                 currentFilterValues[filter.label];
+                              const options =
+                                filterOptions[filter.label] || [];
 
-                              // Check if currentFilterValues has this filter (even if empty string)
-                              // This ensures cleared filters show empty, not stale filter.value
+                              // Multi-select: parse JSON array and show labels
+                              if (filter.multiSelect) {
+                                let selectedValues: string[] = [];
+                                try {
+                                  const parsed = currentValue ? JSON.parse(currentValue) : [];
+                                  selectedValues = Array.isArray(parsed) ? parsed : (currentValue ? [currentValue] : []);
+                                } catch {
+                                  selectedValues = currentValue ? [currentValue] : [];
+                                }
+                                if (selectedValues.length === 0) return t("Select...");
+                                const labels = selectedValues.map((v) => {
+                                  const opt = options.find((o) => o.value === v);
+                                  return opt ? opt.label : v;
+                                });
+                                if (labels.length === 1) return t(labels[0]);
+                                return t(`${labels.length} selected`);
+                              }
+
                               if (
                                 currentValue !== undefined &&
                                 currentValue !== null
                               ) {
                                 const normalized =
                                   normalizeFilterValue(currentValue);
-                                // Return translated value, or empty string if normalized is empty
-                                // Don't fallback to filter.value when we have an empty currentValue
-                                return normalized ? t(normalized) : "";
+                                if (!normalized) return "";
+
+                                // When we have options, display the option label (e.g. demand_source_name) not the value (e.g. demand_source_id)
+                                const selectedOption = options.find(
+                                  (opt) =>
+                                    normalizeFilterValue(opt.value) ===
+                                    normalized,
+                                );
+                                const displayText = selectedOption
+                                  ? selectedOption.label
+                                  : normalized;
+                                return t(displayText);
                               }
 
-                              // Only fallback to filter.value if currentFilterValues doesn't have this key at all
-                              // This handles initial render before currentFilterValues is populated
                               const fallbackValue = normalizeFilterValue(
-                                filter.value
+                                filter.value,
                               );
                               return fallbackValue ? t(fallbackValue) : "";
                             })()}
@@ -857,7 +893,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                           // Check the actual current value (from state, not prop)
                           // filter.value prop might be stale, so we prioritize currentFilterValues
                           const currentValue = normalizeFilterValue(
-                            currentFilterValues[filter.label]
+                            currentFilterValues[filter.label],
                           );
                           // Only show clear button if there's actually a value in currentFilterValues
                           // Don't rely on filter.value prop as it might be stale
@@ -874,7 +910,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                                 }}
                                 className="p-0.5 hover:bg-muted/60 rounded transition-colors"
                                 title={t(
-                                  "Clear filter (will refresh data without this filter)"
+                                  "Clear filter (will refresh data without this filter)",
                                 )}
                               >
                                 <X className="w-3 h-3 text-muted-foreground hover:text-foreground" />
@@ -885,7 +921,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                         {/* Clear icon for dependent filters - only show when parent filter is selected */}
                         {(() => {
                           const currentValue = normalizeFilterValue(
-                            currentFilterValues[filter.label]
+                            currentFilterValues[filter.label],
                           );
                           const hasValue = currentValue !== "";
                           return (
@@ -903,7 +939,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                                 }}
                                 className="p-0.5 hover:bg-muted/60 rounded transition-colors"
                                 title={t(
-                                  "Clear filter (will refresh data without this filter)"
+                                  "Clear filter (will refresh data without this filter)",
                                 )}
                               >
                                 <X className="w-3 h-3 text-muted-foreground hover:text-foreground" />
@@ -997,7 +1033,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                                 onChange={(e) =>
                                   handleFilterSearch(
                                     filter.label,
-                                    e.target.value
+                                    e.target.value,
                                   )
                                 }
                                 className="w-full pr-8 px-2 py-1 text-sm border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -1026,7 +1062,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                                     loadMoreFilterOptions(
                                       filter.label,
                                       true,
-                                      ""
+                                      "",
                                     );
                                   }}
                                   className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
@@ -1077,13 +1113,47 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                           filterOptions[filter.label].length > 0 ? (
                             <>
                               {filterOptions[filter.label].map(
-                                (option, optionIndex) => (
+                                (option, optionIndex) => {
+                                  if (filter.multiSelect) {
+                                    // Multi-select: parse current value as JSON array
+                                    let selectedValues: string[] = [];
+                                    try {
+                                      const raw = currentFilterValues[filter.label];
+                                      const parsed = raw ? JSON.parse(raw) : [];
+                                      selectedValues = Array.isArray(parsed) ? parsed : (raw ? [raw] : []);
+                                    } catch {
+                                      const raw = currentFilterValues[filter.label];
+                                      selectedValues = raw ? [raw] : [];
+                                    }
+                                    const isChecked = selectedValues.includes(option.value);
+                                    return (
+                                      <button
+                                        key={`${filter.label}-${option.value}-${filterSearchTerms[filter.label] || "default"}-${optionIndex}`}
+                                        onClick={() => {
+                                          const next = isChecked
+                                            ? selectedValues.filter((v) => v !== option.value)
+                                            : [...selectedValues, option.value];
+                                          handleFilterSelect(filter.label, JSON.stringify(next));
+                                        }}
+                                        className={`w-full text-left px-3 py-2 text-sm text-text hover:bg-muted transition-colors flex items-center gap-2 ${isChecked ? "bg-muted font-medium" : ""}`}
+                                      >
+                                        <input
+                                          type="checkbox"
+                                          readOnly
+                                          checked={isChecked}
+                                          className="pointer-events-none h-4 w-4 accent-primary flex-shrink-0"
+                                        />
+                                        {t(option.label)}
+                                      </button>
+                                    );
+                                  }
+                                  return (
                                   <button
                                     key={`${filter.label}-${option.value}-${filterSearchTerms[filter.label] || "default"}-${optionIndex}`}
                                     onClick={() =>
                                       handleFilterSelect(
                                         filter.label,
-                                        option.value
+                                        option.value,
                                       )
                                     }
                                     className={`w-full text-left px-3 py-2 text-sm text-text hover:bg-muted transition-colors ${
@@ -1095,7 +1165,8 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                                   >
                                     {t(option.label)}
                                   </button>
-                                )
+                                  );
+                                },
                               )}
 
                               {/* Loading indicator for lazy loading */}

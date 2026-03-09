@@ -7,6 +7,7 @@ import { AuthProvider } from "@/contexts/oauth-context";
 import { AuthTokenRefresher } from "@/components/auth-token-refresher";
 import { useRouter } from "next/router";
 import { useIdleTimeout } from "@/hooks/useIdleTimeout";
+import { DocumentationPanelProvider } from "@workspace/ui/context/documentation-panel-context";
 
 const inter = Inter({ subsets: ["latin", "latin-ext"] });
 
@@ -37,7 +38,9 @@ export default function RootLayout({
           </>
         ) : (
           <AuthProvider>
-            {children}
+            <DocumentationPanelProvider>
+              {children}
+            </DocumentationPanelProvider>
             <Toaster />
           </AuthProvider>
         )}

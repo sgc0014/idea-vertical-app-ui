@@ -5,16 +5,21 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import InputWithLabel from "@workspace/ui/components/input-with-label";
-import { Settings2 } from "lucide-react";
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { Tooltip } from "@workspace/ui/components/tooltip";
+import { Info, Settings2 } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import CustomItemsConfiguration from "./custom-items-configuration";
 import CustomLogicConfiguration from "./custom-logic-configuration";
+
+export function generateDefaultWeights(windowSize: number): number[] {
+  if (windowSize <= 0) return [];
+  const equalWeight = Math.round((1 / windowSize) * 10000) / 10000;
+  const weights = Array(windowSize).fill(equalWeight);
+  const sum = weights.reduce((a: number, b: number) => a + b, 0);
+  weights[weights.length - 1] =
+    Math.round((weights[weights.length - 1] + (1 - sum)) * 10000) / 10000;
+  return weights;
+}
 
 export interface ParameterDefinition {
   id?: string;
@@ -44,6 +49,7 @@ export interface ForecastingModel {
 }
 
 interface ForecastingModelsSelectorProps {
+  modelError?: string;
   models: ForecastingModel[];
   value?: string[];
   onChange: (selectedModels: string[]) => void;
@@ -68,10 +74,10 @@ export default function ForecastingModelsSelector({
   onConfigurationChange,
   customLogicConfigEndpoint,
   customItemsConfigEndpoint,
+  modelError,
 }: ForecastingModelsSelectorProps) {
   const [activeFilter, setActiveFilter] = useState<FilterType>("All");
   const [expandedModels, setExpandedModels] = useState<Set<string>>(new Set());
-
   // Use ref to store the latest onChange callback to avoid dependency issues
   const onChangeRef = useRef(onChange);
   useEffect(() => {
@@ -96,7 +102,7 @@ export default function ForecastingModelsSelector({
       setExpandedModels((prev) => {
         const newSet = new Set(prev);
         let hasChanges = false;
-        
+
         value.forEach((modelName) => {
           const model = models.find((m) => m.name === modelName);
           if (model && !newSet.has(model.id)) {
@@ -105,12 +111,47 @@ export default function ForecastingModelsSelector({
             hasChanges = true;
           }
         });
-        
+
         // Only return new set if there were changes
         return hasChanges ? newSet : prev;
       });
     }
   }, [value, configurations, models]);
+
+  // Initialize weights for WMA models when they're first selected
+  useEffect(() => {
+    if (!onConfigurationChange) return;
+
+    let hasChanges = false;
+    const updatedConfigs = { ...configurations };
+
+    value.forEach((modelName) => {
+      const model = models.find((m) => m.name === modelName);
+      if (model && model.name.toLowerCase() === "wma") {
+        const config = updatedConfigs[modelName];
+        if (config) {
+          const windowSize =
+            typeof config["window_size"] === "number"
+              ? config["window_size"]
+              : 3;
+          if (
+            !Array.isArray(config["weights"]) ||
+            config["weights"].length !== windowSize
+          ) {
+            updatedConfigs[modelName] = {
+              ...config,
+              weights: generateDefaultWeights(windowSize),
+            };
+            hasChanges = true;
+          }
+        }
+      }
+    });
+
+    if (hasChanges) {
+      onConfigurationChange(updatedConfigs);
+    }
+  }, [value, configurations, models, onConfigurationChange]);
 
   // Extract unique types from models and format them for display
   const availableFilterTypes = useMemo(() => {
@@ -139,7 +180,7 @@ export default function ForecastingModelsSelector({
     return models.filter(
       (model) =>
         model.type.toString().toUpperCase() ===
-        activeFilter.toString().toUpperCase()
+        activeFilter.toString().toUpperCase(),
     );
   }, [models, activeFilter]);
 
@@ -159,7 +200,7 @@ export default function ForecastingModelsSelector({
 
       if (!arraysEqual) {
         onChangeRef.current(newSelection);
-        
+
         // Auto-expand when selecting a model
         if (!isCurrentlySelected) {
           const model = models.find((m) => m.name === modelName);
@@ -169,7 +210,7 @@ export default function ForecastingModelsSelector({
         }
       }
     },
-    [value, models]
+    [value, models],
   );
 
   const toggleExpanded = (modelId: string) => {
@@ -187,7 +228,7 @@ export default function ForecastingModelsSelector({
   const updateModelConfig = useCallback(
     (modelId: string, field: string, fieldValue: any) => {
       if (!onConfigurationChange) return;
-      
+
       const model = models.find((m) => m.id === modelId);
       if (!model) return;
 
@@ -206,10 +247,9 @@ export default function ForecastingModelsSelector({
         ...defaultParams,
         _parameterMetadata: paramDefinitions,
       };
-      
+
       // Use current configurations prop, not ref, to get latest state
-      const currentConfig =
-        configurations[model.name] || defaultConfig;
+      const currentConfig = configurations[model.name] || defaultConfig;
 
       // Deep comparison for objects/arrays, shallow for primitives
       const currentValue = currentConfig[field];
@@ -236,7 +276,7 @@ export default function ForecastingModelsSelector({
                 const key = param.id ?? param.label;
                 otherDefaultParams[key] = param.default;
               });
-              
+
               const otherConfig = updatedConfigs[modelName] || {
                 modelId: otherModel.id,
                 modelName: otherModel.name,
@@ -260,8 +300,19 @@ export default function ForecastingModelsSelector({
       const updatedConfig: ModelConfig = {
         ...currentConfig,
         [field]: fieldValue,
-        _parameterMetadata: currentConfig._parameterMetadata || paramDefinitions,
+        _parameterMetadata:
+          currentConfig._parameterMetadata || paramDefinitions,
       };
+
+      if (model.name.toLowerCase() === "wma" && field === "window_size") {
+        const windowSize =
+          typeof fieldValue === "number"
+            ? fieldValue
+            : parseInt(String(fieldValue), 10);
+        if (!isNaN(windowSize) && windowSize > 0 && windowSize <= 52) {
+          updatedConfig.weights = generateDefaultWeights(windowSize);
+        }
+      }
 
       const updatedConfigs = {
         ...configurations,
@@ -270,7 +321,7 @@ export default function ForecastingModelsSelector({
 
       onConfigurationChange(updatedConfigs);
     },
-    [models, onConfigurationChange, value, configurations]
+    [models, onConfigurationChange, value, configurations],
   );
 
   const handleSelectAll = () => {
@@ -286,7 +337,7 @@ export default function ForecastingModelsSelector({
         !filteredModelNames
           .toString()
           .toLowerCase()
-          .includes(name.toString().toLowerCase())
+          .includes(name.toString().toLowerCase()),
     );
     onChange(newSelection);
   };
@@ -304,7 +355,7 @@ export default function ForecastingModelsSelector({
     paramKey: string,
     paramValue: any,
     modelId: string,
-    isDisabled: boolean
+    isDisabled: boolean,
   ) => {
     // Handle dropdown type
     if (paramDef.type === "dropdown") {
@@ -320,7 +371,7 @@ export default function ForecastingModelsSelector({
                 updateModelConfig(
                   modelId,
                   paramKey,
-                  value as "Additive" | "Multiplicative"
+                  value as "Additive" | "Multiplicative",
                 );
               }
             }}
@@ -331,7 +382,7 @@ export default function ForecastingModelsSelector({
             className="bg-transparent"
             showLabel={true}
             isDisabled={isDisabled}
-            />
+          />
         );
       }
     }
@@ -350,19 +401,11 @@ export default function ForecastingModelsSelector({
           paramDef.max - paramDef.min < 1 &&
           paramDef.max <= 1);
 
+      let step: number;
       if (isDecimal) {
-        let step = 0.01;
         if (paramDef.min !== undefined && paramDef.max !== undefined) {
           const range = paramDef.max - paramDef.min;
-          if (range <= 0.01) {
-            step = 0.001;
-          } else if (range <= 0.1) {
-            step = 0.01;
-          } else if (range <= 1) {
-            step = 0.01;
-          } else {
-            step = 0.01;
-          }
+          step = range <= 0.01 ? 0.001 : 0.01;
         } else {
           const defaultStr = paramDef.default?.toString() || "0";
           const decimalPlaces = defaultStr.includes(".")
@@ -372,69 +415,45 @@ export default function ForecastingModelsSelector({
           const currentDecimalPlaces = currentValueStr.includes(".")
             ? currentValueStr.split(".")[1].length
             : 0;
-          const maxDecimalPlaces = Math.max(decimalPlaces, currentDecimalPlaces);
+          const maxDecimalPlaces = Math.max(
+            decimalPlaces,
+            currentDecimalPlaces,
+          );
           step =
-            maxDecimalPlaces > 2
-              ? 0.001
-              : maxDecimalPlaces >= 1
-                ? 0.01
-                : 0.1;
+            maxDecimalPlaces > 2 ? 0.001 : maxDecimalPlaces >= 1 ? 0.01 : 0.1;
         }
-
-        return (
-          <div key={paramKey} className="space-y-2">
-            <Label className="text-sm font-medium text-text">
-              {paramDef.label}
-            </Label>
-            <Input
-              type="number"
-              value={
-                paramValue?.toString() ||
-                paramDef.default?.toString() ||
-                ""
-              }
-              onChange={(e) => {
-                if (!isDisabled) {
-                  const numValue = parseFloat(e.target.value);
-                  updateModelConfig(
-                    modelId,
-                    paramKey,
-                    isNaN(numValue) ? paramDef.default : numValue
-                  );
-                }
-              }}
-              min={paramDef.min}
-              max={paramDef.max}
-              step={step}
-              className="bg-transparent"
-              placeholder={paramDef.default?.toString() || ""}
-            />
-          </div>
-        );
+      } else {
+        step = 1;
       }
 
       return (
-        <InputWithLabel
-          key={paramKey}
-          label={paramDef.label}
-          type="number"
-          value={paramValue?.toString() || ""}
-          onChange={(value) => {
-            if (!isDisabled) {
-              const numValue = parseFloat(value);
-              updateModelConfig(
-                modelId,
-                paramKey,
-                isNaN(numValue) ? paramDef.default : numValue
-              );
-            }
-          }}
-          min={paramDef.min}
-          max={paramDef.max}
-          className="bg-transparent"
-          showLabel={true}
-          isDisabled={isDisabled}
-        />
+        <div key={paramKey} className="space-y-2">
+          <Label className="text-sm font-medium text-text">
+            {paramDef.label}
+          </Label>
+          <Input
+            type="number"
+            value={paramValue?.toString() || paramDef.default?.toString() || ""}
+            onChange={(e) => {
+              if (!isDisabled) {
+                const raw = e.target.value;
+                const numValue =
+                  step >= 1 ? parseInt(raw, 10) : parseFloat(raw);
+                const finalValue = isNaN(numValue)
+                  ? paramDef.default
+                  : numValue;
+                // Avoid overwriting with undefined when user clears and no default exists
+                if (finalValue === undefined && raw === "") return;
+                updateModelConfig(modelId, paramKey, finalValue);
+              }
+            }}
+            min={paramDef.min}
+            max={paramDef.max}
+            step={step}
+            className="bg-transparent"
+            placeholder={paramDef.default?.toString() || ""}
+          />
+        </div>
       );
     }
 
@@ -478,10 +497,14 @@ export default function ForecastingModelsSelector({
 
   return (
     <div className="space-y-4">
+    
       {description && (
         <p className="text-sm text-gray-600 dark:text-gray-400">
           {description}
         </p>
+      )}
+        {modelError && (
+        <p className="text-sm text-red-500 dark:text-red-400">{modelError}</p>
       )}
 
       {/* Filter Buttons */}
@@ -499,7 +522,7 @@ export default function ForecastingModelsSelector({
               "text-sm",
               activeFilter === "All"
                 ? "bg-blue-600 text-white hover:bg-blue-700"
-                : "bg-white text-gray-700 hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
+                : "bg-white text-gray-700 hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700",
             )}
           >
             All
@@ -517,7 +540,7 @@ export default function ForecastingModelsSelector({
                 "text-sm",
                 activeFilter === filterType
                   ? "bg-blue-600 text-white hover:bg-blue-700"
-                  : "bg-white text-gray-700 hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
+                  : "bg-white text-gray-700 hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700",
               )}
             >
               {filterType}
@@ -556,7 +579,7 @@ export default function ForecastingModelsSelector({
           const isSelected = value.includes(model.name);
           const isExpanded = expandedModels.has(model.id);
           const paramDefinitions = model.default_parameters || [];
-          
+
           // Create default config - use consistent key: param.id ?? param.label
           const defaultParams: Record<string, any> = {};
           paramDefinitions.forEach((param) => {
@@ -589,7 +612,7 @@ export default function ForecastingModelsSelector({
               key={model.id}
               className={cn(
                 "border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden",
-                isSelected && "border-blue-500"
+                isSelected && "border-blue-500",
               )}
             >
               {/* Header */}
@@ -610,7 +633,7 @@ export default function ForecastingModelsSelector({
                       "flex-1 min-w-0",
                       disabled
                         ? "cursor-not-allowed opacity-60"
-                        : "cursor-pointer"
+                        : "cursor-pointer",
                     )}
                     onClick={() => {
                       if (!disabled) {
@@ -639,12 +662,13 @@ export default function ForecastingModelsSelector({
                       disabled={disabled}
                       className={cn(
                         "flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100",
-                        disabled && "cursor-not-allowed opacity-60"
+                        disabled && "cursor-not-allowed opacity-60",
                       )}
                     >
                       <span>Configure parameters</span>
-                      <Settings2  className={cn("h-5 w-5", isExpanded && "text-primary")} />
-                     
+                      <Settings2
+                        className={cn("h-5 w-5", isExpanded && "text-primary")}
+                      />
                     </button>
                   )}
                 </div>
@@ -661,18 +685,45 @@ export default function ForecastingModelsSelector({
                       return (
                         <div className="space-y-6">
                           {paramDefs.length > 0 ? (
-                            <div className="space-y-4">
-                              {paramDefs.map((paramDef) => {
-                                const paramKey = paramDef.id ?? paramDef.label;
-                                const paramValue = config[paramKey] ?? paramDef.default;
-                                return renderParameter(
-                                  paramDef,
-                                  paramKey,
-                                  paramValue,
-                                  model.id,
-                                  disabled
-                                );
-                              })}
+                            <div className="space-y-4 ">
+                              <div className=" grid grid-cols-2 gap-4">
+                                {paramDefs
+                                  .filter(
+                                    (paramDef) => paramDef.type === "number",
+                                  )
+                                  .map((paramDef) => {
+                                    const paramKey =
+                                      paramDef.id ?? paramDef.label;
+                                    const paramValue =
+                                      config[paramKey] ?? paramDef.default;
+                                    return renderParameter(
+                                      paramDef,
+                                      paramKey,
+                                      paramValue,
+                                      model.id,
+                                      disabled,
+                                    );
+                                  })}
+                              </div>
+                              <div className=" grid grid-cols-2 gap-4">
+                                {paramDefs
+                                  .filter(
+                                    (paramDef) => paramDef.type !== "number",
+                                  )
+                                  .map((paramDef) => {
+                                    const paramKey =
+                                      paramDef.id ?? paramDef.label;
+                                    const paramValue =
+                                      config[paramKey] ?? paramDef.default;
+                                    return renderParameter(
+                                      paramDef,
+                                      paramKey,
+                                      paramValue,
+                                      model.id,
+                                      disabled,
+                                    );
+                                  })}
+                              </div>
                             </div>
                           ) : (
                             <p className="text-sm text-gray-500 dark:text-gray-400 italic">
@@ -714,20 +765,135 @@ export default function ForecastingModelsSelector({
                       );
                     }
 
+                    const isWMA = model.name.toLowerCase() === "wma";
+                    let wmaWeights: number[] = [];
+                    let wmaWeightSum = 0;
+                    let wmaWeightsValid = true;
+
+                    if (isWMA) {
+                      const windowSize =
+                        typeof config["window_size"] === "number"
+                          ? config["window_size"]
+                          : 3;
+                      if (
+                        Array.isArray(config["weights"]) &&
+                        config["weights"].length === windowSize
+                      ) {
+                        wmaWeights = config["weights"] as number[];
+                      } else {
+                        wmaWeights = generateDefaultWeights(windowSize);
+                      }
+                      wmaWeightSum =
+                        Math.round(
+                          wmaWeights.reduce(
+                            (a: number, b: number) => a + b,
+                            0,
+                          ) * 10000,
+                        ) / 10000;
+                      wmaWeightsValid = wmaWeightSum === 1;
+                    }
+
                     return (
-                      <div className="space-y-4">
-                        {paramDefs.map((paramDef) => {
-                          const paramKey = paramDef.id ?? paramDef.label;
-                          const paramValue = config[paramKey] ?? paramDef.default;
-                          return renderParameter(
-                            paramDef,
-                            paramKey,
-                            paramValue,
-                            model.id,
-                            disabled
-                          );
-                        })}
-                      </div>
+                      <>
+                        <div className=" grid grid-cols-2 gap-4">
+                          {paramDefs
+                            .filter((paramDef) => paramDef.type === "number")
+                            .map((paramDef) => {
+                              const paramKey = paramDef.id ?? paramDef.label;
+                              const paramValue =
+                                config[paramKey] ?? paramDef.default;
+                              return renderParameter(
+                                paramDef,
+                                paramKey,
+                                paramValue,
+                                model.id,
+                                disabled,
+                              );
+                            })}
+                        </div>
+                        {isWMA && wmaWeights.length > 0 && (
+                          <div className="space-y-3 border-t border-gray-200 dark:border-gray-700 pt-4">
+                            <div className="flex items-center justify-between">
+                              <div className="flex items-center gap-1.5">
+                                <Label className="text-sm font-medium text-text">
+                                  Weights
+                                </Label>
+                                <Tooltip
+                                  message="Weight 1 must correspond to the most recent week (t). The highest weight should typically be assigned to the most recent week (Weight 1) for trend responsiveness"
+                                >
+                                  <Info className="h-3.5 w-3.5 text-gray-400 cursor-help" />
+                                </Tooltip>
+                              </div>
+                              <span
+                                className={cn(
+                                  "text-xs",
+                                  wmaWeightsValid
+                                    ? "text-green-600 dark:text-green-400"
+                                    : "text-red-500 dark:text-red-400",
+                                )}
+                              >
+                                Sum: {wmaWeightSum}
+                                {!wmaWeightsValid && " (must equal 1)"}
+                              </span>
+                            </div>
+                            <div className="grid grid-cols-3 gap-3">
+                              {wmaWeights.map(
+                                (weight: number, index: number) => (
+                                  <div key={index} className="space-y-1">
+                                    <Label className="text-xs text-gray-500 dark:text-gray-400">
+                                      Weight {index + 1}
+                                    </Label>
+                                    <Input
+                                      type="number"
+                                      value={weight.toString()}
+                                      onChange={(e) => {
+                                        if (!disabled) {
+                                          const raw = e.target.value;
+                                          const newValue = parseFloat(raw);
+                                          if (!isNaN(newValue)) {
+                                            const newWeights = [...wmaWeights];
+                                            newWeights[index] = newValue;
+                                            updateModelConfig(
+                                              model.id,
+                                              "weights",
+                                              newWeights,
+                                            );
+                                          }
+                                        }
+                                      }}
+                                      step={0.01}
+                                      min={0}
+                                      max={1}
+                                      className={cn(
+                                        "bg-transparent",
+                                        !wmaWeightsValid &&
+                                          "border-red-300 dark:border-red-700",
+                                      )}
+                                      disabled={disabled}
+                                    />
+                                  </div>
+                                ),
+                              )}
+                            </div>
+                          </div>
+                        )}
+                        <div className=" grid grid-cols-2 gap-4">
+                          {paramDefs
+                            .filter((paramDef) => paramDef.type !== "number")
+                            .map((paramDef) => {
+                              const paramKey = paramDef.id ?? paramDef.label;
+                              const paramValue =
+                                config[paramKey] ?? paramDef.default;
+                              return renderParameter(
+                                paramDef,
+                                paramKey,
+                                paramValue,
+                                model.id,
+                                disabled,
+                              );
+                            })}
+                        </div>
+                      </>
                     );
                   })()}
                 </div>

@@ -11,6 +11,8 @@ import {
   CustomLogicTypeConfig,
 } from "@/hooks/data-fetching/useCustomLogicConfig";
 import { useToast } from "@/hooks/use-toast";
+import { hasPermission } from "@/utils/rbac-utils";
+import { useRBAC } from "@/contexts/rbac-context";
 
 interface CustomLogicConfigurationProps {
   modelId: string;
@@ -25,6 +27,17 @@ export default function CustomLogicConfiguration({
   disabled = false,
   description,
 }: CustomLogicConfigurationProps) {
+  const { roles } = useRBAC();
+  const hasUpdateDemandSourcePermission = hasPermission(
+    roles,
+    "demand_source",
+    "update"
+  );
+  const hasCreateDemandSourcePermission = hasPermission(
+    roles,
+    "demand_source",
+    "create"
+  );
   const { toast } = useToast();
   const { data, isLoading, error } = useCustomLogicConfig(endpoint, {
     enabled: !!endpoint && !!modelId,
@@ -170,7 +183,7 @@ export default function CustomLogicConfiguration({
                 Type Configurations ({configs.length} types)
               </h4>
             </button>
-            {!disabled && (
+            {!disabled && (hasUpdateDemandSourcePermission || hasCreateDemandSourcePermission) && (
               <Button
                 type="button"
                 size="sm"

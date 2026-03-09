@@ -15,7 +15,9 @@ interface DashboardStore {
   setGlobalFilterValue: (label: string, value: string) => void;
   clearGlobalFilters: () => void;
   setGlobalFilterConfigs: (configs: FilterConfig[]) => void;
-  setGlobalFilterOptions: (options: Record<string, Array<{ label: string; value: string }>>) => void;
+  setGlobalFilterOptions: (
+    options: Record<string, Array<{ label: string; value: string }>>,
+  ) => void;
   setGlobalFiltersLoading: (loading: boolean) => void;
   // Silent refresh state
   refreshTrigger: number;
@@ -61,7 +63,9 @@ export const useDashboardStore = create<DashboardStore>((set) => ({
       }
       return { globalFilterConfigs: configs };
     }),
-  setGlobalFilterOptions: (options: Record<string, Array<{ label: string; value: string }>>) =>
+  setGlobalFilterOptions: (
+    options: Record<string, Array<{ label: string; value: string }>>,
+  ) =>
     set((state) => {
       // Only update if options have actually changed (deep comparison via JSON)
       const currentOptionsJson = JSON.stringify(state.globalFilterOptions);
@@ -71,12 +75,13 @@ export const useDashboardStore = create<DashboardStore>((set) => ({
       }
       return { globalFilterOptions: options };
     }),
-  setGlobalFiltersLoading: (loading: boolean) => set({ globalFiltersLoading: loading }),
+  setGlobalFiltersLoading: (loading: boolean) =>
+    set({ globalFiltersLoading: loading }),
   // Silent refresh state
   refreshTrigger: 0,
   isRefreshing: false,
   refreshInterval: null,
-  lastUpdated: null,
+  lastUpdated: new Date(), //default current time
   triggerRefresh: () =>
     set((state) => {
       const newTrigger = state.refreshTrigger + 1;
@@ -102,7 +107,7 @@ export const useDashboardStore = create<DashboardStore>((set) => ({
       refreshTrigger: 0,
       isRefreshing: false,
       refreshInterval: null,
-      lastUpdated: null,
+      lastUpdated: new Date(),
       hasDialogOpen: false,
     });
   },

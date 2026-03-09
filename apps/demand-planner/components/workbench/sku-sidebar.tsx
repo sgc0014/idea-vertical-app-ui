@@ -7,10 +7,19 @@ import { cn } from "@/lib/utils";
 import { Save, Search, Play } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Tooltip } from "@/components/ui/tooltip";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
 import DemandSourceSelector from "./demand-source-selector";
 import { usePublishStatus } from "@/hooks/data-fetching/usePublishForecast";
 import VersionSelector from "./version-selector";
 import type { ForecastVersion } from "./forecasting-table";
+import { hasPermission } from "@/utils/rbac-utils";
+import { useRBAC } from "@/contexts/rbac-context";
 
 interface SKUSidebarProps {
   mlBuilderId: string | null;
@@ -44,7 +53,19 @@ export default function SKUSidebar({
   selectedVersion,
   onVersionChange,
 }: SKUSidebarProps) {
+  const { roles } = useRBAC();
+  const hasWorkbenchCreatePermission = hasPermission(
+    roles,
+    "workbench",
+    "create"
+  );
+  const hasWorkbenchUpdatePermission = hasPermission(
+    roles,
+    "workbench",
+    "update"
+  );
   const [searchQuery, setSearchQuery] = useState("");
+  const [generateConfirmOpen, setGenerateConfirmOpen] = useState(false);
   const { data: publishStatusResponse } = usePublishStatus(mlBuilderId || "");
   const isPublished = publishStatusResponse?.data?.is_published ?? false;
 
@@ -92,6 +113,7 @@ export default function SKUSidebar({
             <DemandSourceSelector
               selectedSourceId={demandSource}
               onSourceChange={onDemandSourceChange}
+              infoTag="demand-source"
             />
 
             {/* Version Selector - when viewing future/summary forecast */}
@@ -100,6 +122,7 @@ export default function SKUSidebar({
               selectedVersion={selectedVersion}
               onVersionChange={onVersionChange}
               label="Forecast version"
+              infoTag="forecast-version"
             />
 
             {/* Search Bar */}
@@ -110,16 +133,18 @@ export default function SKUSidebar({
                 placeholder="Search SKUs..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9"
+                className="pl-9 pr-7"
               />
             </div>
 
             {/* SKU List */}
             <div>
               <div className="flex flex-row items-center justify-between gap-0.5">
-                <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
-                  SKU List
-                </h3>
+                <div className="flex items-center gap-1">
+                  <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
+                    SKU List
+                  </h3>
+                </div>
                 <span className="text-sm font-semibold text-gray-700 dark:text-gray-700">
                   Item number
                 </span>
@@ -185,30 +210,68 @@ export default function SKUSidebar({
 
             {/* Action Buttons */}
             <div className="space-y-2 pt-4 border-t border-gray-200 dark:border-gray-800">
-              {onGenerateForecast && (
+              {onGenerateForecast &&
+                (hasWorkbenchCreatePermission ||
+                  hasWorkbenchUpdatePermission) && (
+                  <>
+                    <Button
+                      onClick={() => setGenerateConfirmOpen(true)}
+                      className="w-full"
+                      variant="outline"
+                      disabled={
+                        isGenerating ||
+                        !mlBuilderId ||
+                        !hasFutureForecastData ||
+                        isPublished
+                      }
+                    >
+                      <Play className={cn("h-4 w-4")} />
+                      {isGenerating ? "Generating..." : "Generate Forecast"}
+                    </Button>
+                    <Dialog
+                      open={generateConfirmOpen}
+                      onOpenChange={setGenerateConfirmOpen}
+                    >
+                      <DialogContent size="sm" hasClose>
+                        <DialogHeader>
+                          <DialogTitle>Generate forecast</DialogTitle>
+                        </DialogHeader>
+                        <p className="text-sm text-muted-foreground">
+                          This will replace any manual changes made in table and generate a new forecast for the selected
+                          SKU. Do you want to continue?
+                        </p>
+                        <DialogFooter>
+                          <Button
+                            variant="outline"
+                            onClick={() => setGenerateConfirmOpen(false)}
+                          >
+                            Cancel
+                          </Button>
+                          <Button
+                            onClick={() => {
+                              onGenerateForecast();
+                              setGenerateConfirmOpen(false);
+                            }}
+                            disabled={isGenerating}
+                          >
+                            {isGenerating ? "Generating..." : "Generate"}
+                          </Button>
+                        </DialogFooter>
+                      </DialogContent>
+                    </Dialog>
+                  </>
+                )}
+              {(hasWorkbenchUpdatePermission ||
+                hasWorkbenchCreatePermission) && (
                 <Button
-                  onClick={onGenerateForecast}
+                  disabled={isGenerating || !mlBuilderId || isPublished}
+                  onClick={onSaveAll}
                   className="w-full"
-                  variant="outline"
-                  disabled={
-                    isGenerating ||
-                    !mlBuilderId ||
-                    !hasFutureForecastData ||
-                    isPublished
-                  }
                 >
-                  <Play className={cn("h-4 w-4")} />
-                  {isGenerating ? "Generating..." : "Generate Forecast"}
+                  <Save className="h-4 w-4 " />
+                  Save
                 </Button>
               )}
-              <Button
-                disabled={isGenerating || !mlBuilderId || isPublished}
-                onClick={onSaveAll}
-                className="w-full"
-              >
-                <Save className="h-4 w-4 " />
-                Save
-              </Button>
             </div>
           </div>
         </div>

@@ -1,13 +1,12 @@
 import {
+  useAccountDetails,
   useSubmitSupportRequest,
   type SupportRequestPayload,
 } from "@/hooks/data-fetching/useAccount";
 import { useToast } from "@/hooks/use-toast";
 import { cn, getInitials } from "@/lib/utils";
-import { decode_auth_token } from "@/utilities/decode_auth_token";
 import { SupportDialog } from "@workspace/ui/components/support-dialog";
 import { removeAuthTokens } from "@workspace/shared-lib/auth";
-import { useAuthToken } from "@/hooks/useAuthToken";
 import {
   BarChart3,
   ChevronLeft,
@@ -63,7 +62,7 @@ const NAVIGATION_ITEMS: NavigationItem[] = [
   {
     path:
       process.env.NEXT_PUBLIC_SUPPLY_PLAN_URL ||
-      "https://supply-plan.ideaboxai.com/",
+      "https://supply-planning.ideaboxai.com/",
     label: "Supply Planning",
     icon: Package,
     external: true,
@@ -98,24 +97,15 @@ const UserDropdown: React.FC<{ isCollapsed: boolean }> = ({ isCollapsed }) => {
   const { toast } = useToast();
   const [isHelpDialogOpen, setIsHelpDialogOpen] = React.useState(false);
   const [mounted, setMounted] = React.useState(false);
-  const [userDetails, setUserDetails] = React.useState<{
-    name: string;
-    email: string;
-    tenant: string;
-    profile_image_url?: string;
-  } | null>(null);
 
-  // Watch for token changes to re-decode user details
-  const authToken = useAuthToken();
+  const { data: accountData } = useAccountDetails();
+  const user = accountData?.data;
 
   React.useEffect(() => {
     setMounted(true);
-    const user = decode_auth_token();
-    setUserDetails(user);
-  }, [authToken]); // Re-run when token changes
+  }, []);
 
-  const user = userDetails;
-  const username = user?.email || user?.name || "Demo User";
+  const username = user?.email || user?.full_name || "Demo User";
 
   const supportRequestMutation = useSubmitSupportRequest();
 
@@ -126,7 +116,7 @@ const UserDropdown: React.FC<{ isCollapsed: boolean }> = ({ isCollapsed }) => {
     [supportRequestMutation]
   );
 
-  const userInitials = getInitials(user?.name || "");
+  const userInitials = getInitials(user?.full_name || "");
 
   const handleLogout = React.useCallback(async () => {
     // Clear all caches before logout
@@ -143,8 +133,8 @@ const UserDropdown: React.FC<{ isCollapsed: boolean }> = ({ isCollapsed }) => {
     // Clear all auth tokens (access token and refresh token)
     removeAuthTokens();
     localStorage.removeItem("selected_project_id");
-    router.push(`/auth/login/?realm=${user?.tenant}`);
-  }, [router, user?.tenant]);
+    router.push(`/auth/login/?realm=${user?.tenant_id ?? ""}`);
+  }, [router, user?.tenant_id]);
 
   // Shared dropdown menu items
   const dropdownMenuItems = (
@@ -236,7 +226,7 @@ const UserDropdown: React.FC<{ isCollapsed: boolean }> = ({ isCollapsed }) => {
               </Avatar>
               <div className="flex flex-col items-start min-w-0 flex-1">
                 <span className="text-sm font-medium truncate w-full text-white">
-                  {user?.name || "User"}
+                  {user?.full_name || "User"}
                 </span>
                 <span className="text-xs text-white/70 truncate w-full">
                   {user?.email || ""}

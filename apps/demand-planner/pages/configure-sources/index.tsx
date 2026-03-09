@@ -1,4 +1,10 @@
-import React, { ReactElement, useState, useEffect, useMemo } from "react";
+import React, {
+  ReactElement,
+  useState,
+  useEffect,
+  useMemo,
+  useRef,
+} from "react";
 import { useRouter } from "next/router";
 import DashboardLayout from "@/components/layouts/dashboard-layout";
 import { Button } from "@/components/ui/button";
@@ -29,6 +35,8 @@ import {
   useDeleteDemandSource,
   useGetDemandSource,
   DemandSource,
+  type DemandSourcesSortBy,
+  type DemandSourcesSortOrder,
 } from "@/hooks/data-fetching/useDemandSources";
 import {
   useDataSources,
@@ -47,10 +55,53 @@ import {
 } from "@/hooks/data-fetching/useConnectionProfiles";
 import { transformFormDataToPayload } from "@/utilities/transform-demand-source-payload";
 import { ManifestSection } from "@/components/configure-sources/add-source-dialog";
+import { useRBAC } from "@/contexts/rbac-context";
+import { hasPermission } from "@/utils/rbac-utils";
+import { ResizableLayout } from "@workspace/ui/components/resizable-layout";
+import { useDocumentationPanel } from "@workspace/ui/context/documentation-panel-context";
+import { useDocumentation } from "@/hooks/data-fetching/useDocumentation";
 
 export default function ConfigureSourcesPage() {
   const { toast } = useToast();
   const router = useRouter();
+  const { roles } = useRBAC();
+  const hasCreateDemandSourcePermission = hasPermission(
+    roles,
+    "demand_source",
+    "create",
+  );
+  const hasViewDemandSourcePermission = hasPermission(
+    roles,
+    "demand_source",
+    "view",
+  );
+  const hasViewDataSourcePermission = hasPermission(
+    roles,
+    "data_source",
+    "view",
+  );
+  const hasCreateDataSourcePermission = hasPermission(
+    roles,
+    "data_source",
+    "create",
+  );
+  const hasCreateConnectionProfilePermission = hasPermission(
+    roles,
+    "connection_profile",
+    "create",
+  );
+  const { enablePanel, setDocumentationPath, isEnabled } = useDocumentationPanel();
+
+  const documentationQuery = useDocumentation({
+    path: "/documentation/?type=configure_demand_source",
+    enabled: isEnabled,
+  });
+
+  useEffect(() => {
+    enablePanel();
+    setDocumentationPath("/documentation/?type=configure_demand_source");
+  }, [enablePanel, setDocumentationPath]);
+
   const [activeTab, setActiveTab] = useState("demand-source");
 
   // Valid tab values
@@ -75,7 +126,7 @@ export default function ConfigureSourcesPage() {
             query: { ...router.query, tab: "demand-source" },
           },
           undefined,
-          { shallow: true }
+          { shallow: true },
         );
       }
     }
@@ -91,14 +142,50 @@ export default function ConfigureSourcesPage() {
         query: { ...router.query, tab },
       },
       undefined,
-      { shallow: true }
+      { shallow: true },
     );
   };
 
+  // Pagination state
+  const [demandSourcePage, setDemandSourcePage] = useState(1);
+  const [demandSourcePageSize, setDemandSourcePageSize] = useState(10);
+
+  // Sort state (demand sources)
+  const [demandSourceSortBy, setDemandSourceSortBy] =
+    useState<DemandSourcesSortBy | null>(null);
+  const [demandSourceSortOrder, setDemandSourceSortOrder] =
+    useState<DemandSourcesSortOrder>("asc");
+
   // Search state
   const [demandSourceSearch, setDemandSourceSearch] = useState("");
+  const [debouncedDemandSourceSearch, setDebouncedDemandSourceSearch] =
+    useState("");
   const [dataSourceSearch, setDataSourceSearch] = useState("");
   const [connectionProfileSearch, setConnectionProfileSearch] = useState("");
+
+  const demandSourceSearchInputRef = useRef<HTMLInputElement>(null);
+  const prevDebouncedDemandSourceSearchRef = useRef(
+    debouncedDemandSourceSearch,
+  );
+
+  // Debounce demand source search: trigger API only 1s after user stops typing
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedDemandSourceSearch(demandSourceSearch);
+      setDemandSourcePage(1);
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [demandSourceSearch]);
+
+  // Restore focus to search input after debounced API trigger so it doesn't steal focus
+  useEffect(() => {
+    if (
+      prevDebouncedDemandSourceSearchRef.current !== debouncedDemandSourceSearch
+    ) {
+      prevDebouncedDemandSourceSearchRef.current = debouncedDemandSourceSearch;
+      demandSourceSearchInputRef.current?.focus();
+    }
+  }, [debouncedDemandSourceSearch]);
 
   // Demand Source state
   const [isDemandSourceDialogOpen, setIsDemandSourceDialogOpen] =
@@ -111,8 +198,13 @@ export default function ConfigureSourcesPage() {
   // Data Source state
   const [isDataSourceDialogOpen, setIsDataSourceDialogOpen] = useState(false);
   const [editingDataSource, setEditingDataSource] = useState<DataSource | null>(
-    null
+    null,
   );
+  const [isDeleteDataSourceConfirmOpen, setIsDeleteDataSourceConfirmOpen] =
+    useState(false);
+  const [dataSourceToDeleteId, setDataSourceToDeleteId] = useState<
+    string | null
+  >(null);
 
   // Connection Profile state
   const [isConnectionProfileDialogOpen, setIsConnectionProfileDialogOpen] =
@@ -125,7 +217,13 @@ export default function ConfigureSourcesPage() {
     data: sourcesData,
     isLoading: isLoadingDemandSources,
     error: demandSourcesError,
-  } = useDemandSources();
+  } = useDemandSources({
+    page: demandSourcePage,
+    pageSize: demandSourcePageSize,
+    search: debouncedDemandSourceSearch || undefined,
+    sortBy: demandSourceSortBy ?? undefined,
+    sortOrder: demandSourceSortOrder,
+  });
   const createDemandSourceMutation = useCreateDemandSource();
   const updateDemandSourceMutation = useUpdateDemandSource();
   const deleteDemandSourceMutation = useDeleteDemandSource();
@@ -142,7 +240,7 @@ export default function ConfigureSourcesPage() {
   const updateDataSourceMutation = useUpdateDataSource();
   const deleteDataSourceMutation = useDeleteDataSource();
   const { data: dataSourceByIdData } = useGetDataSource(
-    editingDataSource?.id || null
+    editingDataSource?.id || null,
   );
 
   // Connection Profile API hooks
@@ -155,22 +253,24 @@ export default function ConfigureSourcesPage() {
   const updateConnectionProfileMutation = useUpdateConnectionProfile();
   const deleteConnectionProfileMutation = useDeleteConnectionProfile();
 
-  // Filtered data based on search
-  const filteredDemandSources = useMemo(() => {
-    const sources = sourcesData?.data || [];
-    if (!demandSourceSearch.trim()) return sources;
-    const query = demandSourceSearch.toLowerCase();
-    return sources.filter((source) =>
-      source.name?.toLowerCase().includes(query)
-    );
-  }, [sourcesData?.data, demandSourceSearch]);
+  const demandSourcesList = sourcesData?.data?.builders ?? [];
+
+  const handleDemandSourceSort = (field: DemandSourcesSortBy) => {
+    setDemandSourcePage(1);
+    if (demandSourceSortBy === field) {
+      setDemandSourceSortOrder((o) => (o === "asc" ? "desc" : "asc"));
+    } else {
+      setDemandSourceSortBy(field);
+      setDemandSourceSortOrder("asc");
+    }
+  };
 
   const filteredDataSources = useMemo(() => {
     const dataSources = dataSourcesData?.data || [];
     if (!dataSourceSearch.trim()) return dataSources;
     const query = dataSourceSearch.toLowerCase();
     return dataSources.filter((dataSource) =>
-      dataSource.name?.toLowerCase().includes(query)
+      dataSource.name?.toLowerCase().includes(query),
     );
   }, [dataSourcesData?.data, dataSourceSearch]);
 
@@ -179,23 +279,37 @@ export default function ConfigureSourcesPage() {
     if (!connectionProfileSearch.trim()) return profiles;
     const query = connectionProfileSearch.toLowerCase();
     return profiles.filter((profile) =>
-      profile.name?.toLowerCase().includes(query)
+      profile.name?.toLowerCase().includes(query),
     );
   }, [profilesData?.data?.connectionProfiles, connectionProfileSearch]);
   // Demand Source handlers
   const handleAddDemandSource = async (
     formData: any,
-    manifestSections?: ManifestSection[]
+    manifestSections?: ManifestSection[],
   ) => {
     try {
+      // Extract re_execution before passing formData to the transform function,
+      // as the transformer builds a fresh payload that does not forward unknown keys.
+      const { re_execution, ...restFormData } = formData;
+
       if (editingSource && sourceByIdData?.data) {
         // Update existing source - transform form data to API payload
         // Pass original demand source data for comparison
-        const payload = transformFormDataToPayload(formData, manifestSections, {
-          forecasting_models: sourceByIdData.data.forecasting_models || [],
-        });
+        const payload = transformFormDataToPayload(
+          restFormData,
+          manifestSections,
+          {
+            forecasting_models: sourceByIdData.data.forecasting_models || [],
+          },
+        );
+        // Only include name in payload if it was actually changed
+        if (payload.display_name === sourceByIdData.data.display_name) {
+          delete (payload as any).display_name;
+        }
+
         await updateDemandSourceMutation.mutateAsync({
           id: editingSource.id,
+          ...(re_execution === true && { re_execution: true }),
           ...payload,
         });
         toast({
@@ -204,7 +318,10 @@ export default function ConfigureSourcesPage() {
         });
       } else {
         // Create new source - transform form data to API payload
-        const payload = transformFormDataToPayload(formData, manifestSections);
+        const payload = transformFormDataToPayload(
+          restFormData,
+          manifestSections,
+        );
         await createDemandSourceMutation.mutateAsync(payload);
         toast({
           title: "Success",
@@ -304,21 +421,33 @@ export default function ConfigureSourcesPage() {
     setIsDataSourceDialogOpen(true);
   };
 
-  const handleDeleteDataSource = async (dataSourceId: string) => {
-    if (confirm("Are you sure you want to delete this data source?")) {
-      try {
-        await deleteDataSourceMutation.mutateAsync(dataSourceId);
-        toast({
-          title: "Success",
-          description: "Data source deleted successfully",
-        });
-      } catch (error: any) {
-        toast({
-          title: "Error",
-          description: error?.message || "Failed to delete data source",
-          variant: "destructive",
-        });
+  const handleDeleteDataSource = (dataSourceId: string) => {
+    setDataSourceToDeleteId(dataSourceId);
+    setIsDeleteDataSourceConfirmOpen(true);
+  };
+
+  const confirmDeleteDataSource = async () => {
+    if (!dataSourceToDeleteId || deleteDataSourceMutation.isPending) return;
+
+    const idToDelete = dataSourceToDeleteId;
+    try {
+      await deleteDataSourceMutation.mutateAsync(idToDelete);
+      toast({
+        title: "Success",
+        description: "Data source deleted successfully",
+      });
+      setIsDeleteDataSourceConfirmOpen(false);
+      setDataSourceToDeleteId(null);
+      if (editingDataSource?.id === idToDelete) {
+        setEditingDataSource(null);
+        setIsDataSourceDialogOpen(false);
       }
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error?.message || "Failed to delete data source",
+        variant: "destructive",
+      });
     }
   };
 
@@ -336,14 +465,14 @@ export default function ConfigureSourcesPage() {
 
   const handleDeleteDataSourceFromDialog = () => {
     if (editingDataSource) {
-      handleDeleteDataSource(editingDataSource.id);
-      setIsDataSourceDialogOpen(false);
+      setDataSourceToDeleteId(editingDataSource.id);
+      setIsDeleteDataSourceConfirmOpen(true);
     }
   };
 
   // Connection Profile handlers
   const handleAddConnectionProfile = async (
-    formData: ConnectionProfileFormData
+    formData: ConnectionProfileFormData,
   ) => {
     try {
       if (editingProfile) {
@@ -413,7 +542,7 @@ export default function ConfigureSourcesPage() {
 
       // Return form data from the source
       const initialData: any = {
-        name: source.name,
+        display_name: source.display_name,
         type: source.type,
         description: source.description,
         ...source.additional_config,
@@ -430,7 +559,7 @@ export default function ConfigureSourcesPage() {
       if (source.forecasting_models && source.forecasting_models.length > 0) {
         // Extract algorithm names for forecasting_models array
         initialData.forecasting_models = source.forecasting_models.map(
-          (model: any) => model.algorithm
+          (model: any) => model.algorithm,
         );
 
         // Build model_configurations object from saved parameters
@@ -477,6 +606,14 @@ export default function ConfigureSourcesPage() {
   };
 
   return (
+    <ResizableLayout
+      forceSheet
+      documentationData={{
+        data: documentationQuery.data,
+        isLoading: documentationQuery.isLoading,
+        error: documentationQuery.error,
+      }}
+    >
     <div className="w-full space-y-6">
       {/* Header Section */}
       <div className="flex items-start justify-between">
@@ -489,7 +626,7 @@ export default function ConfigureSourcesPage() {
           </p>
         </div>
       </div>
-      <div className="w-full bg-white p-3 dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 shadow-sm">
+      <div className="w-full bg-white p-3 dark:bg-background rounded-xl border border-gray-200 dark:border-gray-800 shadow-sm">
         {/* Tabs Section */}
         <Tabs
           value={activeTab}
@@ -498,36 +635,47 @@ export default function ConfigureSourcesPage() {
         >
           <div className="w-full flex justify-between items-center">
             <TabsList className="h-[36px] w-auto bg-graySecondary p-1 gap-1 rounded-sm justify-start dark:bg-gray-50">
-              <TabsTrigger
-                value="demand-source"
-                className="h-7  text-sm rounded-sm data-[state=active]:bg-white dark:data-[state=active]:bg-gray-100 data-[state=active]:text-text   data-[state=inactive]:text-text/40 after:content-none"
-              >
-                Demand Source
-              </TabsTrigger>
-              <TabsTrigger
-                value="data-source"
-                className="h-7  text-sm rounded-sm data-[state=active]:bg-white dark:data-[state=active]:bg-gray-100 data-[state=active]:text-text   data-[state=inactive]:text-text/40 after:content-none"
-              >
-                Data Source
-              </TabsTrigger>
+              {hasViewDemandSourcePermission && (
+                <TabsTrigger
+                  value="demand-source"
+                  className="h-7 dark:text-white text-sm rounded-sm data-[state=active]:bg-white dark:data-[state=active]:bg-background data-[state=active]:text-text dark:data-[state=active]:text-white data-[state=inactive]:text-text/40 after:content-none"
+                >
+                  <span className="flex items-center gap-1">
+                    Demand Source
+                  </span>
+                </TabsTrigger>
+              )}
+              {hasViewDataSourcePermission && (
+                <TabsTrigger
+                  value="data-source"
+                  className="h-7 dark:text-white text-sm rounded-sm data-[state=active]:bg-white dark:data-[state=active]:bg-background data-[state=active]:text-text dark:data-[state=active]:text-white data-[state=inactive]:text-text/40 after:content-none"
+                >
+                  <span className="flex items-center gap-1">
+                    Data Source
+                  </span>
+                </TabsTrigger>
+              )}
               <TabsTrigger
                 value="connection-profile"
-                className="h-7  text-sm rounded-sm data-[state=active]:bg-white dark:data-[state=active]:bg-gray-100 data-[state=active]:text-text   data-[state=inactive]:text-text/40 after:content-none"
+                className="h-7 dark:text-white text-sm rounded-sm data-[state=active]:bg-white dark:data-[state=active]:bg-background data-[state=active]:text-text dark:data-[state=active]:text-white data-[state=inactive]:text-text/40 after:content-none"
               >
-                Connection Profile
+                <span className="flex items-center gap-1">
+                  Connection Profile
+                </span>
               </TabsTrigger>
             </TabsList>
             <div className="flex items-center gap-3">
-              {activeTab === "demand-source" && (
-                <Button
-                  onClick={handleOpenDemandSourceDialog}
-                  className="shadow-sm"
-                >
-                  <Plus className="h-4 w-4 mr-2" />
-                  Add Demand Source
-                </Button>
-              )}
-              {activeTab === "data-source" && (
+              {activeTab === "demand-source" &&
+                hasCreateDemandSourcePermission && (
+                  <Button
+                    onClick={handleOpenDemandSourceDialog}
+                    className="shadow-sm"
+                  >
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add Demand Source
+                  </Button>
+                )}
+              {activeTab === "data-source" && hasCreateDataSourcePermission && (
                 <Button
                   onClick={handleOpenDataSourceDialog}
                   className="shadow-sm"
@@ -536,28 +684,25 @@ export default function ConfigureSourcesPage() {
                   Add Data Source
                 </Button>
               )}
-              {activeTab === "connection-profile" && (
-                <Button
-                  disabled={true}
-                  onClick={handleOpenConnectionProfileDialog}
-                  className="shadow-sm"
-                >
-                  <Plus className="h-4 w-4 mr-2" />
-                  Add Connection Profile
-                </Button>
-              )}
+              {activeTab === "connection-profile" &&
+                hasCreateConnectionProfilePermission && (
+                  <Button
+                    disabled={true}
+                    onClick={handleOpenConnectionProfileDialog}
+                    className="shadow-sm"
+                  >
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add Connection Profile
+                  </Button>
+                )}
             </div>
           </div>
 
           {/* Demand Source Tab */}
           <TabsContent value="demand-source">
-            {isLoadingDemandSources ? (
+            {demandSourcesError ? (
               <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 shadow-sm p-12 text-center">
-                <div className="text-gray-500">Loading demand sources...</div>
-              </div>
-            ) : demandSourcesError ? (
-              <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 shadow-sm p-12 text-center">
-                <div className="text-red-500">
+                <div className="dark:text-white text-red-500">
                   Error loading demand sources. Please try again.
                 </div>
               </div>
@@ -567,6 +712,7 @@ export default function ConfigureSourcesPage() {
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
                   <Input
+                    ref={demandSourceSearchInputRef}
                     type="text"
                     placeholder="Search by name..."
                     value={demandSourceSearch}
@@ -575,9 +721,27 @@ export default function ConfigureSourcesPage() {
                   />
                 </div>
                 <SourcesTable
-                  sources={filteredDemandSources as DemandSource[]}
+                  sources={demandSourcesList as DemandSource[]}
                   onEdit={handleEditDemandSource}
                   onDelete={handleDeleteDemandSource}
+                  pagination={
+                    sourcesData?.data
+                      ? {
+                          page: sourcesData.data.page,
+                          pageSize: sourcesData.data.page_size,
+                          totalCount: sourcesData.data.total_count,
+                        }
+                      : undefined
+                  }
+                  onPageChange={(page) => setDemandSourcePage(page)}
+                  onPageSizeChange={(size) => {
+                    setDemandSourcePageSize(size);
+                    setDemandSourcePage(1);
+                  }}
+                  isLoading={isLoadingDemandSources}
+                  sortBy={demandSourceSortBy}
+                  sortOrder={demandSourceSortOrder}
+                  onSortChange={handleDemandSourceSort}
                 />
               </div>
             )}
@@ -587,11 +751,11 @@ export default function ConfigureSourcesPage() {
           <TabsContent value="data-source">
             {isLoadingDataSources ? (
               <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 shadow-sm p-12 text-center">
-                <div className="text-gray-500">Loading data sources...</div>
+                <div className="dark:text-white text-gray-500">Loading data sources...</div>
               </div>
             ) : dataSourcesError ? (
               <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 shadow-sm p-12 text-center">
-                <div className="text-red-500">
+                <div className="dark:text-white text-red-500">
                   Error loading data sources. Please try again.
                 </div>
               </div>
@@ -621,13 +785,13 @@ export default function ConfigureSourcesPage() {
           <TabsContent value="connection-profile">
             {isLoadingProfiles ? (
               <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 shadow-sm p-12 text-center">
-                <div className="text-gray-500">
+                <div className="dark:text-white text-gray-500">
                   Loading connection profiles...
                 </div>
               </div>
             ) : profilesError ? (
               <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 shadow-sm p-12 text-center">
-                <div className="text-red-500">
+                <div className="dark:text-white text-red-500">
                   Error loading connection profiles. Please try again.
                 </div>
               </div>
@@ -662,6 +826,7 @@ export default function ConfigureSourcesPage() {
         onSubmit={handleAddDemandSource}
         initialData={getDemandSourceInitialData()}
         isEditing={!!editingSource}
+        demandSourceId={editingSource?.id}
       />
 
       <AddDataSourceDialog
@@ -728,7 +893,53 @@ export default function ConfigureSourcesPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Delete Data Source Confirmation Dialog */}
+      <Dialog
+        open={isDeleteDataSourceConfirmOpen}
+        onOpenChange={(open) => {
+          if (!deleteDataSourceMutation.isPending) {
+            setIsDeleteDataSourceConfirmOpen(open);
+            if (!open) {
+              setDataSourceToDeleteId(null);
+            }
+          }
+        }}
+      >
+        <DialogContent size="sm">
+          <DialogHeader>
+            <DialogTitle>Delete Data Source?</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to delete this data source? This action
+              cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => {
+                if (!deleteDataSourceMutation.isPending) {
+                  setIsDeleteDataSourceConfirmOpen(false);
+                  setDataSourceToDeleteId(null);
+                }
+              }}
+              disabled={deleteDataSourceMutation.isPending}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={confirmDeleteDataSource}
+              disabled={deleteDataSourceMutation.isPending}
+              isLoading={deleteDataSourceMutation.isPending}
+            >
+              Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
+    </ResizableLayout>
   );
 }
 

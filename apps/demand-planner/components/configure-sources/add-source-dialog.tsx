@@ -1,6 +1,12 @@
 "use client";
 
+import { useRBAC } from "@/contexts/rbac-context";
 import { MainResponse } from "@/hooks/data-fetching/types";
+import {
+  DataQualityCheck,
+  DataQualityInsightItem,
+  useDataQualityChecks,
+} from "@/hooks/data-fetching/useDataQualityChecks";
 import { useMLModels } from "@/hooks/data-fetching/useMLModels";
 import {
   Field,
@@ -8,6 +14,7 @@ import {
 } from "@/hooks/data-fetching/useSourceManifest";
 import { get, post } from "@/lib/http-client";
 import { cn } from "@/lib/utils";
+import { hasPermission } from "@/utils/rbac-utils";
 import { useQueries } from "@tanstack/react-query";
 import {
   Accordion,
@@ -28,7 +35,14 @@ import InputWithLabel, {
   InputType,
 } from "@workspace/ui/components/input-with-label";
 import { Tooltip } from "@workspace/ui/components/tooltip";
-import { ArrowRight, ArrowUp, HelpCircle, Save } from "lucide-react";
+import {
+  AlertCircle,
+  ArrowRight,
+  ArrowUp,
+  CheckCircle2,
+  HelpCircle,
+  Save,
+} from "lucide-react";
 import React, {
   useCallback,
   useEffect,
@@ -38,10 +52,32 @@ import React, {
 } from "react";
 import ForecastingModelsSelector, {
   ModelConfig,
+  generateDefaultWeights,
 } from "./forecasting-models-selector";
+import { InfoIcon } from "@workspace/ui/components/dashboard/info-icon";
+
+const SECTION_DOC_IDS: Record<string, string> = {
+  "demand source setup": "demand-source-setup",
+  "planning flags": "planning-flags",
+  "forecasting parameters": "forecasting-parameters",
+  "adjustment settings": "adjustment-settings",
+  "select forecasting models": "select-forecasting-models",
+  "select accuracy metrics": "select-accuracy-metrics",
+  "table configuration": "table-configuration",
+};
+
+export interface TableConfigMapping {
+  historical_table: Record<string, string>;
+  future_table: Record<string, string>;
+}
 
 export interface DemandSourceFormData {
-  [key: string]: string | boolean | string[] | Record<string, ModelConfig>;
+  [key: string]:
+    | string
+    | boolean
+    | string[]
+    | Record<string, ModelConfig>
+    | TableConfigMapping;
 }
 
 export interface ManifestSection {
@@ -50,6 +86,7 @@ export interface ManifestSection {
     id: string;
     type?: string;
     payload_key?: string; // Optional explicit payload key mapping
+    re_execution?: boolean; // Whether changing this field requires re-execution
   }>;
 }
 
@@ -58,10 +95,12 @@ interface AddSourceDialogProps {
   onOpenChange: (open: boolean) => void;
   onSubmit: (
     data: DemandSourceFormData,
-    manifestSections?: ManifestSection[]
+    manifestSections?: ManifestSection[],
   ) => void;
   initialData?: DemandSourceFormData;
   isEditing?: boolean;
+  /** Demand source ID (ml_builder_id) - required for data quality checks in edit mode */
+  demandSourceId?: string;
 }
 
 // Helper function to check if a section is editable when editing
@@ -72,9 +111,87 @@ const isSectionEditable = (sectionTitle: string): boolean => {
     titleLower.includes("adjustment setting") ||
     titleLower.includes("forecasting model") ||
     titleLower.includes("model configuration") ||
-    titleLower.includes("accuracy metrics")
+    titleLower.includes("accuracy metrics") ||
+    titleLower.includes("demand source name") ||
+    titleLower.includes("table configuration")
   );
 };
+
+const EDITABLE_FIELD_IDS = new Set(["display_name"]);
+const NON_EDITABLE_FIELD_IDS = new Set(["adjustment_count"]);
+
+/**
+ * Deep value comparison that handles all form-data shapes:
+ *  - null / undefined / "" are all treated as "empty" and equal to each other
+ *  - Arrays of primitives are compared order-insensitively (multi-selects, etc.)
+ *  - Arrays of objects are compared element-by-element after sorting by JSON key
+ *  - Objects are compared recursively over the union of both key-sets
+ *  - Numbers are coerced so "1" and 1 are treated as equal
+ */
+function hasValueChanged(oldVal: any, newVal: any): boolean {
+  const isEmpty = (v: any) => v === null || v === undefined || v === "";
+
+  // Both empty → no change
+  if (isEmpty(oldVal) && isEmpty(newVal)) return false;
+  // One empty, one not → changed
+  if (isEmpty(oldVal) || isEmpty(newVal)) return true;
+
+  // ── Arrays ──────────────────────────────────────────────────────────────
+  const oldIsArray = Array.isArray(oldVal);
+  const newIsArray = Array.isArray(newVal);
+
+  if (oldIsArray !== newIsArray) return true; // one is array, other is not
+
+  if (oldIsArray && newIsArray) {
+    if (oldVal.length !== newVal.length) return true;
+
+    // Arrays of primitives → order-insensitive (e.g. multi-select, accuracy metrics)
+    const allPrimitives = (arr: any[]) =>
+      arr.every((x) => x === null || typeof x !== "object");
+
+    if (allPrimitives(oldVal) && allPrimitives(newVal)) {
+      const sort = (arr: any[]) => [...arr].map(String).sort();
+      const a = sort(oldVal);
+      const b = sort(newVal);
+      return a.some((v, i) => v !== b[i]);
+    }
+
+    // Arrays of objects → stable-sort by JSON then recurse
+    const stableSort = (arr: any[]) =>
+      [...arr].sort((x, y) =>
+        JSON.stringify(x) < JSON.stringify(y) ? -1 : 1,
+      );
+    const sortedOld = stableSort(oldVal);
+    const sortedNew = stableSort(newVal);
+    return sortedOld.some((item, i) => hasValueChanged(item, sortedNew[i]));
+  }
+
+  // ── Plain objects ────────────────────────────────────────────────────────
+  const oldIsObj = typeof oldVal === "object";
+  const newIsObj = typeof newVal === "object";
+
+  if (oldIsObj !== newIsObj) return true;
+
+  if (oldIsObj && newIsObj) {
+    const allKeys = new Set([
+      ...Object.keys(oldVal as object),
+      ...Object.keys(newVal as object),
+    ]);
+    for (const key of allKeys) {
+      if (hasValueChanged((oldVal as any)[key], (newVal as any)[key]))
+        return true;
+    }
+    return false;
+  }
+
+  // ── Primitives ───────────────────────────────────────────────────────────
+  // Coerce numbers so "1" === 1
+  const numOld = Number(oldVal);
+  const numNew = Number(newVal);
+  if (!isNaN(numOld) && !isNaN(numNew)) return numOld !== numNew;
+
+  return String(oldVal) !== String(newVal);
+}
 
 // Helper function to get default form data from manifest
 const getDefaultFormData = (sections: any[]): DemandSourceFormData => {
@@ -93,6 +210,11 @@ const getDefaultFormData = (sections: any[]): DemandSourceFormData => {
         defaults[field.id] = {};
       } else if (field.type === "multi_select") {
         defaults[field.id] = field.default || [];
+      } else if (field.type === "table_config") {
+        defaults[field.id] = field.default || {
+          historical_table: {},
+          future_table: {},
+        };
       }
     });
   });
@@ -109,14 +231,16 @@ const DebouncedField: React.FC<{
 }> = ({ field, value, onChange, isDisabled = false, error }) => {
   const [localValue, setLocalValue] = useState(value || "");
   const [inputString, setInputString] = useState<string>(
-    value !== undefined && value !== null && value !== "" ? String(value) : ""
+    value !== undefined && value !== null && value !== "" ? String(value) : "",
   );
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     setLocalValue(value);
     setInputString(
-      value !== undefined && value !== null && value !== "" ? String(value) : ""
+      value !== undefined && value !== null && value !== ""
+        ? String(value)
+        : "",
     );
   }, [value]);
 
@@ -130,7 +254,7 @@ const DebouncedField: React.FC<{
         onChange(newValue);
       }, 500);
     },
-    [onChange]
+    [onChange],
   );
 
   useEffect(() => {
@@ -220,15 +344,132 @@ const DebouncedField: React.FC<{
   );
 };
 
+// Format check_type for display (e.g., FORECAST_VALIDATION -> "Forecast Validation")
+const formatCheckType = (checkType: string): string => {
+  return checkType
+    .split("_")
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .join(" ");
+};
+
+// Render insight items based on check type
+const DataQualityInsightsSection = ({
+  checks,
+  isLoading,
+  error,
+}: {
+  checks: DataQualityCheck[];
+  isLoading: boolean;
+  error: Error | null;
+}) => {
+  if (isLoading) {
+    return (
+      <div className="rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/30 p-4">
+        <p className="text-sm text-gray-500 dark:text-gray-400">
+          Loading data quality insights...
+        </p>
+      </div>
+    );
+  }
+  if (error) {
+    return (
+      <div className="rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50/50 dark:bg-amber-900/20 p-4">
+        <p className="text-sm text-amber-700 dark:text-amber-300">
+          Could not load data quality insights. Please try again later.
+        </p>
+      </div>
+    );
+  }
+  if (!checks || checks.length === 0) {
+    return null;
+  }
+
+  return (
+    <div className="space-y-4">
+      <p className="text-sm font-medium text-gray-700 dark:text-gray-300">
+        Insights for this demand source
+      </p>
+      {checks.map((check) => (
+        <div
+          key={check.id}
+          className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 overflow-hidden"
+        >
+          <div className="px-4 py-2.5 bg-gray-50 dark:bg-gray-800/50 border-b border-gray-200 dark:border-gray-700">
+            <h4 className="text-sm font-semibold text-gray-900 dark:text-gray-100">
+              {formatCheckType(check.check_type)}
+            </h4>
+          </div>
+          <div className="p-4 max-h-48 overflow-y-auto">
+            <ul className="space-y-2">
+              {check.insight_data?.map(
+                (item: DataQualityInsightItem, idx: number) => (
+                  <InsightItem key={`${check.id}-${idx}`} item={item} />
+                ),
+              )}
+            </ul>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+};
+
+const INSIGHTS_SECTION_TITLE = "Data Quality Insights";
+const INSIGHTS_SECTION_ID = "data-quality-insights";
+
+const InsightItem = ({ item }: { item: DataQualityInsightItem }) => {
+  const isOk = item.status === "OK" || item.status?.toUpperCase() === "OK";
+  const Icon = isOk ? CheckCircle2 : AlertCircle;
+  const iconColor = isOk
+    ? "text-green-600 dark:text-green-400"
+    : "text-amber-600 dark:text-amber-400";
+
+  return (
+    <li className="flex gap-2 text-sm">
+      <Icon className={cn("h-4 w-4 flex-shrink-0 mt-0.5", iconColor)} />
+      <span className="text-gray-700 dark:text-gray-300">
+        {item.description}
+      </span>
+    </li>
+  );
+};
+
 export default function AddSourceDialog({
   open,
   onOpenChange,
   onSubmit,
   initialData,
   isEditing = false,
+  demandSourceId,
 }: AddSourceDialogProps) {
   const { data: manifestData, isLoading: isManifestLoading } =
     useSourceManifest();
+  const { roles } = useRBAC();
+
+  // Fetch data quality checks when editing
+  const {
+    data: dataQualityResponse,
+    isLoading: isLoadingDataQuality,
+    error: dataQualityError,
+  } = useDataQualityChecks({
+    mlBuilderId: isEditing && open ? (demandSourceId ?? null) : null,
+    enabled: isEditing && open && !!demandSourceId,
+  });
+  const showDataQualityInsights =
+    isEditing &&
+    !!demandSourceId &&
+    !!dataQualityResponse?.data &&
+    dataQualityResponse.data.length > 0;
+  const hasUpdateDemandSourcePermission = hasPermission(
+    roles,
+    "demand_source",
+    "update",
+  );
+  const hasCreateDemandSourcePermission = hasPermission(
+    roles,
+    "demand_source",
+    "create",
+  );
 
   const manifest = useMemo(() => {
     return manifestData?.data?.manifest_json?.source_manifest_json
@@ -257,7 +498,7 @@ export default function AddSourceDialog({
       .filter(
         (field) =>
           field.apiConfig &&
-          (field.type === "dropdown" || field.type === "multi_select")
+          (field.type === "dropdown" || field.type === "multi_select"),
       );
   }, [manifest]);
 
@@ -268,14 +509,14 @@ export default function AddSourceDialog({
       .find(
         (field) =>
           field.id === "forecasting_models" &&
-          field.type === "forecasting_models_selector"
+          field.type === "forecasting_models_selector",
       );
   }, [manifest]);
 
   // Fetch ML models from API if apiConfig is present
   const { data: mlModels = [] } = useMLModels(
     forecastingModelsField?.apiConfig,
-    { enabled: !!forecastingModelsField?.apiConfig }
+    { enabled: !!forecastingModelsField?.apiConfig },
   );
 
   // Fetch options for all fields with apiConfig using useQueries
@@ -298,7 +539,7 @@ export default function AddSourceDialog({
               {
                 headers: field.apiConfig.headers,
                 useHorizonUrl: true,
-              }
+              },
             )
           : get<MainResponse<any[]>>(field.apiConfig.apiEndpoint, {
               headers: field.apiConfig.headers,
@@ -327,7 +568,7 @@ export default function AddSourceDialog({
           return {
             value: String(item.id || JSON.stringify(item)),
             label: String(
-              item.name || item.label || item.id || JSON.stringify(item)
+              item.name || item.label || item.id || JSON.stringify(item),
             ),
           };
         });
@@ -357,13 +598,13 @@ export default function AddSourceDialog({
   }, [manifest]);
 
   const [formData, setFormData] = useState<DemandSourceFormData>(() => {
-    if (initialData) return initialData;
+    if (initialData) return { ...defaultFormData, ...initialData };
     return defaultFormData;
   });
   // Update form data when manifest loads or initialData changes
   useEffect(() => {
     if (initialData) {
-      setFormData(initialData);
+      setFormData({ ...defaultFormData, ...initialData });
       setValidationErrors({}); // Clear validation errors when initial data changes
     } else if (Object.keys(defaultFormData).length > 0) {
       setFormData(defaultFormData);
@@ -426,6 +667,11 @@ export default function AddSourceDialog({
               const key = param.id ?? param.label;
               defaultParams[key] = param.default;
             });
+
+            if (model.name.toLowerCase() === "wma") {
+              const ws = defaultParams["window_size"] ?? 3;
+              defaultParams["weights"] = generateDefaultWeights(ws);
+            }
 
             newConfigs[model.name] = {
               modelId: model.id,
@@ -496,14 +742,21 @@ export default function AddSourceDialog({
 
           // Check if field is editable (for edit mode)
           const isFieldEditable = isEditing
-            ? isSectionEditable(section.title)
+            ? (isSectionEditable(section.title) ||
+                EDITABLE_FIELD_IDS.has(field.id)) &&
+              !NON_EDITABLE_FIELD_IDS.has(field.id)
             : true;
 
           // Skip validation for non-editable fields in edit mode
           if (!isFieldEditable) return;
 
           // Validate based on field type
-          if (field.type === "multi_select") {
+          if (field.type === "forecasting_models_selector") {
+            if (!Array.isArray(fieldValue) || fieldValue.length === 0) {
+              errors[fieldId] = `At least one forecasting model must be selected`;
+            }
+          }
+          else if (field.type === "multi_select") {
             // For multi_select, check if it's a non-empty array
             if (!Array.isArray(fieldValue) || fieldValue.length === 0) {
               errors[fieldId] = `${field.label} is required`;
@@ -561,6 +814,8 @@ export default function AddSourceDialog({
         Object.keys(errors).length > 0 ? Object.keys(errors)[0] : null,
     };
   }, [formData, manifest, isEditing]);
+
+  
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -575,7 +830,7 @@ export default function AddSourceDialog({
 
         if (firstErrorField) {
           const section = manifest.sections.find((s) =>
-            s.fields?.some((f) => f.id === validationResult.firstErrorFieldId)
+            s.fields?.some((f) => f.id === validationResult.firstErrorFieldId),
           );
           if (section) {
             scrollToSection(section.title, true);
@@ -595,9 +850,37 @@ export default function AddSourceDialog({
         id: field.id,
         type: field.type,
         payload_key: (field as any).payload_key, // Include payload_key if present in manifest
+        re_execution: (field as any).re_execution,
       })),
     }));
-    onSubmit(formData, manifestSections);
+
+    // Compute re_execution flag:
+    // - New sources always require re-execution (true)
+    // - In edit mode, re_execution is true only if a field that has re_execution !== false was changed
+    let reExecution = true;
+    if (isEditing && initialData && manifest?.sections) {
+      // Build a map of fieldId -> re_execution from the manifest
+      const fieldReExecutionMap: Record<string, boolean> = {};
+      manifest.sections.forEach((section) => {
+        section.fields?.forEach((field) => {
+          fieldReExecutionMap[field.id] = (field as any).re_execution !== false;
+        });
+      });
+
+      reExecution = false;
+      for (const key of Object.keys(formData)) {
+        // If the field changed and is not marked re_execution: false, trigger re-execution
+        if (
+          hasValueChanged(initialData[key], formData[key]) &&
+          fieldReExecutionMap[key] !== false
+        ) {
+          reExecution = true;
+          break;
+        }
+      }
+    }
+
+    onSubmit({ ...formData, re_execution: reExecution }, manifestSections);
     // Dialog will be closed by parent component after successful submit
     // Form data will be reset when dialog closes (handled in useEffect)
     onOpenChange(false);
@@ -639,11 +922,13 @@ export default function AddSourceDialog({
           !Array.isArray(prevValue) &&
           !Array.isArray(value)
         ) {
-          const prevKeys = Object.keys(prevValue);
-          const valueKeys = Object.keys(value);
+          const prevObj = prevValue as Record<string, any>;
+          const valObj = value as Record<string, any>;
+          const prevKeys = Object.keys(prevObj);
+          const valueKeys = Object.keys(valObj);
           if (
             prevKeys.length === valueKeys.length &&
-            prevKeys.every((key) => prevValue[key] === value[key])
+            prevKeys.every((key) => prevObj[key] === valObj[key])
           ) {
             return prev;
           }
@@ -682,6 +967,11 @@ export default function AddSourceDialog({
                 defaultParams[key] = param.default;
               });
 
+              if (model.name.toLowerCase() === "wma") {
+                const ws = defaultParams["window_size"] ?? 3;
+                defaultParams["weights"] = generateDefaultWeights(ws);
+              }
+
               newConfigs[model.name] = {
                 modelId: model.id,
                 modelName: model.name,
@@ -700,13 +990,52 @@ export default function AddSourceDialog({
           };
         }
 
+        // Sync table_config adjustment keys when adjustment_count changes
+        if (fieldId === "adjustment_count") {
+          const count =
+            typeof value === "number"
+              ? value
+              : typeof value === "string"
+                ? parseInt(value, 10) || 0
+                : 0;
+
+          const currentConfig = (prev.table_config || {}) as TableConfigMapping;
+          const updated = { ...currentConfig };
+
+          (["historical_table", "future_table"] as const).forEach((tblKey) => {
+            const cols = { ...(updated[tblKey] || {}) };
+
+            // Remove numbered keys beyond the new count
+            Object.keys(cols).forEach((k) => {
+              if (/^adjustment_\d+$/.test(k)) {
+                const idx = parseInt(k.split("_").pop()!, 10);
+                if (idx >= count) delete cols[k];
+              }
+            });
+
+            // Add missing numbered keys up to count
+            for (let i = 0; i < count; i++) {
+              const key = `adjustment_${i}`;
+              if (!(key in cols)) cols[key] = "Adjustment";
+            }
+
+            updated[tblKey] = cols;
+          });
+
+          return {
+            ...prev,
+            [fieldId]: value,
+            table_config: updated,
+          };
+        }
+
         return {
           ...prev,
           [fieldId]: value,
         };
       });
     },
-    [forecastingModelsField, mlModels, validationErrors]
+    [forecastingModelsField, mlModels, validationErrors],
   );
 
   // Initialize expanded sections - expand first section by default (only once when dialog opens)
@@ -760,7 +1089,7 @@ export default function AddSourceDialog({
         }
       }
     },
-    [expandedSections]
+    [expandedSections],
   );
 
   // Handle scroll to detect active section and show/hide back to top
@@ -782,13 +1111,17 @@ export default function AddSourceDialog({
             scrollPosition < offsetTop + offsetHeight
           ) {
             const sectionTitle = Object.keys(sectionRefs.current).find(
-              (key) => sectionRefs.current[key] === element
+              (key) => sectionRefs.current[key] === element,
             );
             if (sectionTitle) {
-              const title = manifest?.sections?.find(
-                (s) =>
-                  s.title.toLowerCase().replace(/\s+/g, "-") === sectionTitle
-              )?.title;
+              const title =
+                sectionTitle === INSIGHTS_SECTION_ID
+                  ? INSIGHTS_SECTION_TITLE
+                  : manifest?.sections?.find(
+                      (s) =>
+                        s.title.toLowerCase().replace(/\s+/g, "-") ===
+                        sectionTitle,
+                    )?.title;
               if (title && title !== activeSection) {
                 setActiveSection(title);
               }
@@ -831,7 +1164,8 @@ export default function AddSourceDialog({
     (field: any, sectionTitle: string) => {
       const fieldValue = formData[field.id];
       const isFieldEditable = isEditing
-        ? isSectionEditable(sectionTitle)
+        ? (isSectionEditable(sectionTitle) || EDITABLE_FIELD_IDS.has(field.id)) &&
+          !NON_EDITABLE_FIELD_IDS.has(field.id)
         : true;
 
       // For text and number fields
@@ -928,7 +1262,7 @@ export default function AddSourceDialog({
         const modelConfigFieldId =
           manifest?.sections
             ?.find((s) =>
-              s.fields?.some((f) => f.type === "model_configuration")
+              s.fields?.some((f) => f.type === "model_configuration"),
             )
             ?.fields?.find((f) => f.type === "model_configuration")?.id ||
           "model_configurations";
@@ -936,9 +1270,12 @@ export default function AddSourceDialog({
           ? {}
           : (formData[modelConfigFieldId] as Record<string, ModelConfig>) || {};
 
+        const modelError = validationErrors[field.id];
         return (
           <div key={field.id} className="space-y-2">
+            
             <ForecastingModelsSelector
+            modelError={modelError}
               models={modelsToUse}
               value={selectedModels}
               onChange={(value) => {
@@ -953,6 +1290,7 @@ export default function AddSourceDialog({
               customLogicConfigEndpoint="/type-configs"
               customItemsConfigEndpoint="/items"
             />
+           
           </div>
         );
       }
@@ -963,6 +1301,132 @@ export default function AddSourceDialog({
         // Configuration is now integrated into the forecasting_models_selector
         // This field still exists in formData for saving, but UI is handled in selector
         return null;
+      }
+
+      // For table config fields
+      if (field.type === "table_config") {
+        const tableConfig = (fieldValue ||
+          field.default || {
+            historical_table: {},
+            future_table: {},
+          }) as TableConfigMapping;
+
+        const adjCfg =
+          field.adjustment_config ||
+          ({} as Partial<NonNullable<Field["adjustment_config"]>>);
+        const adjSectionLabel = adjCfg.section_label || "Adjustment Columns";
+        const adjDefaultNewLabel = adjCfg.default_new_label || "Adjustment";
+
+        const TABLE_LABELS: Record<string, string> = {
+          historical_table: "Historical Table",
+          future_table: "Future Table",
+        };
+
+        const isNumberedAdjustmentKey = (key: string) =>
+          /^adjustment_\d+$/.test(key);
+
+        const handleTableFieldChange = (
+          tableKey: string,
+          columnKey: string,
+          newLabel: string,
+        ) => {
+          const updated = { ...tableConfig };
+          updated[tableKey as keyof TableConfigMapping] = {
+            ...updated[tableKey as keyof TableConfigMapping],
+            [columnKey]: newLabel,
+          };
+          handleFieldChange(field.id, updated);
+        };
+
+        // Derive adjustment count from the form data field
+        const adjCount =
+          typeof formData.adjustment_count === "number"
+            ? formData.adjustment_count
+            : typeof formData.adjustment_count === "string"
+              ? parseInt(formData.adjustment_count, 10) || 0
+              : 0;
+
+        return (
+          <div key={field.id} className="space-y-5">
+            {Object.entries(TABLE_LABELS).map(([tableKey, tableLabel]) => {
+              const columns =
+                tableConfig[tableKey as keyof TableConfigMapping] || {};
+
+              const staticEntries = Object.entries(columns).filter(
+                ([key]) => key !== "adjustments" && !isNumberedAdjustmentKey(key),
+              );
+
+              // Build ordered list of adjustment entries: "adjustments" first, then adjustment_0..N-1
+              const adjustmentEntries: [string, string][] = [
+                ["adjustments", columns["adjustments"] ?? "Adjustment / Coverage"],
+              ];
+              for (let i = 0; i < adjCount; i++) {
+                const key = `adjustment_${i}`;
+                adjustmentEntries.push([
+                  key,
+                  columns[key] ?? adjDefaultNewLabel,
+                ]);
+              }
+
+              return (
+                <div key={tableKey} className="space-y-3">
+                  <h4 className="text-sm font-semibold text-gray-800 dark:text-gray-200">
+                    {tableLabel}
+                  </h4>
+
+                  {/* Static columns */}
+                  <div className="grid grid-cols-2 gap-3">
+                    {staticEntries.map(([columnKey, columnLabel]) => (
+                      <div key={columnKey} className="space-y-1">
+                        <label className="text-xs font-medium text-gray-500 dark:text-gray-400">
+                          {columnKey.replace(/_/g, " ")}
+                        </label>
+                        <Input
+                          type="text"
+                          value={columnLabel}
+                          className="bg-transparent text-sm"
+                          disabled={!isFieldEditable}
+                          onChange={(e) =>
+                            handleTableFieldChange(
+                              tableKey,
+                              columnKey,
+                              e.target.value,
+                            )
+                          }
+                        />
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Adjustment columns */}
+                  <div className="space-y-2">
+                    <label className="text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide">
+                      {adjSectionLabel}
+                    </label>
+                    <div className="grid grid-cols-2 gap-3">
+                      {adjustmentEntries.map(([columnKey, columnLabel]) => (
+                        <div key={columnKey} className="space-y-1">
+                          <label className="text-xs font-medium text-gray-500 dark:text-gray-400">
+                            {columnKey.replace(/_/g, " ")}
+                          </label>
+                          <Input
+                            type="text"
+                            value={columnLabel}
+                            className="bg-transparent text-sm"
+                            disabled={!isFieldEditable}
+                            onChange={(e) =>
+                              handleTableFieldChange(tableKey, columnKey, e.target.value)
+                            }
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        );
       }
 
       // For multi-select fields
@@ -1008,16 +1472,24 @@ export default function AddSourceDialog({
       manifest,
       validationErrors,
       allDynamicOptions,
-    ]
+    ],
   );
 
   if (isManifestLoading) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent size="lg" className="max-h-[90vh] overflow-y-auto">
+        <DialogContent
+          size="lg"
+          className="max-h-[90vh] overflow-y-auto"
+          closeOnClickOutside={false}
+        >
           <DialogHeader className=" border-b border-gray-200 dark:border-gray-700">
             <DialogTitle className="text-xl font-semibold">
-              {isEditing ? "Edit Demand Source" : "Add Demand Source"}
+              {isEditing
+                ? hasUpdateDemandSourcePermission
+                  ? "Edit Demand Source"
+                  : "View Demand Source"
+                : "Add Demand Source"}
             </DialogTitle>
           </DialogHeader>
           <div className="flex items-center justify-center py-12">
@@ -1031,10 +1503,18 @@ export default function AddSourceDialog({
   if (!manifest) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent size="lg" className="max-h-[90vh] overflow-y-auto pb-0">
+        <DialogContent
+          size="lg"
+          className="max-h-[90vh] overflow-y-auto pb-0"
+          closeOnClickOutside={false}
+        >
           <DialogHeader className="pb-4 border-b border-gray-200 dark:border-gray-700">
             <DialogTitle className="text-xl font-semibold">
-              {isEditing ? "Edit Demand Source" : "Add Demand Source"}
+              {isEditing
+                ? hasUpdateDemandSourcePermission
+                  ? "Edit Demand Source"
+                  : "View Demand Source"
+                : "Add Demand Source"}
             </DialogTitle>
           </DialogHeader>
           <div className="flex items-center justify-center py-12">
@@ -1052,10 +1532,15 @@ export default function AddSourceDialog({
       <DialogContent
         size="lg"
         className="max-h-[90vh] p-0 flex flex-col overflow-hidden"
+        closeOnClickOutside={false}
       >
         <DialogHeader className="pb-4 px-6 pt-6 border-b border-gray-200 dark:border-gray-700 flex-shrink-0">
           <DialogTitle className="text-xl font-semibold">
-            {isEditing ? "View Demand Source" : "Add Demand Source"}
+            {isEditing
+              ? hasUpdateDemandSourcePermission
+                ? "Edit Demand Source"
+                : "View Demand Source"
+              : "Add Demand Source"}
           </DialogTitle>
         </DialogHeader>
 
@@ -1064,6 +1549,33 @@ export default function AddSourceDialog({
           <div className="w-64 border-r border-gray-200 dark:border-gray-700 flex flex-col min-h-0">
             <div className="flex-1 overflow-y-auto min-h-0">
               <nav className="space-y-1 ">
+                {/* Data Quality Insights - only when response has data */}
+                {showDataQualityInsights && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      scrollToSection(INSIGHTS_SECTION_TITLE, true)
+                    }
+                    className={cn(
+                      "w-full text-left py-2.5 text-sm font-medium rounded-md transition-colors",
+                      activeSection === INSIGHTS_SECTION_TITLE
+                        ? "text-blue-600 dark:text-blue-400"
+                        : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800",
+                    )}
+                  >
+                    <div className="flex items-center gap-2">
+                      {activeSection === INSIGHTS_SECTION_TITLE && (
+                        <span className="text-blue-600 dark:text-blue-400">
+                          <ArrowRight className="h-4 w-4" />
+                        </span>
+                      )}
+
+                      <span className="uppercase tracking-wide">
+                        {INSIGHTS_SECTION_TITLE}
+                      </span>
+                    </div>
+                  </button>
+                )}
                 {manifest.sections?.map((section, index) => {
                   const isActive = activeSection === section.title;
                   return (
@@ -1075,7 +1587,7 @@ export default function AddSourceDialog({
                         "w-full text-left  py-2.5 text-sm font-medium rounded-md transition-colors",
                         isActive
                           ? " text-blue-600 dark:text-blue-400  "
-                          : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"
+                          : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800",
                       )}
                     >
                       <div className="flex items-center gap-2">
@@ -1087,6 +1599,10 @@ export default function AddSourceDialog({
                         <span className="uppercase tracking-wide">
                           {section.title}
                         </span>
+                        <InfoIcon
+                          infoTag={SECTION_DOC_IDS[section.title.toLowerCase()]}
+                          size={12}
+                        />
                       </div>
                     </button>
                   );
@@ -1120,6 +1636,37 @@ export default function AddSourceDialog({
                 onValueChange={handleAccordionChange}
                 className="w-full"
               >
+                {/* Data Quality Insights - only when response has data */}
+                {showDataQualityInsights && (
+                  <div
+                    ref={(el) => {
+                      sectionRefs.current[INSIGHTS_SECTION_ID] = el;
+                    }}
+                    className="mb-2"
+                  >
+                    <AccordionItem
+                      value={INSIGHTS_SECTION_TITLE}
+                      className="border bg-sidebar p-1 px-3 border-sidebar-border rounded-lg dark:border-gray-700"
+                    >
+                      <AccordionTrigger className="hover:no-underline">
+                        <div className="flex items-center gap-2">
+                          <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100 uppercase tracking-wide">
+                            {INSIGHTS_SECTION_TITLE}
+                          </h3>
+                        </div>
+                      </AccordionTrigger>
+                      <AccordionContent>
+                        <div className="pt-2">
+                          <DataQualityInsightsSection
+                            checks={dataQualityResponse?.data ?? []}
+                            isLoading={isLoadingDataQuality}
+                            error={dataQualityError ?? null}
+                          />
+                        </div>
+                      </AccordionContent>
+                    </AccordionItem>
+                  </div>
+                )}
                 {manifest.sections?.map((section, sectionIndex) => {
                   const sectionId = section.title
                     .toLowerCase()
@@ -1138,7 +1685,7 @@ export default function AddSourceDialog({
                         value={section.title}
                         className={cn(
                           "border bg-sidebar p-1 px-3 border-sidebar-border rounded-lg dark:border-gray-700",
-                          !isLastSection && "mb-2"
+                          !isLastSection && "mb-2",
                         )}
                       >
                         <AccordionTrigger className=" hover:no-underline">
@@ -1146,11 +1693,11 @@ export default function AddSourceDialog({
                             <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100 uppercase tracking-wide">
                               {section.title}
                             </h3>
-                            {section.tool_tip && (
-                              <Tooltip message={section.tool_tip}>
-                                <HelpCircle className="h-3.5 w-3.5 text-gray-400 cursor-help" />
-                              </Tooltip>
-                            )}
+                            <InfoIcon
+                              infoTag={SECTION_DOC_IDS[section.title.toLowerCase()]}
+                              size={12}
+                            />
+                           
                           </div>
                         </AccordionTrigger>
                         <AccordionContent
@@ -1158,7 +1705,7 @@ export default function AddSourceDialog({
                         >
                           <div className="space-y-4 pt-2">
                             {section.fields?.map((field) =>
-                              renderField(field, section.title)
+                              renderField(field, section.title),
                             )}
                           </div>
                         </AccordionContent>
@@ -1180,14 +1727,17 @@ export default function AddSourceDialog({
           >
             Cancel
           </Button>
-          <Button
-            type="button"
-            className="min-w-[140px] shadow-sm"
-            onClick={handleSubmit}
-          >
-            <Save className="h-4 w-4 mr-2" />
-            Save Changes
-          </Button>
+          {(hasUpdateDemandSourcePermission ||
+            hasCreateDemandSourcePermission) && (
+            <Button
+              type="button"
+              className="min-w-[140px] shadow-sm"
+              onClick={handleSubmit}
+            >
+              <Save className="h-4 w-4 mr-2" />
+              Save Changes
+            </Button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>
