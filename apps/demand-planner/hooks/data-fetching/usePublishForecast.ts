@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { get, post } from "@/lib/http-client";
+import { get, post, del } from "@/lib/http-client";
 import { MainResponse } from "./types";
 import queryClient from "@/lib/query-client";
 
@@ -16,6 +16,25 @@ export const usePublishForecast = () => {
     },
     onSuccess: () => {
       // Invalidate forecast data queries to refetch after save
+      queryClient.invalidateQueries({
+        queryKey: ["publish-status"],
+      });
+    },
+  });
+};
+
+// Hook to unpublish forecast
+export const useUnpublishForecast = () => {
+  return useMutation<MainResponse<void>, Error, { demandSourceId: string }>({
+    mutationFn: async ({ demandSourceId }) => {
+      if (!demandSourceId) {
+        throw new Error("Demand Source ID is required");
+      }
+      return await del<MainResponse<void>>(`/ml-builder/unpublish`, {
+        demand_source_id: demandSourceId,
+      });
+    },
+    onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: ["publish-status"],
       });

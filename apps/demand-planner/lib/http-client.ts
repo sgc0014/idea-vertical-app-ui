@@ -18,7 +18,7 @@ const HORIZON_BASE_URL =
 const refreshTokenApi = createRefreshTokenApi(BASE_URL, HORIZON_BASE_URL, true);
 
 interface RequestOptions extends RequestInit {
-  params?: Record<string, string>;
+  params?: Record<string, string | string[]>;
   isMultiPartForm?: boolean;
   useHorizonUrl?: boolean;
 }

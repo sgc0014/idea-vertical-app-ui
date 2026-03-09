@@ -8,6 +8,7 @@ import React, {
 import { loginPopUp, ToolManifest, ROLES } from "@workspace/shared-lib/auth";
 import { useEncryptToken } from "@/hooks/data-fetching/useAuth";
 import { useAccountDetails } from "@/hooks/data-fetching/useAccount";
+import { RBACProvider } from "./rbac-context";
 
 interface AuthContextType {
   login: (data: {
@@ -148,7 +149,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   return (
     <AuthContext.Provider value={{ login, isLoading, isAdmin, setIsAdmin }}>
-      {children}
+      <RBACProvider>{children}</RBACProvider>
     </AuthContext.Provider>
   );
 };

@@ -9,6 +9,7 @@ import {
 import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import type { ForecastVersion } from "./forecasting-table";
+import { InfoIcon } from "@workspace/ui/components/dashboard/info-icon";
 
 interface VersionSelectorProps {
   versions?: ForecastVersion[];
@@ -18,6 +19,7 @@ interface VersionSelectorProps {
   className?: string;
   selectWidth?: string;
   showLabel?: boolean;
+  infoTag?: string;
 }
 
 export default function VersionSelector({
@@ -28,6 +30,7 @@ export default function VersionSelector({
   className,
   selectWidth = "w-full",
   showLabel = true,
+  infoTag,
 }: VersionSelectorProps) {
   if (!versions || versions.length === 0) {
     return null;
@@ -36,9 +39,12 @@ export default function VersionSelector({
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
       {showLabel && (
-        <label className="text-xs font-semibold text-gray-700 dark:text-gray-300">
-          {label}
-        </label>
+        <div className="flex items-center gap-1">
+          <label className="text-xs font-semibold text-gray-700 dark:text-gray-300">
+            {label}
+          </label>
+          <InfoIcon infoTag={infoTag} size={12} />
+        </div>
       )}
       <Tooltip message="Select forecast version to view">
         <div className={selectWidth}>

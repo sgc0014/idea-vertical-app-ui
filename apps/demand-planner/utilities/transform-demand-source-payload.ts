@@ -1,5 +1,4 @@
 import { DemandSourceFormData } from "@/components/configure-sources/add-source-dialog";
-import { ModelConfig } from "@/components/configure-sources/model-configuration";
 
 export interface ForecastingModelPayload {
   builder_id?: string;
@@ -16,7 +15,7 @@ export interface ForecastingModelPayload {
 }
 
 export interface CreateBuilderPayload {
-  name: string;
+  display_name: string;
   data_source_ids: string[];
   publish_target_id: string;
   description?: string;
@@ -26,6 +25,10 @@ export interface CreateBuilderPayload {
     planning_flags: Record<string, any>;
     forecasting_parameters: Record<string, any>;
     adjustment_settings: Record<string, any>;
+    table_config?: {
+      historical_table: Record<string, string>;
+      future_table: Record<string, string>;
+    };
   };
   forecasting_models: ForecastingModelPayload[];
 }
@@ -68,6 +71,7 @@ const SECTION_TO_PATH_MAP: Record<string, string> = {
   "Planning Flags": "additional_config.planning_flags",
   "Forecasting Parameters": "additional_config.forecasting_parameters",
   "Adjustment Settings": "additional_config.adjustment_settings",
+  "Table Configuration": "additional_config.table_config",
 };
 
 /**
@@ -91,6 +95,10 @@ const SPECIAL_FIELD_MAPPINGS: Record<
   forecasting_models: () => ({ path: "forecasting_models", value: null }), // Handled separately
   model_configurations: () => ({ path: null, value: null }), // Handled separately
   accuracy_metrics: () => ({ path: null, value: null }), // Handled separately
+  table_config: (value) => ({
+    path: "additional_config.table_config",
+    value: value && typeof value === "object" ? value : undefined,
+  }),
 };
 
 /**
@@ -136,10 +144,10 @@ export function transformFormDataToPayload(
       parameters?: Record<string, any>;
       evaluation_metrics?: Record<string, boolean>;
     }>;
-  },
+  }
 ): CreateBuilderPayload {
   const payload: any = {
-    name: "",
+    display_name: "",
     data_source_ids: [],
     publish_target_id: "",
     description: "",
@@ -158,7 +166,7 @@ export function transformFormDataToPayload(
     if (formData[fieldId] !== undefined) {
       const mapping = SPECIAL_FIELD_MAPPINGS[fieldId](
         formData[fieldId],
-        formData,
+        formData
       );
       if (mapping.path) {
         setNestedValue(payload, mapping.path, mapping.value);
@@ -181,7 +189,8 @@ export function transformFormDataToPayload(
         if (
           field.type === "forecasting_models_selector" ||
           field.type === "model_configuration" ||
-          field.type === "multi_select"
+          field.type === "multi_select" ||
+          field.type === "table_config"
         ) {
           return;
         }
@@ -205,7 +214,7 @@ export function transformFormDataToPayload(
           setNestedValue(
             payload,
             `${sectionPath}.${payloadKey}`,
-            convertedValue,
+            convertedValue
           );
         }
       });
@@ -222,7 +231,7 @@ export function transformFormDataToPayload(
         fieldId === "forecasting_models" ||
         fieldId === "forecastingModels" ||
         fieldId === "model_configurations" ||
-        fieldId === "modelConfigurations" ||
+        fieldId === "urations" ||
         fieldId === "accuracy_metrics" ||
         fieldId === "accuracyMetrics"
       ) {
@@ -248,7 +257,7 @@ export function transformFormDataToPayload(
         setNestedValue(
           payload,
           `additional_config.planning_flags.${payloadKey}`,
-          convertValue(value),
+          convertValue(value)
         );
       } else if (
         fieldId.includes("window") ||
@@ -259,13 +268,13 @@ export function transformFormDataToPayload(
         setNestedValue(
           payload,
           `additional_config.forecasting_parameters.${payloadKey}`,
-          convertValue(value, "number"),
+          convertValue(value, "number")
         );
       } else if (fieldId.includes("holiday") || fieldId.includes("safety")) {
         setNestedValue(
           payload,
           `additional_config.adjustment_settings.${payloadKey}`,
-          convertValue(value, "number"),
+          convertValue(value, "number")
         );
       } else {
         // Default to root level
@@ -281,10 +290,7 @@ export function transformFormDataToPayload(
     : Array.isArray(formData.forecastingModels) // Backward compatibility
       ? (formData.forecastingModels as string[])
       : [];
-  const modelConfigurations =
-    (formData.model_configurations as Record<string, ModelConfig>) ||
-    (formData.modelConfigurations as Record<string, ModelConfig>) || // Backward compatibility
-    {};
+
   const accuracyMetrics = Array.isArray(formData.accuracy_metrics)
     ? (formData.accuracy_metrics as string[])
     : Array.isArray(formData.accuracyMetrics) // Backward compatibility
@@ -310,28 +316,37 @@ export function transformFormDataToPayload(
     });
   }
 
+  // Get model_configurations from form data (keyed by model name/algorithm)
+  const modelConfigurations =
+    (formData.model_configurations as Record<string, Record<string, any>>) ||
+    {};
+
+  // Keys to exclude when extracting parameters from model config
+  const CONFIG_META_KEYS = new Set([
+    "modelId",
+    "modelName",
+    "category",
+    "_parameterMetadata",
+  ]);
+
+  function extractParametersFromConfig(
+    config: Record<string, any> | undefined
+  ): Record<string, any> {
+    if (!config || typeof config !== "object") return {};
+    const params: Record<string, any> = {};
+    Object.keys(config).forEach((key) => {
+      if (!CONFIG_META_KEYS.has(key) && config[key] !== undefined) {
+        params[key] = config[key];
+      }
+    });
+    return params;
+  }
+
   // Process selected models (create or update)
   const processedModels: ForecastingModelPayload[] = selectedModelNames.map(
     (modelName) => {
-      // Look up config by modelName (since configs are now keyed by modelName)
-      const config = modelConfigurations[modelName];
-
-      // Extract all parameters from config, excluding metadata fields
-      const metadataKeys = [
-        "modelId",
-        "modelName",
-        "category",
-        "_parameterMetadata",
-      ];
-      const parameters: Record<string, any> = {};
-
-      if (config) {
-        Object.keys(config).forEach((key) => {
-          if (!metadataKeys.includes(key) && config[key] !== undefined) {
-            parameters[key] = config[key];
-          }
-        });
-      }
+      const modelConfig = modelConfigurations[modelName];
+      const parameters = extractParametersFromConfig(modelConfig);
 
       const newEvaluationMetrics: Record<string, boolean> = {};
       accuracyMetrics.forEach((metric) => {
@@ -352,7 +367,7 @@ export function transformFormDataToPayload(
         const paramsChanged = !deepEqual(parameters, originalParams);
         const metricsChanged = !deepEqual(
           newEvaluationMetrics,
-          originalMetrics,
+          originalMetrics
         );
 
         if (paramsChanged || metricsChanged) {
@@ -375,7 +390,7 @@ export function transformFormDataToPayload(
         action: action,
         id: modelId,
       };
-    },
+    }
   );
 
   // Add deleted models (models in original but not in selected)

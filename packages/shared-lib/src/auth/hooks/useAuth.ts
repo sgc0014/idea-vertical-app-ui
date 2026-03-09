@@ -25,5 +25,5 @@ export interface MainResponse<Data> {
 export type PostFunction = <T>(
   endpoint: string,
   data?: any,
-  options?: { useHorizonUrl?: boolean },
+  options?: { useHorizonUrl?: boolean }
 ) => Promise<T>;

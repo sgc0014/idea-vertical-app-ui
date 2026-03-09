@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { MainResponse } from "./types";
 import { get } from "@/lib/http-client";
+import { staticDataSourceManifest } from "@/lib/manifests/data-source-manifest";
 
 // Field types
 export type FieldType =
@@ -13,7 +14,14 @@ export type FieldType =
   | "json_object"
   | "textarea"
   | "target_column_array"
-  | "grouping_column_array";
+  | "grouping_column_array"
+  | "csv_file_upload";
+
+// Condition to control field visibility based on a root form field value
+export interface VisibleWhen {
+  field: string;
+  value: string | string[];
+}
 
 // Query config sub-field definition
 export interface QueryConfigField {
@@ -30,6 +38,8 @@ export interface QueryConfigField {
   step?: number;
   options?: { value: string; label: string }[];
   target_column_type_options?: { value: string; label: string }[];
+  visible_when?: VisibleWhen;
+  accept?: string; // File types accepted, e.g. ".csv,.xls,.xlsx"
 }
 
 // Field definition
@@ -47,6 +57,7 @@ export interface Field {
   step?: number;
   options?: { value: string; label: string }[];
   query_config_fields?: QueryConfigField[]; // Sub-fields for query_config type
+  visible_when?: VisibleWhen;
   apiConfig?: {
     apiEndpoint: string;
     method?: "GET" | "POST";

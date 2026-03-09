@@ -5,6 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { Badge } from "@workspace/ui/components/badge";
+import Loader from "@workspace/ui/components/loader";
+import { InfoIcon } from "@workspace/ui/components/dashboard/info-icon";
+
 
 interface WorkbenchHeaderProps {
   activeView: "detailed" | "final-forecast";
@@ -86,9 +89,12 @@ export default function WorkbenchHeader({
           {demandSource && modelTrainedDate && (
             <div className="flex items-center gap-2.5 rounded-lg">
               <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2 min-w-0">
-                <span className="text-sm font-medium text-gray-900 dark:text-gray-100 whitespace-nowrap">
-                  Last Refreshed
-                </span>
+                <div className="flex items-center gap-1">
+                  <span className="text-sm font-medium text-gray-900 dark:text-gray-100 whitespace-nowrap">
+                    Last Refreshed
+                  </span>
+                  <InfoIcon infoTag="status-bar" size={12} />
+                </div>
                 <span className="text-sm font-medium text-gray-700 dark:text-gray-300 truncate">
                   {modelTrainedDate || "-"}
                 </span>
@@ -99,7 +105,7 @@ export default function WorkbenchHeader({
                 onClick={onRefresh}
                 className="h-7 w-7 shrink-0 hover:bg-gray-200 dark:hover:bg-gray-700"
                 disabled={!demandSource || isRefreshing || isGenerating}
-                title="Sync latest data"
+                title="Sync latest date"
               >
                 <RefreshCw
                   className={cn(
@@ -112,24 +118,41 @@ export default function WorkbenchHeader({
           )}
           <div className="flex items-center gap-2.5 rounded-lg">
             <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2 min-w-0">
-              <span className="text-sm font-medium text-gray-900 dark:text-gray-100 whitespace-nowrap">
-                Execution Status
-              </span>
+              <div className="flex items-center gap-1">
+                <span className="text-sm font-medium text-gray-900 dark:text-gray-100 whitespace-nowrap">
+                  Execution Status
+                </span>
+                <InfoIcon infoTag="status-bar" size={12} />
+              </div>
               <Badge
                 variant={
-                  lastExecutionStatus?.toLowerCase() === "completed"
-                    ? "default"
-                    : lastExecutionStatus?.toLowerCase() === "failed"
-                      ? "destructive"
-                      : "outline"
+                  isGenerating
+                    ? "outline"
+                    : lastExecutionStatus?.toLowerCase() === "completed"
+                      ? "default"
+                      : lastExecutionStatus?.toLowerCase() === "failed"
+                        ? "destructive"
+                        : "outline"
                 }
-                className="text-xs capitalize  truncate"
+                className="text-xs capitalize truncate"
               >
-                {lastExecutionStatus?.toLowerCase() === "completed"
-                  ? "Completed"
-                  : lastExecutionStatus?.toLowerCase() === "failed"
-                    ? "Failed"
-                    : "Not executed"}
+                {isGenerating ? (
+                  <>
+                    <Loader size={14} />
+                    <span className="ml-1">Running</span>
+                  </>
+                ) : lastExecutionStatus?.toLowerCase() === "completed" ? (
+                  "Completed"
+                ) : lastExecutionStatus?.toLowerCase() === "failed" ? (
+                  "Failed"
+                ) : lastExecutionStatus?.toLowerCase() === "queued" ? (
+                  <>
+                    <Loader size={14} />
+                    <span className="ml-1">Running</span>
+                  </>
+                ) : (
+                  "Not executed"
+                )}
               </Badge>
             </div>
           </div>

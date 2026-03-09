@@ -1,35 +1,38 @@
-import React, { useState, useRef, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
-import {
-  Lock,
-  Unlock,
-  CheckSquare,
-  Square,
-  FileText,
-  Copy,
-  Check,
-  TrendingUp,
-  TrendingDown,
-  Calendar,
-  History,
-  Maximize2 as Maximize,
-  SquarePen,
-  Circle,
-  Download,
-  ArrowRight,
-} from "lucide-react";
-import { Tooltip, TooltipProvider } from "@/components/ui/tooltip";
-import { useToast } from "@/hooks/use-toast";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Tooltip, TooltipProvider } from "@/components/ui/tooltip";
+import { useRBAC } from "@/contexts/rbac-context";
+import { useToast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
+import { hasPermission } from "@/utils/rbac-utils";
+import {
+  ArrowRight,
+  Calendar,
+  Check,
+  CheckSquare,
+  Circle,
+  Copy,
+  Download,
+  FileText,
+  History,
+  Lock,
+  Maximize2 as Maximize,
+  Square,
+  SquarePen,
+  TrendingDown,
+  TrendingUp,
+  Unlock,
+} from "lucide-react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { InfoIcon } from "@workspace/ui/components/dashboard/info-icon";
 import AdjustForecastDialog from "./adjust-forecast-dialog";
-import SafetyStockDialog from "./safety-stock-dialog";
 import NotesDialog from "./notes-dialog";
+import SafetyStockDialog from "./safety-stock-dialog";
 
 export interface WeekData {
   week: string;
@@ -40,6 +43,8 @@ export interface WeekData {
 
 export interface ForecastData {
   metric: string;
+  /** Stable config key for row identification (e.g. "adjustments", "adjustment_0", "final_forecast") */
+  configKey?: string;
   weeks: {
     [key: string]: string | number | { value: number; version?: string };
   };
@@ -62,7 +67,8 @@ interface ForecastingTableProps {
   onAdjustmentChange?: (
     week: string,
     adjustment: number,
-    justification: string
+    justification: string,
+    adjustmentKey?: string,
   ) => void;
   onSafetyStockChange?: (week: string, value: number) => void;
   onFrozenToggle?: (week: string, frozen: boolean) => void;
@@ -88,17 +94,31 @@ export default function ForecastingTable({
   renderMiddleContent,
   onSave,
 }: ForecastingTableProps) {
+  const { roles } = useRBAC();
+  const hasWorkbenchUpdatePermission = hasPermission(
+    roles,
+    "workbench",
+    "update",
+  );
+  const hasWorkbenchCreatePermission = hasPermission(
+    roles,
+    "workbench",
+    "create",
+  );
   const [hoveredCell, setHoveredCell] = useState<string | null>(null);
   const [hoveredRow, setHoveredRow] = useState<number | null>(null);
   const [adjustmentDialogOpen, setAdjustmentDialogOpen] = useState(false);
   const [selectedWeek, setSelectedWeek] = useState<string | null>(null);
+  const [selectedAdjustmentKey, setSelectedAdjustmentKey] = useState<
+    string | null
+  >(null);
   const [safetyStockDialogOpen, setSafetyStockDialogOpen] = useState(false);
   const [selectedSafetyStockWeek, setSelectedSafetyStockWeek] = useState<
     string | null
   >(null);
   const [notesDialogOpen, setNotesDialogOpen] = useState(false);
   const [selectedNotesWeek, setSelectedNotesWeek] = useState<string | null>(
-    null
+    null,
   );
   const [copiedCell, setCopiedCell] = useState<string | null>(null);
   const [isExpanded, setIsExpanded] = useState(false);
@@ -157,7 +177,7 @@ export default function ForecastingTable({
       const weekData = weeks.find((w) => w.week === week);
       return weekData?.isLocked ?? false;
     },
-    [weeks]
+    [weeks],
   );
 
   const isWeekEditable = useCallback(
@@ -168,11 +188,11 @@ export default function ForecastingTable({
       }
       return isFutureData && !isWeekLocked(week);
     },
-    [isFutureData, isWeekLocked, isPublished]
+    [isFutureData, isWeekLocked, isPublished],
   );
 
   const handleAdjustmentClick = useCallback(
-    (week: string) => {
+    (week: string, adjKey?: string) => {
       if (isPublished) {
         toast({
           title: "Forecast is Published",
@@ -191,14 +211,19 @@ export default function ForecastingTable({
           return;
         }
         setSelectedWeek(week);
+        setSelectedAdjustmentKey(adjKey || "adjustments");
         setAdjustmentDialogOpen(true);
       }
     },
-    [isFutureData, isWeekLocked, isPublished, toast]
+    [isFutureData, isWeekLocked, isPublished, toast],
   );
 
+  const isAdjustmentRow = (row: ForecastData) =>
+    row.configKey === "adjustments" ||
+    /^adjustment_\d+$/.test(row.configKey || "");
+
   const handleCellAction = useCallback(
-    (metric: string, week: string) => {
+    (row: ForecastData, week: string) => {
       if (isPublished) {
         toast({
           title: "Forecast is Published",
@@ -207,21 +232,21 @@ export default function ForecastingTable({
         });
         return;
       }
-      if (metric === "Adjustment" && isWeekEditable(week)) {
-        handleAdjustmentClick(week);
-      } else if (metric === "Safety Stock" && isWeekEditable(week)) {
+      if (isAdjustmentRow(row) && isWeekEditable(week)) {
+        handleAdjustmentClick(week, row.configKey);
+      } else if (row.configKey === "safety_stock" && isWeekEditable(week)) {
         setSelectedSafetyStockWeek(week);
         setSafetyStockDialogOpen(true);
-      } else if (metric === "Notes" && isFutureData) {
+      } else if (row.configKey === "notes" && isFutureData) {
         setSelectedNotesWeek(week);
         setNotesDialogOpen(true);
       }
     },
-    [isFutureData, handleAdjustmentClick, isWeekEditable, isPublished, toast]
+    [isFutureData, handleAdjustmentClick, isWeekEditable, isPublished, toast],
   );
 
   const formatValue = (
-    value: string | number | { value: number; version?: string }
+    value: string | number | { value: number; version?: string },
   ): { display: string; version?: string; raw: number | null } => {
     if (typeof value === "object" && value !== null && "value" in value) {
       return {
@@ -265,7 +290,7 @@ export default function ForecastingTable({
     };
 
     const cellToDisplay = (
-      value: string | number | { value: number; version?: string }
+      value: string | number | { value: number; version?: string },
     ): string => {
       if (typeof value === "object" && value !== null && "value" in value) {
         return value.value.toLocaleString("en-US", {
@@ -287,15 +312,15 @@ export default function ForecastingTable({
       .filter((row) =>
         !isSummaryData
           ? row.metric.toLowerCase() !== "customer item number"
-          : true
+          : true,
       )
       .filter((row) =>
         !isSummaryData
           ? row.metric.toLowerCase() !== "customer item name"
-          : true
+          : true,
       )
       .filter((row) =>
-        !isSummaryData ? row.metric.toLowerCase() !== "sku" : true
+        !isSummaryData ? row.metric.toLowerCase() !== "sku" : true,
       );
 
     const headers = [
@@ -309,7 +334,7 @@ export default function ForecastingTable({
         ? String(row.customer_item_number ?? "")
         : null;
       const weekCells = weeks.map((week) =>
-        cellToDisplay(row.weeks[week.week] ?? "")
+        cellToDisplay(row.weeks[week.week] ?? ""),
       );
       return [
         metricCell,
@@ -336,21 +361,27 @@ export default function ForecastingTable({
     });
   }, [data, weeks, isSummaryData, isFutureData, toast]);
 
-  const isEditable = (metric: string): boolean => {
-    return ["Adjustment", "Safety Stock"].includes(metric);
+  const isEditable = (row: ForecastData): boolean => {
+    return isAdjustmentRow(row) || row.configKey === "safety_stock";
   };
 
   const handleAdjustmentSave = (adjustment: number, justification: string) => {
     if (selectedWeek && onAdjustmentChange) {
-      onAdjustmentChange(selectedWeek, adjustment, justification);
+      onAdjustmentChange(
+        selectedWeek,
+        adjustment,
+        justification,
+        selectedAdjustmentKey || "adjustments",
+      );
     }
     setAdjustmentDialogOpen(false);
     setSelectedWeek(null);
+    setSelectedAdjustmentKey(null);
   };
 
   const getSystemForecast = (week: string): number => {
     const systemForecastRow = data.find(
-      (row) => row.metric === "System Forecast"
+      (row) => row.metric === "System Forecast",
     );
     if (!systemForecastRow) return 0;
     const value = systemForecastRow.weeks[week];
@@ -364,14 +395,16 @@ export default function ForecastingTable({
   };
 
   const getCurrentAdjustment = (week: string): number => {
-    const adjustmentRow = data.find((row) => row.metric === "Adjustment");
-    if (!adjustmentRow) return 0;
-    const value = adjustmentRow.weeks[week];
-    if (typeof value === "string") {
-      const num = parseInt(value.replace("+", "")) || 0;
-      return num;
-    }
-    return 0;
+    let total = 0;
+    data.filter(isAdjustmentRow).forEach((row) => {
+      const value = row.weeks[week];
+      if (typeof value === "string") {
+        total += parseInt(value.replace("+", "")) || 0;
+      } else if (typeof value === "number") {
+        total += value;
+      }
+    });
+    return total;
   };
 
   const getCurrentSafetyStock = (week: string): number => {
@@ -423,7 +456,7 @@ export default function ForecastingTable({
   const getTrendIndicator = (
     row: ForecastData,
     week: string,
-    weekIndex: number
+    weekIndex: number,
   ) => {
     if (weekIndex === 0) return null;
     const currentValue = row.weeks[week];
@@ -461,17 +494,18 @@ export default function ForecastingTable({
   };
 
   // Helper function to get the first week's value for a given metric as it will be same for all row and weeks for history and future
-  const getFirstWeekValue = (metricName: string): string | null => {
+  const getFirstWeekValue = (metricName: string): string | number | null => {
     if (isSummaryData || !weeks[0]?.week) return null;
 
     const row = data.find(
-      (el) => el?.metric.toLowerCase() === metricName.toLowerCase()
+      (el) => el?.metric.toLowerCase() === metricName.toLowerCase(),
     );
-
     if (!row) return null;
 
     const weekValue = row.weeks[weeks[0].week];
-    return typeof weekValue === "string" ? weekValue : null;
+    return typeof weekValue === "string" || typeof weekValue === "number"
+      ? weekValue
+      : null;
   };
 
   // Internal component to render the table content (reused in normal and expanded views).
@@ -484,30 +518,43 @@ export default function ForecastingTable({
     includeFrozenRow?: boolean;
     isExpandedView?: boolean;
   }) => {
-    console.log(data, isFutureData);
     const filteredData = data
       .filter((row) =>
-        includeFrozenRow ? true : row.metric.toLowerCase() !== "frozen"
+        includeFrozenRow ? true : row.metric.toLowerCase() !== "frozen",
       )
       .filter((row) =>
         !isSummaryData
           ? row.metric.toLowerCase() !== "customer item number"
-          : true
+          : true,
       )
       .filter((row) =>
         !isSummaryData
           ? row.metric.toLowerCase() !== "customer item name"
-          : true
+          : true,
       )
       .filter((row) =>
-        !isFutureData ? row.metric.toLowerCase() !== "source forecast" : true
+        !isFutureData ? row.metric.toLowerCase() !== "source forecast" : true,
       )
       .filter((row) =>
-        isFutureData ? row.metric.toLowerCase() !== "historical forecast" : true
+        isFutureData
+          ? row.metric.toLowerCase() !== "historical forecast"
+          : true,
       )
       .filter((row) =>
-        !isSummaryData ? row.metric.toLowerCase() !== "sku" : true
+        !isSummaryData ? row.metric.toLowerCase() !== "sku" : true,
+      )
+
+      .filter(
+        (row) =>
+          !row.metric.toLowerCase().includes("week average sales") &&
+          !row.metric.toLowerCase().includes("week forecast") &&
+          !row.metric.toLowerCase().includes("replenishment") &&
+          !row.metric.toLowerCase().includes("store count") &&
+          !row.metric.toLowerCase().includes("avg us week") &&
+          !row.metric.toLowerCase().includes("adjustment us week") &&
+          !row.metric.toLowerCase().includes("promotion weights"),
       );
+
     return (
       <div className="relative">
         <table className="w-full border-collapse">
@@ -516,9 +563,11 @@ export default function ForecastingTable({
               <th className="px-3 py-4 text-left text-xs font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider sticky left-0 z-30 border-r-2 border-gray-200 dark:border-gray-700 shadow-[4px_0_8px_rgba(0,0,0,0.08)] dark:shadow-[4px_0_8px_rgba(0,0,0,0.4)] min-w-[130px] bg-gray-50 dark:bg-gray-800">
                 <div className="flex items-center gap-2">
                   <span>{isSummaryData ? "SKU" : "Metric"}</span>
-                  <span className="text-slate-500 dark:text-slate-400 text-[10px] font-normal px-1.5 py-0.5 bg-slate-200 dark:bg-slate-700 rounded">
-                    {data.length}
-                  </span>
+                  {!isSummaryData && (
+                    <span className="text-slate-500 dark:text-slate-400 text-[10px] font-normal px-1.5 py-0.5 bg-slate-200 dark:bg-slate-700 rounded">
+                      {data.length}
+                    </span>
+                  )}
                 </div>
               </th>
               {isSummaryData && (
@@ -538,11 +587,21 @@ export default function ForecastingTable({
                       "px-3 py-4 text-center text-xs font-semibold uppercase tracking-wider min-w-[90px] transition-all duration-200 cursor-default group relative bg-gray-50 dark:bg-gray-800",
                       isExpandedView ? "h-[87px]" : "min-h-[52px] h-[87px]",
                       isCurrent
-                        ? "bg-primary/10 dark:bg-primary/20 border-l-2 border-r-2 border-primary text-primary dark:text-primary-foreground font-bold"
-                        : "text-slate-700 dark:text-slate-200 hover:bg-gray-100 dark:hover:bg-gray-700"
+                        ? "bg-primary/10 dark:bg-primary/20 border-l-2  text-primary dark:text-primary-foreground font-bold"
+                        : "text-slate-700 dark:text-slate-200 hover:bg-gray-100 dark:hover:bg-gray-700",
                     )}
                   >
                     <div className="flex flex-col items-center gap-1.5">
+                      <div className="h-[16px]">
+                        {isCurrent && (
+                          <Tooltip message="Current week">
+                            <span className="text-[10px] bg-blue-500 dark:bg-blue-600 text-white px-2 py-0.5 rounded-full font-semibold shadow-sm">
+                              Current
+                            </span>
+                          </Tooltip>
+                        )}
+                      </div>
+
                       <div className="flex items-center gap-1.5">
                         <span
                           className={
@@ -551,13 +610,6 @@ export default function ForecastingTable({
                         >
                           {week.yr_wk_number || week.week}
                         </span>
-                        {isCurrent && (
-                          <Tooltip message="Current week">
-                            <span className="text-[10px] bg-blue-500 dark:bg-blue-600 text-white px-2 py-0.5 rounded-full font-semibold shadow-sm">
-                              NOW
-                            </span>
-                          </Tooltip>
-                        )}
                       </div>
 
                       {!isSummaryData && (
@@ -571,6 +623,19 @@ export default function ForecastingTable({
                           <button
                             onClick={(e) => {
                               e.stopPropagation();
+                              if (
+                                !hasWorkbenchUpdatePermission &&
+                                !hasWorkbenchCreatePermission
+                              ) {
+                                toast({
+                                  title:
+                                    "You do not have permission to edit this forecast",
+                                  description:
+                                    "Please contact your administrator to request permission",
+                                  variant: "destructive",
+                                });
+                                return;
+                              }
                               if (!isExpandedView && isPublished) {
                                 toast({
                                   title: "Forecast is Published",
@@ -591,14 +656,14 @@ export default function ForecastingTable({
                               <Lock
                                 className={cn(
                                   isExpandedView ? "h-4 w-4" : "h-3 w-3",
-                                  "text-orange-500 dark:text-orange-400"
+                                  "text-orange-500 dark:text-orange-400",
                                 )}
                               />
                             ) : (
                               <Unlock
                                 className={cn(
                                   isExpandedView ? "h-4 w-4" : "h-3 w-3",
-                                  "text-green-500 dark:text-green-400"
+                                  "text-green-500 dark:text-green-400",
                                 )}
                               />
                             )}
@@ -619,9 +684,9 @@ export default function ForecastingTable({
             {filteredData.map((row, rowIndex) => {
               const isHighlighted = row.highlight;
               const isRowHovered = hoveredRow === rowIndex;
-              const canEdit = isEditable(row.metric);
+              const canEdit = isEditable(row);
               const isFinalForecastRow =
-                row.metric === "Final Forecast" && isFutureData;
+                row.configKey === "final_forecast" && isFutureData;
 
               return (
                 <tr
@@ -640,13 +705,13 @@ export default function ForecastingTable({
                       "bg-blue-50/60 dark:bg-blue-900/15",
                     canEdit &&
                       !isFinalForecastRow &&
-                      "hover:bg-blue-50/40 dark:hover:bg-blue-900/10"
+                      "hover:bg-blue-50/40 dark:hover:bg-blue-900/10",
                   )}
                 >
                   <td
                     className={cn(
-                      "px-3 py-3 text-xs font-semibold sticky left-0 z-20 border-r-2 border-gray-300 dark:border-gray-700 shadow-[4px_0_8px_rgba(0,0,0,0.08)] dark:shadow-[4px_0_8px_rgba(0,0,0,0.4)] transition-all duration-200",
-                      isExpandedView ? "whitespace-nowrap" : "whitespace-wrap",
+                      "px-3 py-3 max-w-[130px] whitespace-pre-wrap text-xs font-semibold sticky left-0 z-20 border-r-2 border-gray-300 dark:border-gray-700 shadow-[4px_0_8px_rgba(0,0,0,0.08)] dark:shadow-[4px_0_8px_rgba(0,0,0,0.4)] transition-all duration-200",
+                      "whitespace-wrap",
                       isFinalForecastRow
                         ? isRowHovered
                           ? "bg-gradient-to-r from-blue-50 via-blue-100/50 to-blue-50 dark:from-blue-900/20 dark:via-blue-800/30 dark:to-blue-900/20 text-blue-900 dark:text-blue-100 font-bold"
@@ -659,11 +724,14 @@ export default function ForecastingTable({
                             ? "bg-gray-50/60 dark:bg-gray-800/30 text-gray-900 dark:text-gray-100"
                             : "bg-white dark:bg-background text-gray-900 dark:text-gray-100",
                       !isFutureData &&
-                        row.metric.toLowerCase() === "historical forecast" &&
-                        "whitespace-nowrap"
+                        (row.metric.toLowerCase().includes("historical") ||
+                          row.metric
+                            .toLowerCase()
+                            .includes("source forecast")) &&
+                        "whitespace-nowrap",
                     )}
                   >
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 ">
                       <span className="font-semibold">{row.metric}</span>
                       {canEdit && isFutureData && !isPublished && (
                         <Tooltip message="Click cells in this row to edit">
@@ -692,7 +760,7 @@ export default function ForecastingTable({
                                 : "bg-blue-50 dark:bg-blue-900 text-blue-900 dark:text-blue-100"
                               : isRowHovered
                                 ? "bg-gray-50/60 dark:bg-gray-800/30 text-gray-900 dark:text-gray-100"
-                                : "bg-white dark:bg-background text-gray-900 dark:text-gray-100"
+                                : "bg-white dark:bg-background text-gray-900 dark:text-gray-100",
                         )}
                       >
                         <span className="font-semibold">
@@ -713,7 +781,7 @@ export default function ForecastingTable({
                       (week.isCurrent && isFutureData) ?? false;
 
                     const isAdjustment =
-                      row.metric === "Adjustment" &&
+                      isAdjustmentRow(row) &&
                       typeof weekValue === "string" &&
                       weekValue !== "0" &&
                       weekValue !== "-";
@@ -736,7 +804,7 @@ export default function ForecastingTable({
                     const trendIndicator = getTrendIndicator(
                       row,
                       week.week,
-                      weekIndex
+                      weekIndex,
                     );
                     const isCopied = copiedCell === formatted.display;
 
@@ -747,6 +815,19 @@ export default function ForecastingTable({
                           key={week.week}
                           data-cell-key={cellKey}
                           onClick={() => {
+                            if (
+                              !hasWorkbenchUpdatePermission &&
+                              !hasWorkbenchCreatePermission
+                            ) {
+                              toast({
+                                title:
+                                  "You do not have permission to edit this forecast",
+                                description:
+                                  "Please contact your administrator to request permission",
+                                variant: "destructive",
+                              });
+                              return;
+                            }
                             if (!isExpandedView && isPublished) {
                               toast({
                                 title: "Forecast is Published",
@@ -765,14 +846,14 @@ export default function ForecastingTable({
                           className={cn(
                             "px-3 py-3 text-center text-xs transition-all duration-200 relative group",
                             isCurrentWeek &&
-                              "bg-primary/10 dark:bg-primary/20 border-l-2 border-r-2 border-primary",
+                              "bg-primary/10 dark:bg-primary/20 border-l-2 ",
                             isFinalForecastRow
                               ? "bg-gradient-to-r from-blue-50 via-blue-100/50 to-blue-50 dark:from-blue-900/20 dark:via-blue-800/30 dark:to-blue-900/20"
                               : isHighlighted
                                 ? "bg-blue-50/60 dark:bg-blue-900/15"
                                 : "text-gray-900 dark:text-gray-100",
                             isFutureData &&
-                              "cursor-pointer hover:bg-orange-50/50 dark:hover:bg-orange-900/20"
+                              "cursor-pointer hover:bg-orange-50/50 dark:hover:bg-orange-900/20",
                           )}
                         >
                           <Tooltip
@@ -804,16 +885,29 @@ export default function ForecastingTable({
                           className={cn(
                             "px-3 py-3 text-center text-xs transition-all duration-200 relative",
                             isCurrentWeek &&
-                              "bg-primary/10 dark:bg-primary/20 border-l-2 border-r-2 border-primary",
+                              "bg-primary/10 dark:bg-primary/20 border-l-2 ",
                             isFinalForecastRow
                               ? "bg-gradient-to-r from-blue-50 via-blue-100/50 to-blue-50 dark:from-blue-900/20 dark:via-blue-800/30 dark:to-blue-900/20"
                               : isHighlighted
                                 ? "bg-blue-50/60 dark:bg-blue-900/15"
                                 : "text-gray-900 dark:text-gray-100",
                             weekEditable &&
-                              "cursor-pointer hover:bg-purple-50/50 dark:hover:bg-purple-900/20"
+                              "cursor-pointer hover:bg-purple-50/50 dark:hover:bg-purple-900/20",
                           )}
                           onClick={() => {
+                            if (
+                              !hasWorkbenchUpdatePermission &&
+                              !hasWorkbenchCreatePermission
+                            ) {
+                              toast({
+                                title:
+                                  "You do not have permission to edit this forecast",
+                                description:
+                                  "Please contact your administrator to request permission",
+                                variant: "destructive",
+                              });
+                              return;
+                            }
                             if (!isExpandedView && isPublished) {
                               toast({
                                 title: "Forecast is Published",
@@ -839,6 +933,20 @@ export default function ForecastingTable({
                           >
                             <button
                               onClick={(e) => {
+                                if (
+                                  !hasWorkbenchUpdatePermission &&
+                                  !hasWorkbenchCreatePermission
+                                ) {
+                                  toast({
+                                    title:
+                                      "You do not have permission to edit this forecast",
+                                    description:
+                                      "Please contact your administrator to request permission",
+                                    variant: "destructive",
+                                  });
+                                  return;
+                                }
+
                                 e.stopPropagation();
                                 if (!isExpandedView && isPublished) {
                                   toast({
@@ -863,7 +971,7 @@ export default function ForecastingTable({
                                 !weekEditable &&
                                   "opacity-50 cursor-not-allowed",
                                 weekEditable &&
-                                  "hover:bg-purple-100 dark:hover:bg-purple-900/30"
+                                  "hover:bg-purple-100 dark:hover:bg-purple-900/30",
                               )}
                             >
                               {isChecked ? (
@@ -890,14 +998,27 @@ export default function ForecastingTable({
                           className={cn(
                             "px-3 py-3 text-center text-xs transition-all duration-200",
                             isCurrentWeek &&
-                              "bg-primary/10 dark:bg-primary/20 border-l-2 border-r-2 border-primary",
+                              "bg-primary/10 dark:bg-primary/20 border-l-2 ",
                             isFinalForecastRow
                               ? "bg-gradient-to-r from-blue-50 via-blue-100/50 to-blue-50 dark:from-blue-900/20 dark:via-blue-800/30 dark:to-blue-900/20"
                               : isHighlighted
                                 ? "bg-blue-50/60 dark:bg-blue-900/15"
-                                : "text-gray-900 dark:text-gray-100"
+                                : "text-gray-900 dark:text-gray-100",
                           )}
                           onClick={() => {
+                            if (
+                              !hasWorkbenchUpdatePermission &&
+                              !hasWorkbenchCreatePermission
+                            ) {
+                              toast({
+                                title:
+                                  "You do not have permission to edit this forecast",
+                                description:
+                                  "Please contact your administrator to request permission",
+                                variant: "destructive",
+                              });
+                              return;
+                            }
                             if (isWeekLocked(week.week)) {
                               toast({
                                 title: "Week is frozen",
@@ -925,6 +1046,19 @@ export default function ForecastingTable({
                               onClick={(e) => {
                                 e.stopPropagation();
 
+                                if (
+                                  !hasWorkbenchUpdatePermission &&
+                                  !hasWorkbenchCreatePermission
+                                ) {
+                                  toast({
+                                    title:
+                                      "You do not have permission to edit this forecast",
+                                    description:
+                                      "Please contact your administrator to request permission",
+                                    variant: "destructive",
+                                  });
+                                  return;
+                                }
                                 if (isWeekLocked(week.week)) {
                                   toast({
                                     title: "Week is frozen",
@@ -938,7 +1072,7 @@ export default function ForecastingTable({
                               }}
                               className={cn(
                                 "h-8 text-xs gap-1.5 transition-all relative",
-                                "hover:bg-gray-100 dark:hover:bg-gray-800"
+                                "hover:bg-gray-100 dark:hover:bg-gray-800",
                               )}
                             >
                               <div className="relative">
@@ -953,7 +1087,7 @@ export default function ForecastingTable({
                                       "absolute bottom-[-4px] right-[1px] fill-current text-blue-600 dark:text-blue-400",
                                       isExpandedView
                                         ? "h-2 w-2"
-                                        : "h-[3px] w-[3px]"
+                                        : "h-[3px] w-[3px]",
                                     )}
                                   />
                                 )}
@@ -966,32 +1100,41 @@ export default function ForecastingTable({
                     }
 
                     // Render Adjustment row - clickable to open dialog
-                    if (
-                      row.metric === "Adjustment" &&
-                      isFutureData &&
-                      weekEditable
-                    ) {
-                      return (
+                    if (isAdjustmentRow(row) && isFutureData && weekEditable) {
+                      const adjustmentTd = (
                         <td
                           key={week.week}
                           data-cell-key={cellKey}
                           onClick={() => {
-                            handleAdjustmentClick(week.week);
+                            if (
+                              !hasWorkbenchUpdatePermission &&
+                              !hasWorkbenchCreatePermission
+                            ) {
+                              toast({
+                                title:
+                                  "You do not have permission to edit this forecast",
+                                description:
+                                  "Please contact your administrator to request permission",
+                                variant: "destructive",
+                              });
+                              return;
+                            }
+                            handleAdjustmentClick(week.week, row.configKey);
                           }}
                           onMouseEnter={() => setHoveredCell(cellKey)}
                           onMouseLeave={() => setHoveredCell(null)}
                           className={cn(
-                            "px-3 py-3 text-center transition-all duration-200 cursor-pointer relative group",
+                            "px-3 py-3 max-w-8 text-center transition-all duration-200 cursor-pointer relative group",
                             isExpandedView ? "text-[10px]" : "text-[10px]",
                             isCurrentWeek &&
-                              "bg-primary/10 dark:bg-primary/20 border-l-2 border-r-2 border-primary",
+                              "bg-primary/10 dark:bg-primary/20 border-l-2 ",
                             isFinalForecastRow
                               ? "bg-gradient-to-r from-blue-50 via-blue-100/50 to-blue-50 dark:from-blue-900/20 dark:via-blue-800/30 dark:to-blue-900/20 text-blue-900 dark:text-blue-100"
                               : isHighlighted
                                 ? "bg-blue-50/60 dark:bg-blue-900/15 text-blue-900 dark:text-blue-100"
                                 : isCellHovered
                                   ? "bg-blue-100/60 dark:bg-blue-900/30 text-gray-900 dark:text-gray-100 ring-2 ring-blue-300 dark:ring-blue-700"
-                                  : "text-gray-900 dark:text-gray-100 hover:bg-blue-50/50 dark:hover:bg-blue-900/20"
+                                  : "text-gray-900 dark:text-gray-100 hover:bg-blue-50/50 dark:hover:bg-blue-900/20",
                           )}
                         >
                           <div className="flex items-center justify-center gap-2">
@@ -1001,24 +1144,27 @@ export default function ForecastingTable({
                                 isExpandedView ? "text-[10px]" : "text-xs",
                                 isAdjustment
                                   ? "text-green-600 dark:text-green-400"
-                                  : "text-gray-500 dark:text-gray-400"
+                                  : "text-gray-500 dark:text-gray-400",
                               )}
                             >
                               {formatted.display}
                             </span>
-                            {isCellHovered && (
-                              <span className="text-xs text-blue-600 dark:text-blue-400 opacity-0 group-hover:opacity-100 transition-opacity">
-                                Click to edit
-                              </span>
-                            )}
                           </div>
                         </td>
+                      );
+                      return hasWorkbenchUpdatePermission ||
+                        hasWorkbenchCreatePermission ? (
+                        <Tooltip key={week.week} message="Click to edit">
+                          {adjustmentTd}
+                        </Tooltip>
+                      ) : (
+                        adjustmentTd
                       );
                     }
 
                     // Render Safety Stock row - editable if not frozen
                     if (isSafetyStockRow && isFutureData && weekEditable) {
-                      return (
+                      const safetyStockTd = (
                         <td
                           key={week.week}
                           data-cell-key={cellKey}
@@ -1028,14 +1174,14 @@ export default function ForecastingTable({
                             "px-3 py-3 text-center transition-all duration-200 cursor-pointer relative group",
                             isExpandedView ? "text-[10px]" : "text-[10px]",
                             isCurrentWeek &&
-                              "bg-primary/10 dark:bg-primary/20 border-l-2 border-r-2 border-primary",
+                              "bg-primary/10 dark:bg-primary/20 border-l-2 ",
                             isFinalForecastRow
                               ? "bg-gradient-to-r from-blue-50 via-blue-100/50 to-blue-50 dark:from-blue-900/20 dark:via-blue-800/30 dark:to-blue-900/20 text-blue-900 dark:text-blue-100"
                               : isHighlighted
                                 ? "bg-blue-50/60 dark:bg-blue-900/15"
                                 : isCellHovered
                                   ? "bg-blue-100/60 dark:bg-blue-900/30 ring-2 ring-blue-300 dark:ring-blue-700"
-                                  : "text-gray-900 dark:text-gray-100 hover:bg-blue-50/50 dark:hover:bg-blue-900/20"
+                                  : "text-gray-900 dark:text-gray-100 hover:bg-blue-50/50 dark:hover:bg-blue-900/20",
                           )}
                           onClick={() => {
                             if (isWeekLocked(week.week)) {
@@ -1054,18 +1200,21 @@ export default function ForecastingTable({
                             <span
                               className={cn(
                                 "font-semibold",
-                                isExpandedView ? "text-[10px]" : "text-xs"
+                                isExpandedView ? "text-[10px]" : "text-xs",
                               )}
                             >
                               {formatted.display}
                             </span>
-                            {isCellHovered && (
-                              <span className="text-xs text-blue-600 dark:text-blue-400 opacity-0 group-hover:opacity-100 transition-opacity">
-                                Click to edit
-                              </span>
-                            )}
                           </div>
                         </td>
+                      );
+                      return hasWorkbenchUpdatePermission ||
+                        hasWorkbenchCreatePermission ? (
+                        <Tooltip key={week.week} message="Click to edit">
+                          {safetyStockTd}
+                        </Tooltip>
+                      ) : (
+                        safetyStockTd
                       );
                     }
 
@@ -1086,14 +1235,14 @@ export default function ForecastingTable({
                               });
                               return;
                             }
-                            handleCellAction(row.metric, week.week);
+                            handleCellAction(row, week.week);
                           }
                         }}
                         className={cn(
                           "px-3 py-3 text-center transition-all duration-200 relative group",
                           isExpandedView ? "text-[10px]" : "text-xs",
                           isCurrentWeek &&
-                            "bg-primary/10 dark:bg-primary/20 border-l-2 border-r-2 border-primary",
+                            "bg-primary/10 dark:bg-primary/20 border-l-2 ",
                           isFinalForecastRow
                             ? "bg-gradient-to-r from-blue-50 via-blue-100/50 to-blue-50 dark:from-blue-900/20 dark:via-blue-800/30 dark:to-blue-900/20 text-blue-900 dark:text-blue-100 font-semibold"
                             : isHighlighted
@@ -1108,7 +1257,7 @@ export default function ForecastingTable({
                           canEdit &&
                             isFutureData &&
                             !isFinalForecastRow &&
-                            "hover:bg-blue-50/50 dark:hover:bg-blue-900/20 cursor-pointer"
+                            "hover:bg-blue-50/50 dark:hover:bg-blue-900/20 cursor-pointer",
                         )}
                       >
                         <div className="flex flex-col items-center gap-1.5 relative">
@@ -1128,7 +1277,7 @@ export default function ForecastingTable({
                                 isFutureData &&
                                   isHighlighted &&
                                   "font-bold text-blue-900 dark:text-blue-100",
-                                isFutureData && isNumber && "font-semibold"
+                                isFutureData && isNumber && "font-semibold",
                               )}
                             >
                               {formatted.display}
@@ -1177,7 +1326,13 @@ export default function ForecastingTable({
   const firstCustomerName = getFirstWeekValue("customer item name");
   const firstCustomerItemNumber = getFirstWeekValue("customer item number");
   const firstSKU = getFirstWeekValue("sku");
-
+  const firstAvg13WeekAverageSales = getFirstWeekValue("13 Week Average Sales");
+  const firstAvg52WeekFcst = getFirstWeekValue("52 Week Forecast");
+  const firstReplenishment = getFirstWeekValue("Replenishment");
+  const firstStoreCount = getFirstWeekValue("Store Count");
+  const firstAvgUSWeek = getFirstWeekValue("Avg US Week");
+  const firstAdjustmentUSWeek = getFirstWeekValue("Adjustment US Week");
+  const firstPromotionWeights = getFirstWeekValue("Promotion Weights");
   return (
     <TooltipProvider>
       <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 shadow-xl overflow-hidden relative">
@@ -1187,7 +1342,7 @@ export default function ForecastingTable({
             "p-5 border-b border-gray-200 dark:border-gray-800",
             isFutureData
               ? "bg-white dark:bg-background"
-              : "bg-white dark:bg-background"
+              : "bg-white dark:bg-background",
           )}
         >
           <div className="flex items-center justify-between">
@@ -1197,7 +1352,7 @@ export default function ForecastingTable({
                   "p-2.5 rounded-lg",
                   isFutureData
                     ? "bg-blue-100/50 dark:bg-blue-900/20"
-                    : "bg-gray-100 dark:bg-gray-800"
+                    : "bg-gray-100 dark:bg-gray-800",
                 )}
               >
                 {isFutureData ? (
@@ -1215,12 +1370,16 @@ export default function ForecastingTable({
                         : "Future Forecast"
                       : "Historical Data"}
                   </h2>
+                  <InfoIcon
+                    infoTag={isFutureData ? (isSummaryData ? "summary-panel" : "future-forecast") : "historical-data"}
+                    size={14}
+                  />
                   <span
                     className={cn(
                       "text-[10px] font-semibold px-2 py-0.5 rounded-full uppercase tracking-wider",
                       isFutureData
                         ? "bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300"
-                        : "bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300"
+                        : "bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300",
                     )}
                   >
                     {isFutureData
@@ -1229,7 +1388,7 @@ export default function ForecastingTable({
                         : isSummaryData
                           ? "Read Only"
                           : "Editable"
-                      : "Reference only"}
+                      : "Read only"}
                   </span>
                 </div>
                 <div className="mt-1 space-y-1">
@@ -1354,10 +1513,7 @@ export default function ForecastingTable({
           className="max-w-[95vw] max-h-[95vh] overflow-hidden flex flex-col"
         >
           <DialogHeader>
-            <DialogTitle>
-              {isFutureData ? "Future Forecast" : "Historical Data"} - Expanded
-              View
-            </DialogTitle>
+            <DialogTitle>Expanded View</DialogTitle>
           </DialogHeader>
           <div className="flex-1 overflow-auto">
             <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 shadow-xl overflow-hidden relative">
@@ -1367,7 +1523,7 @@ export default function ForecastingTable({
                   "p-5 border-b border-gray-200 dark:border-gray-800",
                   isFutureData
                     ? "bg-white dark:bg-background"
-                    : "bg-white dark:bg-background"
+                    : "bg-white dark:bg-background",
                 )}
               >
                 <div className="flex items-center justify-between">
@@ -1377,7 +1533,7 @@ export default function ForecastingTable({
                         "p-2.5 rounded-lg",
                         isFutureData
                           ? "bg-blue-100/50 dark:bg-blue-900/20"
-                          : "bg-gray-100 dark:bg-gray-800"
+                          : "bg-gray-100 dark:bg-gray-800",
                       )}
                     >
                       {isFutureData ? (
@@ -1389,14 +1545,22 @@ export default function ForecastingTable({
                     <div>
                       <div className="flex items-center gap-2">
                         <h2 className="text-lg font-bold text-gray-900 dark:text-text">
-                          {isFutureData ? "Future Forecast" : "Historical Data"}
+                          {isFutureData
+                            ? isSummaryData
+                              ? "Summary"
+                              : "Future Forecast"
+                            : "Historical Data"}
                         </h2>
+                        <InfoIcon
+                          infoTag={isFutureData ? (isSummaryData ? "summary-panel" : "future-forecast") : "historical-data"}
+                          size={14}
+                        />
                         <span
                           className={cn(
                             "text-[10px] font-semibold px-2 py-0.5 rounded-full uppercase tracking-wider",
                             isFutureData
                               ? "bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300"
-                              : "bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300"
+                              : "bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300",
                           )}
                         >
                           {isFutureData ? "Editable" : "Read-only"}
@@ -1412,11 +1576,11 @@ export default function ForecastingTable({
                         {!isSummaryData &&
                           isExpanded &&
                           (firstCustomerName || firstCustomerItemNumber) && (
-                            <div className="flex  flex-wrap items-center gap-2 text-xs">
+                            <div className="flex  flex-wrap items-center gap-2 text-xs pb-2">
                               {firstCustomerName && (
                                 <div className="flex items-center gap-1.5 px-2 py-0.5 bg-gray-100 dark:bg-gray-800 rounded-md">
                                   <span className="text-gray-500 dark:text-gray-400 font-medium">
-                                    Customer Name:
+                                    Item Name:
                                   </span>
                                   <span className="text-gray-700 dark:text-gray-300">
                                     {firstCustomerName}
@@ -1424,12 +1588,99 @@ export default function ForecastingTable({
                                 </div>
                               )}
                               {firstCustomerItemNumber && (
-                                <div className="flex items-center gap-1.5 px-2 py-0.5 bg-gray-100 dark:bg-gray-800 rounded-md">
+                                <div className="flex text-xs items-center gap-1.5 px-2 py-0.5 bg-gray-100 dark:bg-gray-800 rounded-md">
                                   <span className="text-gray-500 dark:text-gray-400 font-medium">
-                                    Item Number #:
+                                    Item #:
                                   </span>
                                   <span className="text-gray-700 dark:text-gray-300 font-mono">
                                     {firstCustomerItemNumber}
+                                  </span>
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        {!isSummaryData &&
+                          isExpanded &&
+                          (firstAvg52WeekFcst ||
+                            firstAvg13WeekAverageSales ||
+                            firstReplenishment) && (
+                            <div className="flex  flex-wrap items-center gap-2 text-xs pb-2">
+                              {firstAvg52WeekFcst && (
+                                <div className="flex items-center gap-1.5 px-2 py-0.5 bg-gray-100 dark:bg-gray-800 rounded-md">
+                                  <span className="text-gray-500 dark:text-gray-400 font-medium">
+                                    Avg 52WK Forecast:
+                                  </span>
+                                  <span className="text-gray-700 dark:text-gray-300">
+                                    {firstAvg52WeekFcst}
+                                  </span>
+                                </div>
+                              )}
+                              {firstAvg13WeekAverageSales && (
+                                <div className="flex text-xs items-center gap-1.5 px-2 py-0.5 bg-gray-100 dark:bg-gray-800 rounded-md">
+                                  <span className="text-gray-500 dark:text-gray-400 font-medium">
+                                    Avg 13WK Sales:
+                                  </span>
+                                  <span className="text-gray-700 dark:text-gray-300 font-mono">
+                                    {firstAvg13WeekAverageSales}
+                                  </span>
+                                </div>
+                              )}
+                              {firstReplenishment && (
+                                <div className="flex text-xs items-center gap-1.5 px-2 py-0.5 bg-gray-100 dark:bg-gray-800 rounded-md">
+                                  <span className="text-gray-500 dark:text-gray-400 font-medium">
+                                    Repl Instock%:
+                                  </span>
+                                  <span className="text-gray-700 dark:text-gray-300 font-mono">
+                                    {firstReplenishment}
+                                  </span>
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        {!isSummaryData &&
+                          isExpanded &&
+                          (firstStoreCount ||
+                            firstAvgUSWeek ||
+                            firstAdjustmentUSWeek ||
+                            firstPromotionWeights) && (
+                            <div className="flex  flex-wrap items-center gap-2 text-xs pb-2">
+                              {firstStoreCount && (
+                                <div className="flex items-center gap-1.5 px-2 py-0.5 bg-gray-100 dark:bg-gray-800 rounded-md">
+                                  <span className="text-gray-500 dark:text-gray-400 font-medium">
+                                    Store Count:
+                                  </span>
+                                  <span className="text-gray-700 dark:text-gray-300 font-mono">
+                                    {firstStoreCount}
+                                  </span>
+                                </div>
+                              )}
+                              {firstAvgUSWeek && (
+                                <div className="flex items-center gap-1.5 px-2 py-0.5 bg-gray-100 dark:bg-gray-800 rounded-md">
+                                  <span className="text-gray-500 dark:text-gray-400 font-medium">
+                                    Avg U/S/WK:
+                                  </span>
+                                  <span className="text-gray-700 dark:text-gray-300 font-mono">
+                                    {firstAvgUSWeek}
+                                  </span>
+                                </div>
+                              )}
+                              {firstAdjustmentUSWeek && (
+                                <div className="flex items-center gap-1.5 px-2 py-0.5 bg-gray-100 dark:bg-gray-800 rounded-md">
+                                  <span className="text-gray-500 dark:text-gray-400 font-medium">
+                                    Adj U/S/WK:
+                                  </span>
+                                  <span className="text-gray-700 dark:text-gray-300 font-mono">
+                                    {firstAdjustmentUSWeek}
+                                  </span>
+                                </div>
+                              )}
+                              {firstPromotionWeights && (
+                                <div className="flex items-center gap-1.5 px-2 py-0.5 bg-gray-100 dark:bg-gray-800 rounded-md">
+                                  <span className="text-gray-500 dark:text-gray-400 font-medium">
+                                    Promotion Weights:
+                                  </span>
+                                  <span className="text-gray-700 dark:text-gray-300 font-mono">
+                                    {firstPromotionWeights}
                                   </span>
                                 </div>
                               )}

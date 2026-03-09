@@ -21,13 +21,14 @@ import { Input } from "@workspace/ui/components/input";
 import {
   HelpCircle,
   Save,
-  Eye,
-  Trash2,
   FileText,
   Plus,
   X,
   ArrowRight,
   ArrowUp,
+  Upload,
+  CheckCircle,
+  Loader2,
 } from "lucide-react";
 import { useDataSourceManifest } from "@/hooks/data-fetching/useDataSourceManifest";
 import { useConnectionProfiles } from "@/hooks/data-fetching/useConnectionProfiles";
@@ -38,7 +39,7 @@ import {
   Field,
   QueryConfigField,
 } from "@/hooks/data-fetching/useDataSourceManifest";
-import { get } from "@/lib/http-client";
+import { get, post } from "@/lib/http-client";
 import { cn } from "@/lib/utils";
 import {
   Accordion,
@@ -47,6 +48,8 @@ import {
   AccordionTrigger,
 } from "@workspace/ui/components/accordion";
 import DeleteDialog from "@workspace/ui/components/deleteDialog";
+import { useRBAC } from "@/contexts/rbac-context";
+import { hasPermission } from "@/utils/rbac-utils";
 
 export interface DataSourceFormData {
   [key: string]: any;
@@ -66,7 +69,7 @@ interface AddDataSourceDialogProps {
   onOpenChange: (open: boolean) => void;
   onSubmit: (
     data: DataSourceFormData,
-    manifestSections?: ManifestSection[]
+    manifestSections?: ManifestSection[],
   ) => void;
   initialData?: DataSourceFormData;
   isEditing?: boolean;
@@ -158,14 +161,16 @@ const DebouncedField: React.FC<{
 }> = ({ field, value, onChange, isDisabled = false, error }) => {
   const [localValue, setLocalValue] = useState(value || "");
   const [inputString, setInputString] = useState<string>(
-    value !== undefined && value !== null && value !== "" ? String(value) : ""
+    value !== undefined && value !== null && value !== "" ? String(value) : "",
   );
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     setLocalValue(value);
     setInputString(
-      value !== undefined && value !== null && value !== "" ? String(value) : ""
+      value !== undefined && value !== null && value !== ""
+        ? String(value)
+        : "",
     );
   }, [value]);
 
@@ -179,7 +184,7 @@ const DebouncedField: React.FC<{
         onChange(newValue);
       }, 500);
     },
-    [onChange]
+    [onChange],
   );
 
   useEffect(() => {
@@ -394,7 +399,7 @@ const TargetColumnInput: React.FC<{
   const updateColumn = (
     index: number,
     field: keyof TargetColumn,
-    value: string
+    value: string,
   ) => {
     const updated = [...columns];
     updated[index] = { ...updated[index], [field]: value };
@@ -525,17 +530,218 @@ const GroupingColumnInput: React.FC<{
   );
 };
 
+// CSV upload field component
+const CsvUploadField: React.FC<{
+  label: string;
+  required?: boolean;
+  value: string;
+  onChange: (s3Url: string) => void;
+  disabled?: boolean;
+  error?: string;
+  accept?: string;
+}> = ({
+  label,
+  required,
+  value,
+  onChange,
+  disabled,
+  error,
+  accept = ".csv,.xls,.xlsx",
+}) => {
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [downloadUrl, setDownloadUrl] = useState<string>("");
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  // Display just the filename from the key (e.g. "ml_builder/abc-file.csv" → "abc-file.csv")
+  const displayName = value ? value.split("/").pop() || value : "";
+
+  // Reset downloadUrl when value is cleared externally
+  useEffect(() => {
+    if (!value) setDownloadUrl("");
+  }, [value]);
+
+  // Edit mode: when we have a stored key but no download URL, derive the S3 URL
+  useEffect(() => {
+    if (!value || downloadUrl) return;
+    const fileName = value.split("/").pop() || "file";
+    post<{ data: { presigned_url: string; key: string } }>(
+      "/ml-engine/upload/presigned-url",
+      { file_name: fileName, content_type: "application/octet-stream" },
+      { useHorizonUrl: true },
+    )
+      .then(({ data }) => {
+        // Extract the S3 bucket base URL from the returned presigned URL
+        const bucketBase = data.presigned_url
+          .split("?")[0]
+          .replace(`/${data.key}`, "");
+        setDownloadUrl(`${bucketBase}/${value}`);
+      })
+      .catch(() => {
+        /* download unavailable */
+      });
+  }, [value]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsUploading(true);
+    setUploadError(null);
+
+    try {
+      const contentType = file.type || "application/octet-stream";
+
+      // Get presigned URL from ml-engine
+      const response = await post<{
+        data: { presigned_url: string; key: string; file_name: string };
+      }>(
+        "/ml-engine/upload/presigned-url",
+        { file_name: file.name, content_type: contentType },
+        { useHorizonUrl: true },
+      );
+
+      const { presigned_url: presignedUrl, key: fileUrl } = response.data;
+
+      // Upload file directly to S3 using presigned URL
+      await fetch(presignedUrl, {
+        method: "PUT",
+        body: file,
+        headers: { "Content-Type": contentType },
+      });
+
+      // Store the base S3 URL (without query params) for download
+      setDownloadUrl(presignedUrl.split("?")[0]);
+      onChange(fileUrl);
+    } catch {
+      setUploadError("Failed to upload file. Please try again.");
+    } finally {
+      setIsUploading(false);
+      // Reset input so the same file can be re-selected if needed
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  };
+
+  return (
+    <div className="space-y-2">
+      <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 block">
+        {label}
+        {required && <span className="text-red-500 ml-1">*</span>}
+      </label>
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept={accept}
+        className="hidden"
+        disabled={disabled || isUploading}
+        onChange={handleFileSelect}
+      />
+      {value ? (
+        <div className="flex items-center gap-3 p-3 border border-green-200 dark:border-green-800 bg-green-50 dark:bg-green-900/20 rounded-lg">
+          <CheckCircle className="h-4 w-4 text-green-600 dark:text-green-400 flex-shrink-0" />
+          {downloadUrl ? (
+            <a
+              href={downloadUrl}
+              download={displayName}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-sm text-blue-600 dark:text-blue-400 hover:underline truncate flex-1"
+              title={value}
+              onClick={(e) => e.stopPropagation()}
+            >
+              {displayName}
+            </a>
+          ) : (
+            <span
+              className="text-sm text-gray-700 dark:text-gray-300 truncate flex-1"
+              title={value}
+            >
+              {displayName}
+            </span>
+          )}
+          {!disabled && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon_small"
+              onClick={() => {
+                onChange("");
+                setDownloadUrl("");
+              }}
+              className="h-7 w-7 text-gray-500 hover:text-red-600 flex-shrink-0"
+            >
+              <X className="h-3.5 w-3.5" />
+            </Button>
+          )}
+        </div>
+      ) : (
+        <div
+          className={cn(
+            "border-2 border-dashed rounded-lg p-6 text-center",
+            error
+              ? "border-red-400 dark:border-red-600"
+              : "border-gray-200 dark:border-gray-700",
+            disabled
+              ? "opacity-50 cursor-not-allowed"
+              : "cursor-pointer hover:border-blue-400 dark:hover:border-blue-600 transition-colors",
+          )}
+          onClick={() =>
+            !disabled && !isUploading && fileInputRef.current?.click()
+          }
+        >
+          {isUploading ? (
+            <div className="flex flex-col items-center gap-2">
+              <Loader2 className="h-8 w-8 text-blue-500 animate-spin" />
+              <p className="text-sm text-gray-500 dark:text-gray-400">
+                Uploading to S3...
+              </p>
+            </div>
+          ) : (
+            <div className="flex flex-col items-center gap-2">
+              <Upload className="h-8 w-8 text-gray-400" />
+              <p className="text-sm text-gray-700 dark:text-gray-300 font-medium">
+                Click to upload CSV / XLS file
+              </p>
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                Accepted formats: .csv, .xls, .xlsx
+              </p>
+            </div>
+          )}
+        </div>
+      )}
+      {(uploadError || error) && (
+        <p className="text-sm text-red-500 dark:text-red-400">
+          {uploadError || error}
+        </p>
+      )}
+    </div>
+  );
+};
+
 // Helper function to render query config sub-field
 const renderQueryConfigField = (
   subField: QueryConfigField,
   fieldValue: any,
   onChange: (value: any) => void,
   disabled?: boolean,
-  error?: string
+  error?: string,
 ) => {
   const fieldValueStr = fieldValue ?? subField.default ?? "";
 
   switch (subField.type) {
+    case "csv_file_upload":
+      return (
+        <CsvUploadField
+          key={subField.id}
+          label={subField.label}
+          required={subField.required}
+          value={fieldValueStr}
+          onChange={onChange}
+          disabled={disabled}
+          error={error}
+          accept={subField.accept}
+        />
+      );
+
     case "textarea":
       return (
         <div key={subField.id} className="space-y-2">
@@ -674,6 +880,17 @@ const renderQueryConfigField = (
   }
 };
 
+// Helper to evaluate a visible_when condition against root form values
+const isSubFieldVisible = (
+  subField: QueryConfigField,
+  formValues: Record<string, any>,
+): boolean => {
+  if (!subField.visible_when) return true;
+  const { field, value } = subField.visible_when;
+  const formValue = formValues[field];
+  return Array.isArray(value) ? value.includes(formValue) : formValue === value;
+};
+
 // Query config component
 const QueryConfigSection: React.FC<{
   field: Field;
@@ -681,7 +898,8 @@ const QueryConfigSection: React.FC<{
   onChange: (value: QueryConfig) => void;
   disabled?: boolean;
   errors?: Record<string, string>;
-}> = ({ field, value, onChange, disabled, errors = {} }) => {
+  formValues?: Record<string, any>;
+}> = ({ field, value, onChange, disabled, errors = {}, formValues = {} }) => {
   const updateField = (key: string, val: any) => {
     onChange({ ...value, [key]: val });
   };
@@ -701,17 +919,19 @@ const QueryConfigSection: React.FC<{
         </h4>
 
         <div className="space-y-4">
-          {field.query_config_fields.map((subField) => {
-            const fieldValue = value[subField.id];
-            const subFieldError = errors[subField.id];
-            return renderQueryConfigField(
-              subField,
-              fieldValue,
-              (val) => updateField(subField.id, val),
-              disabled,
-              subFieldError
-            );
-          })}
+          {field.query_config_fields
+            .filter((subField) => isSubFieldVisible(subField, formValues))
+            .map((subField) => {
+              const fieldValue = value[subField.id];
+              const subFieldError = errors[subField.id];
+              return renderQueryConfigField(
+                subField,
+                fieldValue,
+                (val) => updateField(subField.id, val),
+                disabled,
+                subFieldError,
+              );
+            })}
         </div>
       </div>
     );
@@ -808,9 +1028,19 @@ export default function AddDataSourceDialog({
   onSubmit,
   initialData,
   isEditing = false,
-  onView,
   onDelete,
 }: AddDataSourceDialogProps) {
+  const { roles } = useRBAC();
+  const hasUpdateDataSourcePermission = hasPermission(
+    roles,
+    "data_source",
+    "update",
+  );
+  const hasCreateDataSourcePermission = hasPermission(
+    roles,
+    "data_source",
+    "create",
+  );
   const { data: manifestData, isLoading: isManifestLoading } =
     useDataSourceManifest();
   const { data: connectionProfilesData } = useConnectionProfiles();
@@ -819,7 +1049,6 @@ export default function AddDataSourceDialog({
     return manifestData?.data?.manifest_json?.data_source_manifest_json
       ?.data_source_setup_screen;
   }, [manifestData]);
-console.log("manifest", manifest,manifestData);
   // Sidebar navigation state
   const [activeSection, setActiveSection] = useState<string>("");
   const [expandedSections, setExpandedSections] = useState<string[]>([]);
@@ -893,6 +1122,7 @@ console.log("manifest", manifest,manifestData);
         const ensureQueryConfigStructure = (queryConfig: any) => {
           return {
             query: queryConfig?.query || "",
+            file_url: queryConfig?.file_url || "",
             target_column: Array.isArray(queryConfig?.target_column)
               ? queryConfig.target_column
               : [],
@@ -902,30 +1132,33 @@ console.log("manifest", manifest,manifestData);
               : [],
             grouping_period: queryConfig?.grouping_period || "monthly",
             rolling_window: queryConfig?.rolling_window ?? 12,
+            null_value_strategy: queryConfig?.null_value_strategy || "zero_fill",
           };
         };
 
         transformed.historical_data_query = ensureQueryConfigStructure(
-          data.query_config.historical_data_query
+          data.query_config.historical_data_query,
         );
         transformed.approved_future_demand_query = ensureQueryConfigStructure(
-          data.query_config.approved_future_demand_query
+          data.query_config.approved_future_demand_query,
         );
         transformed.future_forecast_query = ensureQueryConfigStructure(
-          data.query_config.future_forecast_query
+          data.query_config.future_forecast_query,
         );
         transformed.historical_forecast_query = ensureQueryConfigStructure(
-          data.query_config.historical_forecast_query
+          data.query_config.historical_forecast_query,
         );
       } else {
         // Set defaults if query_config is missing
         const defaultQueryConfig = {
           query: "",
+          file_url: "",
           target_column: [],
           date_column: "",
           grouping_column: [],
           grouping_period: "monthly",
           rolling_window: 12,
+          null_value_strategy: "zero_fill",
         };
         transformed.historical_data_query = defaultQueryConfig;
         transformed.approved_future_demand_query = defaultQueryConfig;
@@ -945,7 +1178,7 @@ console.log("manifest", manifest,manifestData);
 
       return transformed;
     },
-    [defaultFormData]
+    [defaultFormData],
   );
 
   const [formData, setFormData] = useState<DataSourceFormData>(() => {
@@ -1034,7 +1267,7 @@ console.log("manifest", manifest,manifestData);
         try {
           const response = (await get(
             field.apiConfig.apiEndpoint,
-            field.apiConfig.useHorizonUrl ? { useHorizonUrl: true } : {}
+            field.apiConfig.useHorizonUrl ? { useHorizonUrl: true } : {},
           )) as any;
 
           const data = response.data?.connectionProfiles || response.data || [];
@@ -1185,7 +1418,7 @@ console.log("manifest", manifest,manifestData);
 
       return payload;
     },
-    []
+    [],
   );
 
   // Validate form data
@@ -1349,7 +1582,7 @@ console.log("manifest", manifest,manifestData);
 
           if (parentField) {
             const section = manifest.sections.find((s) =>
-              s.fields?.some((f) => f.id === parentFieldId)
+              s.fields?.some((f) => f.id === parentFieldId),
             );
             if (section) {
               scrollToSection(section.title, true);
@@ -1362,7 +1595,9 @@ console.log("manifest", manifest,manifestData);
 
           if (firstErrorField) {
             const section = manifest.sections.find((s) =>
-              s.fields?.some((f) => f.id === validationResult.firstErrorFieldId)
+              s.fields?.some(
+                (f) => f.id === validationResult.firstErrorFieldId,
+              ),
             );
             if (section) {
               scrollToSection(section.title, true);
@@ -1452,7 +1687,7 @@ console.log("manifest", manifest,manifestData);
         }
       }
     },
-    [expandedSections]
+    [expandedSections],
   );
 
   // Handle scroll to detect active section and show/hide back to top
@@ -1474,12 +1709,12 @@ console.log("manifest", manifest,manifestData);
             scrollPosition < offsetTop + offsetHeight
           ) {
             const sectionTitle = Object.keys(sectionRefs.current).find(
-              (key) => sectionRefs.current[key] === element
+              (key) => sectionRefs.current[key] === element,
             );
             if (sectionTitle) {
               const title = manifest?.sections?.find(
                 (s) =>
-                  s.title.toLowerCase().replace(/\s+/g, "-") === sectionTitle
+                  s.title.toLowerCase().replace(/\s+/g, "-") === sectionTitle,
               )?.title;
               if (title && title !== activeSection) {
                 setActiveSection(title);
@@ -1705,6 +1940,7 @@ console.log("manifest", manifest,manifestData);
             }
             onChange={(value) => handleFieldChange(field.id, value)}
             errors={queryConfigErrors}
+            formValues={formData}
           />
         );
       }
@@ -1746,13 +1982,17 @@ console.log("manifest", manifest,manifestData);
 
       return null;
     },
-    [formData, handleFieldChange, dynamicOptions, validationErrors]
+    [formData, handleFieldChange, dynamicOptions, validationErrors],
   );
 
   if (isManifestLoading) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent size="lg" className="max-h-[90vh] overflow-y-auto">
+        <DialogContent
+          size="lg"
+          className="max-h-[90vh] overflow-y-auto"
+          closeOnClickOutside={false}
+        >
           <DialogHeader className="border-b border-gray-200 dark:border-gray-700">
             <DialogTitle className="text-xl font-semibold">
               {isEditing ? "Edit Data Source" : "New Data Source"}
@@ -1769,7 +2009,11 @@ console.log("manifest", manifest,manifestData);
   if (!manifest) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent size="lg" className="max-h-[90vh] overflow-y-auto pb-0">
+        <DialogContent
+          size="lg"
+          className="max-h-[90vh] overflow-y-auto pb-0"
+          closeOnClickOutside={false}
+        >
           <DialogHeader className="pb-4 border-b border-gray-200 dark:border-gray-700">
             <DialogTitle className="text-xl font-semibold">
               {isEditing ? "Edit Data Source" : "New Data Source"}
@@ -1790,39 +2034,20 @@ console.log("manifest", manifest,manifestData);
       <DialogContent
         size="lg"
         className="max-h-[90vh] p-0 flex flex-col overflow-hidden"
+        closeOnClickOutside={false}
       >
         <DialogHeader className="pb-4 px-6 pt-6 border-b border-gray-200 dark:border-gray-700 flex-shrink-0">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <FileText className="h-5 w-5 text-gray-500" />
               <DialogTitle className="text-xl font-semibold">
-                {isEditing ? "Edit Data Source" : "New Data Source"}
+                {isEditing
+                  ? hasUpdateDataSourcePermission
+                    ? "Edit Data Source"
+                    : "View Data Source"
+                  : "New Data Source"}
               </DialogTitle>
             </div>
-            {(onView || onDelete) && (
-              <div className="flex items-center gap-2">
-                {onView && (
-                  <Button
-                    variant="ghost"
-                    size="icon_small"
-                    onClick={onView}
-                    className="h-8 w-8"
-                  >
-                    <Eye className="h-4 w-4 text-gray-500" />
-                  </Button>
-                )}
-                {onDelete && (
-                  <Button
-                    variant="ghost"
-                    size="icon_small"
-                    onClick={() => setIsDeleteDialogOpen(true)}
-                    className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-900/20"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                )}
-              </div>
-            )}
           </div>
         </DialogHeader>
 
@@ -1842,7 +2067,7 @@ console.log("manifest", manifest,manifestData);
                         "w-full text-left py-2.5 text-sm font-medium rounded-md transition-colors px-3",
                         isActive
                           ? "text-blue-600 dark:text-blue-400"
-                          : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"
+                          : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800",
                       )}
                     >
                       <div className="flex items-center gap-2">
@@ -1905,7 +2130,7 @@ console.log("manifest", manifest,manifestData);
                         value={section.title}
                         className={cn(
                           "border bg-sidebar p-1 px-3 border-sidebar-border rounded-lg dark:border-gray-700",
-                          !isLastSection && "mb-2"
+                          !isLastSection && "mb-2",
                         )}
                       >
                         <AccordionTrigger className="hover:no-underline">
@@ -1945,14 +2170,16 @@ console.log("manifest", manifest,manifestData);
           >
             Cancel
           </Button>
-          <Button
-            type="button"
-            className="min-w-[140px] shadow-sm"
-            onClick={handleSubmit}
-          >
-            <Save className="h-4 w-4 mr-2" />
-            Save Configuration
-          </Button>
+          {(hasUpdateDataSourcePermission || hasCreateDataSourcePermission) && (
+            <Button
+              type="button"
+              className="min-w-[140px] shadow-sm"
+              onClick={handleSubmit}
+            >
+              <Save className="h-4 w-4 mr-2" />
+              Save Configuration
+            </Button>
+          )}
         </DialogFooter>
       </DialogContent>
       {onDelete && (

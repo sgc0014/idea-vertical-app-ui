@@ -1,6 +1,6 @@
 import React from "react";
 import { Button } from "@/components/ui/button";
-import { Edit, Trash2, MoreVertical } from "lucide-react";
+import { Edit, Trash2, MoreVertical, Eye } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,6 +10,8 @@ import {
 import { cn } from "@/lib/utils";
 import { DataSource } from "@/hooks/data-fetching/useDataSources";
 import { format } from "date-fns";
+import { useRBAC } from "@/contexts/rbac-context";
+import { hasPermission } from "@/utils/rbac-utils";
 
 interface DataSourcesTableProps {
   dataSources: DataSource[];
@@ -22,6 +24,17 @@ export default function DataSourcesTable({
   onEdit,
   onDelete,
 }: DataSourcesTableProps) {
+  const { roles } = useRBAC();
+  const hasUpdateDataSourcePermission = hasPermission(
+    roles,
+    "data_source",
+    "update"
+  );
+  const hasDeleteDataSourcePermission = hasPermission(
+    roles,
+    "data_source",
+    "delete"
+  );
   if (dataSources.length === 0) {
     return (
       <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 shadow-sm p-12 text-center">
@@ -54,7 +67,7 @@ export default function DataSourcesTable({
   }
 
   return (
-    <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 shadow-sm overflow-hidden">
+    <div className="bg-white dark:bg-background rounded-xl border border-gray-200 dark:border-gray-800 shadow-sm overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full">
           <thead className="bg-gray-50 dark:bg-gray-800/50 border-b border-gray-200 dark:border-gray-700">
@@ -79,14 +92,14 @@ export default function DataSourcesTable({
               </th>
             </tr>
           </thead>
-          <tbody className="bg-white dark:bg-gray-900 divide-y divide-gray-200 dark:divide-gray-800">
+          <tbody className="bg-white dark:bg-background divide-y divide-gray-200 dark:divide-gray-800">
             {dataSources.map((dataSource) => (
               <tr
                 key={dataSource.id}
                 className="hover:bg-gray-50/50 dark:hover:bg-gray-800/30 transition-colors duration-150 group"
               >
                 <td className="px-6 py-4 whitespace-nowrap">
-                  <div className="text-sm font-medium text-gray-900 dark:text-gray-100">
+                  <div className="text-sm font-medium dark:text-white text-gray-900 dark:text-gray-100">
                     {dataSource.name}
                   </div>
                 </td>
@@ -113,9 +126,11 @@ export default function DataSourcesTable({
                   </div>
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap">
-                  <div  className="text-sm text-gray-600 dark:text-gray-400">
-                  {format(dataSource.created_at || "", "MMM d, yyyy h:mm a") ||
-                      ""} 
+                  <div className="text-sm text-gray-600 dark:text-gray-400">
+                    {format(
+                      dataSource.created_at || "",
+                      "MMM d, yyyy h:mm a"
+                    ) || ""}
                   </div>
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-right">
@@ -138,16 +153,27 @@ export default function DataSourcesTable({
                         onClick={() => onEdit(dataSource)}
                         className="gap-2 cursor-pointer"
                       >
-                        <Edit className="h-4 w-4" />
-                        <span>Edit</span>
+                        {hasUpdateDataSourcePermission ? (
+                          <>
+                            <Edit className="h-4 w-4" />
+                            <span>Edit</span>
+                          </>
+                        ) : (
+                          <>
+                            <Eye className="h-4 w-4" />
+                            <span>View</span>
+                          </>
+                        )}
                       </DropdownMenuItem>
-                      <DropdownMenuItem
-                        onClick={() => onDelete(dataSource.id)}
-                        className="gap-2 text-destructive focus:text-destructive cursor-pointer"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                        <span>Delete</span>
-                      </DropdownMenuItem>
+                      {hasDeleteDataSourcePermission && (
+                        <DropdownMenuItem
+                          onClick={() => onDelete(dataSource.id)}
+                          className="gap-2 text-destructive focus:text-destructive cursor-pointer"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                          <span>Delete</span>
+                        </DropdownMenuItem>
+                      )}
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </td>

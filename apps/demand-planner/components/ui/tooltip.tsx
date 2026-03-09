@@ -50,7 +50,7 @@ function Tooltip({
         <TooltipPrimitive.Portal>
           <TooltipContent
             className={cn(
-              'text-xs text-white dark:text-black break-all rounded p-1 px-2 bg-primary shadow-none border-none max-w-60',
+              'text-xs text-white dark:text-black  rounded p-1 px-2 bg-primary shadow-none border-none max-w-60',
               className
             )}
             side={side}

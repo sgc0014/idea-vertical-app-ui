@@ -48,7 +48,7 @@ const GetStartedCard: React.FC<GetStartedCardProps> = ({
       <h3
         className={cn(
           "text-lg font-semibold mb-2",
-          variant === "primary" ? "text-white" : "text-foreground"
+          variant === "primary" ? "text-white" : "dark:text-white text-foreground"
         )}
       >
         {title}
@@ -75,11 +75,11 @@ export default function GetStartedSection() {
   };
 
   return (
-    <div className="w-full bg-white dark:bg-gray-900 rounded-lg p-6 mb-6">
+    <div className="w-full bg-white dark:bg-background rounded-lg p-6 mb-6">
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
-          <h2 className="text-2xl font-bold text-foreground">Get Started</h2>
+          <h2 className="text-2xl dark:text-white font-bold text-foreground">Get Started</h2>
           <ArrowRight className="text-gray-400" size={20} />
         </div>
       </div>

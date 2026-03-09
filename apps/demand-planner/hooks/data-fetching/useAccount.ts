@@ -2,6 +2,23 @@ import { del, get, post, postForm, put } from "@/lib/http-client";
 import queryClient from "@/lib/query-client";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { MainResponse } from "./types";
+import {
+  getRefreshToken,
+  getRefreshPromise,
+  getAuthToken,
+} from "@workspace/shared-lib/auth";
+import { useEffect, useState } from "react";
+
+export interface AccessConfig {
+  name: string;
+  values: string[];
+}
+
+export interface Role {
+  id: string;
+  name: string;
+  access_config: AccessConfig[];
+}
 
 export interface AccountDetails {
   id: string;
@@ -10,6 +27,8 @@ export interface AccountDetails {
   profile_image_url: string | null;
   username?: string;
   roles?: string[];
+  access_configs?: Role[];
+  tenant_id?: string;
 }
 
 export interface ChangePasswordData {
@@ -43,10 +62,60 @@ export interface SupportRequestPayload {
 
 // Get account details
 export const useAccountDetails = () => {
+  const [isRefreshComplete, setIsRefreshComplete] = useState(false);
+
+  useEffect(() => {
+    // Wait for refresh token API to complete if there's a refresh token
+    const checkRefreshStatus = async () => {
+      const refreshToken = getRefreshToken();
+      if (!refreshToken) {
+        // No refresh token, proceed immediately
+        setIsRefreshComplete(true);
+        return;
+      }
+
+      // Check if there's an ongoing refresh promise
+      const refreshPromise = getRefreshPromise();
+      if (refreshPromise) {
+        try {
+          await refreshPromise;
+        } catch {
+          // Refresh failed, but we'll proceed anyway (http-client will handle retry)
+        }
+      }
+
+      // Wait a bit for ensureValidToken to potentially start if it hasn't yet
+      // This handles the race condition where useAccountDetails is called
+      // before ensureValidToken starts
+      const accessToken = getAuthToken();
+      if (!accessToken) {
+        // No access token but we have refresh token - wait a bit for refresh to start
+        await new Promise((resolve) => setTimeout(resolve, 100));
+
+        // Check again for refresh promise
+        const newRefreshPromise = getRefreshPromise();
+        if (newRefreshPromise) {
+          try {
+            await newRefreshPromise;
+          } catch {
+            // Refresh failed, proceed anyway
+          }
+        }
+      }
+
+      setIsRefreshComplete(true);
+    };
+
+    checkRefreshStatus();
+  }, []);
+
   return useQuery<MainResponse<AccountDetails>, Error>({
     queryKey: ["account"],
+    enabled: isRefreshComplete,
     queryFn: async () => {
-      return await get("/users/me");
+      return await get("/users/me", {
+        useHorizonUrl: true,
+      });
     },
   });
 };
@@ -124,4 +193,3 @@ export const useSubmitSupportRequest = () => {
     },
   });
 };
-

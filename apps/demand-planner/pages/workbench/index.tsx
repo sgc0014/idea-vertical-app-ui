@@ -23,7 +23,10 @@ import {
   ForecastDataItem,
 } from "@/hooks/data-fetching/useForecastData";
 import { usePublishStatus } from "@/hooks/data-fetching/usePublishForecast";
-import { useDemandSources } from "@/hooks/data-fetching/useDemandSources";
+import {
+  useDemandSources,
+  useGetDemandSource,
+} from "@/hooks/data-fetching/useDemandSources";
 import { useCheckWorkflowStatus } from "@/hooks/data-fetching/useWorkflowInvoke";
 import { useSKUs } from "@/hooks/data-fetching/useSKUs";
 import { useWorkflowInvocation } from "@/hooks/useWorkflowInvocation";
@@ -32,8 +35,10 @@ import { useForecastWeekNumbers } from "@/hooks/data-fetching/useForecastWeekNum
 import {
   transformForecastData,
   generateWeeksFromApiData,
+  TableColumnConfig,
 } from "@/utilities/transform-forecast-data";
 import { formatDate } from "@/lib/utils";
+import queryClient from "@/lib/query-client";
 import {
   Dialog,
   DialogContent,
@@ -43,12 +48,15 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { ResizableLayout } from "@workspace/ui/components/resizable-layout";
+import { useDocumentationPanel } from "@workspace/ui/context/documentation-panel-context";
+import { useDocumentation } from "@/hooks/data-fetching/useDocumentation";
 
 export default function WorkbenchPage() {
   const router = useRouter();
   const { toast } = useToast();
   const [activeView, setActiveView] = useState<"detailed" | "final-forecast">(
-    "detailed"
+    "detailed",
   );
   const [selectedSKU, setSelectedSKU] = useState<string | null>(null);
   const [isSKUSidebarCollapsed, setIsSKUSidebarCollapsed] = useState(false);
@@ -59,14 +67,25 @@ export default function WorkbenchPage() {
   const [selectedVersion, setSelectedVersion] = useState<number>(1);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
 
+  const { enablePanel, setDocumentationPath, isEnabled } =
+    useDocumentationPanel();
+
+  const documentationQuery = useDocumentation({
+    path: "/documentation/?type=workbench",
+    enabled: isEnabled,
+  });
+
+  useEffect(() => {
+    enablePanel();
+    setDocumentationPath("/documentation/?type=workbench");
+  }, [enablePanel, setDocumentationPath]);
+
   // Fetch demand sources
   const { data: demandSourcesResponse } = useDemandSources();
 
-  // Extract demand sources from response - handle both array and single object
   const demandSources = useMemo(() => {
     if (!demandSourcesResponse?.data) return [];
-    const data = demandSourcesResponse.data;
-    return Array.isArray(data) ? data : [data];
+    return demandSourcesResponse.data.builders ?? [];
   }, [demandSourcesResponse]);
 
   // Track if we're updating from URL to prevent loops
@@ -75,43 +94,28 @@ export default function WorkbenchPage() {
   // Initialize demand source from query params or first available source
   const [demandSource, setDemandSource] = useState<string>("");
 
+  // Fetch selected source by ID so selection works for any page (not just first page list)
+  const {
+    data: selectedSourceResponse,
+    refetch: refetchSelectedSource,
+    isError: isSelectedSourceError,
+  } = useGetDemandSource(demandSource || null);
+
+  const selectedDemandSource = selectedSourceResponse?.data ?? null;
+
+  const tableConfig = useMemo<TableColumnConfig | undefined>(() => {
+    return selectedDemandSource?.additional_config?.table_config ?? undefined;
+  }, [selectedDemandSource]);
+
   // Initialize demand source from query params when router is ready
   useEffect(() => {
     if (!router.isReady) return;
 
     const queryDemandSource = router.query.demandSource;
     if (typeof queryDemandSource === "string" && queryDemandSource) {
-      // If sources are loaded, validate the query param
-      if (demandSources.length > 0) {
-        const isValidSource = demandSources.some(
-          (source) => source.id === queryDemandSource
-        );
-        if (isValidSource && queryDemandSource !== demandSource) {
-          isUpdatingFromUrlRef.current = true;
-          setDemandSource(queryDemandSource);
-          // Reset flag after state update
-          setTimeout(() => {
-            isUpdatingFromUrlRef.current = false;
-          }, 0);
-        } else if (!isValidSource && !demandSource) {
-          // Invalid query param, fall back to first available source
-          const firstSourceId = demandSources[0].id;
-          setDemandSource(firstSourceId);
-          // Update URL with the valid demand source
-          router.replace(
-            {
-              pathname: router.pathname,
-              query: { ...router.query, demandSource: firstSourceId },
-            },
-            undefined,
-            { shallow: true }
-          );
-        }
-      } else if (!demandSource) {
-        // Sources not loaded yet, but set it anyway (will be validated when sources load)
+      if (queryDemandSource !== demandSource) {
         isUpdatingFromUrlRef.current = true;
         setDemandSource(queryDemandSource);
-        // Reset flag after state update
         setTimeout(() => {
           isUpdatingFromUrlRef.current = false;
         }, 0);
@@ -127,7 +131,7 @@ export default function WorkbenchPage() {
           query: { ...router.query, demandSource: firstSourceId },
         },
         undefined,
-        { shallow: true }
+        { shallow: true },
       );
     }
   }, [
@@ -138,29 +142,22 @@ export default function WorkbenchPage() {
     router,
   ]);
 
-  // Validate demand source when sources load (in case query param was invalid)
+  // Reset to first source only when selected source fetch fails (e.g. invalid/deleted ID)
   useEffect(() => {
     if (!router.isReady || demandSources.length === 0) return;
-    if (demandSource) {
-      const isValidSource = demandSources.some(
-        (source) => source.id === demandSource
+    if (demandSource && isSelectedSourceError) {
+      const firstSourceId = demandSources[0].id;
+      setDemandSource(firstSourceId);
+      router.replace(
+        {
+          pathname: router.pathname,
+          query: { ...router.query, demandSource: firstSourceId },
+        },
+        undefined,
+        { shallow: true },
       );
-      if (!isValidSource) {
-        // Current demand source is invalid, use first available source
-        const firstSourceId = demandSources[0].id;
-        setDemandSource(firstSourceId);
-        // Update URL with the valid demand source
-        router.replace(
-          {
-            pathname: router.pathname,
-            query: { ...router.query, demandSource: firstSourceId },
-          },
-          undefined,
-          { shallow: true }
-        );
-      }
     }
-  }, [demandSources, demandSource, router]);
+  }, [demandSources, demandSource, isSelectedSourceError, router]);
 
   // Sync demand source to URL when it changes programmatically (not from URL updates)
   useEffect(() => {
@@ -174,14 +171,14 @@ export default function WorkbenchPage() {
           query: { ...router.query, demandSource },
         },
         undefined,
-        { shallow: true }
+        { shallow: true },
       );
     }
   }, [demandSource, router]);
 
   // Fetch SKUs when demand source is selected
   const { data: skusResponse, isLoading: isLoadingSKUs } = useSKUs(
-    demandSource || null
+    demandSource || null,
   );
 
   // Extract SKUs from response
@@ -203,12 +200,10 @@ export default function WorkbenchPage() {
     const skusMatchDemandSource =
       !skusResponse?.data?.ml_builder_id ||
       skusResponse.data.ml_builder_id === demandSource;
-
     // Only auto-select if we have SKUs, no SKU is selected, SKUs are not loading,
     // demand source is set, and SKUs match the current demand source
     if (
       skus.length > 0 &&
-      !selectedSKU &&
       !isLoadingSKUs &&
       demandSource &&
       skusMatchDemandSource
@@ -216,14 +211,7 @@ export default function WorkbenchPage() {
       // Directly set SKU for initial auto-selection (bypasses unsaved changes check)
       setSelectedSKU(skus[0]);
     }
-  }, [
-    skus,
-    selectedSKU,
-    isLoadingSKUs,
-    demandSource,
-    activeView,
-    skusResponse,
-  ]);
+  }, [skus, isLoadingSKUs, demandSource, activeView, skusResponse]);
 
   // Fetch workflow status when demand source is selected
   const {
@@ -237,8 +225,15 @@ export default function WorkbenchPage() {
     onComplete: () => {
       // Refetch future forecast data after workflow completion
       refetchFutureForecast();
+
+      //Refetch builder data
+      refetchSelectedSource();
+
       // Refetch workflow status to update execution date
       refetchStatus();
+
+      // Refetch comparison data (InlineComparison)
+      queryClient.invalidateQueries({ queryKey: ["comparison-data"] });
     },
   });
 
@@ -252,13 +247,13 @@ export default function WorkbenchPage() {
 
     if (workflowStatusResponse?.data?.execution_date) {
       const formattedDate = formatDate(
-        workflowStatusResponse.data.execution_date
+        workflowStatusResponse.data.execution_date,
       );
       if (formattedDate) {
         setModelTrainedDate(formattedDate);
         setLastExecutionStatus(
           workflowStatusResponse.data.workflow_execution_status ||
-            "Not executed"
+            "Not executed",
         );
       } else {
         setLastExecutionStatus("Not executed");
@@ -284,7 +279,7 @@ export default function WorkbenchPage() {
           console.error("Error auto-refreshing status:", error);
         });
       },
-      5 * 60 * 1000
+      5 * 60 * 1000,
     ); // 5 minutes
 
     // Cleanup interval on unmount or when demand source changes
@@ -317,6 +312,10 @@ export default function WorkbenchPage() {
       setShowUnsavedChangesDialog(true);
     } else {
       setDemandSource(source);
+      // Reset SKU when demand source changes (will be auto-selected by useEffect)
+      setSelectedSKU(null);
+      // Reset version to 1 when demand source changes
+      setSelectedVersion(1);
       // Update URL query param
       router.replace(
         {
@@ -324,12 +323,8 @@ export default function WorkbenchPage() {
           query: { ...router.query, demandSource: source },
         },
         undefined,
-        { shallow: true }
+        { shallow: true },
       );
-      // Reset SKU when demand source changes (will be auto-selected by useEffect)
-      setSelectedSKU(null);
-      // Reset version to 1 when demand source changes
-      setSelectedVersion(1);
     }
   };
 
@@ -499,10 +494,12 @@ export default function WorkbenchPage() {
     forecastedWeekNumber: forecastedWeekNumberForQuery,
   });
 
-  // Separate loading and error states for historical and future data
-  const isLoadingHistoricalForecast = isLoadingHistorical;
+  // Show skeleton while loading OR while prerequisites aren't ready yet (query disabled, no data)
+  const isLoadingHistoricalForecast =
+    isLoadingHistorical || !historicalForecastResponse;
   const historicalForecastError = historicalError;
-  const isLoadingFutureForecast = isLoadingFuture;
+  const isLoadingFutureForecast =
+    isLoadingFuture || !futureForecastResponse;
   const futureForecastError = futureError;
 
   // Extract API data from responses - ensure always arrays even on error
@@ -595,21 +592,18 @@ export default function WorkbenchPage() {
     }
   }, [historicalApiData]);
 
-  // Generate base future weeks from summary API data (all SKUs) or future API data
+  // Generate base future weeks from future API data only (per-SKU / future view)
   const baseFutureWeeks = useMemo(() => {
     try {
-      // Prefer summary data (all SKUs) if available, otherwise use future data
-      const dataToUse =
-        summaryFutureApiData.length > 0 ? summaryFutureApiData : futureApiData;
-      if (Array.isArray(dataToUse) && dataToUse.length > 0) {
-        return generateWeeksFromApiData(dataToUse);
+      if (Array.isArray(futureApiData) && futureApiData.length > 0) {
+        return generateWeeksFromApiData(futureApiData);
       }
       return [];
     } catch (error) {
       console.error("Error generating future weeks from API data:", error);
       return [];
     }
-  }, [summaryFutureApiData, futureApiData]);
+  }, [futureApiData]);
 
   // Generate summary weeks from summary API data (for summary view)
   const summaryBaseFutureWeeks = useMemo(() => {
@@ -624,7 +618,7 @@ export default function WorkbenchPage() {
     } catch (error) {
       console.error(
         "Error generating summary future weeks from API data:",
-        error
+        error,
       );
       return [];
     }
@@ -647,14 +641,19 @@ export default function WorkbenchPage() {
         Array.isArray(historicalWeeks) &&
         historicalWeeks.length > 0
       ) {
-        return transformForecastData(historicalApiData, historicalWeeks);
+        return transformForecastData(
+          historicalApiData,
+          historicalWeeks,
+          tableConfig,
+          "historical",
+        );
       }
       return [];
     } catch (error) {
       console.error("Error transforming historical forecast data:", error);
       return [];
     }
-  }, [historicalApiData, historicalWeeks]);
+  }, [historicalApiData, historicalWeeks, tableConfig]);
 
   // Transform summary future forecast data from summary API data (all SKUs)
   // Create one row per SKU with Final Forecast values
@@ -736,14 +735,19 @@ export default function WorkbenchPage() {
         Array.isArray(baseFutureWeeks) &&
         baseFutureWeeks.length > 0
       ) {
-        return transformForecastData(futureApiData, baseFutureWeeks);
+        return transformForecastData(
+          futureApiData,
+          baseFutureWeeks,
+          tableConfig,
+          "future",
+        );
       }
       return [];
     } catch (error) {
       console.error("Error transforming future forecast data:", error);
       return [];
     }
-  }, [futureApiData, baseFutureWeeks]);
+  }, [futureApiData, baseFutureWeeks, tableConfig]);
 
   // Local state for historical data (read-only, no optimistic updates needed)
   const historicalForecastData = initialHistoricalForecastData;
@@ -761,7 +765,7 @@ export default function WorkbenchPage() {
 
   // Track initial data for comparison
   const initialFutureForecastDataRef = useRef<ForecastData[]>(
-    initialFutureForecastData
+    initialFutureForecastData,
   );
   const initialFrozenWeeksRef = useRef<Set<string>>(new Set());
   // Track when we're discarding changes to allow state updates
@@ -1060,9 +1064,11 @@ export default function WorkbenchPage() {
 
     // Find the demand source name
     const source = demandSources.find((s) => s.id === demandSource);
-    const sourceName = source?.name || `Workflow for ${demandSource}`;
+    const sourceName = source?.display_name || `Workflow for ${demandSource}`;
 
-    await invokeWorkflow(demandSource, sourceName);
+    await invokeWorkflow(demandSource, sourceName, {
+      invokingFromWorkbench: true,
+    });
   };
 
   // Convert forecastDataState to API format for future weeks only
@@ -1104,22 +1110,22 @@ export default function WorkbenchPage() {
 
       // Extract values from futureForecastDataState (user's changes)
       const systemForecastRow = futureForecastDataState.find(
-        (row) => row.metric === "System Forecast"
+        (row) => row.metric === "System Forecast",
       );
       const finalForecastRow = futureForecastDataState.find(
-        (row) => row.metric === "Final Forecast"
+        (row) => row.metric === "Final Forecast",
       );
       const safetyStockRow = futureForecastDataState.find(
-        (row) => row.metric === "Safety Stock"
+        (row) => row.metric === "Safety Stock",
       );
       const adjustmentRow = futureForecastDataState.find(
-        (row) => row.metric === "Adjustment"
+        (row) => row.metric === "Adjustment",
       );
       const promotionRow = futureForecastDataState.find(
-        (row) => row.metric === "Promotion"
+        (row) => row.metric === "Promotion",
       );
       const notesRow = futureForecastDataState.find(
-        (row) => row.metric === "Notes"
+        (row) => row.metric === "Notes",
       );
 
       // Extract values - use user's changes if present, otherwise preserve original API values
@@ -1187,7 +1193,6 @@ export default function WorkbenchPage() {
       // frozenWeeks is the source of truth for user's freeze/unfreeze actions
       // If week is in frozenWeeks, it's locked; otherwise, use original value
       const isLocked = frozenWeeks.has(weekKey);
-      console.log("baseItem", baseItem);
       // Preserve all other original API values exactly as they were
       // Ensure forecasted_week_number is always included (required field)
       const forecastedWeekNumber = baseItem.forcasted_week_number ?? ""; // Fallback to 0 if undefined
@@ -1203,10 +1208,20 @@ export default function WorkbenchPage() {
         demand: demand,
         is_frozen: baseItem.is_frozen, // Preserve original value
         notes: notes,
-        batch_group_identifier: baseItem.batch_group_identifier, // Preserve original value
         forcasted_week_number: forecastedWeekNumber, // Always include forecasted_week_number
         customer_item_number: baseItem.customer_item_number, // Preserve original value
         item_name: baseItem.item_name ?? "",
+        avg_13_week_sales: baseItem.avg_13_week_sales ?? 0,
+        avg_52_week_fcst: baseItem.avg_52_week_fcst ?? 0,
+        Seasonality: baseItem.Seasonality ?? 0,
+        batch_group_identifier: baseItem.batch_group_identifier ?? "",
+        Replenishment: baseItem.Replenishment ?? 0,
+        store_count: baseItem.store_count ?? 0,
+        avg_u_s_wk: baseItem.avg_u_s_wk ?? 0,
+        adj_u_s_wk: baseItem.adj_u_s_wk ?? 0,
+        holiday_weights: baseItem.holiday_weights ?? 0,
+        number_of_holidays: baseItem.number_of_holidays ?? 0,
+        promotion_weights: baseItem.promotion_weights ?? 0,
       });
     });
 
@@ -1243,7 +1258,6 @@ export default function WorkbenchPage() {
 
     try {
       const futureData = convertForecastDataToApiFormat();
-      console.log("futureData", futureData);
       if (futureData.length === 0) {
         toast({
           title: "No Data to Save",
@@ -1315,13 +1329,17 @@ export default function WorkbenchPage() {
   };
 
   // Helper function to calculate final forecast
+  const isAdjustmentRow = (row: ForecastData) =>
+    row.configKey === "adjustments" ||
+    /^adjustment_\d+$/.test(row.configKey || "");
+
   const calculateFinalForecast = (
     forecastData: ForecastData[],
-    week: string
+    week: string,
   ): number => {
     // Get system forecast
     const systemForecastRow = forecastData.find(
-      (row) => row.metric === "System Forecast"
+      (row) => row.configKey === "system_forecast",
     );
     let systemForecast = 0;
     if (systemForecastRow) {
@@ -1333,21 +1351,20 @@ export default function WorkbenchPage() {
       }
     }
 
-    // Get adjustment
-    const adjustmentRow = forecastData.find(
-      (row) => row.metric === "Adjustment"
-    );
-    let adjustment = 0;
-    if (adjustmentRow) {
-      const value = adjustmentRow.weeks[week];
+    // Sum ALL adjustment rows
+    let totalAdjustment = 0;
+    forecastData.filter(isAdjustmentRow).forEach((row) => {
+      const value = row.weeks[week];
       if (typeof value === "string") {
-        adjustment = parseInt(value.replace("+", "")) || 0;
+        totalAdjustment += parseInt(value.replace("+", "")) || 0;
+      } else if (typeof value === "number") {
+        totalAdjustment += value;
       }
-    }
+    });
 
     // Get safety stock
     const safetyStockRow = forecastData.find(
-      (row) => row.metric === "Safety Stock"
+      (row) => row.configKey === "safety_stock",
     );
     let safetyStock = 0;
     if (safetyStockRow) {
@@ -1357,20 +1374,46 @@ export default function WorkbenchPage() {
       }
     }
 
-    // Final Forecast = System Forecast + Adjustment + Safety Stock
-    return systemForecast + adjustment + safetyStock;
+    let baseForecast = systemForecast + totalAdjustment + safetyStock;
+
+    // If Promotion is enabled, apply promotion weights:
+    // final = base + (promotion_weights * base)
+    const promotionRow = forecastData.find(
+      (row) => row.configKey === "promotion",
+    );
+    const isPromotionEnabled = promotionRow?.weeks[week] === "Promotion";
+
+    if (isPromotionEnabled) {
+      const promoWeightsRow = forecastData.find(
+        (row) => row.configKey === "promotion_weights",
+      );
+      let promoWeight = 0;
+      if (promoWeightsRow) {
+        const pw = promoWeightsRow.weeks[week];
+        if (typeof pw === "number") {
+          promoWeight = pw;
+        } else if (typeof pw === "object" && pw !== null && "value" in pw) {
+          promoWeight = pw.value;
+        }
+      }
+      baseForecast = baseForecast + promoWeight * baseForecast;
+    }
+
+    return baseForecast;
   };
 
   // Future Data handlers
   const handleAdjustmentChange = (
     week: string,
     adjustment: number,
-    justification: string
+    justification: string,
+    adjustmentKey?: string,
   ) => {
+    const targetKey = adjustmentKey || "adjustments";
     setFutureForecastDataState((prev) => {
-      // First update the adjustment
+      // Update the specific adjustment row by configKey
       const updated = prev.map((row) => {
-        if (row.metric === "Adjustment") {
+        if (row.configKey === targetKey) {
           return {
             ...row,
             weeks: {
@@ -1384,7 +1427,7 @@ export default function WorkbenchPage() {
       });
 
       // Get current note for this week
-      const notesRow = updated.find((row) => row.metric === "Notes");
+      const notesRow = updated.find((row) => row.configKey === "notes");
       const currentNote = notesRow?.weeks[week];
       const existingNote =
         typeof currentNote === "string" &&
@@ -1400,7 +1443,7 @@ export default function WorkbenchPage() {
 
       // Update notes with appended justification
       const withNotes = updated.map((row) => {
-        if (row.metric === "Notes") {
+        if (row.configKey === "notes") {
           return {
             ...row,
             weeks: {
@@ -1412,10 +1455,10 @@ export default function WorkbenchPage() {
         return row;
       });
 
-      // Then calculate and update final forecast
+      // Calculate final forecast from sum of ALL adjustments
       const finalForecast = calculateFinalForecast(withNotes, week);
       return withNotes.map((row) => {
-        if (row.metric === "Final Forecast") {
+        if (row.configKey === "final_forecast") {
           return {
             ...row,
             weeks: {
@@ -1435,9 +1478,8 @@ export default function WorkbenchPage() {
 
   const handleSafetyStockChange = (week: string, value: number) => {
     setFutureForecastDataState((prev) => {
-      // First update the safety stock
       const updated = prev.map((row) => {
-        if (row.metric === "Safety Stock") {
+        if (row.configKey === "safety_stock") {
           return {
             ...row,
             weeks: {
@@ -1449,10 +1491,9 @@ export default function WorkbenchPage() {
         return row;
       });
 
-      // Then calculate and update final forecast
       const finalForecast = calculateFinalForecast(updated, week);
       return updated.map((row) => {
-        if (row.metric === "Final Forecast") {
+        if (row.configKey === "final_forecast") {
           return {
             ...row,
             weeks: {
@@ -1487,8 +1528,8 @@ export default function WorkbenchPage() {
   };
 
   const handlePromotionToggle = (week: string, enabled: boolean) => {
-    setFutureForecastDataState((prev) =>
-      prev.map((row) => {
+    setFutureForecastDataState((prev) => {
+      const updated = prev.map((row) => {
         if (row.metric === "Promotion") {
           return {
             ...row,
@@ -1499,8 +1540,22 @@ export default function WorkbenchPage() {
           };
         }
         return row;
-      })
-    );
+      });
+
+      const finalForecast = calculateFinalForecast(updated, week);
+      return updated.map((row) => {
+        if (row.configKey === "final_forecast") {
+          return {
+            ...row,
+            weeks: {
+              ...row.weeks,
+              [week]: finalForecast,
+            },
+          };
+        }
+        return row;
+      });
+    });
   };
 
   const handleNoteChange = (week: string, note: string) => {
@@ -1516,7 +1571,7 @@ export default function WorkbenchPage() {
           };
         }
         return row;
-      })
+      }),
     );
     toast({
       title: "Note displayed in table",
@@ -1534,294 +1589,307 @@ export default function WorkbenchPage() {
     }
     // In detailed view, use working state
     return futureForecastDataState.filter(
-      (row) => row.metric === "Final Forecast"
+      (row) => row.metric === "Final Forecast",
     );
   }, [activeView, summaryFutureForecastData, futureForecastDataState]);
   return (
-    <div className="w-full space-y-6">
-      {/* Header Section */}
-      <div className="space-y-1">
-        <h1 className="text-xl font-semibold text-gray-900 dark:text-gray-50 tracking-tight">
-          Workbench
-        </h1>
-        <p className="text-sm text-gray-600 dark:text-gray-400">
-          View forecasts, analyze SKUs, and make adjustments
-        </p>
-      </div>
+    <ResizableLayout
+      forceSheet
+      documentationData={{
+        data: documentationQuery.data,
+        isLoading: documentationQuery.isLoading,
+        error: documentationQuery.error,
+      }}
+    >
+      <div className="w-full space-y-6">
+        {/* Header Section */}
+        <div className="space-y-1">
+          <h1 className="text-xl font-semibold text-gray-900 dark:text-gray-50 tracking-tight">
+            Workbench
+          </h1>
+          <p className="text-sm text-gray-600 dark:text-gray-400">
+            View forecasts, analyze SKUs, and make adjustments
+          </p>
+        </div>
 
-      {/* Main Content Area */}
-      <div className="flex gap-4">
-        {/* SKU Sidebar - Only visible in detailed view */}
-        {activeView !== "final-forecast" && (
-          <div className="flex-shrink-0 sticky top-[15px] self-start">
-            <SKUSidebar
-              mlBuilderId={demandSource}
-              selectedSKU={selectedSKU}
-              onSKUSelect={handleSKUChange}
-              onGenerateAllForecasts={handleGenerateAllForecasts}
-              onSaveAll={handleSaveAll}
-              onGenerateForecast={handleInvokeWorkflow}
-              isGenerating={isInvoking}
-              isCollapsed={isSKUSidebarCollapsed}
-              demandSource={demandSource}
-              onDemandSourceChange={handleDemandSourceChange}
-              hasFutureForecastData={futureForecastDataState.length > 0}
-              versions={forecastVersions}
-              selectedVersion={selectedVersion}
-              onVersionChange={handleVersionChange}
-            />
-          </div>
-        )}
-
-        {/* Right Section - Workbench Header, Insights, and Tables */}
-        <div className="flex-1 min-w-0 space-y-6">
-          {/* Workbench Header */}
-          <WorkbenchHeader
-            activeView={activeView}
-            onViewChange={handleViewChange}
-            demandSource={demandSource}
-            modelTrainedDate={modelTrainedDate}
-            lastExecutionStatus={lastExecutionStatus}
-            onRefresh={handleRefresh}
-            isRefreshing={isRefreshing}
-            isGenerating={isInvoking}
-            isCollapsed={isSKUSidebarCollapsed}
-            onToggleCollapse={() =>
-              setIsSKUSidebarCollapsed(!isSKUSidebarCollapsed)
-            }
-          />
-
-          {/* Insights & Recommendations - Only show in detailed view */}
-          {activeView === "detailed" && (
-            <div className="flex-shrink-0 self-start">
-              <InsightsRecommendations
-                insightsText={insightsResponse?.data?.insights}
-                isLoading={isLoadingInsights}
-                error={insightsError}
-                sku={selectedSKU}
+        {/* Main Content Area */}
+        <div className="flex gap-4">
+          {/* SKU Sidebar - Only visible in detailed view */}
+          {activeView !== "final-forecast" && (
+            <div className="flex-shrink-0 sticky top-[15px] self-start">
+              <SKUSidebar
                 mlBuilderId={demandSource}
-                runIdentifierId={batchGroupIdentifier}
-                yrWkNb={firstWeekYrWkNb}
-                aggregatedColumn={selectedSKU}
+                selectedSKU={selectedSKU}
+                onSKUSelect={handleSKUChange}
+                onGenerateAllForecasts={handleGenerateAllForecasts}
+                onSaveAll={handleSaveAll}
+                onGenerateForecast={handleInvokeWorkflow}
+                isGenerating={isInvoking}
+                isCollapsed={isSKUSidebarCollapsed}
+                demandSource={demandSource}
+                onDemandSourceChange={handleDemandSourceChange}
+                hasFutureForecastData={futureForecastDataState.length > 0}
+                versions={forecastVersions}
+                selectedVersion={selectedVersion}
+                onVersionChange={handleVersionChange}
               />
             </div>
           )}
 
-          {/* Tables Section */}
-          <div className="min-w-0">
-            {activeView === "final-forecast" ? (
-              <div className="grid grid-cols-1 ">
-                <FinalForecastView
-                  isLoading={isLoadingSummaryFuture}
-                  error={summaryFutureError}
-                  weeks={summaryBaseFutureWeeks}
-                  data={finalForecastData}
+          {/* Right Section - Workbench Header, Insights, and Tables */}
+          <div className="flex-1 min-w-0 space-y-6">
+            {/* Workbench Header */}
+            <WorkbenchHeader
+              activeView={activeView}
+              onViewChange={handleViewChange}
+              demandSource={demandSource}
+              modelTrainedDate={modelTrainedDate}
+              lastExecutionStatus={lastExecutionStatus}
+              onRefresh={handleRefresh}
+              isRefreshing={isRefreshing}
+              isGenerating={isInvoking}
+              isCollapsed={isSKUSidebarCollapsed}
+              onToggleCollapse={() =>
+                setIsSKUSidebarCollapsed(!isSKUSidebarCollapsed)
+              }
+            />
+
+            {/* Insights & Recommendations - Only show in detailed view */}
+            {activeView === "detailed" && (
+              <div className="flex-shrink-0 self-start">
+                <InsightsRecommendations
+                  insightsText={insightsResponse?.data?.insights}
+                  isLoading={isLoadingInsights}
+                  error={insightsError}
+                  sku={selectedSKU}
                   mlBuilderId={demandSource}
-                  demandSource={demandSource}
-                  onDemandSourceChange={handleDemandSourceChange}
-                  versions={forecastVersions}
-                  selectedVersion={selectedVersion}
-                  onVersionChange={handleVersionChange}
+                  runIdentifierId={batchGroupIdentifier}
+                  yrWkNb={firstWeekYrWkNb}
+                  aggregatedColumn={selectedSKU}
                 />
               </div>
-            ) : (
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                {/* Historical Forecasting Table */}
-                <div className="min-w-0 overflow-hidden">
-                  {isLoadingHistoricalForecast ? (
-                    <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 shadow-xl overflow-hidden">
-                      {/* Header Skeleton */}
-                      <div className="p-5 border-b border-gray-200 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-800/30">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-3">
-                            <Skeleton className="h-10 w-10 rounded-lg" />
-                            <div className="space-y-2">
-                              <Skeleton className="h-6 w-40" />
-                              <Skeleton className="h-4 w-32" />
-                            </div>
-                          </div>
-                          <Skeleton className="h-8 w-32" />
-                        </div>
-                      </div>
-                      {/* Table Skeleton */}
-                      <div className="p-6">
-                        <div className="overflow-x-auto">
-                          {/* Header row */}
-                          <div className="flex gap-4 pb-4 border-b border-gray-200 dark:border-gray-800 mb-4">
-                            <Skeleton className="h-5 w-32 flex-shrink-0" />
-                            {[...Array(6)].map((_, i) => (
-                              <Skeleton
-                                key={i}
-                                className="h-5 w-24 flex-1 min-w-[120px]"
-                              />
-                            ))}
-                          </div>
-                          {/* Data rows */}
-                          <div className="space-y-3">
-                            {[...Array(9)].map((_, rowIndex) => (
-                              <div key={rowIndex} className="flex gap-4 py-2">
-                                <Skeleton className="h-4 w-32 flex-shrink-0" />
-                                {[...Array(6)].map((_, colIndex) => (
-                                  <Skeleton
-                                    key={colIndex}
-                                    className="h-4 w-24 flex-1 min-w-[120px]"
-                                  />
-                                ))}
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      </div>
-                      {/* Footer with loading indicator */}
-                      <div className="px-5 py-3 border-t border-gray-200 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-800/30">
-                        <div className="flex items-center justify-center gap-2">
-                          <Loader size={20} strokeWidth={6} />
-                          <span className="text-xs text-gray-600 dark:text-gray-400 animate-pulse">
-                            Loading historical forecast data...
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  ) : historicalForecastError ? (
-                    <div className="bg-white dark:bg-gray-900 rounded-lg border border-red-200 dark:border-red-800 shadow-lg p-8 text-center">
-                      <p className="text-red-600 dark:text-red-400">
-                        Error loading historical forecast data:{" "}
-                        {historicalForecastError?.message || "Unknown error"}
-                      </p>
-                    </div>
-                  ) : (
-                    <ForecastingTable
-                      weeks={historicalWeeks}
-                      data={historicalForecastData}
-                      isFutureData={false}
-                      isPublished={isPublished}
-                    />
-                  )}
-                </div>
-
-                {/* Future Data Table */}
-                <div className="min-w-0 overflow-hidden">
-                  {isLoadingFutureForecast ? (
-                    <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 shadow-xl overflow-hidden">
-                      {/* Header Skeleton */}
-                      <div className="p-5 border-b border-gray-200 dark:border-gray-800 bg-blue-50/30 dark:bg-blue-950/20">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-3">
-                            <Skeleton className="h-10 w-10 rounded-lg" />
-                            <div className="space-y-2">
-                              <Skeleton className="h-6 w-40" />
-                              <Skeleton className="h-4 w-32" />
-                            </div>
-                          </div>
-                          <Skeleton className="h-8 w-32" />
-                        </div>
-                      </div>
-                      {/* Table Skeleton */}
-                      <div className="p-6">
-                        <div className="overflow-x-auto">
-                          {/* Header row */}
-                          <div className="flex gap-4 pb-4 border-b border-gray-200 dark:border-gray-800 mb-4">
-                            <Skeleton className="h-5 w-32 flex-shrink-0" />
-                            {[...Array(6)].map((_, i) => (
-                              <Skeleton
-                                key={i}
-                                className="h-5 w-24 flex-1 min-w-[120px]"
-                              />
-                            ))}
-                          </div>
-                          {/* Data rows */}
-                          <div className="space-y-3">
-                            {[...Array(9)].map((_, rowIndex) => (
-                              <div key={rowIndex} className="flex gap-4 py-2">
-                                <Skeleton className="h-4 w-32 flex-shrink-0" />
-                                {[...Array(6)].map((_, colIndex) => (
-                                  <Skeleton
-                                    key={colIndex}
-                                    className="h-4 w-24 flex-1 min-w-[120px]"
-                                  />
-                                ))}
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      </div>
-                      {/* Footer with loading indicator */}
-                      <div className="px-5 py-3 border-t border-gray-200 dark:border-gray-800 bg-blue-50/30 dark:bg-blue-950/20">
-                        <div className="flex items-center justify-center gap-2">
-                          <Loader size={20} strokeWidth={6} />
-                          <span className="text-xs text-gray-600 dark:text-gray-400 animate-pulse">
-                            Loading future forecast data...
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  ) : futureForecastError ? (
-                    <div className="bg-white dark:bg-gray-900 rounded-lg border border-red-200 dark:border-red-800 shadow-lg p-8 text-center">
-                      <p className="text-red-600 dark:text-red-400">
-                        Error loading future forecast data:{" "}
-                        {futureForecastError?.message || "Unknown error"}
-                      </p>
-                    </div>
-                  ) : (
-                    <ForecastingTable
-                      weeks={futureWeeks}
-                      data={futureForecastDataState}
-                      isFutureData={true}
-                      onAdjustmentChange={handleAdjustmentChange}
-                      onSafetyStockChange={handleSafetyStockChange}
-                      onFrozenToggle={handleFrozenToggle}
-                      onPromotionToggle={handlePromotionToggle}
-                      onNoteChange={handleNoteChange}
-                      isPublished={isPublished}
-                      onSave={handleSaveAll}
-                    />
-                  )}
-                </div>
-              </div>
             )}
+
+            {/* Tables Section */}
+            <div className="min-w-0">
+              {activeView === "final-forecast" ? (
+                <div className="grid grid-cols-1 ">
+                  <FinalForecastView
+                    isLoading={isLoadingSummaryFuture}
+                    error={summaryFutureError}
+                    weeks={summaryBaseFutureWeeks}
+                    data={finalForecastData}
+                    mlBuilderId={demandSource}
+                    demandSource={demandSource}
+                    onDemandSourceChange={handleDemandSourceChange}
+                    versions={forecastVersions}
+                    selectedVersion={selectedVersion}
+                    onVersionChange={handleVersionChange}
+                    isExecuted={selectedDemandSource?.is_executed ?? true}
+                  />
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                  {/* Historical Forecasting Table */}
+                  <div className="min-w-0 overflow-hidden">
+                    {isLoadingHistoricalForecast ? (
+                      <div className="bg-white dark:bg-background rounded-xl border border-gray-200 dark:border-gray-800 shadow-xl overflow-hidden">
+                        {/* Header Skeleton */}
+                        <div className="p-5 border-b border-gray-200 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-800/30">
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-3">
+                              <Skeleton className="h-10 w-10 rounded-lg" />
+                              <div className="space-y-2">
+                                <Skeleton className="h-6 w-40" />
+                                <Skeleton className="h-4 w-32" />
+                              </div>
+                            </div>
+                            <Skeleton className="h-8 w-32" />
+                          </div>
+                        </div>
+                        {/* Table Skeleton */}
+                        <div className="p-6">
+                          <div className="overflow-x-auto">
+                            {/* Header row */}
+                            <div className="flex gap-4 pb-4 border-b border-gray-200 dark:border-gray-800 mb-4">
+                              <Skeleton className="h-5 w-32 flex-shrink-0" />
+                              {[...Array(6)].map((_, i) => (
+                                <Skeleton
+                                  key={i}
+                                  className="h-5 w-24 flex-1 min-w-[120px]"
+                                />
+                              ))}
+                            </div>
+                            {/* Data rows */}
+                            <div className="space-y-3">
+                              {[...Array(9)].map((_, rowIndex) => (
+                                <div key={rowIndex} className="flex gap-4 py-2">
+                                  <Skeleton className="h-4 w-32 flex-shrink-0" />
+                                  {[...Array(6)].map((_, colIndex) => (
+                                    <Skeleton
+                                      key={colIndex}
+                                      className="h-4 w-24 flex-1 min-w-[120px]"
+                                    />
+                                  ))}
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        </div>
+                        {/* Footer with loading indicator */}
+                        <div className="px-5 py-3 border-t border-gray-200 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-800/30">
+                          <div className="flex items-center justify-center gap-2">
+                            <Loader size={20} strokeWidth={6} />
+                            <span className="text-xs text-gray-600 dark:text-gray-400 animate-pulse">
+                              Loading historical forecast data...
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    ) : historicalForecastError ? (
+                      <div className="bg-white dark:bg-background rounded-lg border border-red-200 dark:border-red-800 shadow-lg p-8 text-center">
+                        <p className="text-red-600 dark:text-red-400">
+                          Error loading historical forecast data:{" "}
+                          {historicalForecastError?.message || "Unknown error"}
+                        </p>
+                      </div>
+                    ) : (
+                      <ForecastingTable
+                        weeks={historicalWeeks}
+                        data={historicalForecastData}
+                        isFutureData={false}
+                        isPublished={isPublished}
+                      />
+                    )}
+                  </div>
+
+                  {/* Future Data Table */}
+                  <div className="min-w-0 overflow-hidden">
+                    {isLoadingFutureForecast ? (
+                      <div className="bg-white dark:bg-background rounded-xl border border-gray-200 dark:border-gray-800 shadow-xl overflow-hidden">
+                        {/* Header Skeleton */}
+                        <div className="p-5 border-b border-gray-200 dark:border-gray-800 bg-blue-50/30 dark:bg-blue-950/20">
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-3">
+                              <Skeleton className="h-10 w-10 rounded-lg" />
+                              <div className="space-y-2">
+                                <Skeleton className="h-6 w-40" />
+                                <Skeleton className="h-4 w-32" />
+                              </div>
+                            </div>
+                            <Skeleton className="h-8 w-32" />
+                          </div>
+                        </div>
+                        {/* Table Skeleton */}
+                        <div className="p-6">
+                          <div className="overflow-x-auto">
+                            {/* Header row */}
+                            <div className="flex gap-4 pb-4 border-b border-gray-200 dark:border-gray-800 mb-4">
+                              <Skeleton className="h-5 w-32 flex-shrink-0" />
+                              {[...Array(6)].map((_, i) => (
+                                <Skeleton
+                                  key={i}
+                                  className="h-5 w-24 flex-1 min-w-[120px]"
+                                />
+                              ))}
+                            </div>
+                            {/* Data rows */}
+                            <div className="space-y-3">
+                              {[...Array(9)].map((_, rowIndex) => (
+                                <div key={rowIndex} className="flex gap-4 py-2">
+                                  <Skeleton className="h-4 w-32 flex-shrink-0" />
+                                  {[...Array(6)].map((_, colIndex) => (
+                                    <Skeleton
+                                      key={colIndex}
+                                      className="h-4 w-24 flex-1 min-w-[120px]"
+                                    />
+                                  ))}
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        </div>
+                        {/* Footer with loading indicator */}
+                        <div className="px-5 py-3 border-t border-gray-200 dark:border-gray-800 bg-blue-50/30 dark:bg-blue-950/20">
+                          <div className="flex items-center justify-center gap-2">
+                            <Loader size={20} strokeWidth={6} />
+                            <span className="text-xs text-gray-600 dark:text-gray-400 animate-pulse">
+                              Loading future forecast data...
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    ) : futureForecastError ? (
+                      <div className="bg-white dark:bg-background rounded-lg border border-red-200 dark:border-red-800 shadow-lg p-8 text-center">
+                        <p className="text-red-600 dark:text-red-400">
+                          Error loading future forecast data:{" "}
+                          {futureForecastError?.message || "Unknown error"}
+                        </p>
+                      </div>
+                    ) : (
+                      <ForecastingTable
+                        weeks={futureWeeks}
+                        data={futureForecastDataState}
+                        isFutureData={true}
+                        onAdjustmentChange={handleAdjustmentChange}
+                        onSafetyStockChange={handleSafetyStockChange}
+                        onFrozenToggle={handleFrozenToggle}
+                        onPromotionToggle={handlePromotionToggle}
+                        onNoteChange={handleNoteChange}
+                        isPublished={isPublished}
+                        onSave={handleSaveAll}
+                      />
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </div>
-      </div>
 
-      {/* Unsaved Changes Confirmation Dialog */}
-      <Dialog
-        open={showUnsavedChangesDialog}
-        onOpenChange={setShowUnsavedChangesDialog}
-      >
-        <DialogContent size="sm">
-          <DialogHeader>
-            <DialogTitle>Unsaved Changes</DialogTitle>
-            <DialogDescription>
-              You have unsaved changes in the future forecast table. If you
-              continue, your changes will be lost. Do you want to save your
-              changes before continuing?
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={handleCancelUnsavedChanges}>
-              Cancel
-            </Button>
-            <Button variant="destructive" onClick={handleConfirmUnsavedChanges}>
-              Discard Changes
-            </Button>
-            <Button
-              onClick={async () => {
-                // Save changes first, then proceed
-                try {
-                  await handleSaveAll();
-                  handleConfirmUnsavedChanges();
-                } catch (error) {
-                  // If save fails, don't proceed with the action
-                  console.error("Failed to save changes:", error);
-                }
-              }}
-            >
-              Save & Continue
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </div>
+        {/* Unsaved Changes Confirmation Dialog */}
+        <Dialog
+          open={showUnsavedChangesDialog}
+          onOpenChange={setShowUnsavedChangesDialog}
+        >
+          <DialogContent size="sm">
+            <DialogHeader>
+              <DialogTitle>Unsaved Changes</DialogTitle>
+              <DialogDescription>
+                You have unsaved changes in the future forecast table. If you
+                continue, your changes will be lost. Do you want to save your
+                changes before continuing?
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button variant="outline" onClick={handleCancelUnsavedChanges}>
+                Cancel
+              </Button>
+              <Button
+                variant="destructive"
+                onClick={handleConfirmUnsavedChanges}
+              >
+                Discard Changes
+              </Button>
+              <Button
+                onClick={async () => {
+                  // Save changes first, then proceed
+                  try {
+                    await handleSaveAll();
+                    handleConfirmUnsavedChanges();
+                  } catch (error) {
+                    // If save fails, don't proceed with the action
+                    console.error("Failed to save changes:", error);
+                  }
+                }}
+              >
+                Save & Continue
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </div>
+    </ResizableLayout>
   );
 }
 

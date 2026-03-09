@@ -14,7 +14,7 @@ function randomString(length = 48): string {
 async function sha256(data: string) {
   const buf = await crypto.subtle.digest(
     "SHA-256",
-    new TextEncoder().encode(data),
+    new TextEncoder().encode(data)
   );
   return new Uint8Array(buf);
 }
@@ -64,8 +64,8 @@ export function loginPopUp({
     const url = new URL(
       (cfg?.auth_config?.authorization_generation_url ?? "").replace(
         "{TENANT_ID}",
-        tenantId ?? "",
-      ),
+        tenantId ?? ""
+      )
     );
     url.searchParams.set("client_id", clientId);
     // Needs response_code as code for authorization code flow
@@ -87,7 +87,7 @@ export function loginPopUp({
     const popup = window.open(
       url.toString(),
       "oauthPopup",
-      "width=500,height=600",
+      "width=500,height=600"
     );
     if (!popup) {
       return reject(new Error("Popup blocked"));
@@ -110,7 +110,7 @@ export function loginPopUp({
         cleanup();
         reject(new Error("Login timed out"));
       },
-      5 * 60 * 1000,
+      5 * 60 * 1000
     );
 
     // Common cleanup function
