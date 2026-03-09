@@ -2,7 +2,7 @@ import { AgentAvatar } from "@/components/agent/agent-description";
 import { AIHubSidebar } from "@/components/agent/sidebar/ai-hub-sidebar";
 import { ChatInput } from "@/components/chat-input";
 import { ChatMessages, Message } from "@/components/chat-messages";
-import AppLayout from "@/components/layouts/app-layout";
+import DashboardLayout from "@/components/layouts/dashboard-layout";
 import ResourceSidebar from "@/components/resource-sidebar";
 import AgentQuestionSidebar from "@/components/ui/agent-question-sidebar";
 import ChatStepsSidebar from "@/components/ui/chat-steps-sidebar";
@@ -41,7 +41,7 @@ export default function AgentChatPage() {
   const [agentStepData, setAgentStepData] = useState({ name: "", output: "" });
   const [isNewChat, setIsNewChat] = useState(false);
   const [lastAskedMessageId, setLastAskedMessageId] = useState<string | null>(
-    null
+    null,
   );
   const prevChatIdRef = useRef<string | undefined>(undefined);
   const isInitialMount = useRef(true);
@@ -69,7 +69,7 @@ export default function AgentChatPage() {
 
   const { data: agentResponse, isLoading: isAgentsLoading } = useGetAgent(
     agentId as string,
-    true
+    true,
   );
   const agent = agentResponse?.data;
 
@@ -80,7 +80,7 @@ export default function AgentChatPage() {
       agentId as string,
       sessionId as string,
       skipInitialFetch || !agent,
-      isPollingEnabled
+      isPollingEnabled,
     );
 
   const {
@@ -203,7 +203,7 @@ export default function AgentChatPage() {
     agentId as string,
     sessionId as string,
     processId,
-    !processId
+    !processId,
   );
 
   useEffect(() => {
@@ -221,8 +221,8 @@ export default function AgentChatPage() {
         };
         setMessages((prev) =>
           prev.map((msg) =>
-            msg.status === "thinking" ? assistantResponse : msg
-          )
+            msg.status === "thinking" ? assistantResponse : msg,
+          ),
         );
         setProcessId("");
         // Reset animation state after content is loaded and animation completes
@@ -232,8 +232,8 @@ export default function AgentChatPage() {
       } else {
         setMessages((prev) =>
           prev.map((msg) =>
-            msg.status === "thinking" ? { ...msg, steps } : msg
-          )
+            msg.status === "thinking" ? { ...msg, steps } : msg,
+          ),
         );
       }
     }
@@ -286,7 +286,7 @@ export default function AgentChatPage() {
           });
           // Remove the thinking message
           setMessages((prev) =>
-            prev.filter((msg) => msg.status !== "thinking")
+            prev.filter((msg) => msg.status !== "thinking"),
           );
           return;
         }
@@ -312,8 +312,8 @@ export default function AgentChatPage() {
           };
           setMessages((prev) =>
             prev.map((msg) =>
-              msg.status === "thinking" ? assistantResponse : msg
-            )
+              msg.status === "thinking" ? assistantResponse : msg,
+            ),
           );
           setTimeout(() => {
             setIsNewChat(false);
@@ -332,8 +332,8 @@ export default function AgentChatPage() {
                   originalMessage: message,
                   isCancelled: true,
                 }
-              : msg
-          )
+              : msg,
+          ),
         );
       } else {
         setMessages((prev) =>
@@ -345,8 +345,8 @@ export default function AgentChatPage() {
                   content: "Failed to get response",
                   originalMessage: message,
                 }
-              : msg
-          )
+              : msg,
+          ),
         );
       }
     } finally {
@@ -363,7 +363,7 @@ export default function AgentChatPage() {
           query: restQuery,
         },
         undefined,
-        { shallow: true }
+        { shallow: true },
       );
     }
   };
@@ -393,7 +393,7 @@ export default function AgentChatPage() {
         <div
           className={cn(
             "flex-1 overflow-y-auto mb-4 scroll-contain",
-            scrollStyles.scrollbarStyle
+            scrollStyles.scrollbarStyle,
           )}
         >
           <div className="max-w-3xl xl:max-w-[800px] 2xl:max-w-6xl mx-auto p-5 px-0">
@@ -449,7 +449,7 @@ export default function AgentChatPage() {
         <div
           className={cn(
             "flex-1 overflow-y-auto mb-4 scroll-contain",
-            scrollStyles.scrollbarStyle
+            scrollStyles.scrollbarStyle,
           )}
         >
           <div className="w-[90%] mx-auto p-5 px-0">
@@ -510,8 +510,8 @@ export default function AgentChatPage() {
                                 steps: [],
                                 isCancelled: true,
                               }
-                            : msg
-                        )
+                            : msg,
+                        ),
                       );
                     }
                   } else {
@@ -520,7 +520,7 @@ export default function AgentChatPage() {
                 } catch (error) {
                   console.log(
                     "There was some error while stopping chat: ",
-                    error
+                    error,
                   );
                 }
               }}
@@ -561,7 +561,7 @@ export default function AgentChatPage() {
 
 AgentChatPage.getLayout = function getLayout(page: ReactElement) {
   return (
-    <AppLayout className="flex flex-col h-screen w-full overflow-hidden min-h-full">
+    <DashboardLayout centerChildren={true}>
       <div className="flex w-full flex-1 gap-3 overflow-hidden">
         <div className="h-full z-0">
           <AIHubSidebar />
@@ -575,6 +575,6 @@ AgentChatPage.getLayout = function getLayout(page: ReactElement) {
           </main>
         </div>
       </div>
-    </AppLayout>
+    </DashboardLayout>
   );
 };

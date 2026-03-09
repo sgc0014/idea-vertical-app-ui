@@ -60,10 +60,10 @@ const LevelEntry = memo(
           entry.orange_select_customer ||
           entry.red_select_customer ||
           entry.selected_customer ||
+          entry.item_number ||
           "Customer";
 
         const skuRaw =
-          entry.item_number ||
           entry.customer_recommendation_sku ||
           entry.orange_sku ||
           entry.red_sku ||
@@ -78,8 +78,9 @@ const LevelEntry = memo(
         // Process title by removing SKU placeholder
         const processedTitle = title
           .replace("{selected_customer}", name)
-          .replace("{orange_sku}", "")
-          .replace("{red_sku}", "")
+          .replace("{item_number}", entry.item_number)
+          .replace("{orange_sku}", sku)
+          .replace("{red_sku}", sku)
           .replace("{customer_recommendation_sku}", "")
           .replace("{sku}", "");
 

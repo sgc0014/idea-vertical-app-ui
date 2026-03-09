@@ -12,8 +12,10 @@ import {
   processStageOptions,
 } from "../use-alert-management";
 import { formatDate } from "date-fns";
-
-// TypeScript types based on the API response structure
+import type { FilterConfig } from "@workspace/ui/components/filter-panel";
+import { useDashboardStore } from "@workspace/ui/context/dashboard-context";
+import { extractIfArrayString, parseMultiSelectValues } from "@/utilities/filter-utils";
+import alertManifest from "@/public/json/alert_manifest.json";
 export interface AlertTypeResponse {
   id: string;
   alert_type: string;
@@ -103,12 +105,30 @@ export interface AlertData {
 
 // Get alert settings
 export const useAlertSettings = (options?: { enabled?: boolean }) => {
+  const { globalFilterValues, globalFilterOptions, globalFiltersLoading } =
+    useDashboardStore();
+  const demandSource = globalFilterValues["Demand Source"];
+  const demandSourceParam =
+    demandSource &&
+    String(demandSource).trim() !== "" &&
+    String(demandSource).toLowerCase() !== "all"
+      ? (parseMultiSelectValues(demandSource)[0] ?? "")
+      : undefined;
+
   return useQuery<MainResponse<AlertSettingsResponse>, Error>({
-    queryKey: ["demand-alert-config"],
+    queryKey: ["demand-alert-config", demandSourceParam],
     queryFn: async () => {
-      return await get("/alert/config");
+      return await get("/alert/config", {
+        params: {
+          ...getDemandSourceBody(),
+        },
+      });
     },
-    enabled: options?.enabled !== false,
+    enabled:
+      Object.keys(globalFilterOptions).length > 0 &&
+      !globalFiltersLoading &&
+      !!demandSourceParam &&
+      options?.enabled !== false,
   });
 };
 
@@ -134,8 +154,18 @@ export interface CustomerRecommendationThreshold {
 // Individual stage config hooks
 export const useCustomerRecommendationConfig = (
   params?: StageConfigParams,
-  options?: { enabled?: boolean }
+  options?: { enabled?: boolean },
 ) => {
+  const { globalFilterValues, globalFilterOptions, globalFiltersLoading } =
+    useDashboardStore();
+  const demandSource = globalFilterValues["Demand Source"];
+  const demandSourceParam =
+    demandSource &&
+    String(demandSource).trim() !== "" &&
+    String(demandSource).toLowerCase() !== "all"
+      ? (parseMultiSelectValues(demandSource)[0] ?? "")
+      : undefined;
+
   return useQuery<
     {
       threshold: CustomerRecommendationThreshold[];
@@ -150,6 +180,7 @@ export const useCustomerRecommendationConfig = (
       params?.page,
       params?.page_size,
       params?.search,
+      demandSourceParam,
     ],
     queryFn: async () => {
       const response: any = await get(`/alert/customer_recommendation/config`, {
@@ -159,11 +190,16 @@ export const useCustomerRecommendationConfig = (
           search: params?.search ?? "",
           sort_by: "updated_at",
           sort_order: "desc",
+          ...(demandSourceParam && { demand_source_id: demandSourceParam }),
         },
       });
       return response?.data?.customer_recommendation;
     },
-    enabled: options?.enabled !== false,
+    enabled:
+      Object.keys(globalFilterOptions).length > 0 &&
+      !globalFiltersLoading &&
+      !!demandSourceParam &&
+      options?.enabled !== false,
   });
 };
 
@@ -180,8 +216,18 @@ export interface OrangeAlertThreshold {
 
 export const useOrangeAlertConfig = (
   params?: StageConfigParams,
-  options?: { enabled?: boolean }
+  options?: { enabled?: boolean },
 ) => {
+  const { globalFilterValues, globalFilterOptions, globalFiltersLoading } =
+    useDashboardStore();
+  const demandSource = globalFilterValues["Demand Source"];
+  const demandSourceParam =
+    demandSource &&
+    String(demandSource).trim() !== "" &&
+    String(demandSource).toLowerCase() !== "all"
+      ? (parseMultiSelectValues(demandSource)[0] ?? "")
+      : undefined;
+
   return useQuery<
     {
       threshold: OrangeAlertThreshold[];
@@ -196,6 +242,7 @@ export const useOrangeAlertConfig = (
       params?.page,
       params?.page_size,
       params?.search,
+      demandSourceParam,
     ],
     queryFn: async () => {
       const url = `/alert/orange/config`;
@@ -206,12 +253,17 @@ export const useOrangeAlertConfig = (
           search: params?.search ?? "",
           sort_by: "updated_at",
           sort_order: "desc",
+          ...(demandSourceParam && { demand_source_id: demandSourceParam }),
         },
       });
 
       return response?.data?.orange;
     },
-    enabled: options?.enabled !== false,
+    enabled:
+      Object.keys(globalFilterOptions).length > 0 &&
+      !globalFiltersLoading &&
+      !!demandSourceParam &&
+      options?.enabled !== false,
   });
 };
 
@@ -228,8 +280,18 @@ export interface RedAlertThreshold {
 
 export const useRedAlertConfig = (
   params?: StageConfigParams,
-  options?: { enabled?: boolean }
+  options?: { enabled?: boolean },
 ) => {
+  const { globalFilterValues, globalFilterOptions, globalFiltersLoading } =
+    useDashboardStore();
+  const demandSource = globalFilterValues["Demand Source"];
+  const demandSourceParam =
+    demandSource &&
+    String(demandSource).trim() !== "" &&
+    String(demandSource).toLowerCase() !== "all"
+      ? (parseMultiSelectValues(demandSource)[0] ?? "")
+      : undefined;
+
   return useQuery<
     {
       threshold: RedAlertThreshold[];
@@ -244,6 +306,7 @@ export const useRedAlertConfig = (
       params?.page,
       params?.page_size,
       params?.search,
+      demandSourceParam,
     ],
     queryFn: async () => {
       const url = `/alert/red/config`;
@@ -254,20 +317,41 @@ export const useRedAlertConfig = (
           search: params?.search ?? "",
           sort_by: "updated_at",
           sort_order: "desc",
+          ...(demandSourceParam && { demand_source_id: demandSourceParam }),
         },
       });
 
       return response?.data?.red;
     },
-    enabled: options?.enabled !== false,
+    enabled:
+      Object.keys(globalFilterOptions).length > 0 &&
+      !globalFiltersLoading &&
+      !!demandSourceParam &&
+      options?.enabled !== false,
   });
 };
+
+/** Get demand_source value from global filter for inclusion in PUT/POST request bodies */
+function getDemandSourceBody(): { demand_source: string } | object {
+  const globalFilterValues = useDashboardStore.getState().globalFilterValues;
+  const demandSource = globalFilterValues["Demand Source"];
+  const value =
+    demandSource &&
+    String(demandSource).trim() !== "" &&
+    String(demandSource).toLowerCase() !== "all"
+      ? (parseMultiSelectValues(demandSource)[0] ?? "")
+      : undefined;
+  return value ? { demand_source_id: value } : {};
+}
 
 // Save alert settings with payload format
 export const useSaveAlertSettings = () => {
   return useMutation<MainResponse<void>, Error, AlertSettingsPayload>({
     mutationFn: async (settings: AlertSettingsPayload) => {
-      return await put("/alert/config/update", settings);
+      return await put("/alert/config/update", {
+        ...settings,
+        ...getDemandSourceBody(),
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["demand-alert-config"] });
@@ -290,7 +374,10 @@ export interface OrangeThreshold {
 export const useSaveOrangeConfig = () => {
   return useMutation<MainResponse<void>, Error, OrangeThreshold>({
     mutationFn: async (settings) => {
-      return await put("/alert/orange/update", settings);
+      return await put("/alert/orange/update", {
+        ...settings,
+        ...getDemandSourceBody(),
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["orange-config"] });
@@ -311,7 +398,10 @@ export interface RedThreshold {
 export const useSaveRedConfig = () => {
   return useMutation<MainResponse<void>, Error, RedThreshold>({
     mutationFn: async (settings) => {
-      return await put("/alert/red/update", settings);
+      return await put("/alert/red/update", {
+        ...settings,
+        ...getDemandSourceBody(),
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["red-config"] });
@@ -339,7 +429,10 @@ export const useSaveCustomerRecommendationConfig = () => {
     CustomerRecommendationThreshold
   >({
     mutationFn: async (settings) => {
-      return await put("/alert/customer_recommendation/update", settings);
+      return await put("/alert/customer_recommendation/update", {
+        ...settings,
+        ...getDemandSourceBody(),
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({
@@ -365,18 +458,39 @@ export const useValidateThresholdEntry = () => {
     }
   >({
     mutationFn: async ({ stageId, itemData }) => {
-      return await post(`/alert/${stageId}/validation`, itemData);
+      return await post(`/alert/${stageId}/validation`, {
+        ...itemData,
+        ...getDemandSourceBody(),
+      });
     },
   });
 };
 
 // Get alert history
 export const useAlertHistory = () => {
+  const { globalFilterValues, globalFilterOptions, globalFiltersLoading } =
+    useDashboardStore();
+  const demandSource = globalFilterValues["Demand Source"];
+  const demandSourceParam =
+    demandSource &&
+    String(demandSource).trim() !== "" &&
+    String(demandSource).toLowerCase() !== "all"
+      ? (parseMultiSelectValues(demandSource)[0] ?? "")
+      : undefined;
+
   return useQuery<MainResponse<any[]>, Error>({
-    queryKey: ["demand-alert-history"],
+    queryKey: ["demand-alert-history", demandSourceParam],
     queryFn: async () => {
-      return await get("/alert/history");
+      return await get("/alert/history", {
+        params: {
+          demand_source_id: demandSourceParam ? demandSourceParam : "",
+        },
+      });
     },
+    enabled:
+      Object.keys(globalFilterOptions).length > 0 &&
+      !globalFiltersLoading &&
+      !!demandSourceParam,
   });
 };
 
@@ -491,6 +605,7 @@ export interface AlertManifest {
       name: string;
       description: string;
       alert_manifest_json: {
+        globalFilters?: FilterConfig[];
         level_threshold_config: LevelThresholdConfig;
         alert_settings_screen: AlertSettingsData;
       };
@@ -498,14 +613,91 @@ export interface AlertManifest {
   ];
 }
 
-//Get alert manifest
+/** Resolve filter dimension for chart queries. Supports cube-sourced (dimensions) and API-sourced (filterMember) filters. */
+function getFilterDimension(
+  filterConfig: FilterConfig | undefined,
+  fallbackCubeName: string,
+): string | null {
+  const dataItem = filterConfig?.data?.[0] as
+    | { cubeQuery?: { dimensions?: string[] }; filterMember?: string }
+    | undefined;
+  const cubeDim = dataItem?.cubeQuery?.dimensions?.[0];
+  const filterMember = dataItem?.filterMember;
+  if (cubeDim) {
+    const fieldName = cubeDim.split(".")[1];
+    /*speical case for customer_name rename it to selected_customer */
+    if (fieldName === "customer_name") {
+      return `${fallbackCubeName}.selected_customer`;
+    }
+    return `${fallbackCubeName}.${fieldName}`;
+  }
+  return filterMember ?? null;
+}
+
+/** Apply global filters (e.g. Demand Source) to alert cube query filters. Uses same store and extractIfArrayString as dynamic-chart-renderer so alert and dashboard stay in sync. */
+function applyAlertGlobalFilters(
+  baseFilters: Array<{ member: string; operator: string; values?: string[] }>,
+  globalFilterValues: Record<string, string>,
+  globalFilterConfigs: FilterConfig[],
+  globalFilterOptions: Record<string, Array<{ label: string; value: string }>>,
+  cubeName: string,
+): Array<{ member: string; operator: string; values: string[] }> {
+  const applied = baseFilters.map((f) => ({
+    ...f,
+    values: f.values ?? [],
+  })) as Array<{ member: string; operator: string; values: string[] }>;
+
+  Object.entries(globalFilterValues).forEach(([filterLabel, filterValue]) => {
+    const availableOptions = globalFilterOptions[filterLabel] || [];
+    let filterValuesToApply: string[] = [];
+    if (
+      !filterValue ||
+      filterValue.toString().trim() === "" ||
+      filterValue.toLowerCase() === "all"
+    ) {
+      if (availableOptions.length > 0) {
+        filterValuesToApply = availableOptions.map((opt) =>
+          String(extractIfArrayString(opt.value)),
+        );
+      } else return;
+    } else {
+      filterValuesToApply = parseMultiSelectValues(filterValue);
+    }
+    const filterConfig = globalFilterConfigs.find(
+      (f) => f.label === filterLabel,
+    );
+    const dataItem = filterConfig?.data?.[0] as
+      | { filterMember?: string }
+      | undefined;
+    const dim =
+      getFilterDimension(filterConfig, cubeName) ?? dataItem?.filterMember;
+    if (dim && filterValuesToApply.length > 0) {
+      const existing = applied.find((f) => f.member === dim);
+      if (!existing) {
+        applied.push({
+          member: dim,
+          operator: "equals",
+          values: filterValuesToApply,
+        });
+      } else {
+        existing.values = filterValuesToApply;
+      }
+    }
+  });
+  return applied;
+}
+
+// Get alert manifest from API, overlaying globalFilters from the static JSON
+// when the API response omits them. This keeps the alert page self-contained
+// and avoids a dependency on the dashboard manifest for global filter config.
 export const useAlertManifest = (options?: { enabled?: boolean }) => {
   return useQuery<MainResponse<AlertManifest>, Error>({
     queryKey: ["demand-alert-manifest"],
-    queryFn: async () => {
+    queryFn: async (): Promise<MainResponse<AlertManifest>> => {
       return await get("/alert/manifest");
     },
     enabled: options?.enabled !== false,
+    staleTime: 1000 * 60 * 5, // 5 minutes
   });
 };
 
@@ -582,31 +774,46 @@ export const useActiveAlertsQuery = (filters?: {
     string | number | Array<string | number> | null
   >;
 }) => {
+  const {
+    globalFilterValues,
+    globalFilterConfigs,
+    globalFilterOptions,
+    globalFiltersLoading,
+  } = useDashboardStore();
+
+  const demandSource = globalFilterValues["Demand Source"];
+  const demandSourceParam =
+    demandSource &&
+    String(demandSource).trim() !== "" &&
+    String(demandSource).toLowerCase() !== "all"
+      ? (parseMultiSelectValues(demandSource)[0] ?? "")
+      : undefined;
+
   // Memoize filter values to ensure stable references and prevent unnecessary re-renders
   const alertStage = useMemo(
     () => filters?.alertStage || "all",
-    [filters?.alertStage]
+    [filters?.alertStage],
   );
   const alertSeverity = useMemo(
     () => filters?.alertSeverity || "all",
-    [filters?.alertSeverity]
+    [filters?.alertSeverity],
   );
   const processStage = useMemo(
     () => filters?.processStage || "all",
-    [filters?.processStage]
+    [filters?.processStage],
   );
   const columnFilters = useMemo(
     () => filters?.columnFilters || {},
-    [filters?.columnFilters]
+    [filters?.columnFilters],
   );
   // Memoize date range strings to prevent object reference changes
   const fromDateString = formatDate(
     filters?.dateRange?.from || new Date(),
-    "yyyy-MM-dd"
+    "yyyy-MM-dd",
   );
   const toDateString = formatDate(
     filters?.dateRange?.to || new Date(),
-    "yyyy-MM-dd"
+    "yyyy-MM-dd",
   );
 
   // Memoize pagination values
@@ -708,7 +915,14 @@ export const useActiveAlertsQuery = (filters?: {
         "ANOMALIES_DATA.vendor_name",
         "ANOMALIES_DATA.fcst_wm_yr_wk_nbr",
       ],
-      filters: [...baseFilters, ...columnFilterArray],
+      filters: applyAlertGlobalFilters(
+        [...baseFilters, ...columnFilterArray],
+        globalFilterValues,
+        globalFilterConfigs,
+        globalFilterOptions,
+        "ANOMALIES_DATA",
+      ),
+
       timeDimensions: [],
       order: {
         "ANOMALIES_DATA.updated_at": "desc" as const,
@@ -725,11 +939,14 @@ export const useActiveAlertsQuery = (filters?: {
     page,
     pageSize,
     columnFilters,
+    globalFilterValues,
+    globalFilterConfigs,
+    globalFilterOptions,
   ]);
 
   const columnFiltersString = useMemo(
     () => JSON.stringify(columnFilters),
-    [columnFilters]
+    [columnFilters],
   );
 
   // Use primitive values as dependencies instead of objects
@@ -741,7 +958,13 @@ export const useActiveAlertsQuery = (filters?: {
   } = useCubeQuery(
     queryConfig,
     "active-alerts", // Use a specific chartType for data query
-    filters?.dateRange?.from && filters?.dateRange?.to ? true : false,
+    filters?.dateRange?.from &&
+      filters?.dateRange?.to &&
+      Object.keys(globalFilterOptions).length > 0 &&
+      !globalFiltersLoading &&
+      !!demandSourceParam
+      ? true
+      : false,
     [
       alertStage,
       alertSeverity,
@@ -751,7 +974,7 @@ export const useActiveAlertsQuery = (filters?: {
       page,
       pageSize,
       columnFiltersString,
-    ]
+    ],
   );
 
   // Create a separate query to get total count for pagination
@@ -828,12 +1051,27 @@ export const useActiveAlertsQuery = (filters?: {
     return {
       measures: ["ANOMALIES_DATA.total_records"],
       dimensions: [],
-      filters: [...baseFilters, ...columnFilterArray],
+      filters: applyAlertGlobalFilters(
+        [...baseFilters, ...columnFilterArray],
+        globalFilterValues,
+        globalFilterConfigs,
+        globalFilterOptions,
+        "ANOMALIES_DATA",
+      ),
       timeDimensions: [],
       order: {},
       renewQuery: true,
     };
-  }, [alertStage, alertSeverity, processStage, dateRangeValues, columnFilters]);
+  }, [
+    alertStage,
+    alertSeverity,
+    processStage,
+    dateRangeValues,
+    columnFilters,
+    globalFilterValues,
+    globalFilterConfigs,
+    globalFilterOptions,
+  ]);
 
   // Get total count for pagination - separate query with different dependencies
   const {
@@ -843,7 +1081,13 @@ export const useActiveAlertsQuery = (filters?: {
   } = useCubeQuery(
     countQueryConfig,
     "active-alerts-count", // Use a different chartType to ensure separate query key
-    filters?.dateRange?.from && filters?.dateRange?.to ? true : false,
+    filters?.dateRange?.from &&
+      filters?.dateRange?.to &&
+      Object.keys(globalFilterOptions).length > 0 &&
+      !globalFiltersLoading &&
+      !!demandSourceParam
+      ? true
+      : false,
     [
       alertStage,
       alertSeverity,
@@ -852,7 +1096,7 @@ export const useActiveAlertsQuery = (filters?: {
       toDateString,
       columnFiltersString,
       // Note: page and pageSize are not needed for count query as it doesn't use pagination
-    ]
+    ],
   );
 
   // Extract total count from count query
@@ -901,28 +1145,43 @@ export const useAcknowledgedAlertsQuery = (filters?: {
     string | number | Array<string | number> | null
   >;
 }) => {
+  const {
+    globalFilterValues,
+    globalFilterConfigs,
+    globalFilterOptions,
+    globalFiltersLoading,
+  } = useDashboardStore();
+
+  const demandSource = globalFilterValues["Demand Source"];
+  const demandSourceParam =
+    demandSource &&
+    String(demandSource).trim() !== "" &&
+    String(demandSource).toLowerCase() !== "all"
+      ? (parseMultiSelectValues(demandSource)[0] ?? "")
+      : undefined;
+
   // Memoize filter values to ensure stable references and prevent unnecessary re-renders
   const alertStage = useMemo(
     () => filters?.alertStage || "all",
-    [filters?.alertStage]
+    [filters?.alertStage],
   );
   const alertSeverity = useMemo(
     () => filters?.alertSeverity || "all",
-    [filters?.alertSeverity]
+    [filters?.alertSeverity],
   );
   const processStage = useMemo(
     () => filters?.processStage || "all",
-    [filters?.processStage]
+    [filters?.processStage],
   );
 
   // Memoize date range strings to prevent object reference changes
   const fromDateString = formatDate(
     filters?.dateRange?.from || new Date(),
-    "yyyy-MM-dd"
+    "yyyy-MM-dd",
   );
   const toDateString = formatDate(
     filters?.dateRange?.to || new Date(),
-    "yyyy-MM-dd"
+    "yyyy-MM-dd",
   );
 
   // Memoize pagination values
@@ -938,7 +1197,7 @@ export const useAcknowledgedAlertsQuery = (filters?: {
   // Memoize column filters
   const columnFilters = useMemo(
     () => filters?.columnFilters || {},
-    [filters?.columnFilters]
+    [filters?.columnFilters],
   );
 
   // Memoize the complete query configuration for acknowledged alerts
@@ -1034,7 +1293,13 @@ export const useAcknowledgedAlertsQuery = (filters?: {
         "ANOMALIES_DATA.vendor_name",
         "ANOMALIES_DATA.fcst_wm_yr_wk_nbr",
       ],
-      filters: [...baseFilters, ...columnFilterArray],
+      filters: applyAlertGlobalFilters(
+        [...baseFilters, ...columnFilterArray],
+        globalFilterValues,
+        globalFilterConfigs,
+        globalFilterOptions,
+        "ANOMALIES_DATA",
+      ),
       timeDimensions: [],
       order: {
         "ANOMALIES_DATA.updated_at": "desc" as const,
@@ -1051,18 +1316,27 @@ export const useAcknowledgedAlertsQuery = (filters?: {
     page,
     pageSize,
     columnFilters,
+    globalFilterValues,
+    globalFilterConfigs,
+    globalFilterOptions,
   ]);
 
   // Use primitive values as dependencies instead of objects
   const columnFiltersString = useMemo(
     () => JSON.stringify(columnFilters),
-    [columnFilters]
+    [columnFilters],
   );
 
   const { data, loading, error, refetch } = useCubeQuery(
     queryConfig,
     "acknowledged-alerts",
-    filters?.dateRange?.from && filters?.dateRange?.to ? true : false,
+    filters?.dateRange?.from &&
+      filters?.dateRange?.to &&
+      Object.keys(globalFilterOptions).length > 0 &&
+      !globalFiltersLoading &&
+      !!demandSourceParam
+      ? true
+      : false,
     [
       alertStage,
       alertSeverity,
@@ -1072,7 +1346,7 @@ export const useAcknowledgedAlertsQuery = (filters?: {
       page,
       pageSize,
       columnFiltersString,
-    ]
+    ],
   );
 
   // Create a separate query to get total count for pagination
@@ -1152,12 +1426,28 @@ export const useAcknowledgedAlertsQuery = (filters?: {
     return {
       measures: ["ANOMALIES_DATA.total_records"],
       dimensions: [],
-      filters: [...baseFilters, ...columnFilterArray],
+      filters: applyAlertGlobalFilters(
+        [...baseFilters, ...columnFilterArray],
+        globalFilterValues,
+        globalFilterConfigs,
+        globalFilterOptions,
+        "ANOMALIES_DATA",
+      ),
+
       timeDimensions: [],
       order: {},
       renewQuery: true,
     };
-  }, [alertStage, alertSeverity, processStage, dateRangeValues, columnFilters]);
+  }, [
+    alertStage,
+    alertSeverity,
+    processStage,
+    dateRangeValues,
+    columnFilters,
+    globalFilterValues,
+    globalFilterConfigs,
+    globalFilterOptions,
+  ]);
 
   // Get total count for pagination - separate query with different dependencies
   const {
@@ -1167,7 +1457,13 @@ export const useAcknowledgedAlertsQuery = (filters?: {
   } = useCubeQuery(
     countQueryConfig,
     "acknowledged-alerts-count",
-    filters?.dateRange?.from && filters?.dateRange?.to ? true : false,
+    filters?.dateRange?.from &&
+      filters?.dateRange?.to &&
+      Object.keys(globalFilterOptions).length > 0 &&
+      !globalFiltersLoading &&
+      !!demandSourceParam
+      ? true
+      : false,
     [
       alertStage,
       alertSeverity,
@@ -1175,7 +1471,7 @@ export const useAcknowledgedAlertsQuery = (filters?: {
       fromDateString,
       toDateString,
       columnFiltersString,
-    ]
+    ],
   );
 
   // Extract total count from count query

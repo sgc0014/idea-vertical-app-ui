@@ -11,7 +11,7 @@ const nextConfig: NextConfig = {
       },
     ],
   },
-  transpilePackages: ["@workspace/ui"],
+  transpilePackages: ["@workspace/ui", "@workspace/shared-lib"],
 };
 
 export default nextConfig;

@@ -6,6 +6,7 @@ import {
 } from "@/hooks/data-fetching/useAgent";
 import { toast } from "@/hooks/use-toast";
 import { decode_auth_token } from "@/utilities/decode_auth_token";
+import { useAuthToken } from "@/hooks/useAuthToken";
 import { Edge, Node } from "@xyflow/react";
 import { useRouter } from "next/router";
 import {
@@ -322,6 +323,9 @@ export function AgentProvider({ children }: { children: ReactNode }) {
     setIsMultiAgent(agent.is_multi_agent);
   }, [agentResponse]);
 
+  // Watch for token changes to re-decode user details
+  const authToken = useAuthToken();
+
   useEffect(() => {
     const user = decode_auth_token();
     if (router.query.agent === "new") {
@@ -334,7 +338,7 @@ export function AgentProvider({ children }: { children: ReactNode }) {
         created_by_display_name: user?.name || user?.email || "",
       }));
     }
-  }, [router]);
+  }, [router, authToken]); // Re-run when token changes
 
   const handleInputChange = (
     field: string,

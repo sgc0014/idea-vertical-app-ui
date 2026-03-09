@@ -1,4 +1,3 @@
-import { useState, useEffect } from "react";
 import { FilterConfig } from "@workspace/ui/components/filter-panel";
 import { useQuery } from "@tanstack/react-query";
 import { get } from "@/lib/http-client";
@@ -18,6 +17,7 @@ import { MainResponse } from "./types";
 // Types for dashboard items/widgets - now compatible with DashboardGrid
 export interface DashboardItem {
   id: string;
+  infoTag?: string;
   type:
     | "number"
     | "advanced-metrics"
@@ -299,7 +299,7 @@ export interface DashboardItem {
           renderNested?: (
             data: any,
             row: any,
-            index: number
+            index: number,
           ) => React.ReactNode;
         };
         // Dynamic styling options
@@ -590,6 +590,10 @@ export interface DashboardItem {
         color?: string;
         size?: number;
       };
+      weekOffset?: number;
+      filterPastWeeks?: boolean;
+      /** When true, the main (sticky left) columns section can be collapsed/expanded via a sidebar-style toggle. Default true. */
+      mainColumnsCollapsible?: boolean;
       // Comprehensive query configuration
       queries?: {
         // Main data query (for left sticky columns)
@@ -620,6 +624,7 @@ export interface DashboardItem {
           requestBody?: Record<string, any>;
           staticData?: any;
           columnMapping?: Record<string, string>;
+          context?: Record<string, any>;
           cache?: {
             enabled: boolean;
             ttl?: number;
@@ -659,6 +664,7 @@ export interface DashboardItem {
             year: number;
           };
           columnMapping?: Record<string, string>;
+          context?: Record<string, any>;
           cache?: {
             enabled: boolean;
             ttl?: number;
@@ -694,6 +700,7 @@ export interface DashboardItem {
           requestBody?: Record<string, any>;
           staticData?: any;
           columnMapping?: Record<string, string>;
+          context?: Record<string, any>;
           cache?: {
             enabled: boolean;
             ttl?: number;
@@ -727,6 +734,7 @@ export interface DashboardItem {
           | "rank";
         sortable?: boolean;
         filterable?: boolean;
+        expandable?: boolean;
         width?: string;
         align?: "left" | "center" | "right";
         badgeConfig?: {
@@ -823,6 +831,7 @@ export interface DashboardItem {
           headers?: Record<string, string>;
           requestBody?: Record<string, any>;
           staticData?: any;
+          context?: Record<string, any>;
         };
       };
       exportConfig?: {
@@ -835,6 +844,33 @@ export interface DashboardItem {
         requestBody?: Record<string, any>;
         filename?: string;
         fileFormat?: "csv" | "xlsx" | "pdf";
+        exportQuery?: {
+          source: "cube";
+          cubeQuery?: {
+            measures: string[];
+            dimensions: string[];
+            filters?: Array<{
+              member: string;
+              operator: string;
+              values?: string[];
+            }>;
+            timeDimensions?: Array<{
+              dimension: string;
+              dateRange?: [string, string];
+              granularity?: string;
+            }>;
+            order?: Record<string, "asc" | "desc">;
+            limit?: number;
+            dataElement?: string;
+            segments?: string[];
+          };
+          apiEndpoint?: string;
+          method?: "GET" | "POST";
+          headers?: Record<string, string>;
+          requestBody?: Record<string, any>;
+          staticData?: any;
+          context?: Record<string, any>;
+        };
       };
       copyConfig?: {
         enabled: boolean;
@@ -864,6 +900,42 @@ export interface DashboardItem {
         chartType: "data-table";
         config?: {
           dataTableConfig?: {
+            title?: string;
+            subtitle?: string;
+            pdfExportConfig?: {
+              enabled: boolean;
+              buttonText?: string;
+              buttonIcon?: string;
+              apiEndpoint?: string;
+              method?: "GET" | "POST";
+              headers?: Record<string, string>;
+              requestBody?: Record<string, any>;
+              filename?: string;
+              fileFormat?: "csv" | "xlsx" | "pdf";
+            };
+            exportQuery?: {
+              source: "cube";
+              cubeQuery?: {
+                measures: string[];
+                dimensions: string[];
+                filters: Array<{
+                  member: string;
+                  operator: string;
+                  values?: string[];
+                }>;
+                timeDimensions: Array<{
+                  dimension: string;
+                  dateRange?: [string, string];
+                  granularity?: string;
+                }>;
+                order?: Record<string, "asc" | "desc">;
+                limit?: number;
+                dataElement?: string;
+                segments?: string[];
+              };
+              apiEndpoint?: string;
+              staticData?: any;
+            };
             columns: Array<{
               key: string;
               title: string;
@@ -875,16 +947,47 @@ export interface DashboardItem {
                 | "badge"
                 | "date";
               sortable?: boolean;
+              filterable?: boolean;
+              expandable?: boolean;
+              filterQuery?: {
+                source: "cube";
+                cubeQuery?: {
+                  measures: string[];
+                  dimensions: string[];
+                  filters: Array<{
+                    member: string;
+                    operator: string;
+                    values?: string[];
+                  }>;
+                  timeDimensions: Array<{
+                    dimension: string;
+                    dateRange?: [string, string];
+                    granularity?: string;
+                  }>;
+                  order?: Record<string, "asc" | "desc">;
+                  limit?: number;
+                  dataElement?: string;
+                };
+                apiEndpoint?: string;
+                staticData?: any;
+              };
               width?: string;
               align?: "left" | "center" | "right";
+              maxLength?: number;
+              expandButtonSize?: "sm" | "md" | "lg";
             }>;
             sortable?: boolean;
             filterable?: boolean;
+            pagination?: {
+              enabled: boolean;
+              pageSize?: number;
+              pageSizeOptions?: number[];
+            };
           };
         };
         query?: {
           source: "cube";
-          cubeQuery: {
+          cubeQuery?: {
             measures: string[];
             dimensions: string[];
             filters: Array<{
@@ -953,7 +1056,7 @@ export interface DashboardItem {
       filterLabel: string,
       page: number,
       limit: number,
-      searchTerm?: string
+      searchTerm?: string,
     ) => Promise<{
       options: Array<{ label: string; value: string }>;
       hasMore: boolean;
@@ -962,7 +1065,7 @@ export interface DashboardItem {
     // Callback to update filter options (for lazy loading)
     onFilterOptionsUpdate?: (
       filterLabel: string,
-      options: Array<{ label: string; value: string }>
+      options: Array<{ label: string; value: string }>,
     ) => void;
     // Loading flags
     filtersLoading?: boolean;
@@ -972,6 +1075,7 @@ export interface DashboardItem {
     // Drilldown configuration
     drilldownConfig?: {
       enabled: boolean;
+      filterable?: boolean;
       title: string;
       description?: string;
       chartType:
@@ -984,7 +1088,7 @@ export interface DashboardItem {
       size?: "sm" | "md" | "lg" | "xl";
       data?: Array<{
         source: "cube" | "api" | "static";
-        cubeQuery?: {
+        cubeQuery: {
           measures?: string[];
           dimensions: string[];
           filters?: Array<{
@@ -1005,6 +1109,7 @@ export interface DashboardItem {
       }>;
     };
   };
+  category?: string;
   position: {
     x: number;
     y: number;
@@ -1014,6 +1119,7 @@ export interface DashboardItem {
   isResizable?: boolean;
   isDraggable?: boolean;
   isEditable?: boolean;
+  filterable?: boolean;
 }
 
 // Dashboard interface
@@ -1027,6 +1133,10 @@ export interface Dashboard {
   // Refresh interval in milliseconds (only used if enableAutoRefresh is true)
   refreshInterval?: number | null;
   items: DashboardItem[];
+  category_config?: Record<
+    string,
+    { displayName: string; color: string; bgColor: string }
+  >;
   published: number;
   status: number;
   createdBy: number;
@@ -1055,13 +1165,44 @@ export interface UseDashboardsReturn {
 const mockDashboards: Dashboard[] = [
   {
     id: 1,
-    name: "Supply Chain Dashboard",
+    name: "Supply Planning Dashboard",
+    enableAutoRefresh: true,
+    refreshInterval: 300000,
+    globalFilters: [
+      {
+        label: "Demand Source",
+        "value": "3fe30236-caa1-4d62-8243-12a32a919fd3",
+        multiSelect: true,
+        data: [
+          {
+            source: "cube",
+            cubeQuery: {
+              dimensions: [
+                "DEMAND_CUSTOMER_MAPPING.demand_source_id",
+                "DEMAND_CUSTOMER_MAPPING.demand_source_name",
+              ],
+              measures: ["DEMAND_CUSTOMER_MAPPING.total_records"],
+              filters: [],
+              timeDimensions: [],
+              order: {
+                "DEMAND_CUSTOMER_MAPPING.demand_source_id": "asc",
+              },
+              limit: 100,
+              dataElement: "DEMAND_CUSTOMER_MAPPING.demand_source_id",
+              labelDimension: "DEMAND_CUSTOMER_MAPPING.demand_source_name",
+              valueDimension: "DEMAND_CUSTOMER_MAPPING.demand_source_id",
+            },
+          },
+        ],
+      },
+    ],
     items: [
       {
-        id: "chart-current-wos",
+        id: "chart-current-wos-alert",
+        infoTag: "current-wos-below-target",
         type: "number",
-        title: "Current WOS on Forecast",
-        description: "Current weeks of supply based on forecast",
+        title: "Current WOS Below Target",
+        description: "Below Target",
         config: {
           hideTitle: false,
           appearance: {
@@ -1069,16 +1210,16 @@ const mockDashboards: Dashboard[] = [
             borderStyle: "curved",
           },
           numberConfig: {
-            title: "Current WOS on Forecast",
+            title: "Current WOS Below Target",
             subtitle: "Below Target",
             prefix: "",
             suffix: "",
-            unit: " weeks",
+            unit: " items",
             decimalPlaces: 0,
             showTrend: false,
             size: "md",
             alignment: "left",
-            color: "#1984FF", // Blue
+            color: "#1984FF",
             backgroundColor: "#ffffff",
             borderColor: "hsl(var(--border))",
             borderRadius: 8,
@@ -1090,7 +1231,7 @@ const mockDashboards: Dashboard[] = [
               name: "wos",
               position: "top-right",
               size: 28,
-              color: "#1984FF", // Blue
+              color: "#1984FF",
             },
             animateOnLoad: true,
             animationDuration: 800,
@@ -1103,64 +1244,135 @@ const mockDashboards: Dashboard[] = [
             {
               source: "cube",
               cubeQuery: {
-                measures: ["WOS_ON_FORECAST.total_records"],
+                measures: [
+                  "CURRENT_WEEKWISE_CAL_W0_FILTER.distinct_wm_item_nbr",
+                ],
                 dimensions: [],
-                filters: [],
+                filters: [
+                  {
+                    values: ["12"],
+                    member: "CURRENT_WEEKWISE_CAL_W0_FILTER.wos",
+                    operator: "lt",
+                  },
+                ],
                 timeDimensions: [],
                 order: {},
                 limit: 1000,
-                dataElement: "WOS_ON_FORECAST.total_records",
+                dataElement:
+                  "CURRENT_WEEKWISE_CAL_W0_FILTER.distinct_wm_item_nbr",
               },
             },
           ],
           drilldownConfig: {
+            filterable: true,
             enabled: true,
-            title: "Current Week of Supply on Forecast Details",
-            description: "Detailed breakdown of WOS on forecast data",
+            title: "Current WOS Below Target Details",
+            description: "",
             chartType: "data-table",
             config: {
               dataTableConfig: {
-                title: "Current Week of Supply on Forecast Details",
+                title: "Current WOS Below Target Details",
+                pdfExportConfig: {
+                  enabled: true,
+                },
                 subtitle:
-                  '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background-color:#EF4444;margin:0 4px"></span>RED (Critical shortage) <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background-color:#F97316;margin:0 4px"></span>ORANGE (Warning level) <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background-color:#EAB308;margin:0 4px"></span>BELOW CUSTOMER RECOMMENDATION (Below recommended levels) <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background-color:#22C55E;margin:0 4px"></span>OKAY (Adequate stock)',
+                  '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background-color:#F5BEBE;margin:0 4px"></span>Critical shortage <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background-color:#FFCFB3;margin:0 4px"></span>Warning level <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background-color:#FFEEB5;margin:0 4px"></span>Below recommended levels <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background-color:#B7EAD9;margin:0 4px"></span>Adequate stock',
                 columns: [
                   {
-                    key: "az_sku",
-                    title: "AZ SKU",
+                    key: "wm_item_nbr",
+                    title: "Wm Item Nbr",
                     type: "text",
                     sortable: true,
                     filterable: true,
                     multiSelect: true,
-                    width: "100px",
+                    width: "200px",
+                    expandable: true,
+                    maxLength: 25,
+                    expandButtonSize: "sm",
                     filterQuery: {
                       source: "cube",
                       cubeQuery: {
-                        measures: ["WOS_ON_FORECAST.total_records"],
-                        dimensions: ["WOS_ON_FORECAST.az_sku"],
-                        filters: [],
+                        measures: [
+                          "CURRENT_WEEKWISE_CAL_W0_FILTER.total_records",
+                        ],
+                        dimensions: [
+                          "CURRENT_WEEKWISE_CAL_W0_FILTER.wm_item_nbr",
+                        ],
+                        filters: [
+                          {
+                            values: ["12"],
+                            member: "CURRENT_WEEKWISE_CAL_W0_FILTER.wos",
+                            operator: "lt",
+                          },
+                        ],
                         timeDimensions: [],
-                        order: { "WOS_ON_FORECAST.az_sku": "asc" },
+                        order: {
+                          "CURRENT_WEEKWISE_CAL_W0_FILTER.wm_item_nbr": "asc",
+                        },
                         limit: 1000,
                       },
                     },
                   },
                   {
-                    key: "current_wos",
+                    key: "sku",
+                    title: "AZ SKU",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    multiSelect: true,
+                    width: "200px",
+                    expandable: true,
+                    maxLength: 25,
+                    expandButtonSize: "sm",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: [
+                          "CURRENT_WEEKWISE_CAL_W0_FILTER.total_records",
+                        ],
+                        dimensions: ["CURRENT_WEEKWISE_CAL_W0_FILTER.sku"],
+                        filters: [
+                          {
+                            values: ["12"],
+                            member: "CURRENT_WEEKWISE_CAL_W0_FILTER.wos",
+                            operator: "lt",
+                          },
+                        ],
+                        timeDimensions: [],
+                        order: {
+                          "CURRENT_WEEKWISE_CAL_W0_FILTER.sku": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "wos",
                     title: "Current WOS",
                     type: "number",
                     sortable: true,
                     filterable: true,
                     multiSelect: true,
-                    width: "120px",
+                    width: "150px",
                     align: "right",
                     filterQuery: {
                       source: "cube",
                       cubeQuery: {
-                        measures: ["WOS_ON_FORECAST.total_records"],
-                        dimensions: ["WOS_ON_FORECAST.current_wos"],
-                        filters: [],
+                        measures: [
+                          "CURRENT_WEEKWISE_CAL_W0_FILTER.total_records",
+                        ],
+                        dimensions: ["CURRENT_WEEKWISE_CAL_W0_FILTER.wos"],
+                        filters: [
+                          {
+                            values: ["12"],
+                            member: "CURRENT_WEEKWISE_CAL_W0_FILTER.wos",
+                            operator: "lt",
+                          },
+                        ],
                         timeDimensions: [],
-                        order: { "WOS_ON_FORECAST.current_wos": "asc" },
+                        order: {
+                          "CURRENT_WEEKWISE_CAL_W0_FILTER.wos": "asc",
+                        },
                         limit: 1000,
                       },
                     },
@@ -1172,37 +1384,28 @@ const mockDashboards: Dashboard[] = [
                     sortable: true,
                     filterable: true,
                     multiSelect: true,
-                    width: "120px",
+                    width: "150px",
                     align: "right",
                     filterQuery: {
                       source: "cube",
                       cubeQuery: {
-                        measures: ["WOS_ON_FORECAST.total_records"],
-                        dimensions: ["WOS_ON_FORECAST.target_wos"],
-                        filters: [],
+                        measures: [
+                          "CURRENT_WEEKWISE_CAL_W0_FILTER.total_records",
+                        ],
+                        dimensions: [
+                          "CURRENT_WEEKWISE_CAL_W0_FILTER.target_wos",
+                        ],
+                        filters: [
+                          {
+                            values: ["12"],
+                            member: "CURRENT_WEEKWISE_CAL_W0_FILTER.wos",
+                            operator: "lt",
+                          },
+                        ],
                         timeDimensions: [],
-                        order: { "WOS_ON_FORECAST.target_wos": "asc" },
-                        limit: 1000,
-                      },
-                    },
-                  },
-                  {
-                    key: "deviation",
-                    title: "Deviation",
-                    type: "number",
-                    sortable: true,
-                    filterable: true,
-                    multiSelect: true,
-                    width: "120px",
-                    align: "right",
-                    filterQuery: {
-                      source: "cube",
-                      cubeQuery: {
-                        measures: ["WOS_ON_FORECAST.total_records"],
-                        dimensions: ["WOS_ON_FORECAST.deviation"],
-                        filters: [],
-                        timeDimensions: [],
-                        order: { "WOS_ON_FORECAST.deviation": "asc" },
+                        order: {
+                          "CURRENT_WEEKWISE_CAL_W0_FILTER.target_wos": "asc",
+                        },
                         limit: 1000,
                       },
                     },
@@ -1214,16 +1417,26 @@ const mockDashboards: Dashboard[] = [
                     sortable: true,
                     filterable: true,
                     multiSelect: true,
-                    width: "120px",
+                    width: "150px",
                     align: "right",
                     filterQuery: {
                       source: "cube",
                       cubeQuery: {
-                        measures: ["WOS_ON_FORECAST.total_records"],
-                        dimensions: ["WOS_ON_FORECAST.forecast"],
-                        filters: [],
+                        measures: [
+                          "CURRENT_WEEKWISE_CAL_W0_FILTER.total_records",
+                        ],
+                        dimensions: ["CURRENT_WEEKWISE_CAL_W0_FILTER.forecast"],
+                        filters: [
+                          {
+                            values: ["12"],
+                            member: "CURRENT_WEEKWISE_CAL_W0_FILTER.wos",
+                            operator: "lt",
+                          },
+                        ],
                         timeDimensions: [],
-                        order: { "WOS_ON_FORECAST.forecast": "asc" },
+                        order: {
+                          "CURRENT_WEEKWISE_CAL_W0_FILTER.forecast": "asc",
+                        },
                         limit: 1000,
                       },
                     },
@@ -1235,28 +1448,74 @@ const mockDashboards: Dashboard[] = [
                     sortable: true,
                     filterable: true,
                     multiSelect: true,
-                    width: "140px",
+                    width: "170px",
                     align: "right",
                     filterQuery: {
                       source: "cube",
                       cubeQuery: {
-                        measures: ["WOS_ON_FORECAST.total_records"],
-                        dimensions: ["WOS_ON_FORECAST.whi_quantity"],
-                        filters: [],
+                        measures: [
+                          "CURRENT_WEEKWISE_CAL_W0_FILTER.total_records",
+                        ],
+                        dimensions: [
+                          "CURRENT_WEEKWISE_CAL_W0_FILTER.whi_quantity",
+                        ],
+                        filters: [
+                          {
+                            values: ["12"],
+                            member: "CURRENT_WEEKWISE_CAL_W0_FILTER.wos",
+                            operator: "lt",
+                          },
+                        ],
                         timeDimensions: [],
-                        order: { "WOS_ON_FORECAST.whi_quantity": "asc" },
+                        order: {
+                          "CURRENT_WEEKWISE_CAL_W0_FILTER.whi_quantity": "asc",
+                        },
                         limit: 1000,
                       },
                     },
                   },
                   {
-                    key: "status",
+                    key: "weekly_receipts",
+                    title: "Weekly Receipts",
+                    type: "number",
+                    sortable: true,
+                    filterable: true,
+                    multiSelect: true,
+                    width: "170px",
+                    align: "right",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: [
+                          "CURRENT_WEEKWISE_CAL_W0_FILTER.total_records",
+                        ],
+                        dimensions: [
+                          "CURRENT_WEEKWISE_CAL_W0_FILTER.weekly_receipts",
+                        ],
+                        filters: [
+                          {
+                            values: ["12"],
+                            member: "CURRENT_WEEKWISE_CAL_W0_FILTER.wos",
+                            operator: "lt",
+                          },
+                        ],
+                        timeDimensions: [],
+                        order: {
+                          "CURRENT_WEEKWISE_CAL_W0_FILTER.weekly_receipts":
+                            "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "wos_status",
                     title: "Status",
                     type: "badge",
                     sortable: true,
                     filterable: true,
                     multiSelect: true,
-                    width: "120px",
+                    width: "150px",
                     align: "center",
                     badgeConfig: {
                       badgeStyle: "pill",
@@ -1296,11 +1555,23 @@ const mockDashboards: Dashboard[] = [
                     filterQuery: {
                       source: "cube",
                       cubeQuery: {
-                        measures: ["WOS_ON_FORECAST.total_records"],
-                        dimensions: ["WOS_ON_FORECAST.status"],
-                        filters: [],
+                        measures: [
+                          "CURRENT_WEEKWISE_CAL_W0_FILTER.total_records",
+                        ],
+                        dimensions: [
+                          "CURRENT_WEEKWISE_CAL_W0_FILTER.wos_status",
+                        ],
+                        filters: [
+                          {
+                            values: ["12"],
+                            member: "CURRENT_WEEKWISE_CAL_W0_FILTER.wos",
+                            operator: "lt",
+                          },
+                        ],
                         timeDimensions: [],
-                        order: { "WOS_ON_FORECAST.status": "asc" },
+                        order: {
+                          "CURRENT_WEEKWISE_CAL_W0_FILTER.wos_status": "asc",
+                        },
                         limit: 1000,
                       },
                     },
@@ -1337,30 +1608,490 @@ const mockDashboards: Dashboard[] = [
                 cubeQuery: {
                   measures: [],
                   dimensions: [
-                    "WOS_ON_FORECAST.az_sku",
-                    "WOS_ON_FORECAST.current_wos",
-                    "WOS_ON_FORECAST.target_wos",
-                    "WOS_ON_FORECAST.deviation",
-                    "WOS_ON_FORECAST.forecast",
-                    "WOS_ON_FORECAST.whi_quantity",
-                    "WOS_ON_FORECAST.status",
+                    "CURRENT_WEEKWISE_CAL_W0_FILTER.wm_item_nbr",
+                    "CURRENT_WEEKWISE_CAL_W0_FILTER.wos",
+                    "CURRENT_WEEKWISE_CAL_W0_FILTER.sku",
+                    "CURRENT_WEEKWISE_CAL_W0_FILTER.target_wos",
+                    "CURRENT_WEEKWISE_CAL_W0_FILTER.deviation",
+                    "CURRENT_WEEKWISE_CAL_W0_FILTER.forecast",
+                    "CURRENT_WEEKWISE_CAL_W0_FILTER.whi_quantity",
+                    "CURRENT_WEEKWISE_CAL_W0_FILTER.weekly_receipts",
+                    "CURRENT_WEEKWISE_CAL_W0_FILTER.wos_status",
                   ],
-                  filters: [],
+                  filters: [
+                    {
+                      values: ["12"],
+                      member: "CURRENT_WEEKWISE_CAL_W0_FILTER.wos",
+                      operator: "lt",
+                    },
+                  ],
                   timeDimensions: [],
-                  order: { "WOS_ON_FORECAST.az_sku": "asc" },
+                  order: {
+                    "CURRENT_WEEKWISE_CAL_W0_FILTER.wm_item_nbr": "asc",
+                  },
                   limit: 1000,
                 },
               },
             ],
           },
         },
-        position: { x: 0, y: 0, width: 2.4, height: 1.04 },
+        position: {
+          x: 0,
+          y: 0,
+          width: 2.4,
+          height: 1.04,
+        },
         isResizable: true,
         isDraggable: true,
         isEditable: true,
+        filterable: true,
+      },
+      {
+        id: "chart-current-wos-sufficient",
+        type: "number",
+        infoTag: "current-wos-above-target",
+        title: "Current WOS Above Target",
+        description: "Above Target",
+        config: {
+          hideTitle: false,
+          appearance: {
+            style: "seamless",
+            borderStyle: "curved",
+          },
+          numberConfig: {
+            title: "Current WOS Above Target",
+            subtitle: "Above Target",
+            prefix: "",
+            suffix: "",
+            unit: " items",
+            decimalPlaces: 0,
+            showTrend: false,
+            size: "md",
+            alignment: "left",
+            color: "#1984FF",
+            backgroundColor: "#ffffff",
+            borderColor: "hsl(var(--border))",
+            borderRadius: 8,
+            titleFontSize: "14px",
+            valueFontSize: "28px",
+            subtitleFontSize: "13px",
+            fontWeight: "bold",
+            icon: {
+              name: "wos",
+              position: "top-right",
+              size: 28,
+              color: "#1984FF",
+            },
+            animateOnLoad: true,
+            animationDuration: 800,
+            padding: "1.25rem",
+            margin: "0",
+            width: "100%",
+            height: "100%",
+          },
+          data: [
+            {
+              source: "cube",
+              cubeQuery: {
+                measures: [
+                  "CURRENT_WEEKWISE_CAL_W0_FILTER.distinct_wm_item_nbr",
+                ],
+                dimensions: [],
+                filters: [
+                  {
+                    values: ["12"],
+                    member: "CURRENT_WEEKWISE_CAL_W0_FILTER.wos",
+                    operator: "gte",
+                  },
+                ],
+                timeDimensions: [],
+                order: {},
+                limit: 1000,
+                dataElement:
+                  "CURRENT_WEEKWISE_CAL_W0_FILTER.distinct_wm_item_nbr",
+              },
+            },
+          ],
+          drilldownConfig: {
+            filterable: true,
+            enabled: true,
+            title: "Current WOS Above Target Details",
+            description: "",
+            chartType: "data-table",
+            config: {
+              dataTableConfig: {
+                title: "Current WOS Above Target Details",
+                pdfExportConfig: {
+                  enabled: true,
+                },
+                subtitle:
+                  '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background-color:#F5BEBE;margin:0 4px"></span>Critical shortage <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background-color:#FFCFB3;margin:0 4px"></span>Warning level <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background-color:#FFEEB5;margin:0 4px"></span>Below recommended levels <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background-color:#B7EAD9;margin:0 4px"></span>Adequate stock',
+                columns: [
+                  {
+                    key: "wm_item_nbr",
+                    title: "Wm Item Nbr",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    multiSelect: true,
+                    width: "200px",
+                    expandable: true,
+                    maxLength: 25,
+                    expandButtonSize: "sm",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: [
+                          "CURRENT_WEEKWISE_CAL_W0_FILTER.total_records",
+                        ],
+                        dimensions: [
+                          "CURRENT_WEEKWISE_CAL_W0_FILTER.wm_item_nbr",
+                        ],
+                        filters: [
+                          {
+                            values: ["12"],
+                            member: "CURRENT_WEEKWISE_CAL_W0_FILTER.wos",
+                            operator: "gte",
+                          },
+                        ],
+                        timeDimensions: [],
+                        order: {
+                          "CURRENT_WEEKWISE_CAL_W0_FILTER.wm_item_nbr": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "sku",
+                    title: "AZ SKU",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    multiSelect: true,
+                    width: "200px",
+                    expandable: true,
+                    maxLength: 25,
+                    expandButtonSize: "sm",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: [
+                          "CURRENT_WEEKWISE_CAL_W0_FILTER.total_records",
+                        ],
+                        dimensions: ["CURRENT_WEEKWISE_CAL_W0_FILTER.sku"],
+                        filters: [
+                          {
+                            values: ["12"],
+                            member: "CURRENT_WEEKWISE_CAL_W0_FILTER.wos",
+                            operator: "gte",
+                          },
+                        ],
+                        timeDimensions: [],
+                        order: {
+                          "CURRENT_WEEKWISE_CAL_W0_FILTER.sku": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "wos",
+                    title: "Current WOS",
+                    type: "number",
+                    sortable: true,
+                    filterable: true,
+                    multiSelect: true,
+                    width: "150px",
+                    align: "right",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: [
+                          "CURRENT_WEEKWISE_CAL_W0_FILTER.total_records",
+                        ],
+                        dimensions: ["CURRENT_WEEKWISE_CAL_W0_FILTER.wos"],
+                        filters: [
+                          {
+                            values: ["12"],
+                            member: "CURRENT_WEEKWISE_CAL_W0_FILTER.wos",
+                            operator: "gte",
+                          },
+                        ],
+                        timeDimensions: [],
+                        order: {
+                          "CURRENT_WEEKWISE_CAL_W0_FILTER.wos": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "target_wos",
+                    title: "Target WOS",
+                    type: "number",
+                    sortable: true,
+                    filterable: true,
+                    multiSelect: true,
+                    width: "150px",
+                    align: "right",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: [
+                          "CURRENT_WEEKWISE_CAL_W0_FILTER.total_records",
+                        ],
+                        dimensions: [
+                          "CURRENT_WEEKWISE_CAL_W0_FILTER.target_wos",
+                        ],
+                        filters: [
+                          {
+                            values: ["12"],
+                            member: "CURRENT_WEEKWISE_CAL_W0_FILTER.wos",
+                            operator: "gte",
+                          },
+                        ],
+                        timeDimensions: [],
+                        order: {
+                          "CURRENT_WEEKWISE_CAL_W0_FILTER.target_wos": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "forecast",
+                    title: "Forecast",
+                    type: "number",
+                    sortable: true,
+                    filterable: true,
+                    multiSelect: true,
+                    width: "150px",
+                    align: "right",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: [
+                          "CURRENT_WEEKWISE_CAL_W0_FILTER.total_records",
+                        ],
+                        dimensions: ["CURRENT_WEEKWISE_CAL_W0_FILTER.forecast"],
+                        filters: [
+                          {
+                            values: ["12"],
+                            member: "CURRENT_WEEKWISE_CAL_W0_FILTER.wos",
+                            operator: "gte",
+                          },
+                        ],
+                        timeDimensions: [],
+                        order: {
+                          "CURRENT_WEEKWISE_CAL_W0_FILTER.forecast": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "whi_quantity",
+                    title: "WHI Quantity",
+                    type: "number",
+                    sortable: true,
+                    filterable: true,
+                    multiSelect: true,
+                    width: "170px",
+                    align: "right",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: [
+                          "CURRENT_WEEKWISE_CAL_W0_FILTER.total_records",
+                        ],
+                        dimensions: [
+                          "CURRENT_WEEKWISE_CAL_W0_FILTER.whi_quantity",
+                        ],
+                        filters: [
+                          {
+                            values: ["12"],
+                            member: "CURRENT_WEEKWISE_CAL_W0_FILTER.wos",
+                            operator: "gte",
+                          },
+                        ],
+                        timeDimensions: [],
+                        order: {
+                          "CURRENT_WEEKWISE_CAL_W0_FILTER.whi_quantity": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "weekly_receipts",
+                    title: "Weekly Receipts",
+                    type: "number",
+                    sortable: true,
+                    filterable: true,
+                    multiSelect: true,
+                    width: "170px",
+                    align: "right",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: [
+                          "CURRENT_WEEKWISE_CAL_W0_FILTER.total_records",
+                        ],
+                        dimensions: [
+                          "CURRENT_WEEKWISE_CAL_W0_FILTER.weekly_receipts",
+                        ],
+                        filters: [
+                          {
+                            values: ["12"],
+                            member: "CURRENT_WEEKWISE_CAL_W0_FILTER.wos",
+                            operator: "gte",
+                          },
+                        ],
+                        timeDimensions: [],
+                        order: {
+                          "CURRENT_WEEKWISE_CAL_W0_FILTER.weekly_receipts":
+                            "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "wos_status",
+                    title: "Status",
+                    type: "badge",
+                    sortable: true,
+                    filterable: true,
+                    multiSelect: true,
+                    width: "150px",
+                    align: "center",
+                    badgeConfig: {
+                      badgeStyle: "pill",
+                      showPercentage: false,
+                    },
+                    conditionalStyle: {
+                      conditions: [
+                        {
+                          operator: "equals",
+                          value: "Understock",
+                          style: {
+                            backgroundColor: "#fef2f2",
+                            textColor: "#dc2626",
+                            fontWeight: "semibold",
+                          },
+                        },
+                        {
+                          operator: "equals",
+                          value: "Overstock",
+                          style: {
+                            backgroundColor: "#f0fdf4",
+                            textColor: "#16a34a",
+                            fontWeight: "semibold",
+                          },
+                        },
+                        {
+                          operator: "equals",
+                          value: "Normal",
+                          style: {
+                            backgroundColor: "#eff6ff",
+                            textColor: "#2563eb",
+                            fontWeight: "semibold",
+                          },
+                        },
+                      ],
+                    },
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: [
+                          "CURRENT_WEEKWISE_CAL_W0_FILTER.total_records",
+                        ],
+                        dimensions: [
+                          "CURRENT_WEEKWISE_CAL_W0_FILTER.wos_status",
+                        ],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "CURRENT_WEEKWISE_CAL_W0_FILTER.wos_status": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                ],
+                data: [],
+                sortable: true,
+                filterable: true,
+                pagination: {
+                  enabled: true,
+                  pageSize: 10,
+                  pageSizeOptions: [5, 10, 25, 50],
+                },
+                emptyMessage: "No WOS on forecast data found",
+                tableStyle: {
+                  headerStyle: {
+                    backgroundColor: "#f9fafb",
+                    textColor: "#6b7280",
+                    fontWeight: "medium",
+                    fontSize: "12px",
+                  },
+                  rowStyle: {
+                    backgroundColor: "#ffffff",
+                    hoverBackgroundColor: "#f9fafb",
+                    borderColor: "hsl(var(--border))",
+                  },
+                },
+              },
+            },
+            size: "lg",
+            data: [
+              {
+                source: "cube",
+                cubeQuery: {
+                  measures: [],
+                  dimensions: [
+                    "CURRENT_WEEKWISE_CAL_W0_FILTER.wm_item_nbr",
+                    "CURRENT_WEEKWISE_CAL_W0_FILTER.sku",
+                    "CURRENT_WEEKWISE_CAL_W0_FILTER.wos",
+                    "CURRENT_WEEKWISE_CAL_W0_FILTER.target_wos",
+                    "CURRENT_WEEKWISE_CAL_W0_FILTER.deviation",
+                    "CURRENT_WEEKWISE_CAL_W0_FILTER.forecast",
+                    "CURRENT_WEEKWISE_CAL_W0_FILTER.whi_quantity",
+                    "CURRENT_WEEKWISE_CAL_W0_FILTER.weekly_receipts",
+                    "CURRENT_WEEKWISE_CAL_W0_FILTER.wos_status",
+                  ],
+                  filters: [
+                    {
+                      values: ["12"],
+                      member: "CURRENT_WEEKWISE_CAL_W0_FILTER.wos",
+                      operator: "gte",
+                    },
+                  ],
+                  timeDimensions: [],
+                  order: {
+                    "CURRENT_WEEKWISE_CAL_W0_FILTER.wm_item_nbr": "asc",
+                  },
+                  limit: 1000,
+                },
+              },
+            ],
+          },
+        },
+        position: {
+          x: 2.4,
+          y: 0,
+          width: 2.4,
+          height: 1.04,
+        },
+        isResizable: true,
+        isDraggable: true,
+        isEditable: true,
+        filterable: true,
       },
       {
         id: "chart-open-orders",
+        infoTag: "open-orders",
         type: "number",
         title: "Open Orders",
         description: "Committed demand pending supply",
@@ -1375,12 +2106,12 @@ const mockDashboards: Dashboard[] = [
             subtitle: "Committed demand pending supply",
             prefix: "",
             suffix: "",
-            unit: " lbs",
+            unit: " items",
             decimalPlaces: 0,
             showTrend: false,
             size: "md",
             alignment: "left",
-            color: "#1CDBC7", // Green
+            color: "#1CDBC7",
             backgroundColor: "#ffffff",
             borderColor: "hsl(var(--border))",
             borderRadius: 8,
@@ -1392,7 +2123,7 @@ const mockDashboards: Dashboard[] = [
               name: "walmart",
               position: "top-right",
               size: 28,
-              color: "#1CDBC7", // Green
+              color: "#1CDBC7",
             },
             animateOnLoad: true,
             animationDuration: 800,
@@ -1405,56 +2136,101 @@ const mockDashboards: Dashboard[] = [
             {
               source: "cube",
               cubeQuery: {
-                measures: ["OPEN_SALES_ORDERS.total_quantity"],
+                measures: ["OPEN_SALES_ORDERS.total_records"],
                 dimensions: [],
-                filters: [
-                  {
-                    values: ["Walmart"],
-                    member: "OPEN_SALES_ORDERS.customer_name",
-                    operator: "contains",
-                  },
-                ],
+                filters: [],
                 timeDimensions: [],
                 order: {},
                 limit: 1000,
-                dataElement: "OPEN_SALES_ORDERS.total_quantity",
+                dataElement: "OPEN_SALES_ORDERS.total_records",
               },
             },
           ],
           drilldownConfig: {
+            filterable: true,
             enabled: true,
             title: "Open Orders Details",
-            description: "Detailed breakdown of open sales orders",
+            description: "",
             chartType: "data-table",
             config: {
               dataTableConfig: {
                 title: "Open Orders Details",
+                pdfExportConfig: {
+                  enabled: true,
+                },
                 subtitle:
-                  '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background-color:#EF4444;margin:0 4px"></span>RED (Critical shortage) <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background-color:#F97316;margin:0 4px"></span>ORANGE (Warning level) <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background-color:#EAB308;margin:0 4px"></span>BELOW CUSTOMER RECOMMENDATION (Below recommended levels) <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background-color:#22C55E;margin:0 4px"></span>OKAY (Adequate stock)',
+                  '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background-color:#F5BEBE;margin:0 4px"></span>Critical shortage <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background-color:#FFCFB3;margin:0 4px"></span>Warning level <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background-color:#FFEEB5;margin:0 4px"></span>Below recommended levels <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background-color:#B7EAD9;margin:0 4px"></span>Adequate stock',
                 columns: [
                   {
-                    key: "sales_order_item_id",
-                    title: "Sales Order Item ID",
+                    key: "sales_order",
+                    title: "Sales Order Id",
                     type: "text",
                     sortable: true,
                     filterable: true,
                     multiSelect: true,
-                    width: "180px",
+                    width: "250px",
+                    expandable: true,
+                    maxLength: 30,
+                    expandButtonSize: "sm",
                     filterQuery: {
                       source: "cube",
                       cubeQuery: {
                         measures: ["OPEN_SALES_ORDERS.total_records"],
-                        dimensions: ["OPEN_SALES_ORDERS.sales_order_item_id"],
-                        filters: [
-                          {
-                            values: ["Walmart"],
-                            member: "OPEN_SALES_ORDERS.customer_name",
-                            operator: "contains",
-                          },
-                        ],
+                        dimensions: ["OPEN_SALES_ORDERS.sales_order"],
+                        filters: [],
                         timeDimensions: [],
                         order: {
                           "OPEN_SALES_ORDERS.sales_order_item_id": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "invoice_number",
+                    title: "Invoice Id",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    multiSelect: true,
+                    width: "250px",
+                    expandable: true,
+                    maxLength: 30,
+                    expandButtonSize: "sm",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["OPEN_SALES_ORDERS.total_records"],
+                        dimensions: ["OPEN_SALES_ORDERS.invoice_number"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "OPEN_SALES_ORDERS.sales_order_item_id": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "customer_item_number",
+                    title: "Wm Item Number",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    multiSelect: true,
+                    width: "250px",
+                    expandable: true,
+                    maxLength: 30,
+                    expandButtonSize: "sm",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["OPEN_SALES_ORDERS.total_records"],
+                        dimensions: ["OPEN_SALES_ORDERS.customer_item_number"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "OPEN_SALES_ORDERS.customer_item_number": "asc",
                         },
                         limit: 1000,
                       },
@@ -1467,74 +2243,143 @@ const mockDashboards: Dashboard[] = [
                     sortable: true,
                     filterable: true,
                     multiSelect: true,
-                    width: "120px",
+                    width: "220px",
+                    expandable: true,
+                    maxLength: 28,
+                    expandButtonSize: "sm",
                     filterQuery: {
                       source: "cube",
                       cubeQuery: {
                         measures: ["OPEN_SALES_ORDERS.total_records"],
                         dimensions: ["OPEN_SALES_ORDERS.customer_name"],
-                        filters: [
-                          {
-                            values: ["Walmart"],
-                            member: "OPEN_SALES_ORDERS.customer_name",
-                            operator: "contains",
-                          },
-                        ],
+                        filters: [],
                         timeDimensions: [],
-                        order: { "OPEN_SALES_ORDERS.customer_name": "asc" },
+                        order: {
+                          "OPEN_SALES_ORDERS.customer_name": "asc",
+                        },
                         limit: 1000,
                       },
                     },
                   },
                   {
                     key: "sku",
-                    title: "SKU",
+                    title: "AZ SKU",
                     type: "text",
                     sortable: true,
                     filterable: true,
                     multiSelect: true,
-                    width: "100px",
+                    width: "200px",
+                    expandable: true,
+                    maxLength: 25,
+                    expandButtonSize: "sm",
                     filterQuery: {
                       source: "cube",
                       cubeQuery: {
                         measures: ["OPEN_SALES_ORDERS.total_records"],
                         dimensions: ["OPEN_SALES_ORDERS.sku"],
-                        filters: [
-                          {
-                            values: ["Walmart"],
-                            member: "OPEN_SALES_ORDERS.customer_name",
-                            operator: "contains",
-                          },
-                        ],
+                        filters: [],
                         timeDimensions: [],
-                        order: { "OPEN_SALES_ORDERS.sku": "asc" },
+                        order: {
+                          "OPEN_SALES_ORDERS.sku": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "item_type",
+                    title: "Item Type",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    multiSelect: true,
+                    width: "200px",
+                    expandable: true,
+                    maxLength: 25,
+                    expandButtonSize: "sm",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["OPEN_SALES_ORDERS.total_records"],
+                        dimensions: ["OPEN_SALES_ORDERS.item_type"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "OPEN_SALES_ORDERS.item_type": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "package",
+                    title: "Packing Style",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    multiSelect: true,
+                    width: "200px",
+                    expandable: true,
+                    maxLength: 25,
+                    expandButtonSize: "sm",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["OPEN_SALES_ORDERS.total_records"],
+                        dimensions: ["OPEN_SALES_ORDERS.package"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "OPEN_SALES_ORDERS.package": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "actual_quantity",
+                    title: "Actual Quantity",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    multiSelect: true,
+                    width: "200px",
+                    expandable: true,
+                    maxLength: 25,
+                    expandButtonSize: "sm",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["OPEN_SALES_ORDERS.total_records"],
+                        dimensions: ["OPEN_SALES_ORDERS.actual_quantity"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "OPEN_SALES_ORDERS.actual_quantity": "asc",
+                        },
                         limit: 1000,
                       },
                     },
                   },
                   {
                     key: "quantity",
-                    title: "Quantity",
+                    title: "Calc Quantity (Lbs)",
                     type: "number",
                     sortable: true,
                     filterable: true,
                     multiSelect: true,
-                    width: "120px",
+                    width: "150px",
                     align: "right",
                     filterQuery: {
                       source: "cube",
                       cubeQuery: {
                         measures: ["OPEN_SALES_ORDERS.total_records"],
                         dimensions: ["OPEN_SALES_ORDERS.quantity"],
-                        filters: [
-                          {
-                            values: ["Walmart"],
-                            member: "OPEN_SALES_ORDERS.customer_name",
-                            operator: "contains",
-                          },
-                        ],
+                        filters: [],
                         timeDimensions: [],
-                        order: { "OPEN_SALES_ORDERS.quantity": "asc" },
+                        order: {
+                          "OPEN_SALES_ORDERS.quantity": "asc",
+                        },
                         limit: 1000,
                       },
                     },
@@ -1546,22 +2391,18 @@ const mockDashboards: Dashboard[] = [
                     sortable: true,
                     filterable: true,
                     multiSelect: true,
-                    width: "120px",
+                    width: "150px",
                     align: "center",
                     filterQuery: {
                       source: "cube",
                       cubeQuery: {
                         measures: ["OPEN_SALES_ORDERS.total_records"],
                         dimensions: ["OPEN_SALES_ORDERS.order_date"],
-                        filters: [
-                          {
-                            values: ["Walmart"],
-                            member: "OPEN_SALES_ORDERS.customer_name",
-                            operator: "contains",
-                          },
-                        ],
+                        filters: [],
                         timeDimensions: [],
-                        order: { "OPEN_SALES_ORDERS.order_date": "desc" },
+                        order: {
+                          "OPEN_SALES_ORDERS.order_date": "desc",
+                        },
                         limit: 1000,
                       },
                     },
@@ -1573,7 +2414,7 @@ const mockDashboards: Dashboard[] = [
                     sortable: true,
                     filterable: true,
                     multiSelect: true,
-                    width: "160px",
+                    width: "200px",
                     align: "center",
                     filterQuery: {
                       source: "cube",
@@ -1582,13 +2423,7 @@ const mockDashboards: Dashboard[] = [
                         dimensions: [
                           "OPEN_SALES_ORDERS.expected_shipment_date",
                         ],
-                        filters: [
-                          {
-                            values: ["Walmart"],
-                            member: "OPEN_SALES_ORDERS.customer_name",
-                            operator: "contains",
-                          },
-                        ],
+                        filters: [],
                         timeDimensions: [],
                         order: {
                           "OPEN_SALES_ORDERS.expected_shipment_date": "asc",
@@ -1604,7 +2439,7 @@ const mockDashboards: Dashboard[] = [
                     sortable: true,
                     filterable: true,
                     multiSelect: true,
-                    width: "120px",
+                    width: "150px",
                     align: "center",
                     badgeConfig: {
                       badgeStyle: "pill",
@@ -1655,15 +2490,11 @@ const mockDashboards: Dashboard[] = [
                       cubeQuery: {
                         measures: ["OPEN_SALES_ORDERS.total_records"],
                         dimensions: ["OPEN_SALES_ORDERS.status"],
-                        filters: [
-                          {
-                            values: ["Walmart"],
-                            member: "OPEN_SALES_ORDERS.customer_name",
-                            operator: "contains",
-                          },
-                        ],
+                        filters: [],
                         timeDimensions: [],
-                        order: { "OPEN_SALES_ORDERS.status": "asc" },
+                        order: {
+                          "OPEN_SALES_ORDERS.status": "asc",
+                        },
                         limit: 1000,
                       },
                     },
@@ -1699,15 +2530,14 @@ const mockDashboards: Dashboard[] = [
                 source: "cube",
                 cubeQuery: {
                   measures: [],
-                  filters: [
-                    {
-                      values: ["Walmart"],
-                      member: "OPEN_SALES_ORDERS.customer_name",
-                      operator: "contains",
-                    },
-                  ],
+                  filters: [],
                   dimensions: [
-                    "OPEN_SALES_ORDERS.sales_order_item_id",
+                    "OPEN_SALES_ORDERS.item_type",
+                    "OPEN_SALES_ORDERS.package",
+                    "OPEN_SALES_ORDERS.actual_quantity",
+                    "OPEN_SALES_ORDERS.sales_order",
+                    "OPEN_SALES_ORDERS.invoice_number",
+                    "OPEN_SALES_ORDERS.customer_item_number",
                     "OPEN_SALES_ORDERS.customer_name",
                     "OPEN_SALES_ORDERS.sku",
                     "OPEN_SALES_ORDERS.quantity",
@@ -1716,20 +2546,368 @@ const mockDashboards: Dashboard[] = [
                     "OPEN_SALES_ORDERS.status",
                   ],
                   timeDimensions: [],
-                  order: { "OPEN_SALES_ORDERS.order_date": "desc" },
+                  order: {
+                    "OPEN_SALES_ORDERS.order_date": "desc",
+                  },
                   limit: 1000,
                 },
               },
             ],
           },
         },
-        position: { x: 2.4, y: 0, width: 2.4, height: 1.04 },
+        position: {
+          x: 4.8,
+          y: 0,
+          width: 2.4,
+          height: 1.04,
+        },
         isResizable: true,
         isDraggable: true,
         isEditable: true,
+        filterable: true,
+      },
+      {
+        id: "chart-on-hand-inventory",
+        infoTag: "on-hand-inventory",
+        type: "number",
+        title: "On Hand Inventory",
+        description: "On Hand Inventory",
+        config: {
+          hideTitle: false,
+          appearance: {
+            style: "seamless",
+            borderStyle: "curved",
+          },
+          numberConfig: {
+            title: "On Hand Inventory",
+            subtitle: "On Hand Inventory",
+            prefix: "",
+            suffix: "",
+            unit: " lbs",
+            decimalPlaces: 0,
+            showTrend: false,
+            size: "md",
+            alignment: "left",
+            color: "#ef4444",
+            backgroundColor: "#ffffff",
+            borderColor: "hsl(var(--border))",
+            borderRadius: 8,
+            titleFontSize: "14px",
+            valueFontSize: "28px",
+            subtitleFontSize: "13px",
+            fontWeight: "bold",
+            icon: {
+              name: "error",
+              position: "top-right",
+              size: 28,
+              color: "#ef4444",
+            },
+            animateOnLoad: true,
+            animationDuration: 800,
+            padding: "1.25rem",
+            margin: "0",
+            width: "100%",
+            height: "100%",
+          },
+          data: [
+            {
+              source: "cube",
+              cubeQuery: {
+                measures: ["ON_HAND_INVENTORY.overall_balance_quantity"],
+                dimensions: [],
+                filters: [],
+                timeDimensions: [],
+                order: {},
+                limit: 1000,
+                dataElement: "ON_HAND_INVENTORY.overall_balance_quantity",
+              },
+            },
+          ],
+          drilldownConfig: {
+            filterable: true,
+            enabled: true,
+            title: "On Hand Inventory Details",
+            description: "Detailed breakdown of On Hand Inventory",
+            chartType: "data-table",
+            config: {
+              dataTableConfig: {
+                title: "On Hand Inventory Details",
+                pdfExportConfig: {
+                  enabled: true,
+                },
+                subtitle:
+                  '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background-color:#F5BEBE;margin:0 4px"></span>Critical shortage <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background-color:#FFCFB3;margin:0 4px"></span>Warning level <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background-color:#FFEEB5;margin:0 4px"></span>Below recommended levels <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background-color:#B7EAD9;margin:0 4px"></span>Adequate stock',
+                columns: [
+                  {
+                    key: "item_id",
+                    title: "Item ID",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    multiSelect: true,
+                    width: "250px",
+                    expandable: true,
+                    maxLength: 30,
+                    expandButtonSize: "sm",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: [],
+                        dimensions: ["ON_HAND_INVENTORY.item_id"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "ON_HAND_INVENTORY.item_id": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "batch_number",
+                    title: "Batch Number",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    multiSelect: true,
+                    width: "200px",
+                    expandable: true,
+                    maxLength: 25,
+                    expandButtonSize: "sm",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: [],
+                        dimensions: ["ON_HAND_INVENTORY.batch_number"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "ON_HAND_INVENTORY.batch_number": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "purchase_order_number",
+                    title: "Purchase Order Number",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    multiSelect: true,
+                    width: "350px",
+                    expandable: true,
+                    maxLength: 45,
+                    expandButtonSize: "sm",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: [],
+                        dimensions: ["ON_HAND_INVENTORY.purchase_order_number"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "ON_HAND_INVENTORY.purchase_order_number": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "az_sku",
+                    title: "AZ SKU",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    multiSelect: true,
+                    width: "350px",
+                    expandable: true,
+                    maxLength: 45,
+                    expandButtonSize: "sm",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: [],
+                        dimensions: ["ON_HAND_INVENTORY.az_sku"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "ON_HAND_INVENTORY.az_sku": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "actual_in_quantity",
+                    title: "Actual Quantity In",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    multiSelect: true,
+                    width: "200px",
+                    expandable: true,
+                    maxLength: 25,
+                    expandButtonSize: "sm",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: [],
+                        dimensions: ["ON_HAND_INVENTORY.actual_in_quantity"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "ON_HAND_INVENTORY.actual_in_quantity": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "total_in_quantity",
+                    title: "Quantity In",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    multiSelect: true,
+                    width: "200px",
+                    expandable: true,
+                    maxLength: 25,
+                    expandButtonSize: "sm",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: [],
+                        dimensions: ["ON_HAND_INVENTORY.total_in_quantity"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "ON_HAND_INVENTORY.total_in_quantity": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "actual_balance_quantity",
+                    title: "Actual Quantity",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    multiSelect: true,
+                    width: "250px",
+                    expandable: true,
+                    maxLength: 30,
+                    expandButtonSize: "sm",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: [],
+                        dimensions: [
+                          "ON_HAND_INVENTORY.actual_balance_quantity",
+                        ],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "ON_HAND_INVENTORY.actual_balance_quantity": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "total_balance_quantity",
+                    title: "Quantity Available",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    multiSelect: true,
+                    width: "250px",
+                    expandable: true,
+                    maxLength: 30,
+                    expandButtonSize: "sm",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: [],
+                        dimensions: [
+                          "ON_HAND_INVENTORY.total_balance_quantity",
+                        ],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "ON_HAND_INVENTORY.total_balance_quantity": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                ],
+                data: [],
+                sortable: true,
+                filterable: true,
+                pagination: {
+                  enabled: true,
+                  pageSize: 10,
+                  pageSizeOptions: [5, 10, 25, 50],
+                },
+                emptyMessage: "No stock status alerts found",
+                tableStyle: {
+                  headerStyle: {
+                    backgroundColor: "#f9fafb",
+                    textColor: "#6b7280",
+                    fontWeight: "medium",
+                    fontSize: "12px",
+                  },
+                  rowStyle: {
+                    backgroundColor: "#ffffff",
+                    hoverBackgroundColor: "#f9fafb",
+                    borderColor: "hsl(var(--border))",
+                  },
+                },
+              },
+            },
+            size: "lg",
+            data: [
+              {
+                source: "cube",
+                cubeQuery: {
+                  measures: ["ON_HAND_INVENTORY.overall_balance_quantity"],
+                  dimensions: [
+                    "ON_HAND_INVENTORY.item_id",
+                    "ON_HAND_INVENTORY.purchase_order_number",
+                    "ON_HAND_INVENTORY.az_sku",
+                    "ON_HAND_INVENTORY.total_balance_quantity",
+                    "ON_HAND_INVENTORY.total_in_quantity",
+                    "ON_HAND_INVENTORY.batch_number",
+                    "ON_HAND_INVENTORY.actual_balance_quantity",
+                    "ON_HAND_INVENTORY.actual_in_quantity",
+                  ],
+                  filters: [],
+                  timeDimensions: [],
+                  order: {
+                    "STOCK_STATUS_ALERT.customer_item_number": "desc",
+                  },
+                  limit: 1000,
+                },
+              },
+            ],
+          },
+        },
+        position: {
+          x: 7.2,
+          y: 0,
+          width: 2.4,
+          height: 1.04,
+        },
+        isResizable: true,
+        isDraggable: true,
+        isEditable: true,
+        filterable: true,
       },
       {
         id: "chart-weekly-receipts",
+        infoTag: "weekly-receipts-expected",
         type: "number",
         title: "Weekly Receipts Expected",
         description: "ETA from suppliers this week",
@@ -1744,12 +2922,12 @@ const mockDashboards: Dashboard[] = [
             subtitle: "ETA from suppliers this week",
             prefix: "",
             suffix: "",
-            unit: " lbs",
+            unit: " items",
             decimalPlaces: 0,
             showTrend: false,
             size: "md",
             alignment: "left",
-            color: "#FF617D", // Pink
+            color: "#FF617D",
             backgroundColor: "#ffffff",
             borderColor: "hsl(var(--border))",
             borderRadius: 8,
@@ -1761,7 +2939,7 @@ const mockDashboards: Dashboard[] = [
               name: "receipts",
               position: "top-right",
               size: 28,
-              color: "#FF617D", // Pink
+              color: "#FF617D",
             },
             animateOnLoad: true,
             animationDuration: 800,
@@ -1774,14 +2952,9 @@ const mockDashboards: Dashboard[] = [
             {
               source: "cube",
               cubeQuery: {
-                measures: ["WEEKLY_RECEIPTS.total_quantity"],
+                measures: ["WEEKLY_RECEIPTS.total_records"],
                 dimensions: [],
                 filters: [
-                  {
-                    values: ["Walmart"],
-                    member: "WEEKLY_RECEIPTS.customer_name",
-                    operator: "contains",
-                  },
                   {
                     member: "WEEKLY_RECEIPTS.bill_status",
                     operator: "equals",
@@ -1791,11 +2964,12 @@ const mockDashboards: Dashboard[] = [
                 timeDimensions: [],
                 order: {},
                 limit: 1000,
-                dataElement: "WEEKLY_RECEIPTS.total_quantity",
+                dataElement: "WEEKLY_RECEIPTS.total_records",
               },
             },
           ],
           drilldownConfig: {
+            filterable: true,
             enabled: true,
             title: "Weekly Receipts Expected Details",
             description:
@@ -1804,27 +2978,28 @@ const mockDashboards: Dashboard[] = [
             config: {
               dataTableConfig: {
                 title: "Weekly Receipts Expected Details",
+                pdfExportConfig: {
+                  enabled: true,
+                },
                 subtitle: "ETA from suppliers this week",
                 columns: [
                   {
-                    key: "vendor_name",
-                    title: "Vendor Name",
+                    key: "customer_item_number",
+                    title: "Wm Item Number",
                     type: "text",
                     sortable: true,
                     filterable: true,
                     multiSelect: true,
-                    width: "150px",
+                    width: "250px",
+                    expandable: true,
+                    maxLength: 30,
+                    expandButtonSize: "sm",
                     filterQuery: {
                       source: "cube",
                       cubeQuery: {
                         measures: ["WEEKLY_RECEIPTS.total_records"],
-                        dimensions: ["WEEKLY_RECEIPTS.vendor_name"],
+                        dimensions: ["WEEKLY_RECEIPTS.customer_item_number"],
                         filters: [
-                          {
-                            values: ["Walmart"],
-                            member: "WEEKLY_RECEIPTS.customer_name",
-                            operator: "contains",
-                          },
                           {
                             member: "WEEKLY_RECEIPTS.bill_status",
                             operator: "equals",
@@ -1832,7 +3007,71 @@ const mockDashboards: Dashboard[] = [
                           },
                         ],
                         timeDimensions: [],
-                        order: { "WEEKLY_RECEIPTS.vendor_name": "asc" },
+                        order: {
+                          "WEEKLY_RECEIPTS.customer_item_number": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "purchase_order_number",
+                    title: "AZ PO#",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    multiSelect: true,
+                    width: "250px",
+                    expandable: true,
+                    maxLength: 30,
+                    expandButtonSize: "sm",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["WEEKLY_RECEIPTS.total_records"],
+                        dimensions: ["WEEKLY_RECEIPTS.purchase_order_number"],
+                        filters: [
+                          {
+                            member: "WEEKLY_RECEIPTS.bill_status",
+                            operator: "equals",
+                            values: ["Draft"],
+                          },
+                        ],
+                        timeDimensions: [],
+                        order: {
+                          "WEEKLY_RECEIPTS.vendor_name": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "sku",
+                    title: "AZ SKU",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    multiSelect: true,
+                    width: "250px",
+                    expandable: true,
+                    maxLength: 30,
+                    expandButtonSize: "sm",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["WEEKLY_RECEIPTS.total_records"],
+                        dimensions: ["WEEKLY_RECEIPTS.sku"],
+                        filters: [
+                          {
+                            member: "WEEKLY_RECEIPTS.bill_status",
+                            operator: "equals",
+                            values: ["Draft", "Open"],
+                          },
+                        ],
+                        timeDimensions: [],
+                        order: {
+                          "WEEKLY_RECEIPTS.sku": "asc",
+                        },
                         limit: 1000,
                       },
                     },
@@ -1844,7 +3083,10 @@ const mockDashboards: Dashboard[] = [
                     sortable: true,
                     filterable: true,
                     multiSelect: true,
-                    width: "120px",
+                    width: "220px",
+                    expandable: true,
+                    maxLength: 28,
+                    expandButtonSize: "sm",
                     filterQuery: {
                       source: "cube",
                       cubeQuery: {
@@ -1852,10 +3094,36 @@ const mockDashboards: Dashboard[] = [
                         dimensions: ["WEEKLY_RECEIPTS.sku_name"],
                         filters: [
                           {
-                            values: ["Walmart"],
-                            member: "WEEKLY_RECEIPTS.customer_name",
-                            operator: "contains",
+                            member: "WEEKLY_RECEIPTS.bill_status",
+                            operator: "equals",
+                            values: ["Draft", "Open"],
                           },
+                        ],
+                        timeDimensions: [],
+                        order: {
+                          "WEEKLY_RECEIPTS.sku_name": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "item_type",
+                    title: "Item Type",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    multiSelect: true,
+                    width: "220px",
+                    expandable: true,
+                    maxLength: 28,
+                    expandButtonSize: "sm",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["WEEKLY_RECEIPTS.total_records"],
+                        dimensions: ["WEEKLY_RECEIPTS.item_type"],
+                        filters: [
                           {
                             member: "WEEKLY_RECEIPTS.bill_status",
                             operator: "equals",
@@ -1863,19 +3131,114 @@ const mockDashboards: Dashboard[] = [
                           },
                         ],
                         timeDimensions: [],
-                        order: { "WEEKLY_RECEIPTS.sku_name": "asc" },
+                        order: {
+                          "WEEKLY_RECEIPTS.item_type": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "wk_nbr",
+                    title: "Week Number",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    multiSelect: true,
+                    width: "220px",
+                    expandable: true,
+                    maxLength: 28,
+                    expandButtonSize: "sm",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["WEEKLY_RECEIPTS.total_records"],
+                        dimensions: ["WEEKLY_RECEIPTS.wk_nbr"],
+                        filters: [
+                          {
+                            member: "WEEKLY_RECEIPTS.bill_status",
+                            operator: "equals",
+                            values: ["Draft", "Open"],
+                          },
+                        ],
+                        timeDimensions: [],
+                        order: {
+                          "WEEKLY_RECEIPTS.wk_nbr": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "package",
+                    title: "Packing Style",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    multiSelect: true,
+                    width: "220px",
+                    expandable: true,
+                    maxLength: 28,
+                    expandButtonSize: "sm",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["WEEKLY_RECEIPTS.total_records"],
+                        dimensions: ["WEEKLY_RECEIPTS.package"],
+                        filters: [
+                          {
+                            member: "WEEKLY_RECEIPTS.bill_status",
+                            operator: "equals",
+                            values: ["Draft", "Open"],
+                          },
+                        ],
+                        timeDimensions: [],
+                        order: {
+                          "WEEKLY_RECEIPTS.package": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "actual_quantity",
+                    title: "Actual Quantity",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    multiSelect: true,
+                    width: "220px",
+                    expandable: true,
+                    maxLength: 28,
+                    expandButtonSize: "sm",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["WEEKLY_RECEIPTS.total_records"],
+                        dimensions: ["WEEKLY_RECEIPTS.actual_quantity"],
+                        filters: [
+                          {
+                            member: "WEEKLY_RECEIPTS.bill_status",
+                            operator: "equals",
+                            values: ["Draft", "Open"],
+                          },
+                        ],
+                        timeDimensions: [],
+                        order: {
+                          "WEEKLY_RECEIPTS.actual_quantity": "asc",
+                        },
                         limit: 1000,
                       },
                     },
                   },
                   {
                     key: "expected_quantity",
-                    title: "Expected Quantity",
+                    title: "Calc Quantity (Lbs)",
                     type: "number",
                     sortable: true,
                     filterable: true,
                     multiSelect: true,
-                    width: "150px",
+                    width: "180px",
                     align: "right",
                     filterQuery: {
                       source: "cube",
@@ -1884,18 +3247,15 @@ const mockDashboards: Dashboard[] = [
                         dimensions: ["WEEKLY_RECEIPTS.expected_quantity"],
                         filters: [
                           {
-                            values: ["Walmart"],
-                            member: "WEEKLY_RECEIPTS.customer_name",
-                            operator: "contains",
-                          },
-                          {
                             member: "WEEKLY_RECEIPTS.bill_status",
                             operator: "equals",
                             values: ["Draft", "Open"],
                           },
                         ],
                         timeDimensions: [],
-                        order: { "WEEKLY_RECEIPTS.expected_quantity": "desc" },
+                        order: {
+                          "WEEKLY_RECEIPTS.expected_quantity": "desc",
+                        },
                         limit: 1000,
                       },
                     },
@@ -1907,7 +3267,7 @@ const mockDashboards: Dashboard[] = [
                     sortable: true,
                     filterable: true,
                     multiSelect: true,
-                    width: "120px",
+                    width: "150px",
                     align: "center",
                     filterQuery: {
                       source: "cube",
@@ -1916,18 +3276,15 @@ const mockDashboards: Dashboard[] = [
                         dimensions: ["WEEKLY_RECEIPTS.eta"],
                         filters: [
                           {
-                            values: ["Walmart"],
-                            member: "WEEKLY_RECEIPTS.customer_name",
-                            operator: "contains",
-                          },
-                          {
                             member: "WEEKLY_RECEIPTS.bill_status",
                             operator: "equals",
                             values: ["Draft", "Open"],
                           },
                         ],
                         timeDimensions: [],
-                        order: { "WEEKLY_RECEIPTS.eta": "asc" },
+                        order: {
+                          "WEEKLY_RECEIPTS.eta": "asc",
+                        },
                         limit: 1000,
                       },
                     },
@@ -1939,7 +3296,10 @@ const mockDashboards: Dashboard[] = [
                     sortable: true,
                     filterable: true,
                     multiSelect: true,
-                    width: "120px",
+                    width: "200px",
+                    expandable: true,
+                    maxLength: 25,
+                    expandButtonSize: "sm",
                     filterQuery: {
                       source: "cube",
                       cubeQuery: {
@@ -1947,18 +3307,15 @@ const mockDashboards: Dashboard[] = [
                         dimensions: ["WEEKLY_RECEIPTS.vessel"],
                         filters: [
                           {
-                            values: ["Walmart"],
-                            member: "WEEKLY_RECEIPTS.customer_name",
-                            operator: "contains",
-                          },
-                          {
                             member: "WEEKLY_RECEIPTS.bill_status",
                             operator: "equals",
                             values: ["Draft", "Open"],
                           },
                         ],
                         timeDimensions: [],
-                        order: { "WEEKLY_RECEIPTS.vessel": "asc" },
+                        order: {
+                          "WEEKLY_RECEIPTS.vessel": "asc",
+                        },
                         limit: 1000,
                       },
                     },
@@ -1970,7 +3327,7 @@ const mockDashboards: Dashboard[] = [
                     sortable: true,
                     filterable: true,
                     multiSelect: true,
-                    width: "120px",
+                    width: "150px",
                     align: "center",
                     badgeConfig: {
                       badgeStyle: "pill",
@@ -2014,18 +3371,15 @@ const mockDashboards: Dashboard[] = [
                         dimensions: ["WEEKLY_RECEIPTS.bill_status"],
                         filters: [
                           {
-                            values: ["Walmart"],
-                            member: "WEEKLY_RECEIPTS.customer_name",
-                            operator: "contains",
-                          },
-                          {
                             member: "WEEKLY_RECEIPTS.bill_status",
                             operator: "equals",
                             values: ["Draft", "Open"],
                           },
                         ],
                         timeDimensions: [],
-                        order: { "WEEKLY_RECEIPTS.bill_status": "asc" },
+                        order: {
+                          "WEEKLY_RECEIPTS.bill_status": "asc",
+                        },
                         limit: 1000,
                       },
                     },
@@ -2063,39 +3417,50 @@ const mockDashboards: Dashboard[] = [
                   measures: [],
                   filters: [
                     {
-                      values: ["Walmart"],
-                      member: "WEEKLY_RECEIPTS.customer_name",
-                      operator: "contains",
-                    },
-                    {
                       member: "WEEKLY_RECEIPTS.bill_status",
                       operator: "equals",
                       values: ["Draft", "Open"],
                     },
                   ],
                   dimensions: [
-                    "WEEKLY_RECEIPTS.vendor_name",
+                    "WEEKLY_RECEIPTS.customer_item_number",
+                    "WEEKLY_RECEIPTS.item_type",
+                    "WEEKLY_RECEIPTS.package",
+                    "WEEKLY_RECEIPTS.actual_quantity",
+                    "WEEKLY_RECEIPTS.purchase_order_number",
+                    "WEEKLY_RECEIPTS.bill_item_id",
+                    "WEEKLY_RECEIPTS.sku",
                     "WEEKLY_RECEIPTS.sku_name",
                     "WEEKLY_RECEIPTS.expected_quantity",
                     "WEEKLY_RECEIPTS.eta",
+                    "WEEKLY_RECEIPTS.wk_nbr",
                     "WEEKLY_RECEIPTS.vessel",
                     "WEEKLY_RECEIPTS.bill_status",
                   ],
                   timeDimensions: [],
-                  order: { "WEEKLY_RECEIPTS.eta": "asc" },
+                  order: {
+                    "WEEKLY_RECEIPTS.eta": "asc",
+                  },
                   limit: 1000,
                 },
               },
             ],
           },
         },
-        position: { x: 4.8, y: 0, width: 2.4, height: 1.04 },
+        position: {
+          x: 9.6,
+          y: 0,
+          width: 2.4,
+          height: 1.04,
+        },
         isResizable: true,
         isDraggable: true,
         isEditable: true,
+        filterable: true,
       },
       {
         id: "chart-on-water-inventory",
+        infoTag: "on-water-inventory",
         type: "number",
         title: "On Water Inventory",
         description: "Goods shipped, not yet delivered",
@@ -2110,12 +3475,12 @@ const mockDashboards: Dashboard[] = [
             subtitle: "Goods shipped, not yet delivered",
             prefix: "",
             suffix: "",
-            unit: " lbs",
+            unit: " items",
             decimalPlaces: 0,
             showTrend: false,
             size: "md",
             alignment: "left",
-            color: "#8b5cf6", // Purple
+            color: "#8b5cf6",
             backgroundColor: "#ffffff",
             borderColor: "hsl(var(--border))",
             borderRadius: 8,
@@ -2127,7 +3492,7 @@ const mockDashboards: Dashboard[] = [
               name: "water",
               position: "top-right",
               size: 28,
-              color: "#8b5cf6", // Purple
+              color: "#8b5cf6",
             },
             animateOnLoad: true,
             animationDuration: 800,
@@ -2140,28 +3505,18 @@ const mockDashboards: Dashboard[] = [
             {
               source: "cube",
               cubeQuery: {
-                measures: ["WEEKLY_RECEIPTS.total_quantity"],
+                measures: ["ON_WATER_INVENTORY.total_records"],
                 dimensions: [],
-                filters: [
-                  {
-                    values: ["Walmart"],
-                    member: "WEEKLY_RECEIPTS.customer_name",
-                    operator: "contains",
-                  },
-                  {
-                    member: "WEEKLY_RECEIPTS.bill_status",
-                    operator: "equals",
-                    values: ["Draft"],
-                  },
-                ],
+                filters: [],
                 timeDimensions: [],
                 order: {},
                 limit: 1000,
-                dataElement: "WEEKLY_RECEIPTS.total_quantity",
+                dataElement: "ON_WATER_INVENTORY.total_records",
               },
             },
           ],
           drilldownConfig: {
+            filterable: true,
             enabled: true,
             title: "On Water Inventory Details",
             description:
@@ -2170,35 +3525,57 @@ const mockDashboards: Dashboard[] = [
             config: {
               dataTableConfig: {
                 title: "On Water Inventory Details",
+                pdfExportConfig: {
+                  enabled: true,
+                },
                 subtitle: "Goods shipped, not yet delivered",
                 columns: [
                   {
-                    key: "vendor_name",
-                    title: "Vendor Name",
+                    key: "customer_item_number",
+                    title: "Customer Item Number",
                     type: "text",
                     sortable: true,
                     filterable: true,
                     multiSelect: true,
-                    width: "150px",
+                    width: "250px",
+                    expandable: true,
+                    maxLength: 30,
+                    expandButtonSize: "sm",
                     filterQuery: {
                       source: "cube",
                       cubeQuery: {
-                        measures: ["WEEKLY_RECEIPTS.total_records"],
-                        dimensions: ["WEEKLY_RECEIPTS.vendor_name"],
-                        filters: [
-                          {
-                            values: ["Walmart"],
-                            member: "WEEKLY_RECEIPTS.customer_name",
-                            operator: "contains",
-                          },
-                          {
-                            member: "WEEKLY_RECEIPTS.bill_status",
-                            operator: "equals",
-                            values: ["Draft"],
-                          },
-                        ],
+                        measures: ["ON_WATER_INVENTORY.total_records"],
+                        dimensions: ["ON_WATER_INVENTORY.customer_item_number"],
+                        filters: [],
                         timeDimensions: [],
-                        order: { "WEEKLY_RECEIPTS.vendor_name": "asc" },
+                        order: {
+                          "ON_WATER_INVENTORY.customer_item_number": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "sku",
+                    title: "AZ SKU",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    multiSelect: true,
+                    width: "200px",
+                    expandable: true,
+                    maxLength: 28,
+                    expandButtonSize: "sm",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["ON_WATER_INVENTORY.total_records"],
+                        dimensions: ["ON_WATER_INVENTORY.sku"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "ON_WATER_INVENTORY.sku": "asc",
+                        },
                         limit: 1000,
                       },
                     },
@@ -2210,26 +3587,70 @@ const mockDashboards: Dashboard[] = [
                     sortable: true,
                     filterable: true,
                     multiSelect: true,
-                    width: "120px",
+                    width: "200px",
+                    expandable: true,
+                    maxLength: 28,
+                    expandButtonSize: "sm",
                     filterQuery: {
                       source: "cube",
                       cubeQuery: {
-                        measures: ["WEEKLY_RECEIPTS.total_records"],
-                        dimensions: ["WEEKLY_RECEIPTS.sku_name"],
-                        filters: [
-                          {
-                            values: ["Walmart"],
-                            member: "WEEKLY_RECEIPTS.customer_name",
-                            operator: "contains",
-                          },
-                          {
-                            member: "WEEKLY_RECEIPTS.bill_status",
-                            operator: "equals",
-                            values: ["Draft"],
-                          },
-                        ],
+                        measures: ["ON_WATER_INVENTORY.total_records"],
+                        dimensions: ["ON_WATER_INVENTORY.sku_name"],
+                        filters: [],
                         timeDimensions: [],
-                        order: { "WEEKLY_RECEIPTS.sku_name": "asc" },
+                        order: {
+                          "ON_WATER_INVENTORY.sku_name": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "item_type",
+                    title: "Item Type",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    multiSelect: true,
+                    width: "200px",
+                    expandable: true,
+                    maxLength: 28,
+                    expandButtonSize: "sm",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["ON_WATER_INVENTORY.total_records"],
+                        dimensions: ["ON_WATER_INVENTORY.item_type"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "ON_WATER_INVENTORY.item_type": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "wm_yr_wk_nbr",
+                    title: "Week Number",
+                    type: "string",
+                    sortable: true,
+                    filterable: true,
+                    multiSelect: true,
+                    width: "200px",
+                    expandable: true,
+                    maxLength: 28,
+                    expandButtonSize: "sm",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["ON_WATER_INVENTORY.total_records"],
+                        dimensions: ["ON_WATER_INVENTORY.wm_yr_wk_nbr"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "ON_WATER_INVENTORY.wm_yr_wk_nbr": "asc",
+                        },
                         limit: 1000,
                       },
                     },
@@ -2241,27 +3662,796 @@ const mockDashboards: Dashboard[] = [
                     sortable: true,
                     filterable: true,
                     multiSelect: true,
-                    width: "150px",
+                    width: "180px",
                     align: "right",
                     filterQuery: {
                       source: "cube",
                       cubeQuery: {
-                        measures: ["WEEKLY_RECEIPTS.total_records"],
-                        dimensions: ["WEEKLY_RECEIPTS.expected_quantity"],
+                        measures: ["ON_WATER_INVENTORY.total_records"],
+                        dimensions: ["ON_WATER_INVENTORY.expected_quantity"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "ON_WATER_INVENTORY.expected_quantity": "desc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "rolling_expected_quantity",
+                    title: "On Water Quantity",
+                    type: "number",
+                    sortable: true,
+                    filterable: true,
+                    multiSelect: true,
+                    width: "180px",
+                    align: "right",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["ON_WATER_INVENTORY.total_records"],
+                        dimensions: [
+                          "ON_WATER_INVENTORY.rolling_expected_quantity",
+                        ],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "ON_WATER_INVENTORY.rolling_expected_quantity":
+                            "desc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "total_on_water_containers",
+                    title: "Total On Water Containers",
+                    type: "number",
+                    sortable: true,
+                    filterable: true,
+                    multiSelect: true,
+                    width: "150px",
+                    align: "center",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["ON_WATER_INVENTORY.total_records"],
+                        dimensions: [
+                          "ON_WATER_INVENTORY.total_on_water_containers",
+                        ],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "ON_WATER_INVENTORY.total_on_water_containers": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                ],
+                data: [],
+                sortable: true,
+                filterable: true,
+                pagination: {
+                  enabled: true,
+                  pageSize: 10,
+                  pageSizeOptions: [5, 10, 25, 50],
+                },
+                emptyMessage: "No on water inventory found",
+                tableStyle: {
+                  headerStyle: {
+                    backgroundColor: "#f9fafb",
+                    textColor: "#6b7280",
+                    fontWeight: "medium",
+                    fontSize: "12px",
+                  },
+                  rowStyle: {
+                    backgroundColor: "#ffffff",
+                    hoverBackgroundColor: "#f9fafb",
+                    borderColor: "hsl(var(--border))",
+                  },
+                },
+              },
+            },
+            size: "lg",
+            data: [
+              {
+                source: "cube",
+                cubeQuery: {
+                  measures: ["ON_WATER_INVENTORY.total_records"],
+                  filters: [],
+                  dimensions: [
+                    "ON_WATER_INVENTORY.actual_quantity",
+                    "ON_WATER_INVENTORY.customer_item_number",
+                    "ON_WATER_INVENTORY.customer_name",
+                    "ON_WATER_INVENTORY.expected_quantity",
+                    "ON_WATER_INVENTORY.rolling_expected_quantity",
+                    "ON_WATER_INVENTORY.sku",
+                    "ON_WATER_INVENTORY.sku_name",
+                    "ON_WATER_INVENTORY.item_type",
+                    "ON_WATER_INVENTORY.total_on_water_containers",
+                    "ON_WATER_INVENTORY.wm_yr_wk_nbr",
+                  ],
+                  timeDimensions: [],
+                  order: {
+                    "ON_WATER_INVENTORY.customer_item_number": "desc",
+                    "ON_WATER_INVENTORY.sku": "asc",
+                    "ON_WATER_INVENTORY.wm_yr_wk_nbr": "asc",
+                  },
+                  limit: 1000,
+                },
+              },
+            ],
+          },
+        },
+        position: {
+          x: 0,
+          y: 0,
+          width: 2.4,
+          height: 1.04,
+        },
+        isResizable: true,
+        isDraggable: true,
+        isEditable: true,
+        filterable: true,
+      },
+      {
+        id: "chart-stock-status-alert-2",
+        infoTag: "unshipped-quantity",
+        type: "number",
+        title: "Unshipped Quantity",
+        description: "Unshipped Quantities requiring attention",
+        config: {
+          hideTitle: false,
+          appearance: {
+            style: "seamless",
+            borderStyle: "curved",
+          },
+          numberConfig: {
+            title: "Unshipped Quantity",
+            subtitle: "Unshipped Quantities requiring attention",
+            prefix: "",
+            suffix: "",
+            unit: " items",
+            decimalPlaces: 0,
+            showTrend: false,
+            size: "md",
+            alignment: "left",
+            color: "#ef4444",
+            backgroundColor: "#ffffff",
+            borderColor: "hsl(var(--border))",
+            borderRadius: 8,
+            titleFontSize: "14px",
+            valueFontSize: "28px",
+            subtitleFontSize: "13px",
+            fontWeight: "bold",
+            icon: {
+              name: "error",
+              position: "top-right",
+              size: 28,
+              color: "#ef4444",
+            },
+            animateOnLoad: true,
+            animationDuration: 800,
+            padding: "1.25rem",
+            margin: "0",
+            width: "100%",
+            height: "100%",
+          },
+          data: [
+            {
+              source: "cube",
+              cubeQuery: {
+                measures: ["UNSHIPPED.distinct_purchase_order_items"],
+                dimensions: [],
+                filters: [],
+                timeDimensions: [],
+                order: {},
+                limit: 1000,
+                dataElement: "UNSHIPPED.distinct_purchase_order_items",
+              },
+            },
+          ],
+          drilldownConfig: {
+            filterable: true,
+            enabled: true,
+            title: "Unshipped Quantities Details",
+            description:
+              "Detailed breakdown of Unshipped Quantities requiring attention",
+            chartType: "data-table",
+            config: {
+              dataTableConfig: {
+                title: "Unshipped Quantities Details",
+                pdfExportConfig: {
+                  enabled: true,
+                },
+                subtitle:
+                  '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background-color:#F5BEBE;margin:0 4px"></span>Critical shortage <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background-color:#FFCFB3;margin:0 4px"></span>Warning level <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background-color:#FFEEB5;margin:0 4px"></span>Below recommended levels <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background-color:#B7EAD9;margin:0 4px"></span>Adequate stock',
+                columns: [
+                  {
+                    key: "customer_item_number",
+                    title: "Customer Item Number",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    multiSelect: true,
+                    width: "250px",
+                    expandable: true,
+                    maxLength: 30,
+                    expandButtonSize: "sm",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["UNSHIPPED.total_records"],
+                        dimensions: ["UNSHIPPED.customer_item_number"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "UNSHIPPED.customer_item_number": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "az_sku",
+                    title: "AZ SKU",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    multiSelect: true,
+                    width: "200px",
+                    expandable: true,
+                    maxLength: 25,
+                    expandButtonSize: "sm",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["UNSHIPPED.total_records"],
+                        dimensions: ["UNSHIPPED.az_sku"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "UNSHIPPED.az_sku": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "customer_item_name",
+                    title: "Customer Item Name",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    multiSelect: true,
+                    width: "350px",
+                    expandable: true,
+                    maxLength: 45,
+                    expandButtonSize: "sm",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["UNSHIPPED.total_records"],
+                        dimensions: ["UNSHIPPED.customer_item_name"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "UNSHIPPED.customer_item_name": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "item_type",
+                    title: "Item Type",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    multiSelect: true,
+                    width: "200px",
+                    expandable: true,
+                    maxLength: 25,
+                    expandButtonSize: "sm",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["UNSHIPPED.total_records"],
+                        dimensions: ["UNSHIPPED.item_type"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "UNSHIPPED.item_type": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "purchase_order_number",
+                    title: "Purchase Order Number",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    multiSelect: true,
+                    width: "250px",
+                    expandable: true,
+                    maxLength: 30,
+                    expandButtonSize: "sm",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["UNSHIPPED.total_records"],
+                        dimensions: ["UNSHIPPED.purchase_order_number"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "UNSHIPPED.purchase_order_number": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "created_at",
+                    title: "PO Created At",
+                    type: "date",
+                    sortable: true,
+                    filterable: true,
+                    multiSelect: true,
+                    width: "220px",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["UNSHIPPED.total_records"],
+                        dimensions: ["UNSHIPPED.created_at"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "UNSHIPPED.created_at": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "quantity",
+                    title: "Quantity",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    multiSelect: true,
+                    width: "170px",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["UNSHIPPED.total_records"],
+                        dimensions: ["UNSHIPPED.quantity"],
+                        filters: [],
+                        timeDimensions: [],
+                        order: {
+                          "UNSHIPPED.quantity": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                ],
+                data: [],
+                sortable: true,
+                filterable: true,
+                pagination: {
+                  enabled: true,
+                  pageSize: 10,
+                  pageSizeOptions: [5, 10, 25, 50],
+                },
+                emptyMessage: "No stock status alerts found",
+                tableStyle: {
+                  headerStyle: {
+                    backgroundColor: "#f9fafb",
+                    textColor: "#6b7280",
+                    fontWeight: "medium",
+                    fontSize: "12px",
+                  },
+                  rowStyle: {
+                    backgroundColor: "#ffffff",
+                    hoverBackgroundColor: "#f9fafb",
+                    borderColor: "hsl(var(--border))",
+                  },
+                },
+              },
+            },
+            size: "lg",
+            data: [
+              {
+                source: "cube",
+                cubeQuery: {
+                  measures: [],
+                  dimensions: [
+                    "UNSHIPPED.customer_item_number",
+                    "UNSHIPPED.az_sku",
+                    "UNSHIPPED.customer_item_name",
+                    "UNSHIPPED.item_type",
+                    "UNSHIPPED.purchase_order_id",
+                    "UNSHIPPED.purchase_order_item_id",
+                    "UNSHIPPED.purchase_order_number",
+                    "UNSHIPPED.created_at",
+                    "UNSHIPPED.quantity",
+                  ],
+                  filters: [],
+                  timeDimensions: [],
+                  order: {
+                    "STOCK_STATUS_ALERT.customer_item_number": "desc",
+                  },
+                  limit: 1000,
+                },
+              },
+            ],
+          },
+        },
+        position: {
+          x: 2.4,
+          y: 0,
+          width: 2.4,
+          height: 1.04,
+        },
+        isResizable: true,
+        isDraggable: true,
+        isEditable: true,
+        filterable: true,
+      },
+      {
+        id: "chart-on-hold-inventory",
+        infoTag: "on-hold-inventory",
+        type: "number",
+        title: "On Hold Inventory",
+        description: "On hold inventory",
+        config: {
+          hideTitle: false,
+          appearance: {
+            style: "seamless",
+            borderStyle: "curved",
+          },
+          numberConfig: {
+            title: "On Hold Inventory",
+            subtitle: "On hold inventory",
+            prefix: "",
+            suffix: "",
+            unit: " items",
+            decimalPlaces: 0,
+            showTrend: false,
+            size: "md",
+            alignment: "left",
+            color: "#FF617D",
+            backgroundColor: "#ffffff",
+            borderColor: "hsl(var(--border))",
+            borderRadius: 8,
+            titleFontSize: "14px",
+            valueFontSize: "28px",
+            subtitleFontSize: "13px",
+            fontWeight: "bold",
+            icon: {
+              name: "on-hold-inventory",
+              position: "top-right",
+              size: 28,
+              color: "#FF617D",
+            },
+            animateOnLoad: true,
+            animationDuration: 800,
+            padding: "1.25rem",
+            margin: "0",
+            width: "100%",
+            height: "100%",
+          },
+          data: [
+            {
+              source: "cube",
+              cubeQuery: {
+                measures: ["ON_HOLD_INVENTORY.total_records"],
+                dimensions: [],
+                filters: [
+                  {
+                    member: "ON_HOLD_INVENTORY.bill_status",
+                    operator: "equals",
+                    values: ["Draft"],
+                  },
+                ],
+                timeDimensions: [],
+                order: {},
+                limit: 1000,
+                dataElement: "ON_HOLD_INVENTORY.total_records",
+              },
+            },
+          ],
+          drilldownConfig: {
+            filterable: true,
+            enabled: true,
+            title: "On Hold Inventory Details",
+            description: "Detailed breakdown of on hold inventory",
+            chartType: "data-table",
+            config: {
+              dataTableConfig: {
+                title: "On Hold Inventory Details",
+                pdfExportConfig: {
+                  enabled: true,
+                },
+                subtitle: "On hold inventory",
+                columns: [
+                  {
+                    key: "customer_item_number",
+                    title: "Wm Item Number",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    multiSelect: true,
+                    width: "250px",
+                    expandable: true,
+                    maxLength: 30,
+                    expandButtonSize: "sm",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["ON_HOLD_INVENTORY.total_records"],
+                        dimensions: ["ON_HOLD_INVENTORY.customer_item_number"],
                         filters: [
                           {
-                            values: ["Walmart"],
-                            member: "WEEKLY_RECEIPTS.customer_name",
-                            operator: "contains",
-                          },
-                          {
-                            member: "WEEKLY_RECEIPTS.bill_status",
+                            member: "ON_HOLD_INVENTORY.bill_status",
                             operator: "equals",
                             values: ["Draft"],
                           },
                         ],
                         timeDimensions: [],
-                        order: { "WEEKLY_RECEIPTS.expected_quantity": "desc" },
+                        order: {
+                          "ON_HOLD_INVENTORY.customer_item_number": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "purchase_order_number",
+                    title: "AZ PO#",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    multiSelect: true,
+                    width: "250px",
+                    expandable: true,
+                    maxLength: 30,
+                    expandButtonSize: "sm",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["ON_HOLD_INVENTORY.total_records"],
+                        dimensions: ["ON_HOLD_INVENTORY.purchase_order_number"],
+                        filters: [
+                          {
+                            member: "ON_HOLD_INVENTORY.bill_status",
+                            operator: "equals",
+                            values: ["Draft"],
+                          },
+                        ],
+                        timeDimensions: [],
+                        order: {
+                          "ON_HOLD_INVENTORY.vendor_name": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "sku",
+                    title: "AZ SKU",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    multiSelect: true,
+                    width: "250px",
+                    expandable: true,
+                    maxLength: 30,
+                    expandButtonSize: "sm",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["ON_HOLD_INVENTORY.total_records"],
+                        dimensions: ["ON_HOLD_INVENTORY.sku"],
+                        filters: [
+                          {
+                            member: "ON_HOLD_INVENTORY.bill_status",
+                            operator: "equals",
+                            values: ["Draft"],
+                          },
+                        ],
+                        timeDimensions: [],
+                        order: {
+                          "ON_HOLD_INVENTORY.sku": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "sku_name",
+                    title: "SKU Name",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    multiSelect: true,
+                    width: "220px",
+                    expandable: true,
+                    maxLength: 28,
+                    expandButtonSize: "sm",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["ON_HOLD_INVENTORY.total_records"],
+                        dimensions: ["ON_HOLD_INVENTORY.sku_name"],
+                        filters: [
+                          {
+                            member: "ON_HOLD_INVENTORY.bill_status",
+                            operator: "equals",
+                            values: ["Draft"],
+                          },
+                        ],
+                        timeDimensions: [],
+                        order: {
+                          "ON_HOLD_INVENTORY.sku_name": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "item_type",
+                    title: "Item Type",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    multiSelect: true,
+                    width: "220px",
+                    expandable: true,
+                    maxLength: 28,
+                    expandButtonSize: "sm",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["ON_HOLD_INVENTORY.total_records"],
+                        dimensions: ["ON_HOLD_INVENTORY.item_type"],
+                        filters: [
+                          {
+                            member: "ON_HOLD_INVENTORY.bill_status",
+                            operator: "equals",
+                            values: ["Draft"],
+                          },
+                        ],
+                        timeDimensions: [],
+                        order: {
+                          "ON_HOLD_INVENTORY.item_type": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "wk_nbr",
+                    title: "Week Number",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    multiSelect: true,
+                    width: "220px",
+                    expandable: true,
+                    maxLength: 28,
+                    expandButtonSize: "sm",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["ON_HOLD_INVENTORY.total_records"],
+                        dimensions: ["ON_HOLD_INVENTORY.wk_nbr"],
+                        filters: [
+                          {
+                            member: "ON_HOLD_INVENTORY.bill_status",
+                            operator: "equals",
+                            values: ["Draft"],
+                          },
+                        ],
+                        timeDimensions: [],
+                        order: {
+                          "ON_HOLD_INVENTORY.wk_nbr": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "package",
+                    title: "Packing Style",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    multiSelect: true,
+                    width: "220px",
+                    expandable: true,
+                    maxLength: 28,
+                    expandButtonSize: "sm",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["ON_HOLD_INVENTORY.total_records"],
+                        dimensions: ["ON_HOLD_INVENTORY.package"],
+                        filters: [
+                          {
+                            member: "ON_HOLD_INVENTORY.bill_status",
+                            operator: "equals",
+                            values: ["Draft"],
+                          },
+                        ],
+                        timeDimensions: [],
+                        order: {
+                          "ON_HOLD_INVENTORY.package": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "actual_quantity",
+                    title: "Actual Quantity",
+                    type: "text",
+                    sortable: true,
+                    filterable: true,
+                    multiSelect: true,
+                    width: "220px",
+                    expandable: true,
+                    maxLength: 28,
+                    expandButtonSize: "sm",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["ON_HOLD_INVENTORY.total_records"],
+                        dimensions: ["ON_HOLD_INVENTORY.actual_quantity"],
+                        filters: [
+                          {
+                            member: "ON_HOLD_INVENTORY.bill_status",
+                            operator: "equals",
+                            values: ["Draft"],
+                          },
+                        ],
+                        timeDimensions: [],
+                        order: {
+                          "WEEKLY_RECEIPTS.actual_quantity": "asc",
+                        },
+                        limit: 1000,
+                      },
+                    },
+                  },
+                  {
+                    key: "expected_quantity",
+                    title: "Calc Quantity (Lbs)",
+                    type: "number",
+                    sortable: true,
+                    filterable: true,
+                    multiSelect: true,
+                    width: "180px",
+                    align: "right",
+                    filterQuery: {
+                      source: "cube",
+                      cubeQuery: {
+                        measures: ["ON_HOLD_INVENTORY.total_records"],
+                        dimensions: ["ON_HOLD_INVENTORY.expected_quantity"],
+                        filters: [
+                          {
+                            member: "ON_HOLD_INVENTORY.bill_status",
+                            operator: "equals",
+                            values: ["Draft"],
+                          },
+                        ],
+                        timeDimensions: [],
+                        order: {
+                          "ON_HOLD_INVENTORY.expected_quantity": "desc",
+                        },
                         limit: 1000,
                       },
                     },
@@ -2273,27 +4463,24 @@ const mockDashboards: Dashboard[] = [
                     sortable: true,
                     filterable: true,
                     multiSelect: true,
-                    width: "120px",
+                    width: "150px",
                     align: "center",
                     filterQuery: {
                       source: "cube",
                       cubeQuery: {
-                        measures: ["WEEKLY_RECEIPTS.total_records"],
-                        dimensions: ["WEEKLY_RECEIPTS.eta"],
+                        measures: ["ON_HOLD_INVENTORY.total_records"],
+                        dimensions: ["ON_HOLD_INVENTORY.eta"],
                         filters: [
                           {
-                            values: ["Walmart"],
-                            member: "WEEKLY_RECEIPTS.customer_name",
-                            operator: "contains",
-                          },
-                          {
-                            member: "WEEKLY_RECEIPTS.bill_status",
+                            member: "ON_HOLD_INVENTORY.bill_status",
                             operator: "equals",
                             values: ["Draft"],
                           },
                         ],
                         timeDimensions: [],
-                        order: { "WEEKLY_RECEIPTS.eta": "asc" },
+                        order: {
+                          "ON_HOLD_INVENTORY.eta": "asc",
+                        },
                         limit: 1000,
                       },
                     },
@@ -2305,26 +4492,26 @@ const mockDashboards: Dashboard[] = [
                     sortable: true,
                     filterable: true,
                     multiSelect: true,
-                    width: "120px",
+                    width: "200px",
+                    expandable: true,
+                    maxLength: 25,
+                    expandButtonSize: "sm",
                     filterQuery: {
                       source: "cube",
                       cubeQuery: {
-                        measures: ["WEEKLY_RECEIPTS.total_records"],
-                        dimensions: ["WEEKLY_RECEIPTS.vessel"],
+                        measures: ["ON_HOLD_INVENTORY.total_records"],
+                        dimensions: ["ON_HOLD_INVENTORY.vessel"],
                         filters: [
                           {
-                            values: ["Walmart"],
-                            member: "WEEKLY_RECEIPTS.customer_name",
-                            operator: "contains",
-                          },
-                          {
-                            member: "WEEKLY_RECEIPTS.bill_status",
+                            member: "ON_HOLD_INVENTORY.bill_status",
                             operator: "equals",
                             values: ["Draft"],
                           },
                         ],
                         timeDimensions: [],
-                        order: { "WEEKLY_RECEIPTS.vessel": "asc" },
+                        order: {
+                          "ON_HOLD_INVENTORY.vessel": "asc",
+                        },
                         limit: 1000,
                       },
                     },
@@ -2336,7 +4523,7 @@ const mockDashboards: Dashboard[] = [
                     sortable: true,
                     filterable: true,
                     multiSelect: true,
-                    width: "120px",
+                    width: "150px",
                     align: "center",
                     badgeConfig: {
                       badgeStyle: "pill",
@@ -2376,22 +4563,19 @@ const mockDashboards: Dashboard[] = [
                     filterQuery: {
                       source: "cube",
                       cubeQuery: {
-                        measures: ["WEEKLY_RECEIPTS.total_records"],
-                        dimensions: ["WEEKLY_RECEIPTS.bill_status"],
+                        measures: ["ON_HOLD_INVENTORY.total_records"],
+                        dimensions: ["ON_HOLD_INVENTORY.bill_status"],
                         filters: [
                           {
-                            values: ["Walmart"],
-                            member: "WEEKLY_RECEIPTS.customer_name",
-                            operator: "contains",
-                          },
-                          {
-                            member: "WEEKLY_RECEIPTS.bill_status",
+                            member: "ON_HOLD_INVENTORY.bill_status",
                             operator: "equals",
                             values: ["Draft"],
                           },
                         ],
                         timeDimensions: [],
-                        order: { "WEEKLY_RECEIPTS.bill_status": "asc" },
+                        order: {
+                          "WEEKLY_RECEIPTS.bill_status": "asc",
+                        },
                         limit: 1000,
                       },
                     },
@@ -2405,7 +4589,7 @@ const mockDashboards: Dashboard[] = [
                   pageSize: 10,
                   pageSizeOptions: [5, 10, 25, 50],
                 },
-                emptyMessage: "No on water inventory found",
+                emptyMessage: "No weekly receipts foun",
                 tableStyle: {
                   headerStyle: {
                     backgroundColor: "#f9fafb",
@@ -2429,1013 +4613,51 @@ const mockDashboards: Dashboard[] = [
                   measures: [],
                   filters: [
                     {
-                      values: ["Walmart"],
-                      member: "WEEKLY_RECEIPTS.customer_name",
-                      operator: "contains",
-                    },
-                    {
-                      member: "WEEKLY_RECEIPTS.bill_status",
+                      member: "ON_HOLD_INVENTORY.bill_status",
                       operator: "equals",
                       values: ["Draft"],
                     },
                   ],
                   dimensions: [
-                    "WEEKLY_RECEIPTS.vendor_name",
-                    "WEEKLY_RECEIPTS.sku_name",
-                    "WEEKLY_RECEIPTS.expected_quantity",
-                    "WEEKLY_RECEIPTS.eta",
-                    "WEEKLY_RECEIPTS.vessel",
-                    "WEEKLY_RECEIPTS.bill_status",
+                    "ON_HOLD_INVENTORY.customer_item_number",
+                    "ON_HOLD_INVENTORY.item_type",
+                    "ON_HOLD_INVENTORY.package",
+                    "ON_HOLD_INVENTORY.actual_quantity",
+                    "ON_HOLD_INVENTORY.purchase_order_number",
+                    "ON_HOLD_INVENTORY.bill_item_id",
+                    "ON_HOLD_INVENTORY.sku",
+                    "ON_HOLD_INVENTORY.sku_name",
+                    "ON_HOLD_INVENTORY.expected_quantity",
+                    "ON_HOLD_INVENTORY.eta",
+                    "ON_HOLD_INVENTORY.wk_nbr",
+                    "ON_HOLD_INVENTORY.vessel",
+                    "ON_HOLD_INVENTORY.bill_status",
                   ],
                   timeDimensions: [],
-                  order: { "WEEKLY_RECEIPTS.eta": "asc" },
+                  order: {
+                    "ON_HOLD_INVENTORY.eta": "asc",
+                  },
                   limit: 1000,
                 },
               },
             ],
           },
         },
-        position: { x: 7.2, y: 0, width: 2.4, height: 1.04 },
-        isResizable: true,
-        isDraggable: true,
-        isEditable: true,
-      },
-      {
-        id: "chart-stock-status-alert",
-        type: "number",
-        title: "Stock Status Alert",
-        description: "Understock requiring attention",
-        config: {
-          hideTitle: false,
-          appearance: {
-            style: "seamless",
-            borderStyle: "curved",
-          },
-          numberConfig: {
-            title: "Stock Status Alert",
-            subtitle: "Understock requiring attention",
-            prefix: "",
-            suffix: "",
-            unit: " SKUs",
-            decimalPlaces: 0,
-            showTrend: false,
-            size: "md",
-            alignment: "left",
-            color: "#ef4444", // Red
-            backgroundColor: "#ffffff",
-            borderColor: "hsl(var(--border))",
-            borderRadius: 8,
-            titleFontSize: "14px",
-            valueFontSize: "28px",
-            subtitleFontSize: "13px",
-            fontWeight: "bold",
-            icon: {
-              name: "error",
-              position: "top-right",
-              size: 28,
-              color: "#ef4444", // Red
-            },
-            animateOnLoad: true,
-            animationDuration: 800,
-            padding: "1.25rem",
-            margin: "0",
-            width: "100%",
-            height: "100%",
-          },
-          data: [
-            {
-              source: "cube",
-              cubeQuery: {
-                measures: ["STOCK_STATUS_ALERT.total_records"],
-                dimensions: [],
-                filters: [],
-                timeDimensions: [],
-                order: {},
-                limit: 1000,
-                dataElement: "STOCK_STATUS_ALERT.total_records",
-              },
-            },
-          ],
-          drilldownConfig: {
-            enabled: true,
-            title: "Stock Status Alert Details",
-            description:
-              "Detailed breakdown of stock status alerts requiring attention",
-            chartType: "data-table",
-            config: {
-              dataTableConfig: {
-                title: "Stock Status Alert Details",
-                subtitle:
-                  '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background-color:#EF4444;margin:0 4px"></span>RED (Critical shortage) <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background-color:#F97316;margin:0 4px"></span>ORANGE (Warning level) <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background-color:#EAB308;margin:0 4px"></span>BELOW CUSTOMER RECOMMENDATION (Below recommended levels) <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background-color:#22C55E;margin:0 4px"></span>OKAY (Adequate stock)',
-                columns: [
-                  {
-                    key: "az_sku",
-                    title: "AZ SKU",
-                    type: "text",
-                    sortable: true,
-                    filterable: true,
-                    multiSelect: true,
-                    width: "120px",
-                    filterQuery: {
-                      source: "cube",
-                      cubeQuery: {
-                        measures: ["STOCK_STATUS_ALERT.total_records"],
-                        dimensions: ["STOCK_STATUS_ALERT.az_sku"],
-                        filters: [],
-                        timeDimensions: [],
-                        order: { "STOCK_STATUS_ALERT.az_sku": "asc" },
-                        limit: 1000,
-                      },
-                    },
-                  },
-                  {
-                    key: "status",
-                    title: "Status",
-                    type: "badge",
-                    sortable: true,
-                    filterable: true,
-                    multiSelect: true,
-                    width: "120px",
-                    align: "center",
-                    badgeConfig: {
-                      badgeStyle: "pill",
-                      showPercentage: false,
-                    },
-                    conditionalStyle: {
-                      conditions: [
-                        {
-                          operator: "equals",
-                          value: "Understock",
-                          style: {
-                            backgroundColor: "#fef2f2",
-                            textColor: "#dc2626",
-                            fontWeight: "semibold",
-                          },
-                        },
-                        {
-                          operator: "equals",
-                          value: "Overstock",
-                          style: {
-                            backgroundColor: "#f0fdf4",
-                            textColor: "#16a34a",
-                            fontWeight: "semibold",
-                          },
-                        },
-                        {
-                          operator: "equals",
-                          value: "Normal",
-                          style: {
-                            backgroundColor: "#eff6ff",
-                            textColor: "#2563eb",
-                            fontWeight: "semibold",
-                          },
-                        },
-                        {
-                          operator: "equals",
-                          value: "Action Required",
-                          style: {
-                            backgroundColor: "#fef2f2",
-                            textColor: "#dc2626",
-                            fontWeight: "bold",
-                          },
-                        },
-                      ],
-                    },
-                    filterQuery: {
-                      source: "cube",
-                      cubeQuery: {
-                        measures: ["STOCK_STATUS_ALERT.total_records"],
-                        dimensions: ["STOCK_STATUS_ALERT.status"],
-                        filters: [],
-                        timeDimensions: [],
-                        order: { "STOCK_STATUS_ALERT.status": "asc" },
-                        limit: 1000,
-                      },
-                    },
-                  },
-                  {
-                    key: "current_wos",
-                    title: "Current WOS",
-                    type: "number",
-                    sortable: true,
-                    filterable: true,
-                    multiSelect: true,
-                    width: "120px",
-                    align: "right",
-                    filterQuery: {
-                      source: "cube",
-                      cubeQuery: {
-                        measures: ["STOCK_STATUS_ALERT.total_records"],
-                        dimensions: ["STOCK_STATUS_ALERT.current_wos"],
-                        filters: [],
-                        timeDimensions: [],
-                        order: { "STOCK_STATUS_ALERT.current_wos": "asc" },
-                        limit: 1000,
-                      },
-                    },
-                  },
-                  {
-                    key: "shortfall",
-                    title: "Shortfall",
-                    type: "number",
-                    sortable: true,
-                    filterable: true,
-                    multiSelect: true,
-                    width: "120px",
-                    align: "right",
-                    filterQuery: {
-                      source: "cube",
-                      cubeQuery: {
-                        measures: ["STOCK_STATUS_ALERT.total_records"],
-                        dimensions: ["STOCK_STATUS_ALERT.shortfall"],
-                        filters: [],
-                        timeDimensions: [],
-                        order: { "STOCK_STATUS_ALERT.shortfall": "desc" },
-                        limit: 1000,
-                      },
-                    },
-                  },
-                  {
-                    key: "target_wos",
-                    title: "Target WOS",
-                    type: "number",
-                    sortable: true,
-                    filterable: true,
-                    multiSelect: true,
-                    width: "120px",
-                    align: "right",
-                    filterQuery: {
-                      source: "cube",
-                      cubeQuery: {
-                        measures: ["STOCK_STATUS_ALERT.total_records"],
-                        dimensions: ["STOCK_STATUS_ALERT.target_wos"],
-                        filters: [],
-                        timeDimensions: [],
-                        order: { "STOCK_STATUS_ALERT.target_wos": "asc" },
-                        limit: 1000,
-                      },
-                    },
-                  },
-                ],
-                data: [],
-                sortable: true,
-                filterable: true,
-                pagination: {
-                  enabled: true,
-                  pageSize: 10,
-                  pageSizeOptions: [5, 10, 25, 50],
-                },
-                emptyMessage: "No stock status alerts found",
-                tableStyle: {
-                  headerStyle: {
-                    backgroundColor: "#f9fafb",
-                    textColor: "#6b7280",
-                    fontWeight: "medium",
-                    fontSize: "12px",
-                  },
-                  rowStyle: {
-                    backgroundColor: "#ffffff",
-                    hoverBackgroundColor: "#f9fafb",
-                    borderColor: "hsl(var(--border))",
-                  },
-                },
-              },
-            },
-            size: "lg",
-            data: [
-              {
-                source: "cube",
-                cubeQuery: {
-                  measures: [],
-                  dimensions: [
-                    "STOCK_STATUS_ALERT.az_sku",
-                    "STOCK_STATUS_ALERT.status",
-                    "STOCK_STATUS_ALERT.current_wos",
-                    "STOCK_STATUS_ALERT.shortfall",
-                    "STOCK_STATUS_ALERT.target_wos",
-                  ],
-                  filters: [],
-                  timeDimensions: [],
-                  order: { "STOCK_STATUS_ALERT.shortfall": "desc" },
-                  limit: 1000,
-                },
-              },
-            ],
-          },
+        position: {
+          x: 4.8,
+          y: 0,
+          width: 2.4,
+          height: 1.04,
         },
-        position: { x: 9.6, y: 0, width: 2.4, height: 1.04 },
         isResizable: true,
         isDraggable: true,
         isEditable: true,
-      },
-      {
-        id: "chart-weekly-shipment-matrix",
-        type: "forecasting-table",
-        title: "Weekly Shipment Matrix",
-        description: "Total container shipments by item type and week",
-        config: {
-          hideTitle: false,
-          appearance: {
-            style: "seamless",
-            borderStyle: "curved",
-          },
-          forecastingTableConfig: {
-            title: "Weekly Shipment Matrix",
-            subtitle: "Total Container (Weekly Receipts)",
-            titleIcon: {
-              name: "package",
-              color: "#6B7280",
-              size: 20,
-            },
-            data: [], // Empty - data comes from cube query
-            mainColumns: [
-              {
-                key: "item_type",
-                title: "Item Type",
-                type: "text",
-                sortable: true,
-                filterable: false,
-                width: "200px",
-                align: "left",
-              },
-            ],
-            expandable: false, // No row expansion - values shown directly in parent row
-            queries: {
-              mainDataQuery: {
-                id: "shipment-matrix-main",
-                description: "Weekly shipment data by item type",
-                source: "cube",
-                cubeQuery: {
-                  dimensions: [
-                    "WEEKWISE_CAL.item_type",
-                    "WEEKWISE_CAL.wm_yr_wk_nbr",
-                  ],
-                  measures: [
-                    "WEEKWISE_CAL.total_container_weekly_receipts_measure",
-                  ],
-                  filters: [
-                    {
-                      member: "WEEKWISE_CAL.customer_name",
-                      operator: "equals",
-                      values: ["Walmart Inc."],
-                    },
-                  ],
-                  timeDimensions: [],
-                  order: {
-                    "WEEKWISE_CAL.item_type": "asc",
-                    "WEEKWISE_CAL.wm_yr_wk_nbr": "asc",
-                  },
-                },
-              },
-            },
-            exportConfig: {
-              enabled: true,
-              buttonText: "Export",
-              buttonIcon: "download",
-              filename: "weekly-shipment-matrix",
-              fileFormat: "csv",
-            },
-            copyConfig: {
-              enabled: true,
-              buttonText: "Copy",
-              buttonIcon: "copy",
-              includeHeaders: true,
-              format: "csv",
-            },
-            drilldownConfig: {
-              enabled: true,
-              title: "Weekly Shipment Details",
-              description: "Detailed view of shipments for the selected cell",
-              chartType: "data-table",
-              config: {
-                dataTableConfig: {
-                  columns: [
-                    {
-                      key: "WEEKWISE_CAL_W0_FILTER.item_type",
-                      title: "Item Type",
-                      type: "text",
-                      sortable: true,
-                      width: "150px",
-                      align: "left",
-                    },
-                    {
-                      key: "WEEKWISE_CAL_W0_FILTER.wm_item_nbr",
-                      title: "Item Number",
-                      type: "text",
-                      sortable: true,
-                      width: "120px",
-                      align: "left",
-                    },
-                    {
-                      key: "WEEKWISE_CAL_W0_FILTER.sku",
-                      title: "SKU",
-                      type: "text",
-                      sortable: true,
-                      width: "150px",
-                      align: "left",
-                    },
-                    {
-                      key: "WEEKWISE_CAL_W0_FILTER.vendor_id",
-                      title: "Vendor ID",
-                      type: "text",
-                      sortable: true,
-                      width: "120px",
-                      align: "left",
-                    },
-                    {
-                      key: "WEEKWISE_CAL_W0_FILTER.wm_yr_wk_nbr",
-                      title: "Week",
-                      type: "text",
-                      sortable: true,
-                      width: "100px",
-                      align: "center",
-                    },
-                    {
-                      key: "WEEKWISE_CAL_W0_FILTER.total_container_weekly_receipts_measure",
-                      title: "Total Containers",
-                      type: "number",
-                      sortable: true,
-                      width: "150px",
-                      align: "right",
-                    },
-                  ],
-                  sortable: true,
-                  filterable: true,
-                },
-              },
-              query: {
-                source: "cube",
-                cubeQuery: {
-                  dimensions: [
-                    "WEEKWISE_CAL_W0_FILTER.item_type",
-                    "WEEKWISE_CAL_W0_FILTER.wm_item_nbr",
-                    "WEEKWISE_CAL_W0_FILTER.sku",
-                    "WEEKWISE_CAL_W0_FILTER.wm_yr_wk_nbr",
-                    "WEEKWISE_CAL_W0_FILTER.vendor_id",
-                  ],
-                  measures: [
-                    "WEEKWISE_CAL_W0_FILTER.total_container_weekly_receipts_measure",
-                  ],
-                  filters: [],
-                  order: {
-                    "WEEKWISE_CAL_W0_FILTER.total_container_weekly_receipts_measure":
-                      "desc",
-                  },
-                  limit: 1000,
-                },
-              },
-              onBuildFilters: (context) => {
-                const { row, weekNumber } = context;
-                const itemType =
-                  row.mainData?.item_type ||
-                  row.mainData?.["WEEKWISE_CAL.item_type"];
-
-                const filters: Array<{
-                  member: string;
-                  operator: string;
-                  values?: string[];
-                }> = [];
-
-                // Add item type filter
-                if (itemType) {
-                  filters.push({
-                    member: "WEEKWISE_CAL_W0_FILTER.item_type",
-                    operator: "equals",
-                    values: [itemType],
-                  });
-                }
-
-                // Add week number filter
-                if (weekNumber) {
-                  filters.push({
-                    member: "WEEKWISE_CAL_W0_FILTER.wm_yr_wk_nbr",
-                    operator: "equals",
-                    values: [weekNumber],
-                  });
-                }
-
-                // Filter for values greater than 0
-                filters.push({
-                  member:
-                    "WEEKWISE_CAL_W0_FILTER.total_container_weekly_receipts_measure",
-                  operator: "gt",
-                  values: ["0"],
-                });
-
-                return filters;
-              },
-            },
-            tableStyle: {
-              headerStyle: {
-                backgroundColor: "#f8fafc",
-                textColor: "#374151",
-                fontWeight: "semibold",
-                fontSize: "14px",
-              },
-              rowStyle: {
-                backgroundColor: "#ffffff",
-                hoverBackgroundColor: "#f9fafb",
-                borderColor: "#e5e7eb",
-              },
-            },
-          },
-        },
-        position: { x: 0, y: 1.2, width: 12, height: 3.0 },
-        isResizable: true,
-        isDraggable: true,
-        isEditable: true,
-      },
-      {
-        id: "chart-on-water-matrix",
-        type: "forecasting-table",
-        title: "On Water Container Matrix",
-        description: "Total container on water by item type and week",
-        config: {
-          hideTitle: false,
-          appearance: {
-            style: "seamless",
-            borderStyle: "curved",
-          },
-          forecastingTableConfig: {
-            title: "On Water Container Matrix",
-            subtitle: "Total Container (On Water)",
-            titleIcon: {
-              name: "package",
-              color: "#6B7280",
-              size: 20,
-            },
-            data: [], // Empty - data comes from cube query
-            mainColumns: [
-              {
-                key: "item_type",
-                title: "Item Type",
-                type: "text",
-                sortable: true,
-                filterable: false,
-                width: "200px",
-                align: "left",
-              },
-            ],
-            expandable: false, // No row expansion - values shown directly in parent row
-            queries: {
-              mainDataQuery: {
-                id: "on-water-matrix-main",
-                description: "Weekly on water data by item type",
-                source: "cube",
-                cubeQuery: {
-                  dimensions: [
-                    "WEEKWISE_CAL.item_type",
-                    "WEEKWISE_CAL.wm_yr_wk_nbr",
-                  ],
-                  measures: [
-                    "WEEKWISE_CAL.total_container_on_water_receipts_measure",
-                  ],
-                  filters: [
-                    {
-                      member: "WEEKWISE_CAL.customer_name",
-                      operator: "equals",
-                      values: ["Walmart Inc."],
-                    },
-                  ],
-                  timeDimensions: [],
-                  order: {
-                    "WEEKWISE_CAL.item_type": "asc",
-                    "WEEKWISE_CAL.wm_yr_wk_nbr": "asc",
-                  },
-                },
-              },
-            },
-            exportConfig: {
-              enabled: true,
-              buttonText: "Export",
-              buttonIcon: "download",
-              filename: "on-water-container-matrix",
-              fileFormat: "csv",
-            },
-            copyConfig: {
-              enabled: true,
-              buttonText: "Copy",
-              buttonIcon: "copy",
-              includeHeaders: true,
-              format: "csv",
-            },
-            drilldownConfig: {
-              enabled: true,
-              title: "On Water Container Details",
-              description:
-                "Detailed view of on water containers for the selected cell",
-              chartType: "data-table",
-              config: {
-                dataTableConfig: {
-                  columns: [
-                    {
-                      key: "WEEKWISE_CAL_W0_FILTER.item_type",
-                      title: "Item Type",
-                      type: "text",
-                      sortable: true,
-                      width: "150px",
-                      align: "left",
-                    },
-                    {
-                      key: "WEEKWISE_CAL_W0_FILTER.wm_item_nbr",
-                      title: "Item Number",
-                      type: "text",
-                      sortable: true,
-                      width: "120px",
-                      align: "left",
-                    },
-                    {
-                      key: "WEEKWISE_CAL_W0_FILTER.sku",
-                      title: "SKU",
-                      type: "text",
-                      sortable: true,
-                      width: "150px",
-                      align: "left",
-                    },
-                    {
-                      key: "WEEKWISE_CAL_W0_FILTER.vendor_id",
-                      title: "Vendor ID",
-                      type: "text",
-                      sortable: true,
-                      width: "120px",
-                      align: "left",
-                    },
-                    {
-                      key: "WEEKWISE_CAL_W0_FILTER.wm_yr_wk_nbr",
-                      title: "Week",
-                      type: "text",
-                      sortable: true,
-                      width: "100px",
-                      align: "center",
-                    },
-                    {
-                      key: "WEEKWISE_CAL_W0_FILTER.total_container_on_water_receipts_measure",
-                      title: "Total Containers (On Water)",
-                      type: "number",
-                      sortable: true,
-                      width: "180px",
-                      align: "right",
-                    },
-                  ],
-                  sortable: true,
-                  filterable: true,
-                },
-              },
-              query: {
-                source: "cube",
-                cubeQuery: {
-                  dimensions: [
-                    "WEEKWISE_CAL_W0_FILTER.item_type",
-                    "WEEKWISE_CAL_W0_FILTER.wm_item_nbr",
-                    "WEEKWISE_CAL_W0_FILTER.sku",
-                    "WEEKWISE_CAL_W0_FILTER.wm_yr_wk_nbr",
-                    "WEEKWISE_CAL_W0_FILTER.vendor_id",
-                  ],
-                  measures: [
-                    "WEEKWISE_CAL_W0_FILTER.total_container_on_water_receipts_measure",
-                  ],
-                  filters: [],
-                  order: {
-                    "WEEKWISE_CAL_W0_FILTER.total_container_on_water_receipts_measure":
-                      "desc",
-                  },
-                  limit: 1000,
-                },
-              },
-              onBuildFilters: (context) => {
-                const { row, weekNumber } = context;
-                const itemType =
-                  row.mainData?.item_type ||
-                  row.mainData?.["WEEKWISE_CAL.item_type"];
-
-                const filters: Array<{
-                  member: string;
-                  operator: string;
-                  values?: string[];
-                }> = [];
-
-                // Add item type filter
-                if (itemType) {
-                  filters.push({
-                    member: "WEEKWISE_CAL_W0_FILTER.item_type",
-                    operator: "equals",
-                    values: [itemType],
-                  });
-                }
-
-                // Add week number filter
-                if (weekNumber) {
-                  filters.push({
-                    member: "WEEKWISE_CAL_W0_FILTER.wm_yr_wk_nbr",
-                    operator: "equals",
-                    values: [weekNumber],
-                  });
-                }
-
-                // Filter for values greater than 0
-                filters.push({
-                  member:
-                    "WEEKWISE_CAL_W0_FILTER.total_container_on_water_receipts_measure",
-                  operator: "gt",
-                  values: ["0"],
-                });
-
-                return filters;
-              },
-            },
-            tableStyle: {
-              headerStyle: {
-                backgroundColor: "#f8fafc",
-                textColor: "#374151",
-                fontWeight: "semibold",
-                fontSize: "14px",
-              },
-              rowStyle: {
-                backgroundColor: "#ffffff",
-                hoverBackgroundColor: "#f9fafb",
-                borderColor: "#e5e7eb",
-              },
-            },
-          },
-          data: [
-            {
-              source: "cube",
-              cubeQuery: {
-                dimensions: [
-                  "WEEKWISE_CAL.item_type",
-                  "WEEKWISE_CAL.wm_yr_wk_nbr",
-                ],
-                measures: [
-                  "WEEKWISE_CAL.total_container_on_water_receipts_measure",
-                ],
-                filters: [
-                  {
-                    member: "WEEKWISE_CAL.customer_name",
-                    operator: "equals",
-                    values: ["Walmart Inc."],
-                  },
-                ],
-                timeDimensions: [],
-                order: {
-                  "WEEKWISE_CAL.item_type": "asc",
-                  "WEEKWISE_CAL.wm_yr_wk_nbr": "asc",
-                },
-              },
-            },
-          ],
-        },
-        position: { x: 0, y: 4.7, width: 12, height: 3.0 },
-        isResizable: true,
-        isDraggable: true,
-        isEditable: true,
-      },
-      {
-        id: "chart-on-water-matrix-2",
-        type: "forecasting-table",
-        title: "Total Container (Recommendations)",
-        description: "Total container recommendations by item type and week",
-        config: {
-          hideTitle: false,
-          appearance: {
-            style: "seamless",
-            borderStyle: "curved",
-          },
-          forecastingTableConfig: {
-            title: "Total Container (Recommendations)",
-            subtitle: "Total Container (Recommendations)",
-            titleIcon: {
-              name: "package",
-              color: "#6B7280",
-              size: 20,
-            },
-            data: [], // Empty - data comes from cube query
-            mainColumns: [
-              {
-                key: "item_type",
-                title: "Item Type",
-                type: "text",
-                sortable: true,
-                filterable: false,
-                width: "200px",
-                align: "left",
-              },
-            ],
-            expandable: false, // No row expansion - values shown directly in parent row
-            queries: {
-              mainDataQuery: {
-                id: "on-water-matrix-main-2",
-                description: "Weekly recommendations data by item type",
-                source: "cube",
-                cubeQuery: {
-                  dimensions: [
-                    "WEEKWISE_CAL.item_type",
-                    "WEEKWISE_CAL.wm_yr_wk_nbr",
-                  ],
-                  measures: [
-                    "WEEKWISE_CAL.total_container_incoming_recommendation_measure",
-                  ],
-                  filters: [
-                    {
-                      member: "WEEKWISE_CAL.customer_name",
-                      operator: "equals",
-                      values: ["Walmart Inc."],
-                    },
-                  ],
-                  timeDimensions: [],
-                  order: {
-                    "WEEKWISE_CAL.item_type": "asc",
-                    "WEEKWISE_CAL.wm_yr_wk_nbr": "asc",
-                  },
-                },
-              },
-            },
-            exportConfig: {
-              enabled: true,
-              buttonText: "Export",
-              buttonIcon: "download",
-              filename: "total-container-recommendations",
-              fileFormat: "csv",
-            },
-            copyConfig: {
-              enabled: true,
-              buttonText: "Copy",
-              buttonIcon: "copy",
-              includeHeaders: true,
-              format: "csv",
-            },
-            drilldownConfig: {
-              enabled: true,
-              title: "Recommendation Details",
-              description:
-                "Detailed view of container recommendations for the selected cell",
-              chartType: "data-table",
-              config: {
-                dataTableConfig: {
-                  columns: [
-                    {
-                      key: "WEEKWISE_CAL_W0_FILTER.item_type",
-                      title: "Item Type",
-                      type: "text",
-                      sortable: true,
-                      width: "150px",
-                      align: "left",
-                    },
-                    {
-                      key: "WEEKWISE_CAL_W0_FILTER.wm_item_nbr",
-                      title: "Item Number",
-                      type: "text",
-                      sortable: true,
-                      width: "120px",
-                      align: "left",
-                    },
-                    {
-                      key: "WEEKWISE_CAL_W0_FILTER.sku",
-                      title: "SKU",
-                      type: "text",
-                      sortable: true,
-                      width: "150px",
-                      align: "left",
-                    },
-                    {
-                      key: "WEEKWISE_CAL_W0_FILTER.vendor_id",
-                      title: "Vendor ID",
-                      type: "text",
-                      sortable: true,
-                      width: "120px",
-                      align: "left",
-                    },
-                    {
-                      key: "WEEKWISE_CAL_W0_FILTER.wm_yr_wk_nbr",
-                      title: "Week",
-                      type: "text",
-                      sortable: true,
-                      width: "100px",
-                      align: "center",
-                    },
-                    {
-                      key: "WEEKWISE_CAL_W0_FILTER.total_container_incoming_recommendation_measure",
-                      title: "Recommended Containers",
-                      type: "number",
-                      sortable: true,
-                      width: "180px",
-                      align: "right",
-                    },
-                  ],
-                  sortable: true,
-                  filterable: true,
-                },
-              },
-              query: {
-                source: "cube",
-                cubeQuery: {
-                  dimensions: [
-                    "WEEKWISE_CAL_W0_FILTER.item_type",
-                    "WEEKWISE_CAL_W0_FILTER.wm_item_nbr",
-                    "WEEKWISE_CAL_W0_FILTER.sku",
-                    "WEEKWISE_CAL_W0_FILTER.wm_yr_wk_nbr",
-                    "WEEKWISE_CAL_W0_FILTER.vendor_id",
-                  ],
-                  measures: [
-                    "WEEKWISE_CAL_W0_FILTER.total_container_incoming_recommendation_measure",
-                  ],
-                  filters: [],
-                  order: {
-                    "WEEKWISE_CAL_W0_FILTER.total_container_incoming_recommendation_measure":
-                      "desc",
-                  },
-                  limit: 1000,
-                },
-              },
-              onBuildFilters: (context) => {
-                const { row, weekNumber } = context;
-                const itemType =
-                  row.mainData?.item_type ||
-                  row.mainData?.["WEEKWISE_CAL.item_type"];
-
-                const filters: Array<{
-                  member: string;
-                  operator: string;
-                  values?: string[];
-                }> = [];
-
-                // Add item type filter
-                if (itemType) {
-                  filters.push({
-                    member: "WEEKWISE_CAL_W0_FILTER.item_type",
-                    operator: "equals",
-                    values: [itemType],
-                  });
-                }
-
-                // Add week number filter
-                if (weekNumber) {
-                  filters.push({
-                    member: "WEEKWISE_CAL_W0_FILTER.wm_yr_wk_nbr",
-                    operator: "equals",
-                    values: [weekNumber],
-                  });
-                }
-
-                // Filter for values greater than 0
-                filters.push({
-                  member:
-                    "WEEKWISE_CAL_W0_FILTER.total_container_incoming_recommendation_measure",
-                  operator: "gt",
-                  values: ["0"],
-                });
-
-                return filters;
-              },
-            },
-            tableStyle: {
-              headerStyle: {
-                backgroundColor: "#f8fafc",
-                textColor: "#374151",
-                fontWeight: "semibold",
-                fontSize: "14px",
-              },
-              rowStyle: {
-                backgroundColor: "#ffffff",
-                hoverBackgroundColor: "#f9fafb",
-                borderColor: "#e5e7eb",
-              },
-            },
-          },
-          data: [
-            {
-              source: "cube",
-              cubeQuery: {
-                dimensions: [
-                  "WEEKWISE_CAL.item_type",
-                  "WEEKWISE_CAL.wm_yr_wk_nbr",
-                ],
-                measures: [
-                  "WEEKWISE_CAL.total_container_incoming_recommendation_measure",
-                ],
-                filters: [
-                  {
-                    member: "WEEKWISE_CAL.customer_name",
-                    operator: "equals",
-                    values: ["Walmart Inc."],
-                  },
-                ],
-                timeDimensions: [],
-                order: {
-                  "WEEKWISE_CAL.item_type": "asc",
-                  "WEEKWISE_CAL.wm_yr_wk_nbr": "asc",
-                },
-              },
-            },
-          ],
-        },
-        position: { x: 0, y: 7.7, width: 12, height: 3.0 },
-        isResizable: true,
-        isDraggable: true,
-        isEditable: true,
+        filterable: true,
       },
       {
         id: "chart-enhanced-forecasting-table",
         type: "forecasting-table",
+        infoTag: "weekly-planning-matrix",
         title: "Enhanced Forecasting Table",
         description:
           "Expandable forecasting table with sticky left columns and scrollable month columns",
@@ -3448,21 +4670,22 @@ const mockDashboards: Dashboard[] = [
           forecastingTableConfig: {
             title: "Weekly Planning Matrix",
             subtitle:
-              'Stock status by SKU and week.<br><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background-color:#EF4444;margin:0 4px"></span>RED (Critical shortage) <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background-color:#F97316;margin:0 4px"></span>ORANGE (Warning level) <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background-color:#EAB308;margin:0 4px"></span>BELOW CUSTOMER RECOMMENDATION (Below recommended levels) <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background-color:#22C55E;margin:0 4px"></span>OKAY (Adequate stock)',
+              '<div style="width:100%;display:flex;align-items:center;justify-content:space-between;"><div>Stock status by SKU and week.</div><div style="display:flex;align-items:center;gap:4px;"><div style="display:flex;align-items:center;color:#000;"><span style="color:#71717a;">Color Coding:</span> <span style="display:inline-block;width:16px;height:16px;border-radius:5px;background-color:#F5BEBE;margin:0 7px;color:#000"></span>Critical shortage <span style="display:inline-block;width:16px;height:16px;border-radius:5px;background-color:#FFCFB3;margin:0 7px;color:#000"></span>Warning level <span style="display:inline-block;width:16px;height:16px;border-radius:5px;background-color:#FFEEB5;margin:0 7px;color:#000"></span>Below recommended levels <span style="display:inline-block;width:16px;height:16px;border-radius:5px;background-color:#B7EAD9;margin:0 7px;color:#000"></span>Adequate stock</div></div>',
             titleIcon: {
               name: "package",
               color: "#6B7280",
               size: 20,
             },
-            // Query configuration - executed by dynamic-chart-renderer
+            weekOffset: -5,
+            filterPastWeeks: true,
+            mainColumnsCollapsible: true,
             queries: {
-              // Main data query for left sticky columns
               mainDataQuery: {
                 id: "forecasting-main-data",
                 description: "Main forecasting data for left columns",
                 source: "cube",
                 cubeQuery: {
-                  measures: [], // No measures needed for this query
+                  measures: [],
                   dimensions: [
                     "ITEM_VENDOR_SUMMARY.customer_item_number",
                     "ITEM_VENDOR_SUMMARY.sku",
@@ -3472,26 +4695,18 @@ const mockDashboards: Dashboard[] = [
                     "ITEM_VENDOR_SUMMARY.vendor_id",
                     "ITEM_VENDOR_SUMMARY.moq",
                   ],
-                  filters: [
-                    {
-                      member: "ITEM_VENDOR_SUMMARY.customer_name",
-                      operator: "equals",
-                      values: ["Walmart Inc."],
-                    },
-                  ],
+                  filters: [],
                   timeDimensions: [],
                   order: {},
                 },
-                // columnMapping removed - using automatic key matching like data-table
                 context: {
                   vendor_id: "1410873000000201701",
                 },
                 cache: {
                   enabled: true,
-                  ttl: 300, // 5 minutes
+                  ttl: 300,
                 },
-              } as any,
-              // Month data query for right scrollable columns
+              },
               monthDataQuery: {
                 id: "forecasting-month-data",
                 description: "Monthly forecasting data for right columns",
@@ -3594,13 +4809,12 @@ const mockDashboards: Dashboard[] = [
                 },
                 context: {
                   vendor_id: "1410873000000201701",
-                } as any,
+                },
                 cache: {
                   enabled: true,
-                  ttl: 600, // 10 minutes
+                  ttl: 600,
                 },
-              } as any,
-              // Week-wise data query for expanded rows
+              },
               expandedDataQuery: {
                 id: "forecasting-expanded-data",
                 description: "Week-wise data for expanded table rows",
@@ -3616,7 +4830,7 @@ const mockDashboards: Dashboard[] = [
                     "WEEKWISE_CAL.whi_quantity",
                     "WEEKWISE_CAL.weekly_receipts",
                     "WEEKWISE_CAL.on_water_receipts",
-                    "WEEKWISE_CAL.vendor_id",
+                    "WEEKWISE_CAL.on_hold_quantity",
                     "WEEKWISE_CAL.total_container_on_water_receipts",
                     "WEEKWISE_CAL.total_container_weekly_receipts",
                     "WEEKWISE_CAL.incoming_recommendation",
@@ -3629,21 +4843,21 @@ const mockDashboards: Dashboard[] = [
                     {
                       member: "WEEKWISE_CAL.wm_item_nbr",
                       operator: "equals",
-                      values: ["{{itemNumber}}"], // Dynamic placeholder - will be replaced with actual item number from row
+                      values: ["{{itemNumber}}"],
                     },
                   ],
+
                   timeDimensions: [],
                   order: {},
                 },
                 context: {
                   vendor_id: "1410873000000201701",
-                } as any,
+                },
                 cache: {
                   enabled: true,
-                  ttl: 300, // 5 minutes
+                  ttl: 300,
                 },
-              } as any,
-              // Global filters applied to all queries
+              },
               globalFilters: [
                 {
                   member: "status",
@@ -3651,13 +4865,10 @@ const mockDashboards: Dashboard[] = [
                   values: ["active"],
                 },
               ],
-              // Query execution strategy
               executionStrategy: "parallel",
-              // Auto-refresh configuration
               autoRefresh: true,
-              refreshInterval: 300000, // 5 minutes
+              refreshInterval: 300000,
             },
-            // Main columns (sticky left side) - keys match cube query dimensions
             mainColumns: [
               {
                 key: "customer_item_number",
@@ -3669,11 +4880,21 @@ const mockDashboards: Dashboard[] = [
                 align: "left",
               },
               {
+                key: "sku",
+                title: "SKU",
+                type: "text",
+                sortable: true,
+                filterable: true,
+                width: "100px",
+                align: "left",
+              },
+              {
                 key: "item_name",
                 title: "Item Name",
                 type: "text",
                 sortable: true,
                 filterable: true,
+                expandable: true,
                 width: "280px",
                 align: "left",
               },
@@ -3683,6 +4904,7 @@ const mockDashboards: Dashboard[] = [
                 type: "text",
                 sortable: true,
                 filterable: true,
+                expandable: true,
                 width: "120px",
                 align: "left",
               },
@@ -3692,21 +4914,10 @@ const mockDashboards: Dashboard[] = [
                 type: "number",
                 sortable: true,
                 filterable: true,
-                width: "120px",
+                width: "100px",
                 align: "right",
               },
-              {
-                key: "vendor",
-                title: "Supplier Name",
-                type: "text",
-                sortable: true,
-                filterable: true,
-                width: "220px",
-                align: "left",
-              },
             ],
-            // Month columns removed - right side no longer needed
-            // Mock data for immediate display - will be replaced by dynamic-chart-renderer
             data: [
               {
                 mainData: {
@@ -4081,11 +5292,10 @@ const mockDashboards: Dashboard[] = [
             sortable: true,
             filterable: true,
             emptyMessage: "No forecasting data available",
-            // Side panel configuration
             sidePanel: {
               enabled: true,
+
               title: "Item Details",
-              // Query configuration for panel data
               panelDataQuery: {
                 id: "forecasting-panel-data",
                 description: "Detailed panel data for selected item",
@@ -4093,20 +5303,22 @@ const mockDashboards: Dashboard[] = [
                 cubeQuery: {
                   measures: [],
                   dimensions: [
-                    "SIDE_PANEL.wm_item_nbr",
-                    "SIDE_PANEL.item_name",
-                    "SIDE_PANEL.customer_name",
-                    "SIDE_PANEL.item_type",
-                    "SIDE_PANEL.vendor_id",
-                    "SIDE_PANEL.moq",
-                    "SIDE_PANEL.wos_status",
-                    "SIDE_PANEL.forecast",
-                    "SIDE_PANEL.on_water_receipts",
-                    "SIDE_PANEL.weekly_receipts",
-                    "SIDE_PANEL.open_order_quantity",
-                    "SIDE_PANEL.net_quantity",
-                    "SIDE_PANEL.total_container_on_water_receipts",
-                    "SIDE_PANEL.total_container_weekly_receipts",
+                    "CURRENT_WEEKWISE_CAL_W0_FILTER.wm_item_nbr",
+                    "CURRENT_WEEKWISE_CAL_W0_FILTER.wm_yr_wk_nbr",
+                    "CURRENT_WEEKWISE_CAL_W0_FILTER.fcst_wm_yr_wk_nbr",
+                    "CURRENT_WEEKWISE_CAL_W0_FILTER.forecast",
+                    "CURRENT_WEEKWISE_CAL_W0_FILTER.sku",
+                    "CURRENT_WEEKWISE_CAL_W0_FILTER.item_name",
+                    "CURRENT_WEEKWISE_CAL_W0_FILTER.customer_name",
+                    "CURRENT_WEEKWISE_CAL_W0_FILTER.item_type",
+                    "CURRENT_WEEKWISE_CAL_W0_FILTER.moq",
+                    "CURRENT_WEEKWISE_CAL_W0_FILTER.wos_status",
+                    "CURRENT_WEEKWISE_CAL_W0_FILTER.on_water_receipts",
+                    "CURRENT_WEEKWISE_CAL_W0_FILTER.weekly_receipts",
+                    "CURRENT_WEEKWISE_CAL_W0_FILTER.open_order_quantity",
+                    "CURRENT_WEEKWISE_CAL_W0_FILTER.net_quantity",
+                    "CURRENT_WEEKWISE_CAL_W0_FILTER.total_container_on_water_receipts",
+                    "CURRENT_WEEKWISE_CAL_W0_FILTER.total_container_weekly_receipts",
                   ],
                   filters: [],
                   timeDimensions: [],
@@ -4118,14 +5330,39 @@ const mockDashboards: Dashboard[] = [
               enabled: true,
               buttonText: "Export",
               buttonIcon: "download",
-              apiEndpoint: "/api/export/enhanced-forecasting",
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-              },
-              requestBody: {
-                format: "csv",
-                includeExpandedData: true,
+              exportQuery: {
+                source: "cube",
+                cubeQuery: {
+                  measures: [],
+                  dimensions: [
+                    "WEEKWISE_CAL.wm_item_nbr",
+                    "WEEKWISE_CAL.wm_yr_wk_nbr",
+                    "WEEKWISE_CAL.item_type",
+                    "WEEKWISE_CAL.moq",
+                    "WEEKWISE_CAL.forecast",
+                    "WEEKWISE_CAL.open_order_quantity",
+                    "WEEKWISE_CAL.whi_quantity",
+                    "WEEKWISE_CAL.weekly_receipts",
+                    "WEEKWISE_CAL.on_water_receipts",
+                    "WEEKWISE_CAL.on_hold_quantity",
+                    "WEEKWISE_CAL.total_container_on_water_receipts",
+                    "WEEKWISE_CAL.total_container_weekly_receipts",
+                    "WEEKWISE_CAL.incoming_recommendation",
+                    "WEEKWISE_CAL.total_container_incoming_recommendation",
+                    "WEEKWISE_CAL.net_quantity",
+                    "WEEKWISE_CAL.wos",
+                    "WEEKWISE_CAL.wos_status",
+                  ],
+                  segments: [],
+                  filters: [],
+                  timeDimensions: [],
+                  order: {
+                    "WEEKWISE_CAL.sku": "asc",
+                    "WEEKWISE_CAL.wm_item_nbr": "asc",
+                    "WEEKWISE_CAL.wm_yr_wk_nbr": "asc",
+                    "WEEKWISE_CAL.item_type": "asc",
+                  },
+                },
               },
               filename: "enhanced-forecasting",
               fileFormat: "csv",
@@ -4152,10 +5389,1367 @@ const mockDashboards: Dashboard[] = [
             },
           },
         },
-        position: { x: 0, y: 10.7, width: 12, height: 6 },
+        position: {
+          x: 0,
+          y: 1.2,
+          width: 12,
+          height: 5,
+        },
         isResizable: true,
         isDraggable: true,
         isEditable: true,
+        filterable: true,
+      },
+      {
+        id: "chart-weekly-shipment-matrix",
+        infoTag: "weekly-shipment-matrix",
+        type: "forecasting-table",
+        title: "Weekly Shipment Matrix",
+        description: "Total container shipments by item type and week",
+        config: {
+          hideTitle: false,
+          appearance: {
+            style: "seamless",
+            borderStyle: "curved",
+          },
+          forecastingTableConfig: {
+            title: "Weekly Shipment Matrix",
+            subtitle: "Total Container (Weekly Receipts)",
+            titleIcon: {
+              name: "package",
+              color: "#6B7280",
+              size: 20,
+            },
+            weekOffset: -5,
+            data: [],
+            mainColumns: [
+              {
+                key: "item_type",
+                title: "Item Type",
+                type: "text",
+                sortable: true,
+                filterable: false,
+                width: "200px",
+                align: "left",
+              },
+            ],
+            expandable: false,
+            queries: {
+              mainDataQuery: {
+                id: "shipment-matrix-main",
+                description: "Weekly shipment data by item type",
+                source: "cube",
+                cubeQuery: {
+                  dimensions: [
+                    "WEEKWISE_CAL.item_type",
+                    "WEEKWISE_CAL.wm_yr_wk_nbr",
+                  ],
+                  measures: [
+                    "WEEKWISE_CAL.total_container_weekly_receipts_measure",
+                  ],
+                  filters: [],
+                  timeDimensions: [],
+                  order: {
+                    "WEEKWISE_CAL.item_type": "asc",
+                    "WEEKWISE_CAL.wm_yr_wk_nbr": "asc",
+                  },
+                },
+              },
+            },
+            exportConfig: {
+              enabled: true,
+              buttonText: "Export",
+              buttonIcon: "download",
+              filename: "weekly-shipment-matrix",
+              fileFormat: "csv",
+              exportQuery: {
+                source: "cube",
+                cubeQuery: {
+                  measures: [
+                    "WEEKWISE_CAL_W0_FILTER.total_container_weekly_receipts_measure",
+                  ],
+                  dimensions: [
+                    "WEEKWISE_CAL_W0_FILTER.item_type",
+                    "WEEKWISE_CAL_W0_FILTER.wm_item_nbr",
+                    "WEEKWISE_CAL_W0_FILTER.sku",
+                    "WEEKWISE_CAL_W0_FILTER.item_name",
+                    "WEEKWISE_CAL_W0_FILTER.customer_name",
+                    "WEEKWISE_CAL_W0_FILTER.wm_yr_wk_nbr",
+                    "WEEKWISE_CAL_W0_FILTER.moq",
+                    "WEEKWISE_CAL_W0_FILTER.weekly_receipts",
+                  ],
+                  segments: [],
+                  filters: [
+                    {
+                      member:
+                        "WEEKWISE_CAL_W0_FILTER.total_container_weekly_receipts_measure",
+                      operator: "gt",
+                      values: ["0"],
+                    },
+                  ],
+                  order: {},
+                },
+              },
+            },
+            copyConfig: {
+              enabled: true,
+              buttonText: "Copy",
+              buttonIcon: "copy",
+              includeHeaders: true,
+              format: "csv",
+            },
+            tableStyle: {
+              headerStyle: {
+                backgroundColor: "#f8fafc",
+                textColor: "#374151",
+                fontWeight: "semibold",
+                fontSize: "14px",
+              },
+              rowStyle: {
+                backgroundColor: "#ffffff",
+                hoverBackgroundColor: "#f9fafb",
+                borderColor: "#e5e7eb",
+              },
+            },
+            drilldownConfig: {
+              enabled: true,
+              title: "Weekly Shipment Details",
+              description: "Detailed breakdown of weekly shipments",
+              chartType: "data-table",
+              config: {
+                dataTableConfig: {
+                  title: "Weekly Shipment Details",
+                  subtitle: "Filtered by item type and week",
+                  columns: [
+                    {
+                      key: "item_type",
+                      title: "Item Type",
+                      type: "text",
+                      sortable: true,
+                      filterable: true,
+                      filterQuery: {
+                        source: "cube",
+                        cubeQuery: {
+                          measures: [
+                            "WEEKWISE_CAL_W0_FILTER.total_container_weekly_receipts_measure",
+                          ],
+                          dimensions: ["WEEKWISE_CAL_W0_FILTER.item_type"],
+                          filters: [],
+                          timeDimensions: [],
+                          order: {
+                            "UNSHIPPED.item_type": "asc",
+                          },
+                          limit: 1000,
+                        },
+                      },
+                      width: "200px",
+                      expandable: true,
+                      maxLength: 25,
+                      expandButtonSize: "sm",
+                    },
+                    {
+                      key: "wm_item_nbr",
+                      title: "Item Number",
+                      type: "text",
+                      sortable: true,
+                      filterable: true,
+                      filterQuery: {
+                        source: "cube",
+                        cubeQuery: {
+                          measures: [
+                            "WEEKWISE_CAL_W0_FILTER.total_container_weekly_receipts_measure",
+                          ],
+                          dimensions: ["WEEKWISE_CAL_W0_FILTER.wm_item_nbr"],
+                          filters: [],
+                          timeDimensions: [],
+                          order: {
+                            "UNSHIPPED.wm_item_nbr": "asc",
+                          },
+                          limit: 1000,
+                        },
+                      },
+                      width: "200px",
+                      expandable: true,
+                      maxLength: 25,
+                      expandButtonSize: "sm",
+                    },
+                    {
+                      key: "sku",
+                      title: "AZ SKU",
+                      type: "text",
+                      sortable: true,
+                      filterable: true,
+                      filterQuery: {
+                        source: "cube",
+                        cubeQuery: {
+                          measures: [
+                            "WEEKWISE_CAL_W0_FILTER.total_container_weekly_receipts_measure",
+                          ],
+                          dimensions: ["WEEKWISE_CAL_W0_FILTER.sku"],
+                          filters: [],
+                          timeDimensions: [],
+                          order: {
+                            "UNSHIPPED.sku": "asc",
+                          },
+                          limit: 1000,
+                        },
+                      },
+                      width: "200px",
+                      expandable: true,
+                      maxLength: 25,
+                      expandButtonSize: "sm",
+                    },
+                    {
+                      key: "item_name",
+                      title: "Item Name",
+                      type: "text",
+                      sortable: true,
+                      filterable: true,
+                      filterQuery: {
+                        source: "cube",
+                        cubeQuery: {
+                          measures: [
+                            "WEEKWISE_CAL_W0_FILTER.total_container_weekly_receipts_measure",
+                          ],
+                          dimensions: ["WEEKWISE_CAL_W0_FILTER.item_name"],
+                          filters: [],
+                          timeDimensions: [],
+                          order: {
+                            "UNSHIPPED.item_name": "asc",
+                          },
+                          limit: 1000,
+                        },
+                      },
+                      width: "300px",
+                      expandable: true,
+                      maxLength: 35,
+                      expandButtonSize: "sm",
+                    },
+                    {
+                      key: "customer_name",
+                      title: "Customer Name",
+                      type: "text",
+                      sortable: true,
+                      filterable: true,
+                      filterQuery: {
+                        source: "cube",
+                        cubeQuery: {
+                          measures: [
+                            "WEEKWISE_CAL_W0_FILTER.total_container_weekly_receipts_measure",
+                          ],
+                          dimensions: ["WEEKWISE_CAL_W0_FILTER.customer_name"],
+                          filters: [],
+                          timeDimensions: [],
+                          order: {
+                            "UNSHIPPED.customer_name": "asc",
+                          },
+                          limit: 1000,
+                        },
+                      },
+                      width: "200px",
+                      expandable: true,
+                      maxLength: 25,
+                      expandButtonSize: "sm",
+                    },
+                    {
+                      key: "wm_yr_wk_nbr",
+                      title: "Week",
+                      type: "text",
+                      sortable: true,
+                      filterable: true,
+                      filterQuery: {
+                        source: "cube",
+                        cubeQuery: {
+                          measures: [
+                            "WEEKWISE_CAL_W0_FILTER.total_container_weekly_receipts_measure",
+                          ],
+                          dimensions: ["WEEKWISE_CAL_W0_FILTER.wm_yr_wk_nbr"],
+                          filters: [],
+                          timeDimensions: [],
+                          order: {
+                            "UNSHIPPED.wm_yr_wk_nbr": "asc",
+                          },
+                          limit: 1000,
+                        },
+                      },
+                      width: "150px",
+                      expandable: true,
+                      maxLength: 15,
+                      expandButtonSize: "sm",
+                    },
+                    {
+                      key: "weekly_receipts",
+                      title: "Weekly Receipts",
+                      type: "number",
+                      sortable: true,
+                      filterable: true,
+                      filterQuery: {
+                        source: "cube",
+                        cubeQuery: {
+                          measures: [
+                            "WEEKWISE_CAL_W0_FILTER.total_container_weekly_receipts_measure",
+                          ],
+                          dimensions: [
+                            "WEEKWISE_CAL_W0_FILTER.weekly_receipts",
+                          ],
+                          filters: [],
+                          timeDimensions: [],
+                          order: {
+                            "UNSHIPPED.weekly_receipts": "asc",
+                          },
+                          limit: 1000,
+                        },
+                      },
+                      width: "170px",
+                    },
+                    {
+                      key: "moq",
+                      title: "MOQ",
+                      type: "number",
+                      sortable: true,
+                      filterable: true,
+                      filterQuery: {
+                        source: "cube",
+                        cubeQuery: {
+                          measures: [
+                            "WEEKWISE_CAL_W0_FILTER.total_container_weekly_receipts_measure",
+                          ],
+                          dimensions: ["WEEKWISE_CAL_W0_FILTER.moq"],
+                          filters: [],
+                          timeDimensions: [],
+                          order: {
+                            "UNSHIPPED.moq": "asc",
+                          },
+                          limit: 1000,
+                        },
+                      },
+                      width: "150px",
+                    },
+                    {
+                      key: "total_container_weekly_receipts_measure",
+                      title: "Total Containers",
+                      type: "number",
+                      sortable: true,
+                      filterable: true,
+                      filterQuery: {
+                        source: "cube",
+                        cubeQuery: {
+                          measures: [
+                            "WEEKWISE_CAL_W0_FILTER.total_container_weekly_receipts_measure",
+                          ],
+                          dimensions: ["WEEKWISE_CAL_W0_FILTER.moq"],
+                          filters: [],
+                          timeDimensions: [],
+                          order: {
+                            "UNSHIPPED.moq": "asc",
+                          },
+                          limit: 1000,
+                        },
+                      },
+                      width: "180px",
+                      align: "right",
+                    },
+                  ],
+                  sortable: true,
+                  filterable: true,
+                  pagination: {
+                    enabled: true,
+                    pageSize: 10,
+                    pageSizeOptions: [5, 10, 25, 50],
+                  },
+                },
+              },
+              query: {
+                source: "cube",
+                cubeQuery: {
+                  dimensions: [
+                    "WEEKWISE_CAL_W0_FILTER.item_type",
+                    "WEEKWISE_CAL_W0_FILTER.wm_item_nbr",
+                    "WEEKWISE_CAL_W0_FILTER.sku",
+                    "WEEKWISE_CAL_W0_FILTER.item_name",
+                    "WEEKWISE_CAL_W0_FILTER.customer_name",
+                    "WEEKWISE_CAL_W0_FILTER.wm_yr_wk_nbr",
+                    "WEEKWISE_CAL_W0_FILTER.moq",
+                    "WEEKWISE_CAL_W0_FILTER.weekly_receipts",
+                  ],
+                  measures: [
+                    "WEEKWISE_CAL_W0_FILTER.total_container_weekly_receipts_measure",
+                  ],
+                  filters: [],
+                },
+              },
+            },
+          },
+        },
+        position: {
+          x: 0,
+          y: 10.7,
+          width: 12,
+
+          height: 3,
+        },
+        isResizable: true,
+        isDraggable: true,
+        isEditable: true,
+        filterable: true,
+      },
+      {
+        id: "chart-on-water-matrix",
+        infoTag: "on-water-container-matrix",
+        type: "forecasting-table",
+        title: "On Water Container Matrix",
+        description: "Total container on water by item type and week",
+        config: {
+          hideTitle: false,
+          appearance: {
+            style: "seamless",
+            borderStyle: "curved",
+          },
+          forecastingTableConfig: {
+            title: "On Water Container Matrix",
+            subtitle: "Total Container (On Water)",
+            titleIcon: {
+              name: "package",
+              color: "#6B7280",
+              size: 20,
+            },
+            weekOffset: -5,
+            data: [],
+            mainColumns: [
+              {
+                key: "item_type",
+                title: "Item Type",
+                type: "text",
+                sortable: true,
+                filterable: false,
+                width: "200px",
+                align: "left",
+              },
+            ],
+            expandable: false,
+            queries: {
+              mainDataQuery: {
+                id: "on-water-matrix-main",
+                description: "Weekly on water data by item type",
+                source: "cube",
+                cubeQuery: {
+                  dimensions: [
+                    "WEEKWISE_CAL.item_type",
+                    "WEEKWISE_CAL.wm_yr_wk_nbr",
+                  ],
+                  measures: [
+                    "WEEKWISE_CAL.total_container_on_water_receipts_measure",
+                  ],
+                  filters: [],
+                  timeDimensions: [],
+                  order: {
+                    "WEEKWISE_CAL.item_type": "asc",
+                    "WEEKWISE_CAL.wm_yr_wk_nbr": "asc",
+                  },
+                },
+              },
+            },
+            exportConfig: {
+              enabled: true,
+              buttonText: "Export",
+              buttonIcon: "download",
+              filename: "on-water-container-matrix",
+              fileFormat: "csv",
+              exportQuery: {
+                source: "cube",
+                cubeQuery: {
+                  measures: [
+                    "WEEKWISE_CAL_W0_FILTER.total_container_on_water_receipts_measure",
+                  ],
+                  dimensions: [
+                    "WEEKWISE_CAL_W0_FILTER.item_type",
+                    "WEEKWISE_CAL_W0_FILTER.wm_item_nbr",
+                    "WEEKWISE_CAL_W0_FILTER.sku",
+                    "WEEKWISE_CAL_W0_FILTER.item_name",
+                    "WEEKWISE_CAL_W0_FILTER.customer_name",
+                    "WEEKWISE_CAL_W0_FILTER.wm_yr_wk_nbr",
+                    "WEEKWISE_CAL_W0_FILTER.moq",
+                    "WEEKWISE_CAL_W0_FILTER.on_water_receipts",
+                  ],
+                  segments: [],
+                  filters: [
+                    {
+                      member:
+                        "WEEKWISE_CAL_W0_FILTER.total_container_on_water_receipts_measure",
+                      operator: "gt",
+                      values: ["0"],
+                    },
+                  ],
+                  order: {},
+                },
+              },
+            },
+            copyConfig: {
+              enabled: true,
+              buttonText: "Copy",
+              buttonIcon: "copy",
+              includeHeaders: true,
+              format: "csv",
+            },
+            tableStyle: {
+              headerStyle: {
+                backgroundColor: "#f8fafc",
+                textColor: "#374151",
+                fontWeight: "semibold",
+                fontSize: "14px",
+              },
+              rowStyle: {
+                backgroundColor: "#ffffff",
+                hoverBackgroundColor: "#f9fafb",
+                borderColor: "#e5e7eb",
+              },
+            },
+            drilldownConfig: {
+              enabled: true,
+              title: "On Water Container Details",
+              description: "Detailed breakdown of on water containers",
+              chartType: "data-table",
+              config: {
+                dataTableConfig: {
+                  title: "On Water Container Details",
+                  subtitle: "Filtered by item type and week",
+                  columns: [
+                    {
+                      key: "item_type",
+                      title: "Item Type",
+                      type: "text",
+                      sortable: true,
+                      filterable: true,
+                      filterQuery: {
+                        source: "cube",
+                        cubeQuery: {
+                          measures: [
+                            "WEEKWISE_CAL_W0_FILTER.total_container_on_water_receipts_measure",
+                          ],
+                          dimensions: ["WEEKWISE_CAL_W0_FILTER.item_type"],
+                          filters: [
+                            {
+                              member:
+                                "WEEKWISE_CAL_W0_FILTER.total_container_on_water_receipts_measure",
+                              operator: "gt",
+                              values: ["0"],
+                            },
+                          ],
+                          timeDimensions: [],
+                          order: {
+                            "WEEKWISE_CAL_W0_FILTER.item_type": "asc",
+                          },
+                          limit: 1000,
+                        },
+                      },
+                      width: "200px",
+                      expandable: true,
+                      maxLength: 25,
+                      expandButtonSize: "sm",
+                    },
+                    {
+                      key: "wm_item_nbr",
+                      title: "Item Number",
+                      type: "text",
+                      sortable: true,
+                      filterable: true,
+                      filterQuery: {
+                        source: "cube",
+                        cubeQuery: {
+                          measures: [
+                            "WEEKWISE_CAL_W0_FILTER.total_container_on_water_receipts_measure",
+                          ],
+                          dimensions: ["WEEKWISE_CAL_W0_FILTER.wm_item_nbr"],
+                          filters: [
+                            {
+                              member:
+                                "WEEKWISE_CAL_W0_FILTER.total_container_on_water_receipts_measure",
+                              operator: "gt",
+                              values: ["0"],
+                            },
+                          ],
+                          timeDimensions: [],
+                          order: {
+                            "WEEKWISE_CAL_W0_FILTER.wm_item_nbr": "asc",
+                          },
+                          limit: 1000,
+                        },
+                      },
+                      width: "200px",
+                      expandable: true,
+                      maxLength: 25,
+                      expandButtonSize: "sm",
+                    },
+                    {
+                      key: "sku",
+                      title: "AZ SKU",
+                      type: "text",
+                      sortable: true,
+                      filterable: true,
+                      filterQuery: {
+                        source: "cube",
+                        cubeQuery: {
+                          measures: [
+                            "WEEKWISE_CAL_W0_FILTER.total_container_on_water_receipts_measure",
+                          ],
+                          dimensions: ["WEEKWISE_CAL_W0_FILTER.sku"],
+                          filters: [
+                            {
+                              member:
+                                "WEEKWISE_CAL_W0_FILTER.total_container_on_water_receipts_measure",
+                              operator: "gt",
+                              values: ["0"],
+                            },
+                          ],
+                          timeDimensions: [],
+                          order: {
+                            "WEEKWISE_CAL_W0_FILTER.sku": "asc",
+                          },
+                          limit: 1000,
+                        },
+                      },
+                      width: "200px",
+                      expandable: true,
+                      maxLength: 25,
+                      expandButtonSize: "sm",
+                    },
+                    {
+                      key: "item_name",
+                      title: "Item Name",
+                      type: "text",
+                      sortable: true,
+                      filterable: true,
+                      filterQuery: {
+                        source: "cube",
+                        cubeQuery: {
+                          measures: [
+                            "WEEKWISE_CAL_W0_FILTER.total_container_on_water_receipts_measure",
+                          ],
+                          dimensions: ["WEEKWISE_CAL_W0_FILTER.item_name"],
+                          filters: [
+                            {
+                              member:
+                                "WEEKWISE_CAL_W0_FILTER.total_container_on_water_receipts_measure",
+                              operator: "gt",
+                              values: ["0"],
+                            },
+                          ],
+                          timeDimensions: [],
+                          order: {
+                            "WEEKWISE_CAL_W0_FILTER.item_type": "asc",
+                          },
+                          limit: 1000,
+                        },
+                      },
+                      width: "300px",
+                      expandable: true,
+                      maxLength: 35,
+                      expandButtonSize: "sm",
+                    },
+                    {
+                      key: "customer_name",
+                      title: "Customer Name",
+                      type: "text",
+                      sortable: true,
+                      filterable: true,
+                      filterQuery: {
+                        source: "cube",
+                        cubeQuery: {
+                          measures: [
+                            "WEEKWISE_CAL_W0_FILTER.total_container_on_water_receipts_measure",
+                          ],
+                          dimensions: ["WEEKWISE_CAL_W0_FILTER.customer_name"],
+                          filters: [
+                            {
+                              member:
+                                "WEEKWISE_CAL_W0_FILTER.total_container_on_water_receipts_measure",
+                              operator: "gt",
+                              values: ["0"],
+                            },
+                          ],
+                          timeDimensions: [],
+                          order: {
+                            "WEEKWISE_CAL_W0_FILTER.customer_name": "asc",
+                          },
+                          limit: 1000,
+                        },
+                      },
+                      width: "200px",
+                      expandable: true,
+                      maxLength: 25,
+                      expandButtonSize: "sm",
+                    },
+                    {
+                      key: "wm_yr_wk_nbr",
+                      title: "Week",
+                      type: "text",
+                      sortable: true,
+                      filterable: true,
+                      filterQuery: {
+                        source: "cube",
+                        cubeQuery: {
+                          measures: [
+                            "WEEKWISE_CAL_W0_FILTER.total_container_on_water_receipts_measure",
+                          ],
+                          dimensions: ["WEEKWISE_CAL_W0_FILTER.wm_yr_wk_nbr"],
+                          filters: [
+                            {
+                              member:
+                                "WEEKWISE_CAL_W0_FILTER.total_container_on_water_receipts_measure",
+                              operator: "gt",
+                              values: ["0"],
+                            },
+                          ],
+                          timeDimensions: [],
+                          order: {
+                            "WEEKWISE_CAL_W0_FILTER.wm_yr_wk_nbr": "asc",
+                          },
+                          limit: 1000,
+                        },
+                      },
+                      width: "150px",
+                      expandable: true,
+                      maxLength: 15,
+                      expandButtonSize: "sm",
+                    },
+                    {
+                      key: "on_water_receipts",
+                      title: "On Water Receipts",
+                      type: "number",
+                      sortable: true,
+                      filterable: true,
+                      filterQuery: {
+                        source: "cube",
+                        cubeQuery: {
+                          measures: [
+                            "WEEKWISE_CAL_W0_FILTER.total_container_on_water_receipts_measure",
+                          ],
+                          dimensions: [
+                            "WEEKWISE_CAL_W0_FILTER.on_water_receipts",
+                          ],
+                          filters: [
+                            {
+                              member:
+                                "WEEKWISE_CAL_W0_FILTER.total_container_on_water_receipts_measure",
+                              operator: "gt",
+                              values: ["0"],
+                            },
+                          ],
+                          timeDimensions: [],
+                          order: {
+                            "WEEKWISE_CAL_W0_FILTER.on_water_receipts": "asc",
+                          },
+                          limit: 1000,
+                        },
+                      },
+                      width: "170px",
+                    },
+                    {
+                      key: "moq",
+                      title: "MOQ",
+                      type: "number",
+                      sortable: true,
+                      filterable: true,
+                      filterQuery: {
+                        source: "cube",
+                        cubeQuery: {
+                          measures: [
+                            "WEEKWISE_CAL_W0_FILTER.total_container_on_water_receipts_measure",
+                          ],
+                          dimensions: ["WEEKWISE_CAL_W0_FILTER.moq"],
+                          filters: [
+                            {
+                              member:
+                                "WEEKWISE_CAL_W0_FILTER.total_container_on_water_receipts_measure",
+                              operator: "gt",
+                              values: ["0"],
+                            },
+                          ],
+                          timeDimensions: [],
+                          order: {
+                            "WEEKWISE_CAL_W0_FILTER.moq": "asc",
+                          },
+                          limit: 1000,
+                        },
+                      },
+                      width: "150px",
+                    },
+                    {
+                      key: "total_container_on_water_receipts_measure",
+                      title: "Total Containers",
+                      type: "number",
+                      sortable: true,
+                      filterable: true,
+                      filterQuery: {
+                        source: "cube",
+                        cubeQuery: {
+                          measures: [
+                            "WEEKWISE_CAL_W0_FILTER.total_container_on_water_receipts_measure",
+                          ],
+                          dimensions: [
+                            "WEEKWISE_CAL_W0_FILTER.total_container_on_water_receipts_measure",
+                          ],
+                          filters: [
+                            {
+                              member:
+                                "WEEKWISE_CAL_W0_FILTER.total_container_on_water_receipts_measure",
+                              operator: "gt",
+                              values: ["0"],
+                            },
+                          ],
+                          timeDimensions: [],
+                          order: {
+                            "WEEKWISE_CAL_W0_FILTER.total_container_on_water_receipts_measure":
+                              "asc",
+                          },
+                          limit: 1000,
+                        },
+                      },
+                      width: "180px",
+                      align: "right",
+                    },
+                  ],
+                  sortable: true,
+                  filterable: true,
+                  pagination: {
+                    enabled: true,
+                    pageSize: 10,
+                    pageSizeOptions: [5, 10, 25, 50],
+                  },
+                },
+              },
+              query: {
+                source: "cube",
+                cubeQuery: {
+                  dimensions: [
+                    "WEEKWISE_CAL_W0_FILTER.item_type",
+                    "WEEKWISE_CAL_W0_FILTER.wm_item_nbr",
+                    "WEEKWISE_CAL_W0_FILTER.sku",
+                    "WEEKWISE_CAL_W0_FILTER.item_name",
+                    "WEEKWISE_CAL_W0_FILTER.customer_name",
+                    "WEEKWISE_CAL_W0_FILTER.wm_yr_wk_nbr",
+                    "WEEKWISE_CAL_W0_FILTER.moq",
+                    "WEEKWISE_CAL_W0_FILTER.on_water_receipts",
+                  ],
+                  measures: [
+                    "WEEKWISE_CAL_W0_FILTER.total_container_on_water_receipts_measure",
+                  ],
+                  filters: [],
+                },
+              },
+            },
+          },
+          data: [
+            {
+              source: "cube",
+              cubeQuery: {
+                dimensions: [
+                  "WEEKWISE_CAL.item_type",
+                  "WEEKWISE_CAL.wm_yr_wk_nbr",
+                ],
+                measures: [
+                  "WEEKWISE_CAL.total_container_on_water_receipts_measure",
+                ],
+                filters: [],
+                timeDimensions: [],
+                order: {
+                  "WEEKWISE_CAL.item_type": "asc",
+                  "WEEKWISE_CAL.wm_yr_wk_nbr": "asc",
+                },
+              },
+            },
+          ],
+        },
+        position: {
+          x: 0,
+          y: 4.7,
+          width: 12,
+          height: 3,
+        },
+        isResizable: true,
+        isDraggable: true,
+        isEditable: true,
+        filterable: true,
+      },
+      {
+        id: "chart-on-water-matrix-2",
+        infoTag: "total-container-recommended",
+        type: "forecasting-table",
+        title: "Total Container (Recommendations)",
+        description: "Total container recommendations by item type and week",
+        config: {
+          hideTitle: false,
+          appearance: {
+            style: "seamless",
+            borderStyle: "curved",
+          },
+          forecastingTableConfig: {
+            title: "Total Container (Recommendations)",
+            subtitle: "Total Container (Recommendations)",
+            titleIcon: {
+              name: "package",
+              color: "#6B7280",
+              size: 20,
+            },
+            weekOffset: -5,
+            data: [],
+            mainColumns: [
+              {
+                key: "item_type",
+                title: "Item Type",
+                type: "text",
+                sortable: true,
+                filterable: false,
+                width: "200px",
+                align: "left",
+              },
+            ],
+            expandable: false,
+            queries: {
+              mainDataQuery: {
+                id: "on-water-matrix-main-2",
+                description:
+                  "Weekly incoming recommendations data by item type",
+                source: "cube",
+                cubeQuery: {
+                  dimensions: [
+                    "WEEKWISE_CAL.item_type",
+                    "WEEKWISE_CAL.wm_yr_wk_nbr",
+                  ],
+                  measures: [
+                    "WEEKWISE_CAL.total_container_incoming_recommendation_measure",
+                  ],
+                  filters: [],
+                  timeDimensions: [],
+                  order: {
+                    "WEEKWISE_CAL.item_type": "asc",
+                    "WEEKWISE_CAL.wm_yr_wk_nbr": "asc",
+                  },
+                },
+              },
+            },
+            exportConfig: {
+              enabled: true,
+              buttonText: "Export",
+              buttonIcon: "download",
+              filename: "container-recommendations-matrix",
+              fileFormat: "csv",
+              exportQuery: {
+                source: "cube",
+                cubeQuery: {
+                  measures: [
+                    "WEEKWISE_CAL_W0_FILTER.total_container_incoming_recommendation_measure",
+                  ],
+                  dimensions: [
+                    "WEEKWISE_CAL_W0_FILTER.item_type",
+                    "WEEKWISE_CAL_W0_FILTER.wm_item_nbr",
+                    "WEEKWISE_CAL_W0_FILTER.sku",
+                    "WEEKWISE_CAL_W0_FILTER.item_name",
+                    "WEEKWISE_CAL_W0_FILTER.customer_name",
+                    "WEEKWISE_CAL_W0_FILTER.wm_yr_wk_nbr",
+                    "WEEKWISE_CAL_W0_FILTER.moq",
+                    "WEEKWISE_CAL_W0_FILTER.incoming_recommendation",
+                  ],
+                  segments: [],
+                  filters: [
+                    {
+                      member:
+                        "WEEKWISE_CAL_W0_FILTER.total_container_incoming_recommendation_measure",
+                      operator: "gt",
+                      values: ["0"],
+                    },
+                  ],
+                  order: {},
+                },
+              },
+            },
+            copyConfig: {
+              enabled: true,
+              buttonText: "Copy",
+              buttonIcon: "copy",
+              includeHeaders: true,
+              format: "csv",
+            },
+            tableStyle: {
+              headerStyle: {
+                backgroundColor: "#f8fafc",
+                textColor: "#374151",
+                fontWeight: "semibold",
+                fontSize: "14px",
+              },
+              rowStyle: {
+                backgroundColor: "#ffffff",
+                hoverBackgroundColor: "#f9fafb",
+                borderColor: "#e5e7eb",
+              },
+            },
+            drilldownConfig: {
+              enabled: true,
+              title: "Container Recommendations Details",
+              description: "Detailed breakdown of container recommendations",
+              chartType: "data-table",
+              config: {
+                dataTableConfig: {
+                  title: "Container Recommendations Details",
+                  subtitle: "Filtered by item type and week",
+                  columns: [
+                    {
+                      key: "item_type",
+                      title: "Item Type",
+                      type: "text",
+                      sortable: true,
+                      filterable: true,
+                      filterQuery: {
+                        source: "cube",
+                        cubeQuery: {
+                          measures: [
+                            "WEEKWISE_CAL_W0_FILTER.total_container_incoming_recommendation_measure",
+                          ],
+                          dimensions: ["WEEKWISE_CAL_W0_FILTER.item_type"],
+                          filters: [
+                            {
+                              member:
+                                "WEEKWISE_CAL_W0_FILTER.total_container_incoming_recommendation_measure",
+                              operator: "gt",
+                              values: ["0"],
+                            },
+                          ],
+                          timeDimensions: [],
+                          order: {
+                            "WEEKWISE_CAL_W0_FILTER.item_type": "asc",
+                          },
+                          limit: 1000,
+                        },
+                      },
+                      width: "200px",
+                      expandable: true,
+                      maxLength: 25,
+                      expandButtonSize: "sm",
+                    },
+                    {
+                      key: "wm_item_nbr",
+                      title: "Item Number",
+                      type: "text",
+                      sortable: true,
+                      filterable: true,
+                      filterQuery: {
+                        source: "cube",
+                        cubeQuery: {
+                          measures: [
+                            "WEEKWISE_CAL_W0_FILTER.total_container_incoming_recommendation_measure",
+                          ],
+                          dimensions: ["WEEKWISE_CAL_W0_FILTER.wm_item_nbr"],
+                          filters: [
+                            {
+                              member:
+                                "WEEKWISE_CAL_W0_FILTER.total_container_incoming_recommendation_measure",
+                              operator: "gt",
+                              values: ["0"],
+                            },
+                          ],
+                          timeDimensions: [],
+                          order: {
+                            "WEEKWISE_CAL_W0_FILTER.wm_item_nbr": "asc",
+                          },
+                          limit: 1000,
+                        },
+                      },
+                      width: "200px",
+                      expandable: true,
+                      maxLength: 25,
+                      expandButtonSize: "sm",
+                    },
+                    {
+                      key: "sku",
+                      title: "AZ SKU",
+                      type: "text",
+                      sortable: true,
+                      filterable: true,
+                      filterQuery: {
+                        source: "cube",
+                        cubeQuery: {
+                          measures: [
+                            "WEEKWISE_CAL_W0_FILTER.total_container_incoming_recommendation_measure",
+                          ],
+                          dimensions: ["WEEKWISE_CAL_W0_FILTER.sku"],
+                          filters: [
+                            {
+                              member:
+                                "WEEKWISE_CAL_W0_FILTER.total_container_incoming_recommendation_measure",
+                              operator: "gt",
+                              values: ["0"],
+                            },
+                          ],
+                          timeDimensions: [],
+                          order: {
+                            "WEEKWISE_CAL_W0_FILTER.sku": "asc",
+                          },
+                          limit: 1000,
+                        },
+                      },
+                      width: "200px",
+                      expandable: true,
+                      maxLength: 25,
+                      expandButtonSize: "sm",
+                    },
+                    {
+                      key: "item_name",
+                      title: "Item Name",
+                      type: "text",
+                      sortable: true,
+                      filterable: true,
+                      filterQuery: {
+                        source: "cube",
+                        cubeQuery: {
+                          measures: [
+                            "WEEKWISE_CAL_W0_FILTER.total_container_incoming_recommendation_measure",
+                          ],
+                          dimensions: ["WEEKWISE_CAL_W0_FILTER.item_name"],
+                          filters: [
+                            {
+                              member:
+                                "WEEKWISE_CAL_W0_FILTER.total_container_incoming_recommendation_measure",
+                              operator: "gt",
+                              values: ["0"],
+                            },
+                          ],
+                          timeDimensions: [],
+                          order: {
+                            "WEEKWISE_CAL_W0_FILTER.item_name": "asc",
+                          },
+                          limit: 1000,
+                        },
+                      },
+                      width: "300px",
+                      expandable: true,
+                      maxLength: 35,
+                      expandButtonSize: "sm",
+                    },
+                    {
+                      key: "customer_name",
+                      title: "Customer Name",
+                      type: "text",
+                      sortable: true,
+                      filterable: true,
+                      filterQuery: {
+                        source: "cube",
+                        cubeQuery: {
+                          measures: [
+                            "WEEKWISE_CAL_W0_FILTER.total_container_incoming_recommendation_measure",
+                          ],
+                          dimensions: ["WEEKWISE_CAL_W0_FILTER.customer_name"],
+                          filters: [
+                            {
+                              member:
+                                "WEEKWISE_CAL_W0_FILTER.total_container_incoming_recommendation_measure",
+                              operator: "gt",
+                              values: ["0"],
+                            },
+                          ],
+                          timeDimensions: [],
+                          order: {
+                            "WEEKWISE_CAL_W0_FILTER.customer_name": "asc",
+                          },
+                          limit: 1000,
+                        },
+                      },
+                      width: "200px",
+                      expandable: true,
+                      maxLength: 25,
+                      expandButtonSize: "sm",
+                    },
+                    {
+                      key: "wm_yr_wk_nbr",
+                      title: "Week",
+                      type: "text",
+                      sortable: true,
+                      filterable: true,
+                      filterQuery: {
+                        source: "cube",
+                        cubeQuery: {
+                          measures: [
+                            "WEEKWISE_CAL_W0_FILTER.total_container_incoming_recommendation_measure",
+                          ],
+                          dimensions: ["WEEKWISE_CAL_W0_FILTER.wm_yr_wk_nbr"],
+                          filters: [
+                            {
+                              member:
+                                "WEEKWISE_CAL_W0_FILTER.total_container_incoming_recommendation_measure",
+                              operator: "gt",
+                              values: ["0"],
+                            },
+                          ],
+                          timeDimensions: [],
+                          order: {
+                            "WEEKWISE_CAL_W0_FILTER.wm_yr_wk_nbr": "asc",
+                          },
+                          limit: 1000,
+                        },
+                      },
+                      width: "150px",
+                      expandable: true,
+                      maxLength: 15,
+                      expandButtonSize: "sm",
+                    },
+                    {
+                      key: "incoming_recommendation",
+                      title: "Incoming Rec.",
+                      type: "number",
+                      sortable: true,
+                      filterable: true,
+                      filterQuery: {
+                        source: "cube",
+                        cubeQuery: {
+                          measures: [
+                            "WEEKWISE_CAL_W0_FILTER.total_container_incoming_recommendation_measure",
+                          ],
+                          dimensions: [
+                            "WEEKWISE_CAL_W0_FILTER.incoming_recommendation",
+                          ],
+                          filters: [
+                            {
+                              member:
+                                "WEEKWISE_CAL_W0_FILTER.total_container_incoming_recommendation_measure",
+                              operator: "gt",
+                              values: ["0"],
+                            },
+                          ],
+                          timeDimensions: [],
+                          order: {
+                            "WEEKWISE_CAL_W0_FILTER.incoming_recommendation":
+                              "asc",
+                          },
+                          limit: 1000,
+                        },
+                      },
+                      width: "170px",
+                    },
+                    {
+                      key: "moq",
+                      title: "MOQ",
+                      type: "number",
+                      sortable: true,
+                      filterable: true,
+                      filterQuery: {
+                        source: "cube",
+                        cubeQuery: {
+                          measures: [
+                            "WEEKWISE_CAL_W0_FILTER.total_container_incoming_recommendation_measure",
+                          ],
+                          dimensions: ["WEEKWISE_CAL_W0_FILTER.moq"],
+                          filters: [
+                            {
+                              member:
+                                "WEEKWISE_CAL_W0_FILTER.total_container_incoming_recommendation_measure",
+                              operator: "gt",
+                              values: ["0"],
+                            },
+                          ],
+                          timeDimensions: [],
+                          order: {
+                            "WEEKWISE_CAL_W0_FILTER.moq": "asc",
+                          },
+                          limit: 1000,
+                        },
+                      },
+                      width: "150px",
+                    },
+                    {
+                      key: "total_container_incoming_recommendation_measure",
+                      title: "Total Containers",
+                      type: "number",
+                      sortable: true,
+                      filterable: true,
+                      filterQuery: {
+                        source: "cube",
+                        cubeQuery: {
+                          measures: [
+                            "WEEKWISE_CAL_W0_FILTER.total_container_incoming_recommendation_measure",
+                          ],
+                          dimensions: [
+                            "WEEKWISE_CAL_W0_FILTER.total_container_incoming_recommendation_measure",
+                          ],
+                          filters: [
+                            {
+                              member:
+                                "WEEKWISE_CAL_W0_FILTER.total_container_incoming_recommendation_measure",
+                              operator: "gt",
+                              values: ["0"],
+                            },
+                          ],
+                          timeDimensions: [],
+                          order: {
+                            "WEEKWISE_CAL_W0_FILTER.total_container_incoming_recommendation_measure":
+                              "asc",
+                          },
+                          limit: 1000,
+                        },
+                      },
+                      width: "180px",
+                      align: "right",
+                    },
+                  ],
+                  sortable: true,
+                  filterable: true,
+                  pagination: {
+                    enabled: true,
+                    pageSize: 10,
+                    pageSizeOptions: [5, 10, 25, 50],
+                  },
+                },
+              },
+              query: {
+                source: "cube",
+                cubeQuery: {
+                  dimensions: [
+                    "WEEKWISE_CAL_W0_FILTER.item_type",
+                    "WEEKWISE_CAL_W0_FILTER.wm_item_nbr",
+                    "WEEKWISE_CAL_W0_FILTER.sku",
+                    "WEEKWISE_CAL_W0_FILTER.item_name",
+                    "WEEKWISE_CAL_W0_FILTER.customer_name",
+                    "WEEKWISE_CAL_W0_FILTER.wm_yr_wk_nbr",
+                    "WEEKWISE_CAL_W0_FILTER.moq",
+                    "WEEKWISE_CAL_W0_FILTER.incoming_recommendation",
+                  ],
+                  measures: [
+                    "WEEKWISE_CAL_W0_FILTER.total_container_incoming_recommendation_measure",
+                  ],
+                  filters: [],
+                },
+              },
+            },
+          },
+          data: [
+            {
+              source: "cube",
+              cubeQuery: {
+                dimensions: [
+                  "WEEKWISE_CAL.item_type",
+                  "WEEKWISE_CAL.wm_yr_wk_nbr",
+                ],
+                measures: [
+                  "WEEKWISE_CAL.total_container_incoming_recommendation_measure",
+                ],
+                filters: [],
+                timeDimensions: [],
+                order: {
+                  "WEEKWISE_CAL.item_type": "asc",
+                  "WEEKWISE_CAL.wm_yr_wk_nbr": "asc",
+                },
+              },
+            },
+          ],
+        },
+        position: {
+          x: 0,
+          y: 7.7,
+          width: 12,
+          height: 3,
+        },
+        isResizable: true,
+        isDraggable: true,
+        isEditable: true,
+        filterable: true,
       },
     ],
     published: 1,

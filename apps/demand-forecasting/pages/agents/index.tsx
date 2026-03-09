@@ -1,6 +1,6 @@
 import { ChatSkeleton } from "@/components/agent/chat-skeleton";
 import { AIHubSidebar } from "@/components/agent/sidebar/ai-hub-sidebar";
-import AppLayout from "@/components/layouts/app-layout";
+import DashboardLayout from "@/components/layouts/dashboard-layout";
 import { useGetAgents } from "@/hooks/data-fetching/useAgent";
 import { useAgentSessionRedirect } from "@/hooks/use-agent-session-redirect";
 import { ReactElement } from "react";
@@ -23,7 +23,7 @@ const AIHub = () => {
 
 AIHub.getLayout = function getLayout(page: ReactElement) {
   return (
-    <AppLayout className="flex flex-col h-screen w-full overflow-hidden min-h-full">
+    <DashboardLayout className="flex flex-col h-screen w-full overflow-hidden min-h-full">
       <div className="flex w-full flex-1 gap-3 overflow-hidden">
         <div className="h-full z-0">
           <AIHubSidebar />
@@ -37,7 +37,7 @@ AIHub.getLayout = function getLayout(page: ReactElement) {
           </main>
         </div>
       </div>
-    </AppLayout>
+    </DashboardLayout>
   );
 };
 

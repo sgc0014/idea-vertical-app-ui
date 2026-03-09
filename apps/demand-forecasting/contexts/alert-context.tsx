@@ -940,8 +940,22 @@ export function AlertProvider({ children }: { children: ReactNode }) {
           break;
       }
 
-      // Format threshold data based on level type and group by operation
+      // Format threshold data based on level type and group by operation.
+      // Field definitions are driven by the alert manifest so the payload stays
+      // in sync automatically when fields are added or removed.
       const formatThreshold = (thresholds: any[], levelType: string) => {
+        // Resolve manifest field definitions for this level
+        const levelConfig =
+          alertManifest?.manifests?.[0]?.alert_manifest_json?.level_threshold_config?.levels?.find(
+            (l: any) => l.id === levelType
+          );
+        const manifestFields: Array<{ id: string }> =
+          levelConfig?.fields ?? [];
+        // Deduplicate by id (sections may repeat the same field ids)
+        const uniqueFields = manifestFields.filter(
+          (f, idx, arr) => arr.findIndex((x) => x.id === f.id) === idx
+        );
+
         // Group thresholds by operation
         const groupedByOperation = thresholds.reduce(
           (acc, threshold) => {
@@ -951,7 +965,7 @@ export function AlertProvider({ children }: { children: ReactNode }) {
             if (operation === "add" && !threshold.id?.includes("temp_id")) {
               return acc; // Skip this threshold
             }
-            //if id includes and temp and operation is update then operation should be add
+            // if id includes temp and operation is update then operation should be add
             if (threshold.id?.includes("temp_id") && operation === "update") {
               operation = "add";
             }
@@ -977,6 +991,7 @@ export function AlertProvider({ children }: { children: ReactNode }) {
         // Convert grouped data to API format
         return Object.entries(groupedByOperation).map(([operation, items]) => {
           const typedItems = items as any[];
+
           if (operation === "delete") {
             return {
               operation,
@@ -988,67 +1003,29 @@ export function AlertProvider({ children }: { children: ReactNode }) {
                 },
               ],
             };
-          } else {
-            // For add and update operations, include the full item data
-            const formattedItems = typedItems.map((threshold: any) => {
-              // Remove temp_id items for add operations
-              if (operation === "add" && threshold.id?.includes("temp_id")) {
-                // eslint-disable-next-line @typescript-eslint/no-unused-vars
-                const { id, ...itemWithoutId } = threshold;
+          }
 
-                const data = {
-                  ...itemWithoutId,
-                  sku:
-                    itemWithoutId.customer_recommendation_sku ||
-                    itemWithoutId.orange_sku ||
-                    itemWithoutId.red_sku,
-                };
+          // For add and update: build each item by picking only manifest-declared fields.
+          // field.id is used as both the read key (from threshold state) and the write key (payload).
+          const formattedItems = typedItems.map((threshold: any) => {
+            const isTemp = threshold.id?.includes("temp_id");
+            const itemData: Record<string, any> = {};
 
-                return data;
+            // Include the real id for update operations
+            if (!isTemp && threshold.id) {
+              itemData.id = threshold.id;
+            }
+
+            uniqueFields.forEach((field) => {
+              if (field.id in threshold) {
+                itemData[field.id] = threshold[field.id];
               }
-
-              let itemData;
-              switch (levelType) {
-                case "customer_recommendation_alert":
-                  itemData = {
-                    ...(threshold.id &&
-                      !threshold.id.includes("temp_id") && {
-                        id: threshold.id,
-                      }),
-                    selected_customer: threshold.selected_customer,
-                    sku: threshold.customer_recommendation_sku,
-                    min_wos: threshold.min_wos,
-                    max_wos: threshold.max_wos,
-                  };
-                  break;
-                case "orange_alert":
-                  itemData = {
-                    ...(threshold.id &&
-                      !threshold.id.includes("temp_id") && {
-                        id: threshold.id,
-                      }),
-                    selected_customer: threshold.selected_customer,
-                    sku: threshold.sku,
-                    min_wos: threshold.min_wos,
-                    max_wos: threshold.max_wos,
-                  };
-                  break;
-                case "red_alert":
-                  itemData = {
-                    ...threshold,
-                  };
-                  break;
-                default:
-                  itemData = threshold;
-              }
-              return itemData;
             });
 
-            return {
-              operation,
-              items: formattedItems,
-            };
-          }
+            return itemData;
+          });
+
+          return { operation, items: formattedItems };
         });
       };
 
@@ -1074,6 +1051,7 @@ export function AlertProvider({ children }: { children: ReactNode }) {
       // Invalidate and refetch active alerts after saving threshold configuration
     },
     [
+      alertManifest,
       customerRecommendationLevel,
       orangeAlertLevel,
       redAlertLevel,

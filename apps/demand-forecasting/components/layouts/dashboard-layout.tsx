@@ -1,5 +1,7 @@
 import { ProjectProvider } from "@/contexts/project-context";
 import DashboardHeader from "./dashboard-header";
+import { DashboardSidebar } from "./dashboard-sidebar";
+import { SidebarProvider, SidebarInset } from "../ui/sidebar";
 import { cn } from "@/lib/utils";
 
 export default function DashboardLayout({
@@ -13,21 +15,26 @@ export default function DashboardLayout({
 }) {
   return (
     <ProjectProvider>
-      <div className={cn("min-h-screen bg-background", className)}>
-        <div className="sticky top-0 z-50 bg-background border-b border-border">
-          <DashboardHeader />
+      <SidebarProvider defaultOpen={true}>
+        <div
+          className={cn("min-h-screen bg-background flex w-full", className)}
+        >
+          <DashboardSidebar />
+          <SidebarInset className="max-w-full overflow-x-hidden">
+            <DashboardHeader />
+            <div className="bg-background min-h-0">
+              <div
+                className={cn(
+                  "h-full flex w-full",
+                  centerChildren && "w-[95%] max-w-[1584px] mx-auto"
+                )}
+              >
+                {children}
+              </div>
+            </div>
+          </SidebarInset>
         </div>
-        <div className="bg-background p-5 min-h-0">
-          <div
-            className={cn(
-              "h-full flex w-full",
-              centerChildren && "container mx-auto"
-            )}
-          >
-            {children}
-          </div>
-        </div>
-      </div>
+      </SidebarProvider>
     </ProjectProvider>
   );
 }

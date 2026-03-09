@@ -1,5 +1,5 @@
 import * as React from "react";
-import { getAuthToken } from "@/lib/http-client";
+import { getAuthToken, getRefreshToken } from "@workspace/shared-lib/auth";
 import { redirectWithQueryParam } from "@/lib/routing-utils";
 import { useRouter } from "next/router";
 import { useEffect } from "react";
@@ -10,8 +10,10 @@ export default function Home() {
 
   useEffect(() => {
     const token = getAuthToken();
+    const refreshToken = getRefreshToken();
 
-    const redirectPath = token ? "/dashboard" : "/auth/login";
+    // Redirect to login if we have neither access token nor refresh token
+    const redirectPath = token || refreshToken ? "/dashboard" : "/auth/login";
     const redirectUrl = redirectWithQueryParam(router.query, redirectPath);
     router.push(redirectUrl);
   }, [router]);

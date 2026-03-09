@@ -10,8 +10,6 @@ import { Tabs, TabsList, TabsTrigger } from "@workspace/ui/components/tabs";
 import {
   AlertCircle,
   AlertOctagon,
-  Bell,
-  Loader2,
   Network,
   SlidersHorizontal,
 } from "lucide-react";
@@ -277,30 +275,17 @@ export default function AlertSection() {
         </div>
       </div>
 
-      {isLoading ? (
-        <div className="rounded-lg p-6 bg-white dark:bg-background">
-          <div className="flex items-center justify-center py-12">
-            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-            <span className="ml-2 text-muted-foreground">
-              Loading alerts...
-            </span>
-          </div>
-        </div>
-      ) : error ? (
+      {error ? (
         <div className="rounded-lg p-6 bg-white dark:bg-background">
           <div className="flex items-center justify-center py-12">
             <AlertCircle className="h-8 w-8 text-destructive" />
             <span className="ml-2 text-destructive">Failed to load alerts</span>
           </div>
         </div>
-      ) : alerts.length === 0 ? (
-        <div className="text-center py-8 text-muted-foreground">
-          <Bell className="h-12 w-12 mx-auto mb-3 opacity-50" />
-          <p className="text-sm">{"No alerts found"}</p>
-        </div>
       ) : (
         <div className="space-y-4 w-full min-w-0">
           <AlertsTable
+            loading={isLoading}
             alerts={alerts.filter(
               (alert) =>
                 alert?.status?.toLowerCase() ===

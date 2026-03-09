@@ -57,6 +57,5 @@ export const CHART_TYPES = {
   STACKED_BAR: "stacked_bar",
 } as const;
 
-export const ROLES = {
-  SYSTEM_ADMIN: "System Admin Role",
-} as const;
+// Re-export ROLES from shared auth package
+export { ROLES } from "@workspace/shared-lib/auth";

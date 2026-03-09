@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Base } from "@/components/ui/typography";
 import { useGetSSORedirectUrl, useLogin } from "@/hooks/data-fetching/useAuth";
 import { toast } from "@/hooks/use-toast";
-import Cookies from "js-cookie";
+import { setAuthTokens } from "@workspace/shared-lib/auth";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/router";
@@ -46,11 +46,7 @@ export default function Login() {
           setIsAdmin(
             Array.isArray(roles) && roles.includes(ROLES.SYSTEM_ADMIN)
           );
-          Cookies.set("auth_token", response.data.token, {
-            expires: 7,
-            secure: true,
-            sameSite: "strict",
-          });
+          setAuthTokens(response.data.token, response.data.refresh_token);
           if (router?.query?.callbackUrl) {
             router.push(`/${router.query.callbackUrl}`);
           } else {
@@ -64,8 +60,9 @@ export default function Login() {
           console.error("Login error:", error.message);
           toast({
             title: "Login failed",
-            description: error.message || "Invalid email or password. Please try again.",
-            variant: "destructive"
+            description:
+              error.message || "Invalid email or password. Please try again.",
+            variant: "destructive",
           });
         },
       }

@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useCallback, useEffect, useMemo } from "react";
 import { cn } from "@/lib/utils";
 import MainWrapper from "@/components/ui/auth/main-wrapper";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,11 @@ import {
 } from "@/hooks/data-fetching/useForgotPassword";
 import { useRouter } from "next/router";
 import { Label } from "@/components/ui/label";
+// Memoized timer display component to prevent unnecessary re-renders
+const TimerDisplay = React.memo(({ timer }: { timer: number }) => {
+  return <>{timer > 0 ? `(${timer}s)` : ""}</>;
+});
+TimerDisplay.displayName = "TimerDisplay";
 
 export default function VerifyCode() {
   const { mutate: verifyCode, isPending } = useVerifyCode();
@@ -21,7 +26,10 @@ export default function VerifyCode() {
   const [code, setCode] = React.useState("");
   const [timer, setTimer] = React.useState(0); //cooldown for Send again button (30s)
 
-  const isDisabled = !!error || !code.trim().length || isPending;
+  const isDisabled = useMemo(
+    () => !!error || !code.trim().length || isPending,
+    [error, code, isPending]
+  );
 
   const email = router.query.email as string;
 
@@ -64,31 +72,42 @@ export default function VerifyCode() {
     };
   }, [timer]);
 
-  const handleFormSubmission = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setError("");
+  const handleFormSubmission = useCallback(
+    (event: React.FormEvent<HTMLFormElement>) => {
+      event.preventDefault();
+      setError("");
 
-    const formData = new FormData(event.currentTarget);
-    const code = formData.get("code") as string;
+      const formData = new FormData(event.currentTarget);
+      const code = formData.get("code") as string;
 
-    verifyCode(
-      { email, code },
-      {
-        onSuccess: () => {
-          localStorage.removeItem("verifyCodeDeadline");
-          router.push({
-            pathname: "/auth/reset-password",
-            query: { email },
-          });
-        },
-        onError: (error) => {
-          setError(error.message);
-        },
-      }
-    );
-  };
+      verifyCode(
+        { email, code },
+        {
+          onSuccess: (response) => {
+            if (response.status_code === 200) {
+              localStorage.removeItem("verifyCodeDeadline");
+              localStorage.setItem(
+                "reset_token",
+                response.data.reset_token as string
+              );
+              router.push({
+                pathname: "/auth/reset-password",
+                query: { email },
+              });
+            } else {
+              setError(response.message);
+            }
+          },
+          onError: (error) => {
+            setError(error.message);
+          },
+        }
+      );
+    },
+    [email, verifyCode, router]
+  );
 
-  const sendCodeAgain = () => {
+  const sendCodeAgain = useCallback(() => {
     setError("");
     setCode("");
 
@@ -104,7 +123,7 @@ export default function VerifyCode() {
         },
       }
     );
-  };
+  }, [email, forgotPassword]);
 
   return (
     <MainWrapper>
@@ -139,7 +158,7 @@ export default function VerifyCode() {
                 className="p-0 h-fit text-gray-700 underline"
               >
                 Send again
-                {timer > 0 ? `(${timer}s)` : ""}
+                <TimerDisplay timer={timer} />
               </Button>
             </div>
           ) : (
@@ -153,7 +172,7 @@ export default function VerifyCode() {
                 className="p-0 h-fit text-gray-700 underline"
               >
                 Send again
-                {timer > 0 ? `(${timer}s)` : ""}
+                <TimerDisplay timer={timer} />
               </Button>
             </div>
           )}

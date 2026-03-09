@@ -1,26 +1,51 @@
-import Cookies from "js-cookie";
+import {
+  getAuthToken,
+  getRefreshToken,
+  setAuthTokens,
+  removeAuthTokens,
+  createRefreshTokenApi,
+  ensureValidToken as ensureValidTokenShared,
+  getRefreshPromise,
+  clearRefreshPromise,
+} from "@workspace/shared-lib/auth";
 const BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL || "https://api.ideaboxai.com";
 const FORECAST_BASE_URL =
   process.env.NEXT_PUBLIC_FORECAST_API_BASE_URL ||
   "https://api-demand-forecast.ideaboxai.com/";
+const HORIZON_BASE_URL =
+  process.env.NEXT_PUBLIC_HORIZONTAL_API_BASE_URL ||
+  "https://api-dev.ideaboxai.com/";
 // "https://api-supply-chain.ideaboxai.com/";
+
+// Create refresh token API function
+const refreshTokenApi = createRefreshTokenApi(BASE_URL);
 
 interface RequestOptions extends RequestInit {
   params?: Record<string, string>;
   isMultiPartForm?: boolean;
+  useHorizonUrl?: boolean;
 }
 
 export async function httpClient<T>(
   endpoint: string,
   options: RequestOptions = {}
 ): Promise<T> {
-  const { params, headers: customHeaders, isMultiPartForm, ...rest } = options;
+  const {
+    params,
+    headers: customHeaders,
+    isMultiPartForm,
+    useHorizonUrl,
+    ...rest
+  } = options;
   const publicUrl = window.location.pathname.includes("/share/chat");
-  // Check for auth token if not an auth endpoint
-  if (!endpoint.includes("/auth/")) {
+  // Check for auth token if not an auth endpoint - only redirect when we have neither token
+  if (!endpoint.includes("/auth/") && !publicUrl) {
     const token = getAuthToken();
-    if (!token && !publicUrl) {
+    const refreshToken = getRefreshToken();
+
+    // Redirect only when we have neither access token nor refresh token
+    if (!token && !refreshToken) {
       if (typeof window !== "undefined") {
         window.location.href = `/auth/login`;
       }
@@ -29,13 +54,15 @@ export async function httpClient<T>(
   }
 
   // Add query parameters if they exist
-  const url =
-    endpoint.includes("/alert/") ||
-    endpoint.includes("/models/") ||
-    endpoint.includes("/dashboard/") ||
-    endpoint.includes("/documentation/")
-      ? new URL(endpoint, FORECAST_BASE_URL)
-      : new URL(endpoint, BASE_URL);
+  const baseUrl = useHorizonUrl
+    ? HORIZON_BASE_URL
+    : endpoint.includes("/alert/") ||
+        endpoint.includes("/models/") ||
+        endpoint.includes("/dashboard/") ||
+        endpoint.includes("/documentation/")
+      ? FORECAST_BASE_URL
+      : BASE_URL;
+  const url = new URL(endpoint, baseUrl);
   if (params) {
     Object.entries(params).forEach(([key, value]) => {
       if (Array.isArray(value)) {
@@ -74,14 +101,73 @@ export async function httpClient<T>(
     ...rest,
   });
 
+  // Handle 401/403 errors with token refresh
   if (!response.ok) {
     const error = await response.json().catch(() => ({}));
+    // Skip refresh for auth endpoints, public URLs, or refresh endpoint itself
+    if (
+      !endpoint.includes("/auth/") &&
+      !publicUrl &&
+      !endpoint.includes("/auth/refresh-token")
+    ) {
+      const refreshToken = getRefreshToken();
+
+      // Attempt to refresh token if refresh_token is available
+      if (refreshToken && typeof window !== "undefined") {
+        try {
+          // Use existing refresh promise if one is in progress, otherwise create new one
+          let promise = getRefreshPromise();
+          if (!promise) {
+            promise = refreshTokenApi(refreshToken).then((tokens) => {
+              if (!tokens) {
+                throw new Error("Failed to refresh token");
+              }
+              return tokens;
+            });
+          }
+
+          // Wait for refresh to complete
+          const newTokens = await promise;
+          clearRefreshPromise();
+
+          if (!newTokens) {
+            throw new Error("Failed to refresh token");
+          }
+
+          // Update tokens
+          setAuthTokens(newTokens.token, newTokens.refresh_token);
+
+          // Retry the original request with new token
+          const retryHeaders = {
+            ...headers,
+            Authorization: `Bearer ${newTokens.token}`,
+          };
+
+          const retryResponse = await fetch(url.toString(), {
+            ...rest,
+            headers: retryHeaders,
+          });
+
+          // If retry succeeds, return the response
+          if (retryResponse.ok) {
+            return retryResponse.json();
+          }
+
+          // If retry still fails, fall through to redirect logic
+        } catch {
+          // Refresh failed, clear the promise
+          clearRefreshPromise();
+          // Fall through to redirect logic
+        }
+      }
+    }
+
+    // Redirect to login on 401/403 if not already on login page
     if (response.status === 401 || response.status === 403) {
       if (typeof window !== "undefined" && !publicUrl) {
-        // Only redirect if not already on login page
         const isOnLoginPage = window.location.pathname.includes("/auth/login");
         if (!isOnLoginPage) {
-          // Cookies.remove('auth_token');
+          removeAuthTokens();
           window.location.href = `/auth/login`;
         }
       }
@@ -174,13 +260,21 @@ export const getText = async (
   endpoint: string,
   options?: RequestOptions
 ): Promise<string> => {
-  const { params, headers: customHeaders, ...rest } = options || {};
+  const {
+    params,
+    headers: customHeaders,
+    useHorizonUrl,
+    ...rest
+  } = options || {};
   const publicUrl = window.location.pathname.includes("/share/chat");
 
-  // Check for auth token if not an auth endpoint
-  if (!endpoint.includes("/auth/")) {
+  // Check for auth token if not an auth endpoint - only redirect when we have neither token
+  if (!endpoint.includes("/auth/") && !publicUrl) {
     const token = getAuthToken();
-    if (!token && !publicUrl) {
+    const refreshToken = getRefreshToken();
+
+    // Redirect only when we have neither access token nor refresh token
+    if (!token && !refreshToken) {
       if (typeof window !== "undefined") {
         window.location.href = `/auth/login`;
       }
@@ -189,13 +283,15 @@ export const getText = async (
   }
 
   // Add query parameters if they exist
-  const url =
-    endpoint.includes("/alert/") ||
-    endpoint.includes("/models/") ||
-    endpoint.includes("/dashboard/") ||
-    endpoint.includes("/documentation/")
-      ? new URL(endpoint, FORECAST_BASE_URL)
-      : new URL(endpoint, BASE_URL);
+  const baseUrl = useHorizonUrl
+    ? HORIZON_BASE_URL
+    : endpoint.includes("/alert/") ||
+        endpoint.includes("/models/") ||
+        endpoint.includes("/dashboard/") ||
+        endpoint.includes("/documentation/")
+      ? FORECAST_BASE_URL
+      : BASE_URL;
+  const url = new URL(endpoint, baseUrl);
   if (params) {
     Object.entries(params).forEach(([key, value]) => {
       if (Array.isArray(value)) {
@@ -224,12 +320,74 @@ export const getText = async (
     ...rest,
   });
 
+  // Handle 401/403 errors with token refresh
   if (!response.ok) {
     const error = await response.json().catch(() => ({}));
+    // Skip refresh for auth endpoints, public URLs, or refresh endpoint itself
+    if (
+      !endpoint.includes("/auth/") &&
+      !publicUrl &&
+      !endpoint.includes("/auth/refresh-token")
+    ) {
+      const refreshToken = getRefreshToken();
+
+      // Attempt to refresh token if refresh_token is available
+      if (refreshToken && typeof window !== "undefined") {
+        try {
+          // Use existing refresh promise if one is in progress, otherwise create new one
+          let promise = getRefreshPromise();
+          if (!promise) {
+            promise = refreshTokenApi(refreshToken).then((tokens) => {
+              if (!tokens) {
+                throw new Error("Failed to refresh token");
+              }
+              return tokens;
+            });
+          }
+
+          // Wait for refresh to complete
+          const newTokens = await promise;
+          clearRefreshPromise();
+
+          if (!newTokens) {
+            throw new Error("Failed to refresh token");
+          }
+
+          // Update tokens
+          setAuthTokens(newTokens.token, newTokens.refresh_token);
+
+          // Retry the original request with new token
+          const retryHeaders = {
+            ...headers,
+            Authorization: `Bearer ${newTokens.token}`,
+          };
+
+          const retryResponse = await fetch(url.toString(), {
+            method: "GET",
+            ...rest,
+            headers: retryHeaders,
+          });
+
+          // If retry succeeds, return the response
+          if (retryResponse.ok) {
+            return retryResponse.text();
+          }
+
+          // If retry still fails, fall through to redirect logic
+        } catch {
+          // Refresh failed, clear the promise
+          clearRefreshPromise();
+          // Fall through to redirect logic
+        }
+      }
+    }
+
+    // Redirect to login on 401/403 if not already on login page
     if (response.status === 401 || response.status === 403) {
       if (typeof window !== "undefined" && !publicUrl) {
         const isOnLoginPage = window.location.pathname.includes("/auth/login");
         if (!isOnLoginPage) {
+          removeAuthTokens();
           window.location.href = `/auth/login`;
         }
       }
@@ -240,6 +398,13 @@ export const getText = async (
   return response.text();
 };
 
-export const getAuthToken = () => {
-  return Cookies.get("auth_token");
-};
+// Re-export from shared auth package
+export { getAuthToken } from "@workspace/shared-lib/auth";
+
+/**
+ * Ensures a valid access token on app load/refresh. Call when user refreshes the page
+ * to proactively refresh the token before any API calls. Skips on auth pages and public URLs.
+ */
+export async function ensureValidToken(): Promise<void> {
+  return ensureValidTokenShared(refreshTokenApi);
+}

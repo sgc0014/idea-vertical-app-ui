@@ -23,6 +23,78 @@ import {
 } from "@workspace/ui/lib/data-morphing-layer";
 import { FilterConfig } from "@workspace/ui/components/filter-panel";
 import {
+  extractIfArrayString,
+  parseMultiSelectValues,
+} from "@/utilities/filter-utils";
+
+/** Resolve filter dimension for chart queries. Supports cube-sourced (dimensions) and API-sourced (filterMember) filters. */
+function getFilterDimension(
+  filterConfig: FilterConfig | undefined,
+  fallbackCubeName: string,
+): string | null {
+  const dataItem = filterConfig?.data?.[0] as
+    | { cubeQuery?: { dimensions?: string[] }; filterMember?: string }
+    | undefined;
+  const cubeDim = dataItem?.cubeQuery?.dimensions?.[0];
+  const filterMember = dataItem?.filterMember;
+  if (cubeDim) {
+    const fieldName = cubeDim.split(".")[1];
+    return `${fallbackCubeName}.${fieldName}`;
+  }
+  return filterMember ?? null;
+}
+
+/** Apply dashboard global filters to a cube query's filters array (like Unit filter in aqua-supply). */
+function applyGlobalFiltersToFilters(
+  baseFilters: Array<{ member: string; operator: string; values?: string[] }>,
+  effectiveSelectedFilterValues: Record<string, string>,
+  globalFilterConfigs: FilterConfig[],
+  globalFilterOptions: Record<string, Array<{ label: string; value: string }>>,
+  cubeName: string,
+): Array<{ member: string; operator: string; values: string[] }> {
+  const applied = baseFilters.map((f) => ({
+    ...f,
+    values: f.values ?? [],
+  })) as Array<{ member: string; operator: string; values: string[] }>;
+  Object.entries(effectiveSelectedFilterValues).forEach(
+    ([filterLabel, filterValue]) => {
+      const availableOptions = globalFilterOptions[filterLabel] || [];
+      let filterValuesToApply: string[] = [];
+
+      if (
+        !filterValue ||
+        filterValue.toString().trim() === "" ||
+        filterValue.toLowerCase() === "all"
+      ) {
+        if (availableOptions.length > 0) {
+          filterValuesToApply = availableOptions.map((opt) =>
+            extractIfArrayString(opt.value),
+          );
+        } else return;
+      } else {
+        filterValuesToApply = parseMultiSelectValues(filterValue as string);
+      }
+      const filterConfig = globalFilterConfigs.find(
+        (f) => f.label === filterLabel,
+      );
+      const dim = getFilterDimension(filterConfig, cubeName);
+      if (dim) {
+        const existing = applied.find((f) => f.member === dim);
+        if (!existing) {
+          applied.push({
+            member: dim,
+            operator: "equals",
+            values: filterValuesToApply,
+          });
+        } else {
+          existing.values = filterValuesToApply;
+        }
+      }
+    },
+  );
+  return applied;
+}
+import {
   useFilterQueries,
   useCubeQueries,
 } from "@workspace/ui/hooks/data-fetching/useCubeQuery";
@@ -55,7 +127,7 @@ export interface LifecycleChartConfig {
     filterLabel: string,
     page: number,
     limit: number,
-    searchTerm?: string
+    searchTerm?: string,
   ) => Promise<{
     options: Array<{ label: string; value: string }>;
     hasMore: boolean;
@@ -64,7 +136,7 @@ export interface LifecycleChartConfig {
   // Callback to update filter options (for lazy loading)
   onFilterOptionsUpdate?: (
     filterLabel: string,
-    options: Array<{ label: string; value: string }>
+    options: Array<{ label: string; value: string }>,
   ) => void;
   displayConfig?: {
     valueLabels?: Record<string, string>;
@@ -232,7 +304,7 @@ export interface DynamicChartConfig {
     filterLabel: string,
     page: number,
     limit: number,
-    searchTerm?: string
+    searchTerm?: string,
   ) => Promise<{
     options: Array<{ label: string; value: string }>;
     hasMore: boolean;
@@ -241,7 +313,7 @@ export interface DynamicChartConfig {
   // Callback to update filter options (for lazy loading)
   onFilterOptionsUpdate?: (
     filterLabel: string,
-    options: Array<{ label: string; value: string }>
+    options: Array<{ label: string; value: string }>,
   ) => void;
   // Loading flags
   filtersLoading?: boolean;
@@ -320,7 +392,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
   // Debug log to track refreshTrigger changes
   React.useEffect(() => {
     console.log(
-      `[DynamicChartRenderer ${config.chartType}] refreshTrigger changed to: ${refreshTrigger}, isRefreshing: ${isRefreshing}`
+      `[DynamicChartRenderer ${config.chartType}] refreshTrigger changed to: ${refreshTrigger}, isRefreshing: ${isRefreshing}`,
     );
   }, [refreshTrigger, isRefreshing, config.chartType]);
   const effectiveSelectedFilterValues = React.useMemo(
@@ -328,13 +400,19 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       config.globalFilterInsensitive
         ? { ...selectedFilterValues }
         : { ...globalFilterValues, ...selectedFilterValues },
-    [globalFilterValues, selectedFilterValues, config.globalFilterInsensitive]
+    [globalFilterValues, selectedFilterValues, config.globalFilterInsensitive],
   );
   const [recommendationsData, setRecommendationsData] = useState<any>(null);
   const [recommendationsLoading, setRecommendationsLoading] = useState(false);
 
   // Local cache for expanded data to prevent re-running same queries
   const expandedDataCache = useRef<Map<string, any>>(new Map());
+
+  // re-expanded rows fetch fresh data scoped to the new filter selection.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  React.useEffect(() => {
+    expandedDataCache.current.clear();
+  }, [JSON.stringify(effectiveSelectedFilterValues)]);
 
   // Individual filter loading states
   const [filterLoadingStates, setFilterLoadingStates] = useState<
@@ -362,7 +440,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         const itemNumberKey = Object.keys(row).find(
           (key) =>
             key.endsWith(".customer_item_number") ||
-            key === "customer_item_number"
+            key === "customer_item_number",
         );
         const itemNumber = itemNumberKey ? row[itemNumberKey] : null;
 
@@ -385,7 +463,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
           mainColumns.forEach((column) => {
             // Try to find the corresponding Cube.js key
             const cubeKey = Object.keys(firstRow).find(
-              (key) => key.endsWith(`.${column.key}`) || key === column.key
+              (key) => key.endsWith(`.${column.key}`) || key === column.key,
             );
 
             if (cubeKey) {
@@ -396,7 +474,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                   .map((row) => {
                     // Find MOQ key in the row
                     const moqKey = Object.keys(row).find(
-                      (key) => key.endsWith(".moq") || key === "moq"
+                      (key) => key.endsWith(".moq") || key === "moq",
                     );
 
                     return {
@@ -405,7 +483,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                         row[
                           Object.keys(row).find(
                             (key) =>
-                              key.endsWith(".vendor_id") || key === "vendor_id"
+                              key.endsWith(".vendor_id") || key === "vendor_id",
                           ) || ""
                         ],
                       moq: moqKey ? row[moqKey] : null,
@@ -414,7 +492,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                   .filter(
                     (v, index, self) =>
                       v.name &&
-                      self.findIndex((t) => t.name === v.name) === index
+                      self.findIndex((t) => t.name === v.name) === index,
                   );
 
                 mainData[column.key] =
@@ -445,7 +523,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
               allSuppliers: mainData["vendors"] || [],
             },
           };
-        }
+        },
       );
     };
   }, []); // Empty dependency array - pure transformation function
@@ -468,7 +546,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
     // Check if this filter change affects any dependent filters
     if (config.chartType === "lifecycle" && config.lifecycleConfig?.filters) {
       const dependentFilters = config.lifecycleConfig.filters.filter(
-        (f) => f.dependsOn?.filterLabel === filterLabel
+        (f) => f.dependsOn?.filterLabel === filterLabel,
       );
 
       if (dependentFilters.length > 0) {
@@ -505,7 +583,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                 const result = await loadMoreFilterOptions(
                   dependentFilter.label,
                   1,
-                  50
+                  50,
                 );
                 setFilterOptions((prev) => ({
                   ...prev,
@@ -520,7 +598,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
               } catch (error) {
                 console.error(
                   `Failed to load options for dependent filter ${dependentFilter.label}:`,
-                  error
+                  error,
                 );
 
                 // Clear loading state on error
@@ -543,7 +621,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
     ) {
       // Find the filter configuration for this filter label
       const filterConfig = config.filters.find(
-        (f: any) => f.label === filterLabel
+        (f: any) => f.label === filterLabel,
       );
 
       if (filterConfig?.data?.[0]?.cubeQuery?.dimensions) {
@@ -571,7 +649,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       filterLabel: string,
       page: number,
       limit: number,
-      searchTerm?: string
+      searchTerm?: string,
     ) => {
       try {
         // Find the filter configuration - check both lifecycle and number chart filters
@@ -610,7 +688,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                   ) {
                     const replacedValue = value.replace(
                       "{{customerPO}}",
-                      dependentFilterValue
+                      dependentFilterValue,
                     );
                     return replacedValue;
                   }
@@ -679,7 +757,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       } catch (error) {
         console.error(
           `Failed to load filter options for ${filterLabel}:`,
-          error
+          error,
         );
         return {
           options: [],
@@ -688,14 +766,14 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         };
       }
     },
-    [config.chartType, config.lifecycleConfig?.filters, config.filters]
+    [config.chartType, config.lifecycleConfig?.filters, config.filters],
   );
 
   // Update filter options when new data is loaded
   const handleFilterOptionsUpdate = React.useCallback(
     (
       filterLabel: string,
-      newOptions: Array<{ label: string; value: string }>
+      newOptions: Array<{ label: string; value: string }>,
     ) => {
       setFilterOptions((prev) => {
         const updated = {
@@ -705,7 +783,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         return updated;
       });
     },
-    []
+    [],
   );
 
   // Load initial filter options for charts with filters
@@ -728,7 +806,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
 
       // Only load independent filters initially (filters without dependencies)
       const independentFilters = currentFilters.filter(
-        (filter) => !filter.dependsOn
+        (filter) => !filter.dependsOn,
       );
 
       for (const filter of independentFilters) {
@@ -739,7 +817,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
           } catch (error) {
             console.error(
               `Failed to load initial options for ${filter.label}:`,
-              error
+              error,
             );
             initialOptions[filter.label] = [];
           }
@@ -748,7 +826,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
 
       // Initialize dependent filters with empty options
       const dependentFilters = currentFilters.filter(
-        (filter) => filter.dependsOn
+        (filter) => filter.dependsOn,
       );
 
       for (const filter of dependentFilters) {
@@ -823,7 +901,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
               // Filter out empty values and return null if all values are empty
               const nonEmptyValues = processedValues.filter(
                 (value: any) =>
-                  value !== "" && value !== null && value !== undefined
+                  value !== "" && value !== null && value !== undefined,
               );
 
               if (nonEmptyValues.length === 0) {
@@ -863,13 +941,13 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                 (anomaly: any) =>
                   anomaly.ANOMALIES_DATA?.anomaly_root_cause ||
                   anomaly.anomaly_root_cause ||
-                  "Root cause analysis pending"
+                  "Root cause analysis pending",
               ),
               recommendations: response.data.map(
                 (anomaly: any) =>
                   anomaly.ANOMALIES_DATA?.message ||
                   anomaly.message ||
-                  "Review process parameters"
+                  "Review process parameters",
               ),
               followUp:
                 "Review detailed anomaly reports for specific recommendations.",
@@ -972,7 +1050,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
             return filter
               .data!.filter(
                 (dataSource) =>
-                  dataSource.source === "cube" && dataSource.cubeQuery
+                  dataSource.source === "cube" && dataSource.cubeQuery,
               )
               .map((dataSource) => {
                 const config = {
@@ -999,7 +1077,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       if (config.data && Array.isArray(config.data)) {
         // Find the main data source for the table
         const mainDataSource = config.data.find(
-          (dataSource) => dataSource.source === "cube" && dataSource.cubeQuery
+          (dataSource) => dataSource.source === "cube" && dataSource.cubeQuery,
         );
 
         if (mainDataSource) {
@@ -1024,54 +1102,44 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                 // When "All" is selected or filter is empty, apply all available options
                 if (availableOptions.length > 0) {
                   filterValuesToApply = availableOptions.map(
-                    (opt) => opt.value
+                    (opt) => opt.value,
                   );
                 } else {
                   // If no options available, skip this filter
                   return;
                 }
               } else {
-                // Use the selected specific value
-                filterValuesToApply = Array.isArray(filterValue)
-                  ? filterValue
-                  : [filterValue];
+                // Use the selected specific value (handles JSON array strings e.g. "[\"walmart\"]")
+                filterValuesToApply = parseMultiSelectValues(
+                  filterValue as string,
+                );
               }
 
               // First try to find in chart-specific filters
               let filterConfig = config.filters?.find(
-                (f) => f.label === filterLabel
+                (f) => f.label === filterLabel,
               );
 
               // If not found, try global filters
               if (!filterConfig) {
                 filterConfig = globalFilterConfigs.find(
-                  (f) => f.label === filterLabel
+                  (f) => f.label === filterLabel,
                 );
               }
 
-              if (filterConfig?.data?.[0]?.cubeQuery?.dimensions) {
-                // Get the dimension from the filter query
-                const filterDimension =
-                  filterConfig.data[0].cubeQuery!.dimensions[0];
-
-                // Extract the field name from the filter dimension (e.g., "unit_name" from "UNIT_CODES.unit_name")
-                const fieldName = filterDimension.split(".")[1];
-
-                // Get the cube name from the main query (never change the cube name)
-                const firstDimension = mainDataSource.cubeQuery!.dimensions[0];
-                const cubeName = firstDimension
-                  ? firstDimension.split(".")[0]
-                  : mainDataSource.cubeQuery!.measures[0]?.split(".")[0] ||
-                    "FARMER_RANK";
-
-                // Always map to the main query's cube name (e.g., "PRODUCTION_UNITS.unit_name")
-                const mainTableDimension = `${cubeName}.${fieldName}`;
-
-                // Add the filter if it's not already present
+              const firstDimension = mainDataSource.cubeQuery!.dimensions[0];
+              const cubeName = firstDimension
+                ? firstDimension.split(".")[0]
+                : mainDataSource.cubeQuery!.measures[0]?.split(".")[0] ||
+                  "FARMER_RANK";
+              const mainTableDimension = getFilterDimension(
+                filterConfig,
+                cubeName,
+              );
+              if (mainTableDimension) {
                 const existingFilter = appliedFilters.find(
-                  (f) => f.member === mainTableDimension
+                  (f) => f.member === mainTableDimension,
                 );
-
                 if (!existingFilter) {
                   appliedFilters.push({
                     member: mainTableDimension,
@@ -1079,11 +1147,10 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                     values: filterValuesToApply,
                   });
                 } else {
-                  // Update existing filter value
                   existingFilter.values = filterValuesToApply;
                 }
               }
-            }
+            },
           );
 
           // Add column filters as additional filters
@@ -1096,7 +1163,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
             ) {
               // Find the corresponding column to get the Cube.js dimension
               const column = config.dataTableConfig!.columns.find(
-                (col) => col.key === columnKey
+                (col) => col.key === columnKey,
               );
 
               if (column) {
@@ -1134,7 +1201,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
 
                 // Check if this filter already exists
                 const existingFilter = appliedFilters.find(
-                  (f) => f.member === cubeDimension
+                  (f) => f.member === cubeDimension,
                 );
 
                 if (existingFilter) {
@@ -1170,20 +1237,19 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
           const appliedDimensions = [...mainDataSource.cubeQuery!.dimensions];
 
           if (config.filters) {
+            const cubeNameForFilters =
+              mainDataSource.cubeQuery!.measures[0]?.split(".")[0] ||
+              "FARMER_RANK";
             config.filters.forEach((filterConfig) => {
-              if (filterConfig.data?.[0]?.cubeQuery?.dimensions) {
-                const filterDimension =
-                  filterConfig.data[0].cubeQuery!.dimensions[0];
-                const fieldName = filterDimension.split(".")[1];
-                const cubeName =
-                  mainDataSource.cubeQuery!.measures[0]?.split(".")[0] ||
-                  "FARMER_RANK";
-                const filterDimensionKey = `${cubeName}.${fieldName}`;
-
-                // Add the filter dimension if it's not already present
-                if (!appliedDimensions.includes(filterDimensionKey)) {
-                  appliedDimensions.push(filterDimensionKey);
-                }
+              const filterDimensionKey = getFilterDimension(
+                filterConfig,
+                cubeNameForFilters,
+              );
+              if (
+                filterDimensionKey &&
+                !appliedDimensions.includes(filterDimensionKey)
+              ) {
+                appliedDimensions.push(filterDimensionKey);
               }
             });
           }
@@ -1206,7 +1272,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
               }
               // Filter out empty values
               const validValues = filter.values.filter(
-                (v: any) => v !== null && v !== undefined && v !== ""
+                (v: any) => v !== null && v !== undefined && v !== "",
               );
               if (validValues.length === 0) {
                 return false;
@@ -1237,7 +1303,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
               }
               // Filter out empty values
               const validValues = filter.values.filter(
-                (v: any) => v !== null && v !== undefined && v !== ""
+                (v: any) => v !== null && v !== undefined && v !== "",
               );
               if (validValues.length === 0) {
                 console.warn("Filter has no valid values:", filter);
@@ -1269,7 +1335,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
     if (config.data && Array.isArray(config.data)) {
       return config.data
         .filter(
-          (dataSource) => dataSource.source === "cube" && dataSource.cubeQuery
+          (dataSource) => dataSource.source === "cube" && dataSource.cubeQuery,
         )
         .map((dataSource) => {
           // Apply selected filter values to the query for number charts
@@ -1294,20 +1360,15 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
             ];
 
             allFilters.forEach((filterConfig) => {
-              if (filterConfig.data?.[0]?.cubeQuery?.dimensions) {
-                const filterDimension =
-                  filterConfig.data[0].cubeQuery!.dimensions[0];
-                const fieldName = filterDimension.split(".")[1];
-                const cardCubeName =
-                  dataSource.cubeQuery!.measures[0].split(".")[0];
-                const cardDimension = `${cardCubeName}.${fieldName}`;
-                dynamicFilterDimensions.add(cardDimension);
-              }
+              const cardCubeName =
+                dataSource.cubeQuery!.measures[0].split(".")[0];
+              const dim = getFilterDimension(filterConfig, cardCubeName);
+              if (dim) dynamicFilterDimensions.add(dim);
             });
 
             // Remove any existing dynamic filters
             const filteredAppliedFilters = appliedFilters.filter(
-              (filter) => !dynamicFilterDimensions.has(filter.member)
+              (filter) => !dynamicFilterDimensions.has(filter.member),
             );
             appliedFilters.length = 0;
             appliedFilters.push(...filteredAppliedFilters);
@@ -1329,51 +1390,41 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                   // When "All" is selected or filter is empty, apply all available options
                   if (availableOptions.length > 0) {
                     filterValuesToApply = availableOptions.map(
-                      (opt) => opt.value
+                      (opt) => opt.value,
                     );
                   } else {
                     // If no options available, skip this filter
                     return;
                   }
                 } else {
-                  // Use the selected specific value
-                  filterValuesToApply = Array.isArray(filterValue)
-                    ? filterValue
-                    : [filterValue];
+                  // Use the selected specific value (handles JSON array strings e.g. "[\"walmart\"]")
+                  filterValuesToApply = parseMultiSelectValues(
+                    filterValue as string,
+                  );
                 }
 
                 // First try to find in chart-specific filters
                 let filterConfig = config.filters?.find(
-                  (f) => f.label === filterLabel
+                  (f) => f.label === filterLabel,
                 );
 
                 // If not found, try global filters
                 if (!filterConfig) {
                   filterConfig = globalFilterConfigs.find(
-                    (f) => f.label === filterLabel
+                    (f) => f.label === filterLabel,
                   );
                 }
 
-                if (filterConfig?.data?.[0]?.cubeQuery?.dimensions) {
-                  // Get the dimension from the filter query
-                  const filterDimension =
-                    filterConfig.data[0].cubeQuery!.dimensions[0];
-
-                  // Extract the field name from the filter dimension (e.g., "unit_name" from "UNIT_CODES.unit_name")
-                  const fieldName = filterDimension.split(".")[1];
-
-                  // Get the cube name from the card's measures (never change the cube name)
-                  const cardCubeName =
-                    dataSource.cubeQuery!.measures[0].split(".")[0];
-
-                  // Always map to the card's cube name (e.g., "FILTERED_PRODUCTION.unit_name")
-                  const cardDimension = `${cardCubeName}.${fieldName}`;
-
-                  // Add the filter if it's not already present
+                const cardCubeName =
+                  dataSource.cubeQuery!.measures[0].split(".")[0];
+                const cardDimension = getFilterDimension(
+                  filterConfig,
+                  cardCubeName,
+                );
+                if (cardDimension) {
                   const existingFilter = appliedFilters.find(
-                    (f) => f.member === cardDimension
+                    (f) => f.member === cardDimension,
                   );
-
                   if (!existingFilter) {
                     appliedFilters.push({
                       member: cardDimension,
@@ -1381,11 +1432,10 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                       values: filterValuesToApply,
                     });
                   } else {
-                    // Update existing filter value
                     existingFilter.values = filterValuesToApply;
                   }
                 }
-              }
+              },
             );
 
             // Replace placeholders in filters with actual filter values
@@ -1426,7 +1476,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                   // Filter out empty values and return null if all values are empty
                   const nonEmptyValues = processedValues.filter(
                     (value: any) =>
-                      value !== "" && value !== null && value !== undefined
+                      value !== "" && value !== null && value !== undefined,
                   );
 
                   if (nonEmptyValues.length === 0) {
@@ -1446,20 +1496,16 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
           // For data tables, ensure filter dimensions are added to the main query dimensions
           if (config.chartType === "data-table" && config.filters) {
             const appliedDimensions = [...dataSource.cubeQuery!.dimensions];
+            const cardCubeName =
+              dataSource.cubeQuery!.measures[0].split(".")[0];
 
             config.filters.forEach((filterConfig) => {
-              if (filterConfig.data?.[0]?.cubeQuery?.dimensions) {
-                const filterDimension =
-                  filterConfig.data[0].cubeQuery!.dimensions[0];
-                const fieldName = filterDimension.split(".")[1];
-                const cardCubeName =
-                  dataSource.cubeQuery!.measures[0].split(".")[0];
-                const cardDimension = `${cardCubeName}.${fieldName}`;
-
-                // Add the filter dimension if it's not already present
-                if (!appliedDimensions.includes(cardDimension)) {
-                  appliedDimensions.push(cardDimension);
-                }
+              const cardDimension = getFilterDimension(
+                filterConfig,
+                cardCubeName,
+              );
+              if (cardDimension && !appliedDimensions.includes(cardDimension)) {
+                appliedDimensions.push(cardDimension);
               }
             });
 
@@ -1488,7 +1534,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       return config.lifecycleConfig.cards
         .filter(
           (card) =>
-            card.data && card.data.some((ds: any) => ds.source === "cube")
+            card.data && card.data.some((ds: any) => ds.source === "cube"),
         )
         .flatMap((card) => {
           return card
@@ -1537,7 +1583,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                     // Filter out empty values and return null if all values are empty
                     const nonEmptyValues = processedValues.filter(
                       (value: any) =>
-                        value !== "" && value !== null && value !== undefined
+                        value !== "" && value !== null && value !== undefined,
                     );
 
                     if (nonEmptyValues.length === 0) {
@@ -1560,38 +1606,26 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
 
                   // First try to find in chart-specific filters
                   let filterConfig = config.lifecycleConfig?.filters?.find(
-                    (f) => f.label === filterLabel
+                    (f) => f.label === filterLabel,
                   );
 
                   // If not found, try global filters
                   if (!filterConfig) {
                     filterConfig = globalFilterConfigs.find(
-                      (f) => f.label === filterLabel
+                      (f) => f.label === filterLabel,
                     );
                   }
 
-                  if (filterConfig?.data?.[0]?.cubeQuery?.dimensions) {
-                    // Get the dimension from the filter query
-                    const filterDimension =
-                      filterConfig.data[0].cubeQuery!.dimensions[0];
-
-                    // Extract the field name from the filter dimension (e.g., "unit_name" from "UNIT_CODES.unit_name")
-                    const fieldName = filterDimension.split(".")[1];
-
-                    // Get the cube name from the card's measures (never change the cube name)
-                    const cardCubeName =
-                      ds.cubeQuery!.measures[0].split(".")[0];
-
-                    // Always map to the card's cube name (e.g., "FILTERED_PRODUCTION.unit_name")
-                    const cardDimension = `${cardCubeName}.${fieldName}`;
-
-                    // Check if this filter already exists in processedFilters
+                  const cardCubeName = ds.cubeQuery!.measures[0].split(".")[0];
+                  const cardDimension = getFilterDimension(
+                    filterConfig,
+                    cardCubeName,
+                  );
+                  if (cardDimension) {
                     const existingFilter = processedFilters.find(
-                      (f: any) => f.member === cardDimension
+                      (f: any) => f.member === cardDimension,
                     );
-
                     if (!existingFilter) {
-                      // Add the global filter
                       processedFilters.push({
                         member: cardDimension,
                         operator: "equals",
@@ -1600,13 +1634,12 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                           : [filterValue],
                       });
                     } else {
-                      // Update existing filter value
                       existingFilter.values = Array.isArray(filterValue)
                         ? filterValue
                         : [filterValue];
                     }
                   }
-                }
+                },
               );
 
               const queryConfig = {
@@ -1633,7 +1666,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
 
         // Find the main data source for the table
         const mainDataSource = dataSources.find(
-          (dataSource) => dataSource.source === "cube" && dataSource.cubeQuery
+          (dataSource) => dataSource.source === "cube" && dataSource.cubeQuery,
         );
 
         if (mainDataSource) {
@@ -1658,54 +1691,44 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                 // When "All" is selected or filter is empty, apply all available options
                 if (availableOptions.length > 0) {
                   filterValuesToApply = availableOptions.map(
-                    (opt) => opt.value
+                    (opt) => opt.value,
                   );
                 } else {
                   // If no options available, skip this filter
                   return;
                 }
               } else {
-                // Use the selected specific value
-                filterValuesToApply = Array.isArray(filterValue)
-                  ? filterValue
-                  : [filterValue];
+                // Use the selected specific value (handles JSON array strings e.g. "[\"walmart\"]")
+                filterValuesToApply = parseMultiSelectValues(
+                  filterValue as string,
+                );
               }
 
               // First try to find in chart-specific filters
               let filterConfig = config.filters?.find(
-                (f) => f.label === filterLabel
+                (f) => f.label === filterLabel,
               );
 
               // If not found, try global filters
               if (!filterConfig) {
                 filterConfig = globalFilterConfigs.find(
-                  (f) => f.label === filterLabel
+                  (f) => f.label === filterLabel,
                 );
               }
 
-              if (filterConfig?.data?.[0]?.cubeQuery?.dimensions) {
-                // Get the dimension from the filter query
-                const filterDimension =
-                  filterConfig.data[0].cubeQuery!.dimensions[0];
-
-                // Extract the field name from the filter dimension (e.g., "unit_name" from "UNIT_CODES.unit_name")
-                const fieldName = filterDimension.split(".")[1];
-
-                // Get the cube name from the main query (never change the cube name)
-                const firstDimension = mainDataSource.cubeQuery!.dimensions[0];
-                const cubeName = firstDimension
-                  ? firstDimension.split(".")[0]
-                  : mainDataSource.cubeQuery!.measures[0]?.split(".")[0] ||
-                    "FARMER_RANK";
-
-                // Always map to the main query's cube name (e.g., "PRODUCTION_UNITS.unit_name")
-                const mainTableDimension = `${cubeName}.${fieldName}`;
-
-                // Add the filter if it's not already present
+              const firstDimension = mainDataSource.cubeQuery!.dimensions[0];
+              const cubeName = firstDimension
+                ? firstDimension.split(".")[0]
+                : mainDataSource.cubeQuery!.measures[0]?.split(".")[0] ||
+                  "FARMER_RANK";
+              const mainTableDimension = getFilterDimension(
+                filterConfig,
+                cubeName,
+              );
+              if (mainTableDimension) {
                 const existingFilter = appliedFilters.find(
-                  (f) => f.member === mainTableDimension
+                  (f) => f.member === mainTableDimension,
                 );
-
                 if (!existingFilter) {
                   appliedFilters.push({
                     member: mainTableDimension,
@@ -1713,11 +1736,10 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                     values: filterValuesToApply,
                   });
                 } else {
-                  // Update existing filter value
                   existingFilter.values = filterValuesToApply;
                 }
               }
-            }
+            },
           );
 
           // Add column filters as additional filters
@@ -1730,7 +1752,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
             ) {
               // Find the corresponding column to get the Cube.js dimension
               const column = config.dataTableConfig!.columns.find(
-                (col) => col.key === columnKey
+                (col) => col.key === columnKey,
               );
 
               if (column) {
@@ -1768,7 +1790,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
 
                 // Check if this filter already exists
                 const existingFilter = appliedFilters.find(
-                  (f) => f.member === cubeDimension
+                  (f) => f.member === cubeDimension,
                 );
 
                 if (existingFilter) {
@@ -1804,20 +1826,19 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
           const appliedDimensions = [...mainDataSource.cubeQuery!.dimensions];
 
           if (config.filters) {
+            const cubeNameForFilters =
+              mainDataSource.cubeQuery!.measures[0]?.split(".")[0] ||
+              "FARMER_RANK";
             config.filters.forEach((filterConfig) => {
-              if (filterConfig.data?.[0]?.cubeQuery?.dimensions) {
-                const filterDimension =
-                  filterConfig.data[0].cubeQuery!.dimensions[0];
-                const fieldName = filterDimension.split(".")[1];
-                const cubeName =
-                  mainDataSource.cubeQuery!.measures[0]?.split(".")[0] ||
-                  "FARMER_RANK";
-                const filterDimensionKey = `${cubeName}.${fieldName}`;
-
-                // Add the filter dimension if it's not already present
-                if (!appliedDimensions.includes(filterDimensionKey)) {
-                  appliedDimensions.push(filterDimensionKey);
-                }
+              const filterDimensionKey = getFilterDimension(
+                filterConfig,
+                cubeNameForFilters,
+              );
+              if (
+                filterDimensionKey &&
+                !appliedDimensions.includes(filterDimensionKey)
+              ) {
+                appliedDimensions.push(filterDimensionKey);
               }
             });
           }
@@ -1840,7 +1861,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
               }
               // Filter out empty values
               const validValues = filter.values.filter(
-                (v: any) => v !== null && v !== undefined && v !== ""
+                (v: any) => v !== null && v !== undefined && v !== "",
               );
               if (validValues.length === 0) {
                 return false;
@@ -1870,7 +1891,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
               }
               // Filter out empty values
               const validValues = filter.values.filter(
-                (v: any) => v !== null && v !== undefined && v !== ""
+                (v: any) => v !== null && v !== undefined && v !== "",
               );
               if (validValues.length === 0) {
                 return false;
@@ -1906,10 +1927,27 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
 
       const cubeQueries = [];
 
+      // Apply global filters to mainDataQuery (like Unit filter in aqua-supply)
       if (forecastingConfig.queries?.mainDataQuery?.source === "cube") {
         const mainDataQuery = forecastingConfig.queries.mainDataQuery;
         if (mainDataQuery.cubeQuery) {
-          cubeQueries.push(mainDataQuery.cubeQuery);
+          const cq = mainDataQuery.cubeQuery;
+          const cubeName =
+            cq.dimensions?.[0]?.split(".")[0] ||
+            cq.measures?.[0]?.split(".")[0] ||
+            "WEEKWISE_CAL";
+          console.log("mainDataQuery.cubeQuery", mainDataQuery.cubeQuery);
+          const appliedFilters = applyGlobalFiltersToFilters(
+            cq.filters || [],
+            effectiveSelectedFilterValues,
+            globalFilterConfigs,
+            globalFilterOptions,
+            cubeName,
+          );
+          cubeQueries.push({
+            ...cq,
+            filters: appliedFilters,
+          });
         }
       }
 
@@ -1991,7 +2029,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       config.globalFilterInsensitive,
       filterOptions,
       globalFiltersLoading,
-    ]
+    ],
   );
 
   // Execute filter queries first (for charts with filters) - call hooks at top level
@@ -2013,14 +2051,14 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       refreshTrigger,
     ],
     undefined, // Use default retry config
-    isRefreshing
+    isRefreshing,
   );
 
   // Execute main chart Cube.js queries only after filters are loaded
   // Use the new useCubeQueries hook for dynamic cube queries
   const cubeQueryConfigsWithEnable = React.useMemo(() => {
     console.log(
-      `[DynamicChartRenderer ${config.chartType}] Recalculating cubeQueryConfigsWithEnable due to refreshTrigger: ${refreshTrigger}`
+      `[DynamicChartRenderer ${config.chartType}] Recalculating cubeQueryConfigsWithEnable due to refreshTrigger: ${refreshTrigger}`,
     );
     return cubeQueryConfigs.map((config) => {
       const shouldEnable = shouldEnableCubeQuery(config);
@@ -2060,7 +2098,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       refreshTrigger, // Add refreshTrigger to trigger silent refresh
     ],
     undefined, // Use default retry config
-    isRefreshing
+    isRefreshing,
   );
 
   // Debug logging for hook dependencies
@@ -2127,7 +2165,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         if (result.data && result.data.length > 0) {
           // Get the dimension from the filter configuration
           const filter = currentFilters.find(
-            (f) => f.label === result.filterLabel
+            (f) => f.label === result.filterLabel,
           );
 
           if (filter?.data?.[0]?.cubeQuery?.dimensions?.[0]) {
@@ -2153,7 +2191,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
 
             if (options.length > 0) {
               newFilterOptions[result.filterLabel] = options.sort((a, b) =>
-                a.value.localeCompare(b.value)
+                a.value.localeCompare(b.value),
               );
             }
           }
@@ -2339,7 +2377,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
 
                       // Calculate yield direction if yield value exists
                       const yieldMeasure = measures.find((m: string) =>
-                        m.includes("yield")
+                        m.includes("yield"),
                       );
                       if (
                         yieldMeasure &&
@@ -2451,7 +2489,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
     if (config.chartType === "number") {
       if (!config.numberConfig) {
         console.warn(
-          "Number chart type specified but no numberConfig provided"
+          "Number chart type specified but no numberConfig provided",
         );
         return (
           <div className="flex items-center justify-center w-full h-full min-h-[200px] text-gray-500 bg-background rounded-lg border border-gray-200 dark:border-gray-700">
@@ -2511,7 +2549,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                     },
                   },
                 },
-              }
+              },
             );
             const value = morphedData.data;
 
@@ -2536,7 +2574,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
           } catch (error) {
             console.warn(
               `Failed to process cube query result ${index}:`,
-              error
+              error,
             );
             // Continue with other results
           }
@@ -2550,7 +2588,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
           const placeholder = `{{${key}}}`;
           processedSubtitle = processedSubtitle?.replace(
             placeholder,
-            String(value)
+            String(value),
           );
         });
       }
@@ -2623,7 +2661,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
     if (config.chartType === "data-table") {
       if (!config.dataTableConfig) {
         console.warn(
-          "Data table type specified but no dataTableConfig provided"
+          "Data table type specified but no dataTableConfig provided",
         );
         return (
           <div className="flex items-center justify-center w-full h-full min-h-[200px] text-gray-500 bg-background rounded-lg border border-gray-200 dark:border-gray-700">
@@ -2643,7 +2681,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         if (countResult?.data && countResult.data.length > 0) {
           // Extract total_records from the count query result
           const countKey = Object.keys(countResult.data[0]).find((key) =>
-            key.includes("total_records")
+            key.includes("total_records"),
           );
           if (countKey) {
             totalCount = parseInt(countResult.data[0][countKey] || "0", 10);
@@ -2662,7 +2700,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
             config.dataTableConfig!.columns.forEach((column) => {
               // Try to find the corresponding Cube.js key
               const cubeKey = Object.keys(row).find(
-                (key) => key.endsWith(`.${column.key}`) || key === column.key
+                (key) => key.endsWith(`.${column.key}`) || key === column.key,
               );
 
               if (cubeKey) {
@@ -2694,7 +2732,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
 
             config.dataTableConfig!.columns.forEach((column) => {
               const cubeKey = Object.keys(row).find(
-                (key) => key.endsWith(`.${column.key}`) || key === column.key
+                (key) => key.endsWith(`.${column.key}`) || key === column.key,
               );
 
               if (cubeKey) {
@@ -2725,7 +2763,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         columnKey: string,
         page: number,
         limit: number,
-        searchTerm?: string
+        searchTerm?: string,
       ): Promise<{
         options: Array<{ label: string; value: string | number }>;
         hasMore: boolean;
@@ -2734,7 +2772,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         try {
           // Find the column configuration
           const column = config.dataTableConfig!.columns.find(
-            (col) => col.key === columnKey
+            (col) => col.key === columnKey,
           );
           if (!column?.filterQuery) {
             return { options: [], hasMore: false, total: 0 };
@@ -2765,7 +2803,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                 ) {
                   // Find the corresponding column to get the Cube.js dimension
                   const filterColumn = config.dataTableConfig!.columns.find(
-                    (col) => col.key === filterColumnKey
+                    (col) => col.key === filterColumnKey,
                   );
 
                   if (filterColumn && column.filterQuery?.cubeQuery) {
@@ -2789,7 +2827,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                     });
                   }
                 }
-              }
+              },
             );
 
             if (searchTerm && searchTerm.trim() !== "") {
@@ -2840,7 +2878,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                   Array.isArray(filter.values) &&
                   filter.values.length > 0 &&
                   filter.values.every(
-                    (v) => v !== null && v !== undefined && v !== ""
+                    (v) => v !== null && v !== undefined && v !== "",
                   )
                 );
               }),
@@ -2883,7 +2921,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         } catch (error) {
           console.error(
             `Failed to execute column filter query for ${columnKey}:`,
-            error
+            error,
           );
           return { options: [], hasMore: false, total: 0 };
         }
@@ -2904,7 +2942,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
           filters: Record<
             string,
             string | number | Array<string | number> | null
-          >
+          >,
         ) => {
           // Update column filters state - this will trigger useCubeQueries to re-run
           setColumnFilters(filters);
@@ -2945,7 +2983,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
     if (config.chartType === "po-assignment") {
       if (!config.poAssignmentConfig) {
         console.warn(
-          "PO Assignment type specified but no poAssignmentConfig provided"
+          "PO Assignment type specified but no poAssignmentConfig provided",
         );
         return (
           <div className="flex items-center justify-center w-full h-full min-h-[200px] text-gray-500 bg-background rounded-lg border border-gray-200 dark:border-gray-700">
@@ -2967,7 +3005,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
     if (config.chartType === "forecasting-table") {
       if (!config.forecastingTableConfig) {
         console.warn(
-          "Forecasting table type specified but no forecastingTableConfig provided"
+          "Forecasting table type specified but no forecastingTableConfig provided",
         );
         return (
           <div className="flex items-center justify-center w-full h-full min-h-[200px] text-gray-500 bg-background rounded-lg border border-gray-200 dark:border-gray-700">
@@ -2991,7 +3029,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
 
         // Check if we need to pivot the data (if week dimension is present)
         const hasWeekDimension = cubeData.some(
-          (row: any) => row["WEEKWISE_CAL.wm_yr_wk_nbr"] || row["wm_yr_wk_nbr"]
+          (row: any) => row["WEEKWISE_CAL.wm_yr_wk_nbr"] || row["wm_yr_wk_nbr"],
         );
 
         if (hasWeekDimension) {
@@ -3006,7 +3044,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
             const groupKey = Object.keys(row).find(
               (key) =>
                 key.endsWith(`.${firstMainColumn.key}`) ||
-                key === firstMainColumn.key
+                key === firstMainColumn.key,
             );
             const groupValue = groupKey ? row[groupKey] : null;
 
@@ -3033,13 +3071,13 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                     // For other columns, try to get from first row in group
                     const cubeKey = Object.keys(groupRows[0]).find(
                       (key) =>
-                        key.endsWith(`.${column.key}`) || key === column.key
+                        key.endsWith(`.${column.key}`) || key === column.key,
                     );
                     mainData[column.key] = cubeKey
                       ? groupRows[0][cubeKey]
                       : null;
                   }
-                }
+                },
               );
 
               // Create expandedData with all week rows for this group
@@ -3110,13 +3148,13 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
               };
 
               return transformedRow;
-            }
+            },
           );
         } else {
           // NORMAL MODE: Group by item number and collect suppliers
           processedData = groupForecastingDataByItem(
             cubeData,
-            config.forecastingTableConfig!.mainColumns
+            config.forecastingTableConfig!.mainColumns,
           );
         }
       } else if (
@@ -3138,7 +3176,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         // Extract unique week numbers for dynamic columns
         const weekNumbers = [
           ...new Set(
-            expandedData.map((row: any) => row["WEEKWISE_CAL.wm_yr_wk_nbr"])
+            expandedData.map((row: any) => row["WEEKWISE_CAL.wm_yr_wk_nbr"]),
           ),
         ].sort();
 
@@ -3189,7 +3227,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
               config.forecastingTableConfig!.mainColumns.forEach((column) => {
                 // Try to find the corresponding Cube.js key
                 const cubeKey = Object.keys(expRow).find(
-                  (key) => key.endsWith(`.${column.key}`) || key === column.key
+                  (key) => key.endsWith(`.${column.key}`) || key === column.key,
                 );
 
                 if (cubeKey) {
@@ -3227,7 +3265,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                 expRow["WEEKWISE_CAL.total_container_incoming_recommendation"];
 
               return transformedRow;
-            }
+            },
           );
 
           const updatedRow = {
@@ -3279,7 +3317,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       const fetchExpandedDataForItem = async (
         itemNumber: number,
         vendorId?: string,
-        bypassCache: boolean = false
+        bypassCache: boolean = false,
       ) => {
         const expandedDataQuery =
           config.forecastingTableConfig?.queries?.expandedDataQuery;
@@ -3290,29 +3328,38 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
 
         try {
           // Create a dynamic query by replacing the placeholder with the actual item number
-          const dynamicQuery = {
-            ...expandedDataQuery.cubeQuery,
-            filters:
-              expandedDataQuery.cubeQuery?.filters?.map((filter: any) => {
-                if (filter.member === "WEEKWISE_CAL.wm_item_nbr") {
-                  return {
-                    ...filter,
-                    values: [itemNumber],
-                  };
-                }
-                return filter;
-              }) || [],
-          };
+          const baseFilters =
+            expandedDataQuery.cubeQuery?.filters?.map((filter: any) => {
+              if (filter.member === "WEEKWISE_CAL.wm_item_nbr") {
+                return { ...filter, values: [itemNumber] };
+              }
+              return filter;
+            }) || [];
 
-          // Build the final query object
+          // Apply global filters (demand_source_id etc.) like Unit filter in aqua-supply
+          const appliedFilters = applyGlobalFiltersToFilters(
+            baseFilters,
+            effectiveSelectedFilterValues,
+            globalFilterConfigs,
+            globalFilterOptions,
+            "WEEKWISE_CAL",
+          );
+          console.log(
+            "appliedFilters",
+            appliedFilters,
+            baseFilters,
+            effectiveSelectedFilterValues,
+            globalFilterConfigs,
+            globalFilterOptions,
+          ); // Build the final query object
           const finalQuery: any = {
-            measures: dynamicQuery.measures || [],
-            dimensions: dynamicQuery.dimensions || [],
+            measures: expandedDataQuery.cubeQuery?.measures || [],
+            dimensions: expandedDataQuery.cubeQuery?.dimensions || [],
             segments: [],
-            filters: dynamicQuery.filters || [],
-            timeDimensions: dynamicQuery.timeDimensions || [],
-            order: dynamicQuery.order || {},
-            limit: dynamicQuery.limit,
+            filters: appliedFilters,
+            timeDimensions: expandedDataQuery.cubeQuery?.timeDimensions || [],
+            order: expandedDataQuery.cubeQuery?.order || {},
+            limit: expandedDataQuery.cubeQuery?.limit,
           };
 
           // Add vendor_id as context if provided
@@ -3326,7 +3373,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
           const queryResponse = await executeCubeQuery(
             finalQuery,
             "forecastingTable",
-            !bypassCache // Enable caching unless bypassing
+            !bypassCache, // Enable caching unless bypassing
           );
 
           // Process the response data
@@ -3348,6 +3395,8 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                     item["WEEKWISE_CAL.weekly_receipts"],
                   "WEEKWISE_CAL.on_water_receipts":
                     item["WEEKWISE_CAL.on_water_receipts"],
+                  "WEEKWISE_CAL.on_hold_quantity":
+                    item["WEEKWISE_CAL.on_hold_quantity"],
                   "WEEKWISE_CAL.vendor_id": item["WEEKWISE_CAL.vendor_id"],
                   "WEEKWISE_CAL.total_container_on_water_receipts":
                     item["WEEKWISE_CAL.total_container_on_water_receipts"],
@@ -3371,6 +3420,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                   whi_quantity: item["WEEKWISE_CAL.whi_quantity"],
                   weekly_receipts: item["WEEKWISE_CAL.weekly_receipts"],
                   on_water_receipts: item["WEEKWISE_CAL.on_water_receipts"],
+                  on_hold_quantity: item["WEEKWISE_CAL.on_hold_quantity"],
                   vendor_id: item["WEEKWISE_CAL.vendor_id"],
                   total_container_on_water_receipts:
                     item["WEEKWISE_CAL.total_container_on_water_receipts"],
@@ -3386,7 +3436,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
                   wos: item["WEEKWISE_CAL.wos"],
                   wos_status: item["WEEKWISE_CAL.wos_status"],
                 };
-              }
+              },
             );
 
             return processedExpandedData;
@@ -3397,7 +3447,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
           console.error(
             "Error fetching expanded data for item:",
             itemNumber,
-            error
+            error,
           );
           return null;
         }
@@ -3441,7 +3491,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
         try {
           const expandedData = await fetchExpandedDataForItem(
             itemNumber,
-            vendorId
+            vendorId,
           );
 
           if (expandedData) {
@@ -3494,7 +3544,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
 
           const expandedData = await fetchExpandedDataForItem(
             itemNumber,
-            vendorId
+            vendorId,
           );
 
           if (expandedData) {
@@ -3521,7 +3571,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
       const handleSupplierChange = async (
         row: any,
         index: number,
-        supplier: { name: string; vendor_id: string; moq?: number }
+        supplier: { name: string; vendor_id: string; moq?: number },
       ) => {
         // Store the old vendor_id before updating
         const oldVendorId = row.mainData?.vendor_id;
@@ -3566,7 +3616,7 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
           const expandedData = await fetchExpandedDataForItem(
             itemNumber,
             newVendorId,
-            true // Bypass cache for supplier changes
+            true, // Bypass cache for supplier changes
           );
 
           if (expandedData) {

@@ -1,4 +1,4 @@
-import React, { ReactElement, useState, useEffect } from "react";
+import React, { ReactElement, useState, useEffect, useRef } from "react";
 import { DashboardGrid } from "@/components/dashboard/dashboard-grid";
 import { useDashboards } from "@/hooks/data-fetching/useDashboards";
 import DashboardLayout from "@/components/layouts/dashboard-layout";
@@ -14,6 +14,7 @@ import { useDocumentation } from "@/hooks/data-fetching/useDocumentation";
 export default function DashboardsPage() {
   const { manifests, loading } = useDashboards();
   const { lastUpdated } = useDashboardStore();
+  const globalFiltersMarkedRef = useRef(false);
   const [formattedTime, setFormattedTime] = useState<string>("");
   const { enablePanel, setDocumentationPath, isEnabled } =
     useDocumentationPanel();
@@ -26,6 +27,16 @@ export default function DashboardsPage() {
 
   // Get the first dashboard to access its configuration
   const dashboard = manifests?.manifests?.[0]?.manifest_json;
+
+  // Eagerly mark global filters as loading BEFORE children render,
+  // so chart queries wait for filter values instead of firing with empty filters.
+  const hasGlobalFilters = !!(
+    dashboard?.globalFilters && dashboard.globalFilters.length > 0
+  );
+  if (hasGlobalFilters && !globalFiltersMarkedRef.current) {
+    globalFiltersMarkedRef.current = true;
+    useDashboardStore.getState().setGlobalFiltersLoading(true);
+  }
 
   // Enable silent refresh based on manifest configuration
   // Only enable if enableAutoRefresh is explicitly set to true
@@ -46,6 +57,7 @@ export default function DashboardsPage() {
 
   // Format the last updated time
   useEffect(() => {
+    console.log("lastUpdated", lastUpdated);
     if (lastUpdated) {
       const formatTime = () => {
         setFormattedTime(formatDateToIST(lastUpdated));
@@ -89,6 +101,10 @@ export default function DashboardsPage() {
       }}
     >
       <div className="w-full">
+        {/* Global Filters (collapsible) */}
+        {dashboard.globalFilters && dashboard.globalFilters.length > 0 && (
+          <GlobalFiltersPanel filters={dashboard.globalFilters} />
+        )}
         {/* Last Updated Time - Top Right */}
         {enableAutoRefresh && lastUpdated && (
           <div className="w-full flex justify-end pb-2">
@@ -96,10 +112,6 @@ export default function DashboardsPage() {
               Last Refreshed : {formattedTime}
             </span>
           </div>
-        )}
-        {/* Global Filters (collapsible) */}
-        {dashboard.globalFilters && dashboard.globalFilters.length > 0 && (
-          <GlobalFiltersPanel filters={dashboard.globalFilters} />
         )}
         {/* Dashboard Grid */}
         <div className="w-full pb-6">
@@ -115,5 +127,5 @@ export default function DashboardsPage() {
 }
 
 DashboardsPage.getLayout = function getLayout(page: ReactElement) {
-  return <DashboardLayout>{page}</DashboardLayout>;
+  return <DashboardLayout centerChildren={true}>{page}</DashboardLayout>;
 };

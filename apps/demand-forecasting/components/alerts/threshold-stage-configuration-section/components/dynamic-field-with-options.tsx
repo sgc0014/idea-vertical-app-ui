@@ -1,11 +1,13 @@
 "use client";
 
 import { Field } from "@/hooks/data-fetching/useAlerts";
+import { extractIfArrayString } from "@/utilities/filter-utils";
 import { useCubeQuery } from "@workspace/ui/hooks/data-fetching/useCubeQuery";
 import InputWithLabel, {
   InputType,
 } from "@workspace/ui/components/input-with-label";
 import { memo, useMemo } from "react";
+import { useDashboardStore } from "@workspace/ui/context/dashboard-context";
 
 interface DynamicFieldWithOptionsProps {
   field: Field;
@@ -26,13 +28,45 @@ const DynamicFieldWithOptions = memo(
     shouldShowAllOption = false,
   }: DynamicFieldWithOptionsProps) => {
     const shouldFetch = !!field.query && field.inputType === "dropdown";
+    const { globalFilterValues, globalFilterConfigs } = useDashboardStore();
 
     const cubeQueryConfig = useMemo(() => {
       if (!shouldFetch || !field.query) return null;
 
       const dimensions = field.query.dimensions || [];
       const timeDimensions = field.query.timeDimensions || [];
-      const filters = field.query.filters || [];
+      let filters = [...(field.query.filters || [])];
+
+      // Apply global filters (e.g. Demand Source / customer_name) to dropdown queries
+      const cubeName = dimensions[0]?.split(".")[0] || "CUSTOMER_ITEM_MAPPING";
+      Object.entries(globalFilterValues).forEach(
+        ([filterLabel, filterValue]) => {
+          if (!filterValue || filterValue.toString().toLowerCase() === "all")
+            return;
+          const filterConfig = globalFilterConfigs.find(
+            (f) => f.label === filterLabel
+          );
+          const dataItem = filterConfig?.data?.[0] as
+            | { cubeQuery?: { dimensions?: string[] }; filterMember?: string }
+            | undefined;
+          const dim =
+            dataItem?.cubeQuery?.dimensions?.[0] ?? dataItem?.filterMember;
+          if (!dim) return;
+          const fieldName = dim.split(".")[1];
+          const member = `${cubeName}.${fieldName}`;
+          const existingIdx = filters.findIndex((f) => f.member === member);
+          const newFilter = {
+            member,
+            operator: "equals" as const,
+            values: [String(extractIfArrayString(filterValue))],
+          };
+          if (existingIdx >= 0) {
+            filters[existingIdx] = newFilter;
+          } else {
+            filters = [...filters, newFilter];
+          }
+        }
+      );
 
       // Ensure we have at least one dimension or timeDimension
       if (dimensions.length === 0 && timeDimensions.length === 0) {
@@ -46,7 +80,7 @@ const DynamicFieldWithOptions = memo(
       return {
         measures: [],
         dimensions: dimensions,
-        filters: filters,
+        filters,
         timeDimensions: timeDimensions.map((td: any) => ({
           dimension: td,
           dateRange: undefined,
@@ -55,7 +89,13 @@ const DynamicFieldWithOptions = memo(
         order: (field.query.order || {}) as Record<string, "asc" | "desc">,
         limit: 1000,
       };
-    }, [shouldFetch, field.query, field.id]);
+    }, [
+      shouldFetch,
+      field.query,
+      field.id,
+      globalFilterValues,
+      globalFilterConfigs,
+    ]);
 
     const { data, loading } = useCubeQuery(
       cubeQueryConfig,
