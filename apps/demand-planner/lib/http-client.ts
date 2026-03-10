@@ -85,7 +85,8 @@ function buildUrl(
   endpoint: string,
   params?: Record<string, string | string[]>
 ): URL {
-  const path = endpoint.startsWith("/") ? endpoint.slice(1) : endpoint;
+  const stripped = endpoint.startsWith("/") ? endpoint.slice(1) : endpoint;
+  const path = stripped.endsWith("/") ? stripped : stripped + "/";
   const url = new URL(path, baseUrl);
   if (params) {
     Object.entries(params).forEach(([key, value]) => {
