@@ -91,7 +91,7 @@ async function fetchWorkflowStatus(
   mlBuilderId: string
 ): Promise<MainResponse<PollingStatusResponse>> {
   const response = await get<MainResponse<PollingStatusResponse>>(
-    `/ml-engine/polling/${mlBuilderId}/status`,
+    `/ml-builder/polling/${mlBuilderId}/status`,
     { useHorizonUrl: true }
   );
 

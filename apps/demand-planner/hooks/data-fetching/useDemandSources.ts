@@ -75,7 +75,7 @@ export const useDemandSources = (options?: UseDemandSourcesOptions) => {
         params.set("sort_order", sortOrder);
       }
       return await get(
-        `/ml-engine/builders?${params.toString()}`,
+        `/ml-builder/builders/?${params.toString()}`,
         { useHorizonUrl: true }
       );
     },
@@ -99,7 +99,7 @@ export const useDemandSourcesInfinite = (
     queryKey: ["demand-sources-list-infinite", pageSize],
     queryFn: async ({ pageParam }) => {
       return await get(
-        `/ml-engine/builders?page=${pageParam}&page_size=${pageSize}`,
+        `/ml-builder/builders/?page=${pageParam}&page_size=${pageSize}`,
         { useHorizonUrl: true }
       );
     },
@@ -107,7 +107,7 @@ export const useDemandSourcesInfinite = (
     getNextPageParam: (lastPage) => {
       const { page, page_size, total_count } = lastPage.data;
       const nextPage = page + 1;
-      if ((page - 1) * page_size + lastPage.data.builders.length >= total_count)
+      if ((page - 1) * page_size + lastPage?.data?.builders?.length >= total_count)
         return undefined;
       return nextPage;
     },
@@ -121,7 +121,7 @@ export const useGetDemandSource = (id: string | null) => {
   return useQuery<MainResponse<DemandSource>, Error>({
     queryKey: ["demand-source", id],
     queryFn: async () => {
-      return await get(`/ml-engine/builders/${id}`, { useHorizonUrl: true });
+      return await get(`/ml-builder/builders/${id}`, { useHorizonUrl: true });
     },
     enabled: !!id,
     staleTime: 5 * 60 * 1000, // 5 minutes
@@ -132,7 +132,7 @@ export const useGetDemandSource = (id: string | null) => {
 export const useCreateDemandSource = () => {
   return useMutation<MainResponse<DemandSource>, Error, CreateBuilderPayload>({
     mutationFn: async (data) => {
-      return await post("/ml-engine/builders", data, { useHorizonUrl: true });
+      return await post("/ml-builder/builders", data, { useHorizonUrl: true });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["demand-sources-list"] });
@@ -149,7 +149,7 @@ export const useUpdateDemandSource = () => {
   >({
     mutationFn: async (data) => {
       const { id, ...payload } = data;
-      return await patch(`/ml-engine/builders/${id}`, payload, {
+      return await patch(`/ml-builder/builders/${id}`, payload, {
         useHorizonUrl: true,
       });
     },
@@ -170,7 +170,7 @@ export const useUpdateDemandSource = () => {
 export const useDeleteDemandSource = () => {
   return useMutation<MainResponse<void>, Error, string>({
     mutationFn: async (id) => {
-      return await del(`/ml-engine/builders/${id}`, undefined, {
+      return await del(`/ml-builder/builders/${id}`, undefined, {
         useHorizonUrl: true,
       });
     },

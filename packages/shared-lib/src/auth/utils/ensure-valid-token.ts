@@ -1,9 +1,10 @@
 import {
+  getAuthToken,
   getRefreshToken,
   removeAuthTokens,
   setAuthTokens,
 } from "./token-utils";
-import { RefreshTokenFunction } from "./refresh-token";
+import { RefreshTokenFunction, isTokenExpired } from "./refresh-token";
 import { getRefreshPromise, clearRefreshPromise } from "./http-client-refresh";
 
 /**
@@ -23,6 +24,12 @@ export async function ensureValidToken(
   if (!refreshToken) {
     removeAuthTokens();
     window.location.href = "/auth/login";
+    return;
+  }
+
+  // Skip refresh if current access token is still valid
+  const currentToken = getAuthToken();
+  if (currentToken && !isTokenExpired(currentToken)) {
     return;
   }
 

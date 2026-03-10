@@ -79,7 +79,7 @@ export const useComparisonData = ({
         throw new Error("Week number and aggregated column are required");
       }
 
-      const endpoint = `/ml-engine/${mlBuilderId}/ml-runs/${runIdentifierId}/error-metrics`;
+      const endpoint = `/ml-builder/${mlBuilderId}/ml-runs/${runIdentifierId}/error-metrics/`;
 
       const response = await get<MainResponse<ComparisonDataResponse>>(
         endpoint,

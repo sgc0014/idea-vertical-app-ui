@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { MainResponse } from "./types";
 import { get } from "@/lib/http-client";
-import { staticDataSourceManifest } from "@/lib/manifests/data-source-manifest";
 
 // Field types
 export type FieldType =
@@ -111,7 +110,7 @@ export const useDataSourceManifest = (options?: { enabled?: boolean }) => {
   return useQuery<MainResponse<DataSourceManifest>, Error>({
     queryKey: ["data-source-manifest"],
     queryFn: async () => {
-      return await get("/manifest/data_source");
+      return await get("/manifest/data_source/");
     },
     enabled: options?.enabled !== false,
     staleTime: Infinity, // Static data doesn't need refetching

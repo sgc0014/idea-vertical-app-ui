@@ -64,7 +64,7 @@ export const useDataSources = (options?: { enabled?: boolean }) => {
   return useQuery<MainResponse<DataSource[]>, Error>({
     queryKey: ["data-sources-list"],
     queryFn: async () => {
-      return await get("/ml-engine/data-sources", { useHorizonUrl: true });
+      return await get("/ml-builder/data-sources", { useHorizonUrl: true });
     },
     enabled: options?.enabled !== false,
     staleTime: 5 * 60 * 1000, // 5 minutes
@@ -76,7 +76,7 @@ export const useGetDataSource = (id: string | null) => {
   return useQuery<MainResponse<DataSource>, Error>({
     queryKey: ["data-source", id],
     queryFn: async () => {
-      return await get(`/ml-engine/data-sources/${id}`, {
+      return await get(`/ml-builder/data-sources/${id}`, {
         useHorizonUrl: true,
       });
     },
@@ -89,7 +89,7 @@ export const useGetDataSource = (id: string | null) => {
 export const useCreateDataSource = () => {
   return useMutation<MainResponse<DataSource>, Error, Partial<DataSource>>({
     mutationFn: async (data) => {
-      return await post("/ml-engine/data-sources", data, {
+      return await post("/ml-builder/data-sources", data, {
         useHorizonUrl: true,
       });
     },
@@ -107,7 +107,7 @@ export const useUpdateDataSource = () => {
     { id: string; data: Partial<DataSource> }
   >({
     mutationFn: async ({ id, data }) => {
-      return await patch(`/ml-engine/data-sources/${id}`, data, {
+      return await patch(`/ml-builder/data-sources/${id}`, data, {
         useHorizonUrl: true,
       });
     },
@@ -122,7 +122,7 @@ export const useUpdateDataSource = () => {
 export const useDeleteDataSource = () => {
   return useMutation<MainResponse<void>, Error, string>({
     mutationFn: async (id) => {
-      return await del(`/ml-engine/data-sources/${id}`, undefined, {
+      return await del(`/ml-builder/data-sources/${id}`, undefined, {
         useHorizonUrl: true,
       });
     },
