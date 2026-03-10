@@ -29,8 +29,8 @@ export function createRefreshTokenApi(
   return async (refreshToken: string) => {
     const url =
       useHorizonUrl && horizonUrl
-        ? new URL("/auth/refresh-token", horizonUrl)
-        : new URL("/auth/refresh-token", baseUrl);
+        ? new URL("auth/refresh-token", horizonUrl)
+        : new URL("auth/refresh-token", baseUrl);
 
     const response = await fetch(url.toString(), {
       method: "POST",

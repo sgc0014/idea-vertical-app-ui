@@ -113,7 +113,7 @@ export const useAccountDetails = () => {
     queryKey: ["account"],
     enabled: isRefreshComplete,
     queryFn: async () => {
-      return await get("/users/me", {
+      return await get("/users/me/", {
         useHorizonUrl: true,
       });
     },

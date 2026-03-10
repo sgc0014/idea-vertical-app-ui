@@ -75,7 +75,7 @@ export const useDemandSources = (options?: UseDemandSourcesOptions) => {
         params.set("sort_order", sortOrder);
       }
       return await get(
-        `/ml-builder/builders?${params.toString()}`,
+        `/ml-builder/builders/?${params.toString()}`,
         { useHorizonUrl: true }
       );
     },
@@ -99,7 +99,7 @@ export const useDemandSourcesInfinite = (
     queryKey: ["demand-sources-list-infinite", pageSize],
     queryFn: async ({ pageParam }) => {
       return await get(
-        `/ml-builder/builders?page=${pageParam}&page_size=${pageSize}`,
+        `/ml-builder/builders/?page=${pageParam}&page_size=${pageSize}`,
         { useHorizonUrl: true }
       );
     },
@@ -107,7 +107,7 @@ export const useDemandSourcesInfinite = (
     getNextPageParam: (lastPage) => {
       const { page, page_size, total_count } = lastPage.data;
       const nextPage = page + 1;
-      if ((page - 1) * page_size + lastPage.data.builders.length >= total_count)
+      if ((page - 1) * page_size + lastPage?.data?.builders?.length >= total_count)
         return undefined;
       return nextPage;
     },
