@@ -54,7 +54,7 @@ export const staticSourceManifest: MainResponse<SourceManifest> = {
                                 "required": true,
                                 "options": [],
                                 "apiConfig": {
-                                    "apiEndpoint": "/ml-engine/data-sources?category=source",
+                                    "apiEndpoint": "/ml-builder/data-sources?category=source",
                                     "method": "GET"
                                 },
                                 "tool_tip": "Select data sources that provide demand demand source configuration"
@@ -68,7 +68,7 @@ export const staticSourceManifest: MainResponse<SourceManifest> = {
                                 "required": true,
                                 "options": [],
                                 "apiConfig": {
-                                    "apiEndpoint": "/ml-engine/data-sources?category=target",
+                                    "apiEndpoint": "/ml-builder/data-sources?category=target",
                                     "method": "GET"
                                 },
                                 "tool_tip": "Select the publish target where the forecast will be published"
@@ -355,7 +355,7 @@ export const staticSourceManifest: MainResponse<SourceManifest> = {
                                 "tool_tip": "Select forecasting models to use for generating forecasts.",
                                 "required": true,
                                 "apiConfig": {
-                                    "apiEndpoint": "/ml-engine/ml-models",
+                                    "apiEndpoint": "/ml-builder/ml-models",
                                     "method": "GET"
                                 }
                             }

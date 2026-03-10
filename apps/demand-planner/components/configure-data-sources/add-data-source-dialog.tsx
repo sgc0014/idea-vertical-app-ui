@@ -565,7 +565,7 @@ const CsvUploadField: React.FC<{
     if (!value || downloadUrl) return;
     const fileName = value.split("/").pop() || "file";
     post<{ data: { presigned_url: string; key: string } }>(
-      "/ml-engine/upload/presigned-url",
+      "/ml-builder/upload/presigned-url",
       { file_name: fileName, content_type: "application/octet-stream" },
       { useHorizonUrl: true },
     )
@@ -591,11 +591,11 @@ const CsvUploadField: React.FC<{
     try {
       const contentType = file.type || "application/octet-stream";
 
-      // Get presigned URL from ml-engine
+      // Get presigned URL from ml-builder
       const response = await post<{
         data: { presigned_url: string; key: string; file_name: string };
       }>(
-        "/ml-engine/upload/presigned-url",
+        "/ml-builder/upload/presigned-url",
         { file_name: file.name, content_type: contentType },
         { useHorizonUrl: true },
       );

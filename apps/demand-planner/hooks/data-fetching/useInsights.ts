@@ -51,7 +51,7 @@ export const useInsights = ({
       }
 
       return await get<MainResponse<InsightsData>>(
-        `/ml-engine/${mlBuilderId}/ml-runs/${runIdentifierId}/insights`,
+        `/ml-builder/${mlBuilderId}/ml-runs/${runIdentifierId}/insights`,
         {
           params: {
             yr_wk_nb: yrWkNb,

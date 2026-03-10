@@ -39,7 +39,7 @@ export const useDataQualityChecks = ({
         throw new Error("ML Builder ID is required");
       }
       return await get<MainResponse<DataQualityCheck[]>>(
-        `/ml-engine/builders/${mlBuilderId}/data-quality`,
+        `/ml-builder/builders/${mlBuilderId}/data-quality`,
         { useHorizonUrl: true }
       );
     },
