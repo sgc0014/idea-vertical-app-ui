@@ -86,7 +86,10 @@ function buildUrl(
   params?: Record<string, string | string[]>
 ): URL {
   const stripped = endpoint.startsWith("/") ? endpoint.slice(1) : endpoint;
-  const path = stripped.endsWith("/") ? stripped : stripped + "/";
+  // Only add trailing slash to the path portion, not after query params
+  const [pathPart, ...queryParts] = stripped.split("?");
+  const normalizedPath = pathPart.endsWith("/") ? pathPart : pathPart + "/";
+  const path = queryParts.length > 0 ? normalizedPath + "?" + queryParts.join("?") : normalizedPath;
   const url = new URL(path, baseUrl);
   if (params) {
     Object.entries(params).forEach(([key, value]) => {
