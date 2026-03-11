@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { post, get } from "@/lib/http-client";
 import { MainResponse } from "./types";
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, } from "react";
 
 interface WorkflowInvokeResponse {
   workflow_id: string;
@@ -78,7 +78,7 @@ export const useInvokeWorkflow = () => {
       }
       // Using HORIZON_BASE_URL (api-dev.ideaboxai.com) for workflow endpoints
       return await post<MainResponse<WorkflowInvokeResponse>>(
-        `/workflow/invoke/${workflowId}`,
+        `/workflows/${workflowId}/executions`,
        payload,
         { useHorizonUrl: true }
       );
