@@ -26,6 +26,7 @@ import {
   extractIfArrayString,
   parseMultiSelectValues,
 } from "@/utilities/filter-utils";
+import { useCopilotDataStore } from "@/lib/copilot-data-store";
 
 /** Resolve filter dimension for chart queries. Supports cube-sourced (dimensions) and API-sourced (filterMember) filters. */
 function getFilterDimension(
@@ -407,11 +408,29 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
 
   // Local cache for expanded data to prevent re-running same queries
   const expandedDataCache = useRef<Map<string, any>>(new Map());
+  // Track whether background pre-fetch for ALL items (copilot) has been initiated
+  const bgFetchInitiatedRef = useRef(false);
 
   // re-expanded rows fetch fresh data scoped to the new filter selection.
+  // Only the Enhanced Forecasting Table (Weekly Planning Matrix) should write to the copilot store.
+  // Other forecasting tables (shipment, on-water, recommendations) have different data structures.
+  const tableTag = config.infoTag || config.forecastingTableConfig?.infoTag;
+  const tableTitle = config.forecastingTableConfig?.title;
+  const isMainForecastingTable = tableTag === "weekly-planning-matrix" || tableTitle === "Weekly Planning Matrix";
   // eslint-disable-next-line react-hooks/exhaustive-deps
   React.useEffect(() => {
     expandedDataCache.current.clear();
+    bgFetchInitiatedRef.current = false;
+    // Clear stale expanded data from copilot context on filter change
+    // Only the main forecasting table should manage copilot store data
+    if (isMainForecastingTable) {
+      useCopilotDataStore.getState().setResponse("forecasting-expanded-data", {
+        queryKey: ["forecasting-expanded-data"],
+        data: {},
+        endpoint: "forecasting-expanded-data",
+        capturedAt: Date.now(),
+      });
+    }
   }, [JSON.stringify(effectiveSelectedFilterValues)]);
 
   // Individual filter loading states
@@ -3501,8 +3520,23 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
             // Store the expanded data in the row object
             row.expandedData = expandedData;
 
-            // The expanded data is now stored in row.expandedData
-            // The forecasting table will automatically re-render when it detects the new data
+            // Push to copilot store so AI can see this item's detail data
+            // Only the main forecasting table should manage copilot store data
+            if (isMainForecastingTable) {
+              const allExpandedData: Record<string, any> = {};
+              expandedDataCache.current.forEach((data, key) => {
+                allExpandedData[key] = data;
+              });
+              useCopilotDataStore.getState().setResponse(
+                "forecasting-expanded-data",
+                {
+                  queryKey: ["forecasting-expanded-data"],
+                  data: allExpandedData,
+                  endpoint: "forecasting-expanded-data",
+                  capturedAt: Date.now(),
+                },
+              );
+            }
           }
         } catch (error) {
           console.error("Error executing expanded data query:", error);
@@ -3563,6 +3597,88 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
 
         // Wait for all queries to complete
         await Promise.all(fetchPromises);
+
+        // Push pre-fetched expanded data to the copilot store so the AI
+        // assistant can answer questions about collapsed/minimized rows too.
+        // Only the main forecasting table should manage copilot store data
+        if (isMainForecastingTable) {
+          const allExpandedData: Record<string, any> = {};
+          expandedDataCache.current.forEach((data, key) => {
+            allExpandedData[key] = data;
+          });
+          if (Object.keys(allExpandedData).length > 0) {
+            useCopilotDataStore.getState().setResponse(
+              "forecasting-expanded-data",
+              {
+                queryKey: ["forecasting-expanded-data"],
+                data: allExpandedData,
+                endpoint: "forecasting-expanded-data",
+                capturedAt: Date.now(),
+              },
+            );
+          }
+        }
+
+        // Background pre-fetch ALL items (across all pages) so the copilot
+        // can answer questions about any SKU, not just the current page.
+        if (!bgFetchInitiatedRef.current && processedData.length > 0) {
+          bgFetchInitiatedRef.current = true;
+          const allItems = processedData
+            .map((row: any) => ({
+              itemNumber: extractItemNumber(row),
+              vendorId: row.mainData?.vendor_id,
+            }))
+            .filter((item: any) => item.itemNumber);
+
+          const uncachedItems = allItems.filter((item: any) => {
+            const cacheKey = `${item.itemNumber}-${item.vendorId || "default"}`;
+            return !expandedDataCache.current.has(cacheKey);
+          });
+
+          if (uncachedItems.length > 0) {
+            // Fire-and-forget background fetch in batches of 5
+            (async () => {
+              for (let i = 0; i < uncachedItems.length; i += 5) {
+                const batch = uncachedItems.slice(i, i + 5);
+                await Promise.all(
+                  batch.map(async (item: any) => {
+                    try {
+                      const data = await fetchExpandedDataForItem(
+                        item.itemNumber,
+                        item.vendorId,
+                      );
+                      if (data) {
+                        const cacheKey = `${item.itemNumber}-${item.vendorId || "default"}`;
+                        expandedDataCache.current.set(cacheKey, data);
+                      }
+                    } catch {
+                      // Silently skip failed items
+                    }
+                  }),
+                );
+              }
+              // Update the copilot store with all fetched data
+              // Only the main forecasting table should manage copilot store data
+              if (isMainForecastingTable) {
+                const bgExpandedData: Record<string, any> = {};
+                expandedDataCache.current.forEach((data, key) => {
+                  bgExpandedData[key] = data;
+                });
+                if (Object.keys(bgExpandedData).length > 0) {
+                  useCopilotDataStore.getState().setResponse(
+                    "forecasting-expanded-data",
+                    {
+                      queryKey: ["forecasting-expanded-data"],
+                      data: bgExpandedData,
+                      endpoint: "forecasting-expanded-data",
+                      capturedAt: Date.now(),
+                    },
+                  );
+                }
+              }
+            })();
+          }
+        }
       };
 
       // Week columns generation removed - weeks section is no longer displayed
@@ -3651,6 +3767,68 @@ export const DynamicChartRenderer: React.FC<DynamicChartRendererProps> = ({
           pageSizeOptions: [10, 25, 50, 100, 500, 1000],
         },
       };
+
+      // Push main table data (summary rows) to copilot store
+      // Only the Enhanced Forecasting Table (weekly-planning-matrix) has full SKU data;
+      // other forecasting tables (shipment, on-water, recommendations) have different
+      // data structures and would overwrite the copilot store with incompatible data.
+      const tableInfoTag = config.infoTag || config.forecastingTableConfig?.infoTag;
+      if (processedData.length > 0 && tableInfoTag === "weekly-planning-matrix") {
+        const summaryRows = processedData.map((row: any) => ({
+          itemNumber: row.mainData?.customer_item_number || row.title,
+          sku: row.mainData?.sku,
+          itemName: row.mainData?.item_name,
+          type: row.mainData?.item_type,
+          moq: row.mainData?.moq,
+          vendor: row.mainData?.vendor,
+          vendorId: row.mainData?.vendor_id,
+        }));
+        console.log("[CopilotStore] Setting forecasting-main-data with", summaryRows.length, "items from", tableInfoTag);
+        useCopilotDataStore.getState().setResponse(
+          "forecasting-main-data",
+          {
+            queryKey: ["forecasting-main-data"],
+            data: summaryRows,
+            endpoint: "forecasting-main-data",
+            capturedAt: Date.now(),
+          },
+        );
+      }
+
+      // Push matrix table data (shipment, on-water, recommendations) to copilot store
+      // These are small datasets (~4 item types × 15 weeks) that help the copilot
+      // answer questions like "what are Fish shipments in week 10?"
+      const matrixTitle = config.forecastingTableConfig?.title || "";
+      const matrixTitleToKey: Record<string, string> = {
+        "Weekly Shipment Matrix": "matrix-weekly-shipment",
+        "On Water Container Matrix": "matrix-on-water",
+        "Total Container (Recommendations)": "matrix-recommendations",
+      };
+      const matrixStoreKey = matrixTitleToKey[matrixTitle];
+      if (processedData.length > 0 && matrixStoreKey) {
+        const compactMatrix = processedData.map((row: any) => {
+          const itemType = row.mainData?.item_type || row.title || row.rowId;
+          const weeks = (row.expandedData || []).map((w: any) => ({
+            wk: w.wm_yr_wk_nbr ?? w["WEEKWISE_CAL.wm_yr_wk_nbr"],
+            v: w.total_container_weekly_receipts_measure
+              ?? w["WEEKWISE_CAL.total_container_weekly_receipts_measure"]
+              ?? w.total_container_on_water_receipts_measure
+              ?? w["WEEKWISE_CAL.total_container_on_water_receipts_measure"]
+              ?? w.total_container_incoming_recommendation_measure
+              ?? w["WEEKWISE_CAL.total_container_incoming_recommendation_measure"]
+              ?? w.value
+              ?? null,
+          }));
+          return { t: itemType, weeks };
+        });
+        console.log("[CopilotStore] Setting", matrixStoreKey, "with", compactMatrix.length, "item types");
+        useCopilotDataStore.getState().setResponse(matrixStoreKey, {
+          queryKey: [matrixStoreKey],
+          data: compactMatrix,
+          endpoint: matrixStoreKey,
+          capturedAt: Date.now(),
+        });
+      }
 
       return (
         <ForecastingTable

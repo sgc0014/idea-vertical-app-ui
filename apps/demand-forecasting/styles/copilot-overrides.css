@@ -1,0 +1,578 @@
+/* =============================================
+   CopilotKit UI Overrides
+   Targets CopilotKit's internal class names to
+   style the popup, markdown, tables, images, etc.
+   ============================================= */
+
+/* ------------------------------------------------------------------
+   1. Popup container & header
+   ------------------------------------------------------------------ */
+.copilotKitPopup {
+  font-family: "Inter", Arial, Helvetica, sans-serif !important;
+  border-radius: 16px !important;
+  box-shadow:
+    0 20px 60px rgba(0, 0, 0, 0.15),
+    0 4px 16px rgba(0, 0, 0, 0.08) !important;
+  border: 1px solid hsl(220 13% 91%) !important;
+  overflow: hidden !important;
+}
+
+.copilotKitHeader {
+  background: linear-gradient(135deg, #3541ed 0%, #1bccfe 100%) !important;
+  color: #fff !important;
+  padding: 16px 20px !important;
+  font-weight: 600 !important;
+  font-size: 15px !important;
+  border-bottom: none !important;
+}
+
+.copilotKitHeader button,
+.copilotKitHeader svg {
+  color: #fff !important;
+  opacity: 0.85;
+}
+
+.copilotKitHeader button:hover,
+.copilotKitHeader svg:hover {
+  opacity: 1;
+}
+
+/* ------------------------------------------------------------------
+   2. Messages area
+   ------------------------------------------------------------------ */
+.copilotKitMessages {
+  background: #fafbfc !important;
+  padding: 16px !important;
+  overflow-y: auto !important;
+}
+
+.copilotKitAssistantMessage {
+  background: #ffffff !important;
+  border: 1px solid hsl(220 13% 91%) !important;
+  border-radius: 16px !important;
+  padding: 18px 20px !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04) !important;
+  font-size: 15px !important;
+  line-height: 1.7 !important;
+  color: #1a1a2e !important;
+  max-width: 100% !important;
+}
+
+.copilotKitUserMessage {
+  background: linear-gradient(135deg, #3541ed, #4a5aef) !important;
+  color: #fff !important;
+  border-radius: 16px !important;
+  padding: 16px 20px !important;
+  font-size: 15px !important;
+  line-height: 1.7 !important;
+  box-shadow: 0 2px 6px rgba(53, 65, 237, 0.25) !important;
+}
+
+/* ------------------------------------------------------------------
+   3. Markdown content — headings
+   ------------------------------------------------------------------ */
+.copilotKitMarkdownElement h1 {
+  font-size: 18px !important;
+  font-weight: 700 !important;
+  color: #1a1a2e !important;
+  margin: 16px 0 10px !important;
+  line-height: 1.3 !important;
+}
+
+.copilotKitMarkdownElement h2 {
+  font-size: 16px !important;
+  font-weight: 650 !important;
+  color: #1a1a2e !important;
+  margin: 14px 0 8px !important;
+  line-height: 1.35 !important;
+}
+
+.copilotKitMarkdownElement h3 {
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  color: #2d2d44 !important;
+  margin: 12px 0 6px !important;
+  line-height: 1.4 !important;
+}
+
+.copilotKitMarkdownElement h4,
+.copilotKitMarkdownElement h5,
+.copilotKitMarkdownElement h6 {
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  color: #3d3d5c !important;
+  margin: 10px 0 4px !important;
+}
+
+/* ------------------------------------------------------------------
+   4. Markdown content — paragraphs & text
+   ------------------------------------------------------------------ */
+.copilotKitMarkdownElement p {
+  margin: 0 0 12px !important;
+  font-size: 15px !important;
+  line-height: 1.7 !important;
+  color: #2d2d44 !important;
+}
+
+.copilotKitMarkdownElement p:last-child {
+  margin-bottom: 0 !important;
+}
+
+.copilotKitMarkdownElement strong {
+  font-weight: 700 !important;
+  color: #1a1a2e !important;
+}
+
+.copilotKitMarkdownElement em {
+  font-style: italic !important;
+}
+
+/* ------------------------------------------------------------------
+   5. Markdown content — lists
+   ------------------------------------------------------------------ */
+.copilotKitMarkdownElement ul {
+  list-style-type: disc !important;
+  padding-left: 20px !important;
+  margin: 8px 0 12px !important;
+}
+
+.copilotKitMarkdownElement ol {
+  list-style-type: decimal !important;
+  padding-left: 20px !important;
+  margin: 8px 0 12px !important;
+}
+
+.copilotKitMarkdownElement li {
+  margin-bottom: 8px !important;
+  font-size: 15px !important;
+  line-height: 1.7 !important;
+  color: #2d2d44 !important;
+}
+
+.copilotKitMarkdownElement li::marker {
+  color: #3541ed !important;
+}
+
+.copilotKitMarkdownElement ul ul,
+.copilotKitMarkdownElement ol ol,
+.copilotKitMarkdownElement ul ol,
+.copilotKitMarkdownElement ol ul {
+  margin: 4px 0 4px !important;
+}
+
+/* ------------------------------------------------------------------
+   6. Markdown content — tables
+   ------------------------------------------------------------------ */
+.copilotKitMarkdownElement table {
+  width: 100% !important;
+  border-collapse: separate !important;
+  border-spacing: 0 !important;
+  margin: 10px 0 14px !important;
+  font-size: 13px !important;
+  border-radius: 8px !important;
+  overflow: hidden !important;
+  border: 1px solid hsl(220 13% 91%) !important;
+}
+
+.copilotKitMarkdownElement thead {
+  background: linear-gradient(135deg, #f0f1ff 0%, #e8f4ff 100%) !important;
+}
+
+.copilotKitMarkdownElement thead tr {
+  border-bottom: 2px solid hsl(220 13% 85%) !important;
+}
+
+.copilotKitMarkdownElement th {
+  padding: 10px 14px !important;
+  font-weight: 600 !important;
+  font-size: 12px !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.04em !important;
+  color: #3541ed !important;
+  text-align: left !important;
+  white-space: nowrap !important;
+}
+
+.copilotKitMarkdownElement td {
+  padding: 9px 14px !important;
+  color: #2d2d44 !important;
+  border-bottom: 1px solid hsl(220 13% 93%) !important;
+}
+
+.copilotKitMarkdownElement tbody tr:last-child td {
+  border-bottom: none !important;
+}
+
+.copilotKitMarkdownElement tbody tr:hover {
+  background: #f8f9ff !important;
+}
+
+/* Hide scrollbars on message bubbles — only show on table/code overflow */
+.copilotKitMessage {
+  overflow: visible !important;
+}
+
+.copilotKitMessage.copilotKitAssistantMessage {
+  overflow: visible !important;
+}
+
+/* Scrollable wrapper only for wide tables and code blocks inside messages */
+.copilotKitAssistantMessage table,
+.copilotKitAssistantMessage pre {
+  overflow-x: auto !important;
+}
+
+/* Hide scrollbar on the messages container unless needed */
+.copilotKitMessages::-webkit-scrollbar {
+  width: 4px !important;
+}
+
+.copilotKitMessages::-webkit-scrollbar-thumb {
+  background: hsl(220 13% 84%) !important;
+  border-radius: 4px !important;
+}
+
+.copilotKitMessages::-webkit-scrollbar-track {
+  background: transparent !important;
+}
+
+/* ------------------------------------------------------------------
+   7. Markdown content — images (FIX)
+   ------------------------------------------------------------------ */
+.copilotKitMarkdownElement img,
+.copilotKitAssistantMessage img {
+  max-width: 100% !important;
+  height: auto !important;
+  border-radius: 10px !important;
+  margin: 10px 0 !important;
+  display: block !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08) !important;
+  border: 1px solid hsl(220 13% 91%) !important;
+}
+
+/* Ensure images inside paragraphs render inline-block */
+.copilotKitMarkdownElement p > img {
+  display: inline-block !important;
+  vertical-align: middle !important;
+  margin: 4px 0 !important;
+}
+
+/* Fix broken images — give them a visible fallback */
+.copilotKitMarkdownElement img[alt]::after {
+  content: attr(alt);
+  display: block;
+  padding: 12px;
+  background: #f5f5f5;
+  border-radius: 8px;
+  color: #666;
+  font-size: 12px;
+  text-align: center;
+}
+
+/* ------------------------------------------------------------------
+   8. Markdown content — code
+   ------------------------------------------------------------------ */
+.copilotKitMarkdownElement code {
+  background: #f0f1f5 !important;
+  padding: 2px 6px !important;
+  border-radius: 4px !important;
+  font-size: 12.5px !important;
+  font-family: "Menlo", "Consolas", "Monaco", monospace !important;
+  color: #3541ed !important;
+  border: 1px solid hsl(220 13% 91%) !important;
+}
+
+.copilotKitMarkdownElement pre {
+  background: #1e1e2e !important;
+  color: #e0e0e0 !important;
+  padding: 14px 16px !important;
+  border-radius: 10px !important;
+  margin: 10px 0 14px !important;
+  overflow-x: auto !important;
+  font-size: 12.5px !important;
+  line-height: 1.5 !important;
+  border: 1px solid hsl(220 13% 20%) !important;
+}
+
+.copilotKitMarkdownElement pre code {
+  background: transparent !important;
+  padding: 0 !important;
+  border: none !important;
+  color: inherit !important;
+  font-size: inherit !important;
+}
+
+/* ------------------------------------------------------------------
+   9. Markdown content — blockquotes & hr
+   ------------------------------------------------------------------ */
+.copilotKitMarkdownElement blockquote {
+  border-left: 3px solid #3541ed !important;
+  padding: 8px 14px !important;
+  margin: 10px 0 !important;
+  background: #f8f9ff !important;
+  border-radius: 0 8px 8px 0 !important;
+  color: #3d3d5c !important;
+  font-style: italic !important;
+}
+
+.copilotKitMarkdownElement hr {
+  border: none !important;
+  height: 1px !important;
+  background: hsl(220 13% 91%) !important;
+  margin: 14px 0 !important;
+}
+
+/* ------------------------------------------------------------------
+   10. Markdown content — links
+   ------------------------------------------------------------------ */
+.copilotKitMarkdownElement a {
+  color: #3541ed !important;
+  text-decoration: none !important;
+  font-weight: 500 !important;
+  border-bottom: 1px solid transparent !important;
+  transition: border-color 0.2s ease !important;
+}
+
+.copilotKitMarkdownElement a:hover {
+  border-bottom-color: #3541ed !important;
+}
+
+/* ------------------------------------------------------------------
+   11. Input area
+   ------------------------------------------------------------------ */
+.copilotKitInput,
+.copilotKitInputArea {
+  border-top: 1px solid hsl(220 13% 91%) !important;
+  background: #fff !important;
+  padding: 12px 16px !important;
+}
+
+.copilotKitInput textarea,
+.copilotKitInputArea textarea {
+  font-size: 14px !important;
+  font-family: "Inter", Arial, Helvetica, sans-serif !important;
+  color: #1a1a2e !important;
+  line-height: 1.5 !important;
+}
+
+.copilotKitInput textarea::placeholder,
+.copilotKitInputArea textarea::placeholder {
+  color: #a0a5b8 !important;
+}
+
+/* Send button */
+.copilotKitInput button[type="submit"],
+.copilotKitInputArea button[type="submit"] {
+  background: linear-gradient(135deg, #3541ed, #1bccfe) !important;
+  color: #fff !important;
+  border-radius: 8px !important;
+  transition: opacity 0.2s ease !important;
+}
+
+.copilotKitInput button[type="submit"]:hover,
+.copilotKitInputArea button[type="submit"]:hover {
+  opacity: 0.9 !important;
+}
+
+/* ------------------------------------------------------------------
+   12. Floating trigger button
+   ------------------------------------------------------------------ */
+.copilotKitButton {
+  background: linear-gradient(135deg, #3541ed 0%, #1bccfe 100%) !important;
+  box-shadow:
+    0 4px 14px rgba(53, 65, 237, 0.35),
+    0 2px 6px rgba(0, 0, 0, 0.1) !important;
+  border-radius: 50% !important;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease !important;
+}
+
+.copilotKitButton:hover {
+  transform: scale(1.05) !important;
+  box-shadow:
+    0 6px 20px rgba(53, 65, 237, 0.4),
+    0 3px 10px rgba(0, 0, 0, 0.12) !important;
+}
+
+/* ------------------------------------------------------------------
+   13. Message control icons — hide by default, show on hover
+   ------------------------------------------------------------------ */
+.copilotKitPopup .copilotKitMessage .copilotKitMessageControls,
+.copilotKitPopup .copilotKitMessage .copilotKitMessageControls.currentMessage,
+.copilotKitPopup .copilotKitAssistantMessage .copilotKitMessageControls,
+.copilotKitPopup
+  .copilotKitAssistantMessage
+  .copilotKitMessageControls.currentMessage {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  transition:
+    opacity 0.2s ease,
+    visibility 0.2s ease !important;
+  margin-top: 20px !important;
+  padding-top: 0 !important;
+}
+
+.copilotKitPopup
+  .copilotKitMessage.copilotKitAssistantMessage:hover
+  .copilotKitMessageControls,
+.copilotKitPopup
+  .copilotKitMessage.copilotKitAssistantMessage:hover
+  .copilotKitMessageControls.currentMessage {
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+
+/* Style the control buttons */
+.copilotKitPopup .copilotKitMessageControlButton {
+  color: hsl(220 9% 46%) !important;
+  transition:
+    color 0.2s ease,
+    transform 0.15s ease !important;
+}
+
+.copilotKitPopup .copilotKitMessageControlButton:hover {
+  color: #3541ed !important;
+  transform: scale(1.1) !important;
+}
+
+/* ------------------------------------------------------------------
+   14. Loading / typing indicator & message spacing
+   ------------------------------------------------------------------ */
+.copilotKitResponseInProgress {
+  color: #6b7280 !important;
+}
+
+/* Chunky message spacing */
+.copilotKitMessage {
+  margin-bottom: 0.75rem !important;
+}
+
+.copilotKitMessage.copilotKitAssistantMessage
+  + .copilotKitMessage.copilotKitUserMessage {
+  margin-top: 1rem !important;
+}
+
+/* Custom/action rendered messages */
+.copilotKitCustomAssistantMessage {
+  margin-top: 0.75rem !important;
+  margin-bottom: 0.75rem !important;
+}
+
+/* Activity dots / spinner — tighten spacing */
+.copilotKitPopup .copilotKitSpinner,
+.copilotKitPopup .copilotKitActivityDot {
+  margin: 0 !important;
+}
+
+/* In-progress label spacing */
+.copilotKitMessage .inProgressLabel {
+  margin-left: 6px !important;
+}
+
+/* Messages footer (powered-by area) — compact */
+.copilotKitMessagesFooter {
+  padding: 4px 0.75rem !important;
+  margin-top: 4px !important;
+}
+
+/* ------------------------------------------------------------------
+   14. Dark mode overrides
+   ------------------------------------------------------------------ */
+.dark .copilotKitPopup {
+  border-color: hsl(217 19% 27%) !important;
+  box-shadow:
+    0 20px 60px rgba(0, 0, 0, 0.4),
+    0 4px 16px rgba(0, 0, 0, 0.2) !important;
+}
+
+.dark .copilotKitMessages {
+  background: hsl(0 0% 9%) !important;
+}
+
+.dark .copilotKitAssistantMessage {
+  background: hsl(0 0% 13%) !important;
+  border-color: hsl(217 19% 27%) !important;
+  color: #e0e0e0 !important;
+}
+
+.dark .copilotKitMarkdownElement p,
+.dark .copilotKitMarkdownElement li {
+  color: #d1d5db !important;
+}
+
+.dark .copilotKitMarkdownElement h1,
+.dark .copilotKitMarkdownElement h2,
+.dark .copilotKitMarkdownElement h3,
+.dark .copilotKitMarkdownElement strong {
+  color: #f0f0f0 !important;
+}
+
+.dark .copilotKitMarkdownElement table {
+  border-color: hsl(217 19% 27%) !important;
+}
+
+.dark .copilotKitMarkdownElement thead {
+  background: linear-gradient(
+    135deg,
+    hsl(240 30% 18%) 0%,
+    hsl(212 30% 18%) 100%
+  ) !important;
+}
+
+.dark .copilotKitMarkdownElement thead tr {
+  border-bottom-color: hsl(217 19% 30%) !important;
+}
+
+.dark .copilotKitMarkdownElement th {
+  color: #8b9cf7 !important;
+}
+
+.dark .copilotKitMarkdownElement td {
+  color: #d1d5db !important;
+  border-bottom-color: hsl(217 19% 22%) !important;
+}
+
+.dark .copilotKitMarkdownElement tbody tr:hover {
+  background: hsl(240 10% 16%) !important;
+}
+
+.dark .copilotKitMarkdownElement code {
+  background: hsl(0 0% 16%) !important;
+  color: #8b9cf7 !important;
+  border-color: hsl(217 19% 27%) !important;
+}
+
+.dark .copilotKitMarkdownElement blockquote {
+  background: hsl(240 10% 14%) !important;
+  color: #b0b5c8 !important;
+}
+
+.dark .copilotKitMarkdownElement img,
+.dark .copilotKitAssistantMessage img {
+  border-color: hsl(217 19% 27%) !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2) !important;
+}
+
+.dark .copilotKitInput,
+.dark .copilotKitInputArea {
+  background: hsl(0 0% 11%) !important;
+  border-top-color: hsl(217 19% 27%) !important;
+}
+
+.dark .copilotKitInput textarea,
+.dark .copilotKitInputArea textarea {
+  color: #e0e0e0 !important;
+}
+
+.dark .copilotKitMarkdownElement hr {
+  background: hsl(217 19% 27%) !important;
+}
+
+.dark .copilotKitMarkdownElement a {
+  color: #8b9cf7 !important;
+}
+
+.dark .copilotKitMarkdownElement a:hover {
+  border-bottom-color: #8b9cf7 !important;
+}
