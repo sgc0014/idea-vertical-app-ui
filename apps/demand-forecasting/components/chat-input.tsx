@@ -17,7 +17,6 @@ import Image from "next/image";
 import {
   Dispatch,
   SetStateAction,
-  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -32,7 +31,6 @@ import { useProcessSessionAttachment } from "@/hooks/data-fetching/useKnowledgeb
 import { useAttachmentIds } from "@/contexts/attachment-context";
 import { useCreateSession } from "@/hooks/data-fetching/useSession";
 import { generateSessionNameFromMessage } from "@/lib/session-utils";
-import { SlashSkillsOverlay, type Skill } from "./slash-skills-overlay";
 
 // SpeechRecognition type declaration
 interface SpeechRecognition extends EventTarget {
@@ -120,21 +118,6 @@ export function ChatInput({
   const { toast } = useToast();
   const [inputText, setInputText] = useState(defaultMessage || "");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-
-  // Slash skills
-  const [skills, setSkills] = useState<Skill[]>([]);
-  useEffect(() => {
-    const backendUrl = process.env.NEXT_PUBLIC_COPILOT_BACKEND_URL || process.env.NEXT_PUBLIC_BACKEND_URL || "https://clark-construction-ai-backend.onrender.com";
-    fetch(`${backendUrl}/copilotagent/skills`)
-      .then((r) => r.json())
-      .then((data) => { if (Array.isArray(data)) setSkills(data); })
-      .catch(() => {});
-  }, []);
-
-  const handleSkillSelect = useCallback((skill: Skill) => {
-    setInputText("");
-    onSubmit(skill.command);
-  }, [onSubmit]);
 
   useLayoutEffect(() => {
     const ta = textareaRef.current;
@@ -533,15 +516,7 @@ export function ChatInput({
   };
 
   return (
-    <div className="rounded-xl border bg-gray-50 border-gray-300 p-3 space-y-4 w-full max-w-4xl mx-auto relative">
-      {skills.length > 0 && (
-        <SlashSkillsOverlay
-          skills={skills}
-          onSelect={handleSkillSelect}
-          inputRef={textareaRef}
-          inputValue={inputText}
-        />
-      )}
+    <div className="rounded-xl border bg-gray-50 border-gray-300 p-3 space-y-4 w-full max-w-4xl mx-auto">
       <form
         onSubmit={(e) => {
           e.preventDefault();
