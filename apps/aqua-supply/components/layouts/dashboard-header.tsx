@@ -54,7 +54,7 @@ export default function DashboardHeader() {
     return (
       <div className="flex items-center gap-2 pl-10 pb-2 pt-6">
         <h1 className={cn("text-sm font-semibold", "text-primary")}>
-          Sandhya Aqua
+          Production Operations Command Center
         </h1>
         <span className="text-sm text-gray-400">{"/"}</span>
         <h1 className={cn("text-sm font-semibold", " ")}>
