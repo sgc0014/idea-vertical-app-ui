@@ -9,10 +9,6 @@ import { AlertProvider } from "@/contexts/alert-context";
 import { DocumentationPanelProvider } from "@workspace/ui/context/documentation-panel-context";
 import { AuthTokenRefresher } from "@/components/auth-token-refresher";
 import { useIdleTimeout } from "@/hooks/useIdleTimeout";
-import { CopilotKit } from "@copilotkit/react-core";
-import { CopilotDataBridge } from "@/components/copilot/copilot-data-bridge";
-import { CopilotChatBubble } from "@/components/copilot/copilot-chat-bubble";
-import { getAuthToken } from "@workspace/shared-lib/auth";
 
 export default function RootLayout({
   children,
@@ -41,21 +37,11 @@ export default function RootLayout({
           </>
         ) : (
           <AuthProvider>
-            <CopilotKit
-              runtimeUrl="/api/copilotkit"
-              agent="copilot_agent"
-              headers={{ "x-cube-token": getAuthToken() || "" }}
-            >
-              <AlertProvider>
-                <DocumentationPanelProvider>
-                  <ForecastProvider>
-                    {children}
-                    <CopilotDataBridge />
-                    <CopilotChatBubble />
-                  </ForecastProvider>
-                </DocumentationPanelProvider>
-              </AlertProvider>
-            </CopilotKit>
+            <AlertProvider>
+              <DocumentationPanelProvider>
+                <ForecastProvider>{children}</ForecastProvider>
+              </DocumentationPanelProvider>
+            </AlertProvider>
             <Toaster />
           </AuthProvider>
         )}
