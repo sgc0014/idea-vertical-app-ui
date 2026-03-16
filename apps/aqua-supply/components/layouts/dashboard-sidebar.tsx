@@ -370,7 +370,7 @@ export function DashboardSidebar() {
                   {!isCollapsed && (
                     <div className="flex flex-col">
                       <h2 className="text-sm font-semibold text-white leading-tight">
-                        {t("Aqua AI")}
+                        {t("Ideabox AI")}
                       </h2>
                       <p className="text-xs text-white/70 leading-tight mt-0.5">
                         {t("AI-Powered Operations")}

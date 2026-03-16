@@ -52,11 +52,14 @@ export default function DashboardHeader() {
   // Desktop: just render page name
   if (!isMobile) {
     return (
-      <div className="flex items-center gap-2 pl-10 pt-6">
-        <h1 className={cn("text-xl sm:text:lg font-semibold", "text-primary ")}>
-          {t(currentPageLabel)}
+      <div className="flex items-center gap-2 pl-10 pb-2 pt-6">
+        <h1 className={cn("text-sm font-semibold", "text-primary")}>
+          Sandhya Aqua
         </h1>
         <span className="text-sm text-gray-400">{"/"}</span>
+        <h1 className={cn("text-sm font-semibold", " ")}>
+          {t(currentPageLabel)}
+        </h1>
       </div>
     );
   }
@@ -77,7 +80,7 @@ export default function DashboardHeader() {
         <h1
           className={cn(
             "text-lg font-semibold",
-            "bg-gradient-ocean bg-clip-text text-transparent"
+            "bg-gradient-ocean bg-clip-text text-transparent",
           )}
         >
           {t(currentPageLabel)}
