@@ -29,6 +29,8 @@ const DEFAULT_METRIC_NAMES: Record<string, string> = {
   holiday_weights: "Holiday Weights",
   number_of_holidays: "Number of Holidays",
   promotion_weights: "Promotion Weights",
+  weekly_sales: "Weekly Sales",
+  Curr_Repl_Instock:"Replenish in Stock (%)",
 };
 
 /**
@@ -466,7 +468,8 @@ export function transformForecastData(
 
   if (hasWeeklySales) {
     result.splice(insertIndex, 0, {
-      metric: "Weekly sales",
+      metric: resolveMetricName("weekly_sales", configMap),
+      configKey: "weekly_sales",
       weeks: weeklySalesWeeks,
     });
     insertIndex++; // Adjust index for next insertion
@@ -474,7 +477,8 @@ export function transformForecastData(
 
   if (hasCurrReplInstock) {
     result.splice(insertIndex, 0, {
-      metric: "Replenish in stock (%)",
+      metric: resolveMetricName("replenish_in_stock", configMap),
+      configKey: "replenish_in_stock",
       weeks: currReplInstockWeeks,
     });
   }
