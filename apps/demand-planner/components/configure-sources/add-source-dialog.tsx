@@ -117,7 +117,7 @@ const isSectionEditable = (sectionTitle: string): boolean => {
   );
 };
 
-const EDITABLE_FIELD_IDS = new Set(["display_name"]);
+const EDITABLE_FIELD_IDS = new Set(["display_name", "table_config"]);
 const NON_EDITABLE_FIELD_IDS = new Set(["adjustment_count"]);
 
 /**
@@ -158,9 +158,7 @@ function hasValueChanged(oldVal: any, newVal: any): boolean {
 
     // Arrays of objects → stable-sort by JSON then recurse
     const stableSort = (arr: any[]) =>
-      [...arr].sort((x, y) =>
-        JSON.stringify(x) < JSON.stringify(y) ? -1 : 1,
-      );
+      [...arr].sort((x, y) => (JSON.stringify(x) < JSON.stringify(y) ? -1 : 1));
     const sortedOld = stableSort(oldVal);
     const sortedNew = stableSort(newVal);
     return sortedOld.some((item, i) => hasValueChanged(item, sortedNew[i]));
@@ -753,10 +751,10 @@ export default function AddSourceDialog({
           // Validate based on field type
           if (field.type === "forecasting_models_selector") {
             if (!Array.isArray(fieldValue) || fieldValue.length === 0) {
-              errors[fieldId] = `At least one forecasting model must be selected`;
+              errors[fieldId] =
+                `At least one forecasting model must be selected`;
             }
-          }
-          else if (field.type === "multi_select") {
+          } else if (field.type === "multi_select") {
             // For multi_select, check if it's a non-empty array
             if (!Array.isArray(fieldValue) || fieldValue.length === 0) {
               errors[fieldId] = `${field.label} is required`;
@@ -815,7 +813,6 @@ export default function AddSourceDialog({
     };
   }, [formData, manifest, isEditing]);
 
-  
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -1164,7 +1161,8 @@ export default function AddSourceDialog({
     (field: any, sectionTitle: string) => {
       const fieldValue = formData[field.id];
       const isFieldEditable = isEditing
-        ? (isSectionEditable(sectionTitle) || EDITABLE_FIELD_IDS.has(field.id)) &&
+        ? (isSectionEditable(sectionTitle) ||
+            EDITABLE_FIELD_IDS.has(field.id)) &&
           !NON_EDITABLE_FIELD_IDS.has(field.id)
         : true;
 
@@ -1273,9 +1271,8 @@ export default function AddSourceDialog({
         const modelError = validationErrors[field.id];
         return (
           <div key={field.id} className="space-y-2">
-            
             <ForecastingModelsSelector
-            modelError={modelError}
+              modelError={modelError}
               models={modelsToUse}
               value={selectedModels}
               onChange={(value) => {
@@ -1290,7 +1287,6 @@ export default function AddSourceDialog({
               customLogicConfigEndpoint="/type-configs"
               customItemsConfigEndpoint="/items"
             />
-           
           </div>
         );
       }
@@ -1305,12 +1301,31 @@ export default function AddSourceDialog({
 
       // For table config fields
       if (field.type === "table_config") {
-        const tableConfig = (fieldValue ||
-          field.default || {
-            historical_table: {},
-            future_table: {},
-          }) as TableConfigMapping;
+        const isValidTableConfig = (v: any): v is TableConfigMapping =>
+          v != null &&
+          typeof v === "object" &&
+          !Array.isArray(v) &&
+          (v.historical_table !== undefined || v.future_table !== undefined);
 
+        const manifestDefault = (field.default || {
+          historical_table: {},
+          future_table: {},
+        }) as TableConfigMapping;
+
+        // Merge manifest default with saved value so that new keys added to the
+        // manifest are backfilled for existing records while preserving saved labels.
+        const tableConfig: TableConfigMapping = isValidTableConfig(fieldValue)
+          ? {
+              historical_table: {
+                ...manifestDefault.historical_table,
+                ...fieldValue.historical_table,
+              },
+              future_table: {
+                ...manifestDefault.future_table,
+                ...fieldValue.future_table,
+              },
+            }
+          : manifestDefault;
         const adjCfg =
           field.adjustment_config ||
           ({} as Partial<NonNullable<Field["adjustment_config"]>>);
@@ -1351,14 +1366,17 @@ export default function AddSourceDialog({
             {Object.entries(TABLE_LABELS).map(([tableKey, tableLabel]) => {
               const columns =
                 tableConfig[tableKey as keyof TableConfigMapping] || {};
-
               const staticEntries = Object.entries(columns).filter(
-                ([key]) => key !== "adjustments" && !isNumberedAdjustmentKey(key),
+                ([key]) =>
+                  key !== "adjustments" && !isNumberedAdjustmentKey(key),
               );
 
               // Build ordered list of adjustment entries: "adjustments" first, then adjustment_0..N-1
               const adjustmentEntries: [string, string][] = [
-                ["adjustments", columns["adjustments"] ?? "Adjustment / Coverage"],
+                [
+                  "adjustments",
+                  columns["adjustments"] ?? "Adjustment / Coverage",
+                ],
               ];
               for (let i = 0; i < adjCount; i++) {
                 const key = `adjustment_${i}`;
@@ -1415,7 +1433,11 @@ export default function AddSourceDialog({
                             className="bg-transparent text-sm"
                             disabled={!isFieldEditable}
                             onChange={(e) =>
-                              handleTableFieldChange(tableKey, columnKey, e.target.value)
+                              handleTableFieldChange(
+                                tableKey,
+                                columnKey,
+                                e.target.value,
+                              )
                             }
                           />
                         </div>
@@ -1694,10 +1716,11 @@ export default function AddSourceDialog({
                               {section.title}
                             </h3>
                             <InfoIcon
-                              infoTag={SECTION_DOC_IDS[section.title.toLowerCase()]}
+                              infoTag={
+                                SECTION_DOC_IDS[section.title.toLowerCase()]
+                              }
                               size={12}
                             />
-                           
                           </div>
                         </AccordionTrigger>
                         <AccordionContent
